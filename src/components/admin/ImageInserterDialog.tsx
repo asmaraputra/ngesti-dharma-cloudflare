@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { ImageUploader } from './ImageUploader';
 const imageSchema = z.object({
   src: z.string().url('Must be a valid image URL.'),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long.'),
@@ -35,7 +34,7 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage }: Image
         <DialogHeader>
           <DialogTitle>Insert Image</DialogTitle>
           <DialogDescription>
-            Upload an image and provide a description. It will be inserted into the article content.
+            Enter the URL and a description for the image. It will be inserted into the article content at the cursor position.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -43,15 +42,11 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage }: Image
             <FormField
               control={form.control}
               name="src"
-              render={() => (
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Image</FormLabel>
+                  <FormLabel>Image URL</FormLabel>
                   <FormControl>
-                    <ImageUploader
-                      onUploadSuccess={(url) => {
-                        form.setValue('src', url, { shouldValidate: true, shouldDirty: true });
-                      }}
-                    />
+                    <Input placeholder="https://images.unsplash.com/..." {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
