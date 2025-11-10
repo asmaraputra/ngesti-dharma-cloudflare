@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import type { GalleryImage } from '@shared/types';
-import { ImageUploader } from './ImageUploader';
 const galleryImageSchema = z.object({
   src: z.string().url('Must be a valid image URL'),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long'),
@@ -29,16 +28,11 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
         <FormField
           control={form.control}
           name="src"
-          render={() => (
+          render={({ field }) => (
             <FormItem>
-              <FormLabel>Image</FormLabel>
+              <FormLabel>Image URL</FormLabel>
               <FormControl>
-                <ImageUploader
-                  initialImageUrl={initialData?.src}
-                  onUploadSuccess={(url) => {
-                    form.setValue('src', url, { shouldValidate: true, shouldDirty: true });
-                  }}
-                />
+                <Input placeholder="https://images.unsplash.com/..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

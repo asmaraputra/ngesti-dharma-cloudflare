@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { UserEntity, ChatBoardEntity, ArticleEntity, GalleryImageEntity } from "./entities";
-import { ok, bad, notFound, isStr } from './core-utils';
-import type { Article } from "@shared/types";
+import { ArticleEntity, GalleryImageEntity } from "./entities";
+import { ok, bad, notFound } from './core-utils';
+import type { Article, GalleryImage } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/test', (c) => c.json({ success: true, data: { name: 'CF Workers Demo' }}));
   // ADMIN
@@ -66,45 +66,35 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const { items } = await GalleryImageEntity.list(c.env);
     return ok(c, items);
   });
-  // USERS (Demo)
-  app.get('/api/users', async (c) => {
-    await UserEntity.ensureSeed(c.env);
-    const cq = c.req.query('cursor');
-    const lq = c.req.query('limit');
-    const page = await UserEntity.list(c.env, cq ?? null, lq ? Math.max(1, (Number(lq) | 0)) : undefined);
-    return ok(c, page);
+  app.post('/api/gallery', async (c) => {
+    const imageData = await c.req.json<Omit<GalleryImage, 'id'>>();
+    if (!imageData.src || !imageData.alt) {
+      return bad(c, 'Image source URL and alt text are required');
+    }
+    const newImage: GalleryImage = {
+      id: crypto.randomUUID(),
+      src: imageData.src,
+      alt: imageData.alt,
+    };
+    const createdImage = await GalleryImageEntity.create(c.env, newImage);
+    return ok(c, createdImage);
   });
-  app.post('/api/users', async (c) => {
-    const { name } = (await c.req.json()) as { name?: string };
-    if (!name?.trim()) return bad(c, 'name required');
-    return ok(c, await UserEntity.create(c.env, { id: crypto.randomUUID(), name: name.trim() }));
+  app.put('/api/gallery/:id', async (c) => {
+    const id = c.req.param('id');
+    const imageData = await c.req.json<Partial<GalleryImage>>();
+    const image = new GalleryImageEntity(c.env, id);
+    if (!(await image.exists())) {
+      return notFound(c, 'Image not found');
+    }
+    await image.patch(imageData);
+    return ok(c, await image.getState());
   });
-  // CHATS (Demo)
-  app.get('/api/chats', async (c) => {
-    await ChatBoardEntity.ensureSeed(c.env);
-    const cq = c.req.query('cursor');
-    const lq = c.req.query('limit');
-    const page = await ChatBoardEntity.list(c.env, cq ?? null, lq ? Math.max(1, (Number(lq) | 0)) : undefined);
-    return ok(c, page);
-  });
-  app.post('/api/chats', async (c) => {
-    const { title } = (await c.req.json()) as { title?: string };
-    if (!title?.trim()) return bad(c, 'title required');
-    const created = await ChatBoardEntity.create(c.env, { id: crypto.randomUUID(), title: title.trim(), messages: [] });
-    return ok(c, { id: created.id, title: created.title });
-  });
-  // MESSAGES (Demo)
-  app.get('/api/chats/:chatId/messages', async (c) => {
-    const chat = new ChatBoardEntity(c.env, c.req.param('chatId'));
-    if (!await chat.exists()) return notFound(c, 'chat not found');
-    return ok(c, await chat.listMessages());
-  });
-  app.post('/api/chats/:chatId/messages', async (c) => {
-    const chatId = c.req.param('chatId');
-    const { userId, text } = (await c.req.json()) as { userId?: string; text?: string };
-    if (!isStr(userId) || !text?.trim()) return bad(c, 'userId and text required');
-    const chat = new ChatBoardEntity(c.env, chatId);
-    if (!await chat.exists()) return notFound(c, 'chat not found');
-    return ok(c, await chat.sendMessage(userId, text.trim()));
+  app.delete('/api/gallery/:id', async (c) => {
+    const id = c.req.param('id');
+    const deleted = await GalleryImageEntity.delete(c.env, id);
+    if (!deleted) {
+      return notFound(c, 'Image not found');
+    }
+    return ok(c, { id, deleted: true });
   });
 }

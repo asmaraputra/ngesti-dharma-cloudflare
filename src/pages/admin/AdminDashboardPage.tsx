@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, BookText, Image } from 'lucide-react';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
 import type { Article } from '@shared/types';
@@ -50,76 +50,104 @@ export function AdminDashboardPage() {
           <h1 className="text-3xl font-display font-bold">Admin Dashboard</h1>
           <Button onClick={handleLogout} variant="outline">Logout</Button>
         </div>
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <CardTitle>Articles</CardTitle>
-                <CardDescription>Manage your blog articles here.</CardDescription>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <CardTitle>Content Management</CardTitle>
+                  <CardDescription>Manage your blog articles and photo gallery.</CardDescription>
+                </div>
               </div>
-              <Button asChild>
-                <Link to="/admin/new-article">
-                  <PlusCircle className="mr-2 h-4 w-4" /> Create New
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="border rounded-lg">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead className="hidden md:table-cell">Author</TableHead>
-                    <TableHead className="hidden sm:table-cell">Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableRow><TableCell colSpan={4} className="text-center h-24">Loading articles...</TableCell></TableRow>
-                  ) : articles.length > 0 ? (
-                    articles.map((article) => (
-                      <TableRow key={article.slug}>
-                        <TableCell className="font-medium">{article.title}</TableCell>
-                        <TableCell className="hidden md:table-cell">{article.author}</TableCell>
-                        <TableCell className="hidden sm:table-cell">{article.date}</TableCell>
-                        <TableCell className="text-right space-x-1">
-                          <Button variant="ghost" size="icon" asChild>
-                            <Link to={`/admin/edit-article/${article.slug}`}><Edit className="h-4 w-4" /></Link>
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This action cannot be undone. This will permanently delete the article.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete(article.slug)} className="bg-destructive hover:bg-destructive/90">
-                                  Delete
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow><TableCell colSpan={4} className="text-center h-24">No articles found.</TableCell></TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="grid sm:grid-cols-2 gap-6">
+              <Link to="/admin/dashboard" className="block">
+                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <BookText className="w-8 h-8 text-brand-accent mb-3" />
+                  <h3 className="font-semibold text-lg">Article Management</h3>
+                  <p className="text-sm text-muted-foreground">Create, edit, and delete blog posts.</p>
+                </div>
+              </Link>
+              <Link to="/admin/gallery" className="block">
+                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <Image className="w-8 h-8 text-brand-accent mb-3" />
+                  <h3 className="font-semibold text-lg">Gallery Management</h3>
+                  <p className="text-sm text-muted-foreground">Upload, edit, and delete gallery photos.</p>
+                </div>
+              </Link>
+            </CardContent>
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <CardTitle>Articles</CardTitle>
+                  <CardDescription>Manage your blog articles here.</CardDescription>
+                </div>
+                <Button asChild>
+                  <Link to="/admin/new-article">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Create New
+                  </Link>
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead className="hidden md:table-cell">Author</TableHead>
+                      <TableHead className="hidden sm:table-cell">Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">Loading articles...</TableCell></TableRow>
+                    ) : articles.length > 0 ? (
+                      articles.map((article) => (
+                        <TableRow key={article.slug}>
+                          <TableCell className="font-medium">{article.title}</TableCell>
+                          <TableCell className="hidden md:table-cell">{article.author}</TableCell>
+                          <TableCell className="hidden sm:table-cell">{article.date}</TableCell>
+                          <TableCell className="text-right space-x-1">
+                            <Button variant="ghost" size="icon" asChild>
+                              <Link to={`/admin/edit-article/${article.slug}`}><Edit className="h-4 w-4" /></Link>
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the article.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDelete(article.slug)} className="bg-destructive hover:bg-destructive/90">
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">No articles found.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

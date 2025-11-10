@@ -19,6 +19,7 @@ import { RootLayout } from '@/components/RootLayout';
 import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { ArticleEditorPage } from '@/pages/admin/ArticleEditorPage';
+import { AdminGalleryPage } from '@/pages/admin/AdminGalleryPage';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 const router = createBrowserRouter([
   {
@@ -67,6 +68,10 @@ const router = createBrowserRouter([
           {
             path: "edit-article/:slug",
             element: <ArticleEditorPage />,
+          },
+          {
+            path: "gallery",
+            element: <AdminGalleryPage />,
           },
         ],
       },
