@@ -77,11 +77,7 @@ function updateWranglerJsonc() {
 }
 
 function runSetupCommands() {
-    const commands = [
-    "bun add react-photo-album@^3.1.2",
-    "bun add yet-another-react-lightbox@^3.19.0",
-    "bun add @fontsource/playfair-display@^5.0.23"
-];
+    const commands = [];
     
     if (commands.length === 0) {
         console.log('⊘ No setup commands to run');
