@@ -14,6 +14,7 @@ export default {
   				'sans-serif'
   			],
   			display: [
+          'Playfair Display',
   				'Cal Sans',
   				'Inter',
   				'system-ui',
@@ -91,6 +92,9 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+        'brand-background': 'rgb(245, 245, 220)',
+        'brand-text': 'rgb(34, 34, 34)',
+        'brand-accent': 'rgb(212, 175, 55)',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			muted: {

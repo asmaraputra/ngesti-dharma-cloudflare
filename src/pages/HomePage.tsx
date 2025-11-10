@@ -1,148 +1,153 @@
-// Home page of the app, Currently a demo page for demonstration.
-// Please rewrite this file to implement your own logic. Do not replace or delete it, simply rewrite this HomePage.tsx file.
-import { useEffect } from 'react'
-import { Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { Toaster, toast } from '@/components/ui/sonner'
-import { create } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-import { AppLayout } from '@/components/layout/AppLayout'
-
-// Timer store: independent slice with a clear, minimal API, for demonstration
-type TimerState = {
-  isRunning: boolean;
-  elapsedMs: number;
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
-  tick: (deltaMs: number) => void;
-}
-
-const useTimerStore = create<TimerState>((set) => ({
-  isRunning: false,
-  elapsedMs: 0,
-  start: () => set({ isRunning: true }),
-  pause: () => set({ isRunning: false }),
-  reset: () => set({ elapsedMs: 0, isRunning: false }),
-  tick: (deltaMs) => set((s) => ({ elapsedMs: s.elapsedMs + deltaMs })),
-}))
-
-// Counter store: separate slice to showcase multiple stores without coupling
-type CounterState = {
-  count: number;
-  inc: () => void;
-  reset: () => void;
-}
-
-const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  inc: () => set((s) => ({ count: s.count + 1 })),
-  reset: () => set({ count: 0 }),
-}))
-
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowRight, BookOpen, Camera } from 'lucide-react';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { articles, galleryImages } from '@/lib/mock-content';
+const fadeIn = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  transition: { duration: 0.6, ease: 'easeOut' },
+  viewport: { once: true, amount: 0.3 },
+};
 export function HomePage() {
-  // Select only what is needed to avoid unnecessary re-renders
-  const { isRunning, elapsedMs } = useTimerStore(
-    useShallow((s) => ({ isRunning: s.isRunning, elapsedMs: s.elapsedMs })),
-  )
-  const start = useTimerStore((s) => s.start)
-  const pause = useTimerStore((s) => s.pause)
-  const resetTimer = useTimerStore((s) => s.reset)
-  const count = useCounterStore((s) => s.count)
-  const inc = useCounterStore((s) => s.inc)
-  const resetCount = useCounterStore((s) => s.reset)
-
-  // Drive the timer only while running; avoid update-depth issues with a scoped RAF
-  useEffect(() => {
-    if (!isRunning) return
-    let raf = 0
-    let last = performance.now()
-    const loop = () => {
-      const now = performance.now()
-      const delta = now - last
-      last = now
-      // Read store API directly to keep effect deps minimal and stable
-      useTimerStore.getState().tick(delta)
-      raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [isRunning])
-
-  const onPleaseWait = () => {
-    inc()
-    if (!isRunning) {
-      start()
-      toast.success('Building your app…', {
-        description: 'Hang tight, we\'re setting everything up.',
-      })
-    } else {
-      pause()
-      toast.info('Taking a short pause', {
-        description: 'We\'ll continue shortly.',
-      })
-    }
-  }
-
-  const formatted = formatDuration(elapsedMs)
-
+  const recentArticles = articles.slice(0, 2);
+  const galleryPreview = galleryImages.slice(0, 4);
   return (
-    <AppLayout>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
-        <ThemeToggle />
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-        <div className="text-center space-y-8 relative z-10 animate-fade-in">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-              <Sparkles className="w-8 h-8 text-white rotating" />
-            </div>
-          </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
-          </p>
-          <div className="flex justify-center gap-4">
-            <Button 
-              size="lg"
-              onClick={onPleaseWait}
-              className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-              aria-live="polite"
-            >
-              Please Wait
-            </Button>
-          </div>
-          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-            <div>
-              Time elapsed: <span className="font-medium tabular-nums text-foreground">{formatted}</span>
-            </div>
-            <div>
-              Coins: <span className="font-medium tabular-nums text-foreground">{count}</span>
-            </div>
-          </div>
-          <div className="flex justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => { resetTimer(); resetCount(); toast('Reset complete') }}>
-              Reset
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => { inc(); toast('Coin added') }}>
-              Add Coin
-            </Button>
-          </div>
+    <div className="bg-brand-background font-sans">
+      <SiteHeader />
+      {/* Hero Section */}
+      <section className="relative h-[80vh] min-h-[600px] flex items-center justify-center text-center text-white">
+        <div className="absolute inset-0 bg-black/50 z-10"></div>
+        <img
+          src="https://images.unsplash.com/photo-1593693397638-79b607ead5a5?q=80&w=1920&auto=format&fit=crop"
+          alt="Gerbang Pura Ngesti Dharma"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="relative z-20 max-w-4xl mx-auto px-4">
+          <motion.h1
+            className="text-5xl md:text-7xl lg:text-8xl font-display font-bold mb-4"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+          >
+            Selamat Datang di Pura Ngesti Dharma
+          </motion.h1>
+          <motion.p
+            className="text-lg md:text-xl max-w-2xl mx-auto"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+          >
+            Sebuah Oase Spiritual di Jantung Bali. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
+          </motion.p>
         </div>
-        <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-          <p>Powered by Cloudflare</p>
-        </footer>
-        <Toaster richColors closeButton />
-      </div>
-    </AppLayout>
-  )
+      </section>
+      {/* About Section */}
+      <section className="py-20 md:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
+          <motion.div {...fadeIn}>
+            <img
+              src="https://images.unsplash.com/photo-1547483238-f400e657b3c2?q=80&w=800&auto=format&fit=crop"
+              alt="Upacara di Pura"
+              className="rounded-lg shadow-xl w-full h-auto object-cover aspect-[4/3]"
+            />
+          </motion.div>
+          <motion.div {...fadeIn}>
+            <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
+            <p className="text-lg text-gray-600 mb-4 leading-relaxed">
+              Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
+            </p>
+            <p className="text-lg text-gray-600 mb-8 leading-relaxed">
+              Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi adiluhung Bali, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
+            </p>
+            <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
+              <Link to="/about">
+                Pelajari Lebih Lanjut <ArrowRight className="ml-2 h-5 w-5" />
+              </Link>
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+      {/* Articles Preview */}
+      <section className="py-20 md:py-28 bg-stone-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeIn} className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
+            </p>
+          </motion.div>
+          <div className="grid md:grid-cols-2 gap-8">
+            {recentArticles.map((article, index) => (
+              <motion.div key={article.slug} {...fadeIn} transition={{ ...fadeIn.transition, delay: index * 0.1 }}>
+                <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
+                  <CardHeader className="p-0">
+                    <img src={article.imageUrl} alt={article.title} className="w-full h-64 object-cover" />
+                  </CardHeader>
+                  <CardContent className="p-6 flex-grow">
+                    <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
+                      <Link to={`/blog/${article.slug}`}>{article.title}</Link>
+                    </CardTitle>
+                    <p className="text-gray-600">{article.excerpt}</p>
+                  </CardContent>
+                  <CardFooter className="p-6 pt-0">
+                    <Button asChild variant="link" className="p-0 text-brand-accent">
+                      <Link to={`/blog/${article.slug}`}>
+                        Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
+                      </Link>
+                    </Button>
+                  </CardFooter>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+          <motion.div {...fadeIn} className="text-center mt-12">
+            <Button asChild size="lg" variant="outline" className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors duration-300">
+              <Link to="/blog">
+                <BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel
+              </Link>
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+      {/* Gallery Preview */}
+      <section className="py-20 md:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div {...fadeIn} className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Galeri Kegiatan</h2>
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
+            </p>
+          </motion.div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {galleryPreview.map((image, index) => (
+              <motion.div
+                key={image.id}
+                {...fadeIn}
+                transition={{ ...fadeIn.transition, delay: index * 0.1 }}
+                className="overflow-hidden rounded-lg group"
+              >
+                <img
+                  src={image.src}
+                  alt={image.alt}
+                  className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-110"
+                />
+              </motion.div>
+            ))}
+          </div>
+          <motion.div {...fadeIn} className="text-center mt-12">
+            <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
+              <Link to="/gallery">
+                <Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri
+              </Link>
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+      <SiteFooter />
+    </div>
+  );
 }
