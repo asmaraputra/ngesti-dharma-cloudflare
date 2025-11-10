@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, X, Wind } from 'lucide-react';
+import { Menu, Wind, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -39,19 +39,27 @@ export default function SiteHeader() {
             <Wind className="h-7 w-7 text-brand-accent" />
             <span>Pura Ngesti Dharma</span>
           </Link>
-          <nav className="hidden md:flex items-center space-x-8">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.href}
-                to={link.href}
-                className={({ isActive }) =>
-                  cn('text-lg font-medium', isActive ? activeLinkClass : inactiveLinkClass)
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="hidden md:flex items-center space-x-8">
+            <nav className="flex items-center space-x-8">
+              {navLinks.map((link) => (
+                <NavLink
+                  key={link.href}
+                  to={link.href}
+                  className={({ isActive }) =>
+                    cn('text-lg font-medium', isActive ? activeLinkClass : inactiveLinkClass)
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+            </nav>
+            <Button asChild variant="outline" className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors">
+              <Link to="/admin/login">
+                <User className="mr-2 h-4 w-4" />
+                Admin Login
+              </Link>
+            </Button>
+          </div>
           <div className="md:hidden">
             <Sheet open={isMobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
@@ -60,7 +68,7 @@ export default function SiteHeader() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-brand-background">
-                <div className="p-4">
+                <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                      <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
                         <Wind className="h-6 w-6 text-brand-accent" />
@@ -81,6 +89,14 @@ export default function SiteHeader() {
                       </NavLink>
                     ))}
                   </nav>
+                  <div className="mt-auto pt-6">
+                    <Button asChild className="w-full bg-brand-accent text-brand-text hover:bg-yellow-600" onClick={() => setMobileMenuOpen(false)}>
+                      <Link to="/admin/login">
+                        <User className="mr-2 h-5 w-5" />
+                        Admin Login
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
