@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, Transition } from 'framer-motion';
+import { motion, AnimatePresence, Transition } from 'framer-motion';
 import { ArrowRight, BookOpen, Camera } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -9,6 +9,12 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
 import type { Article, GalleryImage } from '@shared/types';
+const heroImages = [
+  'https://images.unsplash.com/photo-1593693397638-79b607ead5a5?q=80&w=1920&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1537953773345-d1ab43d3d347?q=80&w=1920&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1573792339811-85a492c6f375?q=80&w=1920&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1587542989595-a1c888a00511?q=80&w=1920&auto=format&fit=crop',
+];
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
@@ -34,6 +40,13 @@ export function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [galleryPreview, setGalleryPreview] = useState<GalleryImage[]>([]);
   const [isGalleryLoading, setIsGalleryLoading] = useState(true);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
+    }, 7000); // Change image every 7 seconds
+    return () => clearInterval(timer);
+  }, []);
   useEffect(() => {
     const fetchContent = async () => {
       try {
@@ -56,13 +69,20 @@ export function HomePage() {
     <div className="bg-brand-background font-sans">
       <SiteHeader />
       {/* Hero Section */}
-      <section className="relative h-[80vh] min-h-[600px] flex items-center justify-center text-center text-white">
+      <section className="relative h-[80vh] min-h-[600px] flex items-center justify-center text-center text-white overflow-hidden">
         <div className="absolute inset-0 bg-black/50 z-10"></div>
-        <img
-          src="https://images.unsplash.com/photo-1593693397638-79b607ead5a5?q=80&w=1920&auto=format&fit=crop"
-          alt="Gerbang Pura Ngesti Dharma"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+        <AnimatePresence>
+          <motion.img
+            key={currentImageIndex}
+            src={heroImages[currentImageIndex]}
+            alt="Pura Ngesti Dharma"
+            className="absolute inset-0 w-full h-full object-cover"
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 2, ease: 'easeInOut' }}
+          />
+        </AnimatePresence>
         <div className="relative z-20 max-w-4xl mx-auto px-4">
           <motion.h1
             className="text-5xl md:text-7xl lg:text-8xl font-display font-bold mb-4"
