@@ -7,9 +7,8 @@ import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { galleryImages } from '@/lib/mock-content';
 import { api } from '@/lib/api-client';
-import type { Article } from '@shared/types';
+import type { Article, GalleryImage } from '@shared/types';
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
@@ -33,19 +32,25 @@ const ArticleCardSkeleton = () => (
 export function HomePage() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const galleryPreview = galleryImages.slice(0, 4);
+  const [galleryPreview, setGalleryPreview] = useState<GalleryImage[]>([]);
+  const [isGalleryLoading, setIsGalleryLoading] = useState(true);
   useEffect(() => {
-    const fetchArticles = async () => {
+    const fetchContent = async () => {
       try {
-        const allArticles = await api<Article[]>('/api/articles');
-        setArticles(allArticles.slice(0, 2));
+        const [articlesData, galleryData] = await Promise.all([
+          api<Article[]>('/api/articles'),
+          api<GalleryImage[]>('/api/gallery'),
+        ]);
+        setArticles(articlesData.slice(0, 2));
+        setGalleryPreview(galleryData.slice(0, 4));
       } catch (error) {
-        console.error("Failed to fetch articles:", error);
+        console.error("Failed to fetch page content:", error);
       } finally {
         setIsLoading(false);
+        setIsGalleryLoading(false);
       }
     };
-    fetchArticles();
+    fetchContent();
   }, []);
   return (
     <div className="bg-brand-background font-sans">
@@ -162,20 +167,26 @@ export function HomePage() {
             </p>
           </motion.div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {galleryPreview.map((image, index) => (
-              <motion.div
-                key={image.id}
-                {...fadeInProps}
-                transition={{ ...fadeInTransition, delay: index * 0.1 }}
-                className="overflow-hidden rounded-lg group"
-              >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-110"
-                />
-              </motion.div>
-            ))}
+            {isGalleryLoading ? (
+               Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="w-full aspect-square rounded-lg" />
+              ))
+            ) : (
+              galleryPreview.map((image, index) => (
+                <motion.div
+                  key={image.id}
+                  {...fadeInProps}
+                  transition={{ ...fadeInTransition, delay: index * 0.1 }}
+                  className="overflow-hidden rounded-lg group"
+                >
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-110"
+                  />
+                </motion.div>
+              ))
+            )}
           </div>
           <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
             <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">

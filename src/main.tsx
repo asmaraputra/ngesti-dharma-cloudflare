@@ -16,11 +16,16 @@ import { ArticlePage } from '@/pages/ArticlePage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { RootLayout } from '@/components/RootLayout';
+import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
+import { ArticleEditorPage } from '@/pages/admin/ArticleEditorPage';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
     errorElement: <RouteErrorBoundary />,
     children: [
+      // Public routes
       {
         path: "/",
         element: <HomePage />,
@@ -40,6 +45,30 @@ const router = createBrowserRouter([
       {
         path: "/about",
         element: <AboutPage />,
+      },
+      // Admin login route (unprotected)
+      {
+        path: "/admin/login",
+        element: <AdminLoginPage />,
+      },
+      // Protected admin routes
+      {
+        path: "/admin",
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: "dashboard",
+            element: <AdminDashboardPage />,
+          },
+          {
+            path: "new-article",
+            element: <ArticleEditorPage />,
+          },
+          {
+            path: "edit-article/:slug",
+            element: <ArticleEditorPage />,
+          },
+        ],
       },
     ]
   }

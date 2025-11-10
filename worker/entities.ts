@@ -46,9 +46,6 @@ export class ArticleEntity extends IndexedEntity<Article> {
     excerpt: "",
     content: "",
   };
-  // The 'id' property in the state is for satisfying the generic constraint.
-  // We ensure id and slug are the same for keying.
-  static override keyOf(state: Article): string { return state.slug; }
   static seedData = MOCK_ARTICLES;
 }
 // GALLERY IMAGE ENTITY: one DO instance per image

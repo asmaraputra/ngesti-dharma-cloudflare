@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,8 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { toast } from 'sonner';
-import { ArrowLeft, Image as ImageIcon } from 'lucide-react';
-import { ImageInserterDialog } from '@/components/admin/ImageInserterDialog';
+import { ArrowLeft } from 'lucide-react';
 const articleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   slug: z.string().min(1, 'Slug is required').regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase with hyphens, e.g., "my-article-slug"'),
@@ -26,8 +25,6 @@ export function ArticleEditorPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const isEditMode = !!slug;
-  const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
-  const contentRef = useRef<HTMLTextAreaElement>(null);
   const form = useForm<z.infer<typeof articleSchema>>({
     resolver: zodResolver(articleSchema),
     defaultValues: {
@@ -54,23 +51,6 @@ export function ArticleEditorPage() {
       fetchArticle();
     }
   }, [isEditMode, slug, form, navigate]);
-  const handleInsertImage = (imageTag: string) => {
-    const textarea = contentRef.current;
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const currentValue = form.getValues('content');
-    const newValue =
-      currentValue.substring(0, start) +
-      imageTag +
-      currentValue.substring(end);
-    form.setValue('content', newValue, { shouldDirty: true, shouldValidate: true });
-    // After update, focus and set cursor position
-    setTimeout(() => {
-      textarea.focus();
-      textarea.selectionStart = textarea.selectionEnd = start + imageTag.length;
-    }, 0);
-  };
   const onSubmit = async (values: z.infer<typeof articleSchema>) => {
     try {
       if (isEditMode) {
@@ -156,26 +136,8 @@ export function ArticleEditorPage() {
                 )} />
                 <FormField control={form.control} name="content" render={({ field }) => (
                   <FormItem>
-                    <div className="flex justify-between items-center">
-                      <FormLabel>Content (HTML)</FormLabel>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsImageDialogOpen(true)}
-                      >
-                        <ImageIcon className="mr-2 h-4 w-4" />
-                        Insert Image
-                      </Button>
-                    </div>
-                    <FormControl>
-                      <Textarea
-                        placeholder="<h2>Title</h2><p>Content...</p>"
-                        {...field}
-                        ref={contentRef}
-                        rows={20}
-                      />
-                    </FormControl>
+                    <FormLabel>Content (HTML)</FormLabel>
+                    <FormControl><Textarea placeholder="<h2>Title</h2><p>Content...</p>" {...field} rows={10} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -187,11 +149,6 @@ export function ArticleEditorPage() {
           </CardContent>
         </Card>
       </div>
-      <ImageInserterDialog
-        open={isImageDialogOpen}
-        onOpenChange={setIsImageDialogOpen}
-        onInsertImage={handleInsertImage}
-      />
     </div>
   );
 }
