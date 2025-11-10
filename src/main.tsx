@@ -6,7 +6,6 @@ import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
   RouterProvider,
-  Outlet,
 } from "react-router-dom";
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
@@ -15,24 +14,11 @@ import { HomePage } from '@/pages/HomePage'
 import { BlogPage } from '@/pages/BlogPage';
 import { ArticlePage } from '@/pages/ArticlePage';
 import { GalleryPage } from '@/pages/GalleryPage';
-import SiteHeader from '@/components/SiteHeader';
-import SiteFooter from '@/components/SiteFooter';
-import { Toaster } from '@/components/ui/sonner';
-// A simple layout component can be defined here if not complex
-function AppLayout() {
-  return (
-    <div className="min-h-screen flex flex-col bg-brand-background text-brand-text font-sans">
-      {/* SiteHeader and SiteFooter are now part of each page to avoid creating unrequested files */}
-      <main className="flex-grow">
-        <Outlet />
-      </main>
-      <Toaster richColors />
-    </div>
-  );
-}
+import { AboutPage } from '@/pages/AboutPage';
+import { RootLayout } from '@/components/RootLayout';
 const router = createBrowserRouter([
   {
-    element: <AppLayout />,
+    element: <RootLayout />,
     errorElement: <RouteErrorBoundary />,
     children: [
       {
@@ -50,6 +36,10 @@ const router = createBrowserRouter([
       {
         path: "/gallery",
         element: <GalleryPage />,
+      },
+      {
+        path: "/about",
+        element: <AboutPage />,
       },
     ]
   }

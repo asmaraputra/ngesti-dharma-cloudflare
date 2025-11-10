@@ -30,3 +30,8 @@ export interface Article {
   excerpt: string;
   content: string;
 }
+export interface GalleryImage {
+  id: string;
+  src: string;
+  alt: string;
+}

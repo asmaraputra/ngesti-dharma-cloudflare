@@ -1,4 +1,4 @@
-import type { User, Chat, ChatMessage, Article } from './types';
+import type { User, Chat, ChatMessage, Article, GalleryImage } from './types';
 export const MOCK_USERS: User[] = [
   { id: 'u1', name: 'User A' },
   { id: 'u2', name: 'User B' }
@@ -46,4 +46,18 @@ export const MOCK_ARTICLES: Article[] = [
       <p>Melalui Canang Sari, umat Hindu diingatkan setiap hari untuk menjaga keseimbangan alam semesta, menghormati semua ciptaan, dan senantiasa bersyukur atas karunia kehidupan.</p>
     `,
   },
+];
+export const MOCK_GALLERY_IMAGES: GalleryImage[] = [
+  { id: '1', src: 'https://images.unsplash.com/photo-1587972981425-1a85b1a62a83?q=80&w=800&auto=format&fit=crop', alt: 'Detail arsitektur Pura' },
+  { id: '2', src: 'https://images.unsplash.com/photo-1593693397638-79b607ead5a5?q=80&w=800&auto=format&fit=crop', alt: 'Gerbang utama Pura' },
+  { id: '3', src: 'https://images.unsplash.com/photo-1547483238-f400e657b3c2?q=80&w=800&auto=format&fit=crop', alt: 'Umat sedang bersembahyang' },
+  { id: '4', src: 'https://images.unsplash.com/photo-1603989989813-0a7c3dcb140a?q=80&w=800&auto=format&fit=crop', alt: 'Canang Sari persembahan' },
+  { id: '5', src: 'https://images.unsplash.com/photo-1588133529429-a543a24145a8?q=80&w=800&auto=format&fit=crop', alt: 'Suasana upacara Piodalan' },
+  { id: '6', src: 'https://images.unsplash.com/photo-1519181245277-cffeb31da2e3?q=80&w=800&auto=format&fit=crop', alt: 'Pura di tepi danau' },
+  { id: '7', src: 'https://images.unsplash.com/photo-1618091453913-b57d994c122c?q=80&w=800&auto=format&fit=crop', alt: 'Patung penjaga di Pura' },
+  { id: '8', src: 'https://images.unsplash.com/photo-1559938241-95383b38d2b7?q=80&w=800&auto=format&fit=crop', alt: 'Prosesi upacara Melasti' },
+  { id: '9', src: 'https://images.unsplash.com/photo-1569843834732-94387c1f500c?q=80&w=800&auto=format&fit=crop', alt: 'Anak-anak Bali dalam pakaian adat' },
+  { id: '10', src: 'https://images.unsplash.com/photo-1558992028-b83a82f44a32?q=80&w=800&auto=format&fit=crop', alt: 'Tari Kecak di Pura' },
+  { id: '11', src: 'https://images.unsplash.com/photo-1621333478333-a2a8753a00a2?q=80&w=800&auto=format&fit=crop', alt: 'Pemandangan Pura saat senja' },
+  { id: '12', src: 'https://images.unsplash.com/photo-1570677345915-d72a05ef332f?q=80&w=800&auto=format&fit=crop', alt: 'Detail ukiran kayu di Pura' },
 ];

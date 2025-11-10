@@ -2,8 +2,8 @@
  * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
  */
 import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage, Article } from "@shared/types";
-import { MOCK_ARTICLES, MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
+import type { User, Chat, ChatMessage, Article, GalleryImage } from "@shared/types";
+import { MOCK_ARTICLES, MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS, MOCK_GALLERY_IMAGES } from "@shared/mock-data";
 // USER ENTITY: one DO instance per user
 export class UserEntity extends IndexedEntity<User> {
   static readonly entityName = "user";
@@ -46,8 +46,19 @@ export class ArticleEntity extends IndexedEntity<Article> {
     excerpt: "",
     content: "",
   };
-  // Use slug for the instance ID, which is what keyOf should return.
   // The 'id' property in the state is for satisfying the generic constraint.
-  static keyOf(state: Article): string { return state.slug; }
+  // We ensure id and slug are the same for keying.
+  static override keyOf(state: Article): string { return state.slug; }
   static seedData = MOCK_ARTICLES;
+}
+// GALLERY IMAGE ENTITY: one DO instance per image
+export class GalleryImageEntity extends IndexedEntity<GalleryImage> {
+  static readonly entityName = "galleryImage";
+  static readonly indexName = "galleryImages";
+  static readonly initialState: GalleryImage = {
+    id: "",
+    src: "",
+    alt: "",
+  };
+  static seedData = MOCK_GALLERY_IMAGES;
 }
