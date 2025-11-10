@@ -61,13 +61,13 @@ export function AdminDashboardPage() {
               </div>
             </CardHeader>
             <CardContent className="grid sm:grid-cols-2 gap-6">
-              <Link to="/admin/dashboard" className="block">
+              <div className="block">
                 <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
                   <BookText className="w-8 h-8 text-brand-accent mb-3" />
                   <h3 className="font-semibold text-lg">Article Management</h3>
                   <p className="text-sm text-muted-foreground">Create, edit, and delete blog posts.</p>
                 </div>
-              </Link>
+              </div>
               <Link to="/admin/gallery" className="block">
                 <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
                   <Image className="w-8 h-8 text-brand-accent mb-3" />
