@@ -1,20 +1,52 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, Transition } from 'framer-motion';
 import { ArrowRight, BookOpen, Camera } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { articles, galleryImages } from '@/lib/mock-content';
-const fadeIn = {
+import { Skeleton } from '@/components/ui/skeleton';
+import { galleryImages } from '@/lib/mock-content';
+import { api } from '@/lib/api-client';
+import type { Article } from '@shared/types';
+const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
+const fadeInProps = {
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
-  transition: { duration: 0.6, ease: 'easeOut' },
   viewport: { once: true, amount: 0.3 },
 };
+const ArticleCardSkeleton = () => (
+  <Card className="overflow-hidden h-full flex flex-col">
+    <Skeleton className="w-full h-64" />
+    <CardContent className="p-6 flex-grow">
+      <Skeleton className="h-8 w-3/4 mb-4" />
+      <Skeleton className="h-4 w-full mb-2" />
+      <Skeleton className="h-4 w-full mb-2" />
+      <Skeleton className="h-4 w-2/3" />
+    </CardContent>
+    <CardFooter className="p-6 pt-0">
+      <Skeleton className="h-6 w-1/3" />
+    </CardFooter>
+  </Card>
+);
 export function HomePage() {
-  const recentArticles = articles.slice(0, 2);
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const galleryPreview = galleryImages.slice(0, 4);
+  useEffect(() => {
+    const fetchArticles = async () => {
+      try {
+        const allArticles = await api<Article[]>('/api/articles');
+        setArticles(allArticles.slice(0, 2));
+      } catch (error) {
+        console.error("Failed to fetch articles:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchArticles();
+  }, []);
   return (
     <div className="bg-brand-background font-sans">
       <SiteHeader />
@@ -48,14 +80,14 @@ export function HomePage() {
       {/* About Section */}
       <section className="py-20 md:py-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
-          <motion.div {...fadeIn}>
+          <motion.div {...fadeInProps} transition={fadeInTransition}>
             <img
               src="https://images.unsplash.com/photo-1547483238-f400e657b3c2?q=80&w=800&auto=format&fit=crop"
               alt="Upacara di Pura"
               className="rounded-lg shadow-xl w-full h-auto object-cover aspect-[4/3]"
             />
           </motion.div>
-          <motion.div {...fadeIn}>
+          <motion.div {...fadeInProps} transition={fadeInTransition}>
             <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
             <p className="text-lg text-gray-600 mb-4 leading-relaxed">
               Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
@@ -74,37 +106,44 @@ export function HomePage() {
       {/* Articles Preview */}
       <section className="py-20 md:py-28 bg-stone-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeIn} className="text-center mb-12">
+          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
             <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
               Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
             </p>
           </motion.div>
           <div className="grid md:grid-cols-2 gap-8">
-            {recentArticles.map((article, index) => (
-              <motion.div key={article.slug} {...fadeIn} transition={{ ...fadeIn.transition, delay: index * 0.1 }}>
-                <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
-                  <CardHeader className="p-0">
-                    <img src={article.imageUrl} alt={article.title} className="w-full h-64 object-cover" />
-                  </CardHeader>
-                  <CardContent className="p-6 flex-grow">
-                    <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
-                      <Link to={`/blog/${article.slug}`}>{article.title}</Link>
-                    </CardTitle>
-                    <p className="text-gray-600">{article.excerpt}</p>
-                  </CardContent>
-                  <CardFooter className="p-6 pt-0">
-                    <Button asChild variant="link" className="p-0 text-brand-accent">
-                      <Link to={`/blog/${article.slug}`}>
-                        Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </CardFooter>
-                </Card>
-              </motion.div>
-            ))}
+            {isLoading ? (
+              <>
+                <ArticleCardSkeleton />
+                <ArticleCardSkeleton />
+              </>
+            ) : (
+              articles.map((article, index) => (
+                <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
+                  <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
+                    <CardHeader className="p-0">
+                      <img src={article.imageUrl} alt={article.title} className="w-full h-64 object-cover" />
+                    </CardHeader>
+                    <CardContent className="p-6 flex-grow">
+                      <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
+                        <Link to={`/blog/${article.slug}`}>{article.title}</Link>
+                      </CardTitle>
+                      <p className="text-gray-600">{article.excerpt}</p>
+                    </CardContent>
+                    <CardFooter className="p-6 pt-0">
+                      <Button asChild variant="link" className="p-0 text-brand-accent">
+                        <Link to={`/blog/${article.slug}`}>
+                          Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
+                        </Link>
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                </motion.div>
+              ))
+            )}
           </div>
-          <motion.div {...fadeIn} className="text-center mt-12">
+          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
             <Button asChild size="lg" variant="outline" className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors duration-300">
               <Link to="/blog">
                 <BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel
@@ -116,7 +155,7 @@ export function HomePage() {
       {/* Gallery Preview */}
       <section className="py-20 md:py-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeIn} className="text-center mb-12">
+          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
             <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Galeri Kegiatan</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
               Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
@@ -126,8 +165,8 @@ export function HomePage() {
             {galleryPreview.map((image, index) => (
               <motion.div
                 key={image.id}
-                {...fadeIn}
-                transition={{ ...fadeIn.transition, delay: index * 0.1 }}
+                {...fadeInProps}
+                transition={{ ...fadeInTransition, delay: index * 0.1 }}
                 className="overflow-hidden rounded-lg group"
               >
                 <img
@@ -138,7 +177,7 @@ export function HomePage() {
               </motion.div>
             ))}
           </div>
-          <motion.div {...fadeIn} className="text-center mt-12">
+          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
             <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
               <Link to="/gallery">
                 <Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri
