@@ -5,9 +5,13 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Toaster, toast } from '@/components/ui/sonner'
-import type { User, Chat, ChatMessage } from '@shared/types'
 import { api } from '@/lib/api-client'
 import { AppLayout } from '@/components/layout/AppLayout'
+
+// Local type definitions to fix build after removing invalid import
+type User = { id: string; name: string }
+type Chat = { id: string; title: string }
+type ChatMessage = { id: string; userId: string; text: string; ts: string }
 
 export function DemoPage() {
   // Minimal state — small demo for AI to extend
