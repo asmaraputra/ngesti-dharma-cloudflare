@@ -1,6 +1,6 @@
 # Dharma Sanctuary: Pura Ngesti Dharma
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/asmaraputra/ngesti-dharma-cloudflare)
 
 Dharma Sanctuary is a visually stunning, elegant, and modern web experience designed to introduce Pura Ngesti Dharma to a global audience. The application serves as a digital sanctuary, reflecting the temple's serene and spiritual atmosphere. It will feature a captivating landing page with breathtaking visuals, sections detailing the temple's philosophy and activities, a blog for sharing articles and news, and a beautiful gallery to showcase photographs of events. The design prioritizes an immersive user experience, using custom illustrations, sophisticated typography, and smooth animations to create a premium, 'expensive' feel that is both informative and creatively inspiring.
 
@@ -81,7 +81,7 @@ This command will build the frontend application, bundle the worker code, and de
 
 Alternatively, you can deploy directly from your GitHub repository with a single click.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/asmaraputra/ngesti-dharma-cloudflare)
 
 ## License
 
