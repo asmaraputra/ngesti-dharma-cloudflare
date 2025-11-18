@@ -1,13 +1,14 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import { Wind, Twitter, Instagram, Facebook } from 'lucide-react';
-export default function SiteFooter() {
+import { Landmark, Twitter, Instagram, Facebook } from 'lucide-react';
+function SiteFooter() {
   return (
     <footer className="bg-brand-text text-brand-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-1 space-y-4">
             <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display">
-              <Wind className="h-7 w-7 text-brand-accent" />
+              <Landmark className="h-7 w-7 text-brand-accent" />
               <span>Pura Ngesti Dharma</span>
             </Link>
             <p className="text-sm text-gray-400">
@@ -48,3 +49,5 @@ export default function SiteFooter() {
     </footer>
   );
 }
+
+export default memo(SiteFooter);

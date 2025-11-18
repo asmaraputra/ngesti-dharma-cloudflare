@@ -1,0 +1,143 @@
+name: Performance Checks
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  performance:
+    name: Performance Budget & Lighthouse CI
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+      
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      
+      - name: Run TypeScript type check
+        run: bun run typecheck
+        continue-on-error: false
+      
+      - name: Run ESLint
+        run: bun run lint
+        continue-on-error: false
+      
+      - name: Build production bundle
+        run: bun run build
+        env:
+          NODE_ENV: production
+      
+      - name: Check bundle size
+        run: bun run perf:check
+        continue-on-error: false
+      
+      - name: Run Lighthouse CI
+        run: |
+          bun run build
+          bun run perf:lighthouse
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+        continue-on-error: true
+      
+      - name: Upload bundle stats
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundle-stats
+          path: dist/client/stats.html
+          retention-days: 30
+      
+      - name: Comment PR with bundle size
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            
+            // Get bundle size info
+            const distPath = path.join(process.cwd(), 'dist/client');
+            const files = fs.readdirSync(distPath, { recursive: true });
+            
+            let totalSize = 0;
+            let jsSize = 0;
+            let cssSize = 0;
+            
+            files.forEach(file => {
+              const filePath = path.join(distPath, file);
+              if (fs.statSync(filePath).isFile()) {
+                const size = fs.statSync(filePath).size;
+                totalSize += size;
+                
+                if (file.endsWith('.js')) jsSize += size;
+                if (file.endsWith('.css')) cssSize += size;
+              }
+            });
+            
+            const formatBytes = (bytes) => {
+              return (bytes / 1024).toFixed(2) + ' KB';
+            };
+            
+            const comment = `## 📊 Bundle Size Report
+            
+            | Asset Type | Size | Budget | Status |
+            |-----------|------|--------|--------|
+            | JavaScript | ${formatBytes(jsSize)} | 250 KB | ${jsSize < 256000 ? '✅' : '❌'} |
+            | CSS | ${formatBytes(cssSize)} | 50 KB | ${cssSize < 51200 ? '✅' : '❌'} |
+            | Total | ${formatBytes(totalSize)} | 300 KB | ${totalSize < 307200 ? '✅' : '❌'} |
+            
+            [View detailed bundle analysis](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            `;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  lighthouse:
+    name: Lighthouse Performance Audit
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+      
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      
+      - name: Build
+        run: bun run build
+      
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v11
+        with:
+          urls: |
+            http://localhost:4173/
+            http://localhost:4173/about
+            http://localhost:4173/gallery
+          configPath: './lighthouserc.json'
+          uploadArtifacts: true
+          temporaryPublicStorage: true

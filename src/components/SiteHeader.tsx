@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, Wind, User } from 'lucide-react';
+import { Menu, Landmark, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,7 @@ const navLinks = [
   { href: '/gallery', label: 'Gallery' },
   { href: '/about', label: 'About' },
 ];
-export default function SiteHeader() {
+function SiteHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function SiteHeader() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text">
-            <Wind className="h-7 w-7 text-brand-accent" />
+            <Landmark className="h-7 w-7 text-brand-accent" />
             <span>Pura Ngesti Dharma</span>
           </Link>
           <div className="hidden md:flex items-center space-x-8">
@@ -71,7 +71,7 @@ export default function SiteHeader() {
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                      <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
-                        <Wind className="h-6 w-6 text-brand-accent" />
+                        <Landmark className="h-6 w-6 text-brand-accent" />
                         <span>Pura Ngesti Dharma</span>
                       </Link>
                   </div>
@@ -106,3 +106,5 @@ export default function SiteHeader() {
     </motion.header>
   );
 }
+
+export default memo(SiteHeader);

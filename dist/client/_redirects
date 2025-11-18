@@ -1,0 +1,38 @@
+# Cloudflare Workers Assets Redirects Configuration
+# This file configures routing for the Single Page Application (SPA)
+
+# ============================================================================
+# API ROUTES - Pass through to Hono worker (already handled by run_worker_first)
+# These rules are redundant but included for clarity
+# ============================================================================
+/api/*  200
+
+# ============================================================================
+# SPA FALLBACK - All non-file routes should serve index.html
+# This enables client-side routing with React Router
+# The not_found_handling: single-page-application in wrangler.jsonc handles this
+# but we include explicit rules for clarity and potential edge cases
+# ============================================================================
+
+# Static assets should be served directly (no redirect)
+/assets/*  200
+
+# Manifest and favicons
+/manifest.json  200
+/favicon.ico  200
+/*.ico  200
+
+# Service worker
+/sw.js  200
+/service-worker.js  200
+
+# Robots and sitemap
+/robots.txt  200
+/sitemap.xml  200
+
+# ============================================================================
+# SPA CATCH-ALL
+# All other routes (client-side routes) should serve index.html
+# with status 200 (not 404) to enable React Router to handle routing
+# ============================================================================
+/*  /index.html  200

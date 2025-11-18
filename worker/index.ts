@@ -3,6 +3,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { cache } from 'hono/cache';
 import { userRoutes } from './user-routes';
 import { Env, GlobalDurableObject } from './core-utils';
 
@@ -26,11 +27,95 @@ const app = new Hono<{ Bindings: Env }>();
 
 app.use('*', logger());
 
-app.use('/api/*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowHeaders: ['Content-Type', 'Authorization'] }));
+// CORS Configuration - Allow specific origins in production
+// For development: localhost:3000, localhost:4173 (preview)
+// For production: Add your custom domain here
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:4173',
+  'https://dharma-sanctuary-jl1hzkvwnwxsiyu3dmgkv.workers.dev',
+  // Add custom domain here when available:
+  // 'https://your-domain.com',
+];
+
+app.use('/api/*', cors({ 
+  origin: (origin) => {
+    // Allow requests with no origin (e.g., mobile apps, Postman)
+    if (!origin) return null;
+    // Check if origin is in allowed list
+    if (allowedOrigins.includes(origin)) return origin;
+    // In development, allow any localhost origin
+    if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+      return origin;
+    }
+    // Otherwise deny
+    return null;
+  },
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], 
+  allowHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400, // 24 hours
+  credentials: false,
+}));
+
+// Security Headers Middleware for API routes
+app.use('/api/*', async (c, next) => {
+  await next();
+  
+  // API responses should not be cached by default
+  // Individual routes can override this by setting their own headers
+  if (!c.res.headers.get('Cache-Control')) {
+    c.res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  }
+  
+  // Comprehensive Security Headers (OWASP recommended)
+  
+  // Prevent MIME type sniffing
+  c.res.headers.set('X-Content-Type-Options', 'nosniff');
+  
+  // Prevent clickjacking attacks
+  c.res.headers.set('X-Frame-Options', 'DENY');
+  
+  // Content Security Policy (CSP)
+  // Restricts sources from which content can be loaded
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Allow inline scripts for Vite/React
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https: blob:",
+    "connect-src 'self' https://images.unsplash.com",
+    "frame-ancestors 'none'", // Equivalent to X-Frame-Options: DENY
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+  c.res.headers.set('Content-Security-Policy', csp);
+  
+  // Referrer Policy - Control information sent in Referer header
+  c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  
+  // Permissions Policy (formerly Feature-Policy)
+  // Restrict access to browser features
+  c.res.headers.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  
+  // HTTP Strict Transport Security (HSTS)
+  // Force HTTPS connections (only for production)
+  // max-age=31536000 (1 year), includeSubDomains, preload
+  c.res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  
+  // X-XSS-Protection (legacy but still useful for older browsers)
+  c.res.headers.set('X-XSS-Protection', '1; mode=block');
+});
 
 userRoutes(app);
 
-app.get('/api/health', (c) => c.json({ success: true, data: { status: 'healthy', timestamp: new Date().toISOString() }}));
+// Health check endpoint with short cache (5 minutes)
+app.get('/api/health', 
+  cache({
+    cacheName: 'health-check',
+    cacheControl: 'public, max-age=300', // 5 minutes
+  }),
+  (c) => c.json({ success: true, data: { status: 'healthy', timestamp: new Date().toISOString() }})
+);
 
 app.post('/api/client-errors', async (c) => {
   try {
@@ -41,6 +126,73 @@ app.post('/api/client-errors', async (c) => {
   } catch (error) {
     console.error('[CLIENT ERROR HANDLER] Failed:', error);
     return c.json({ success: false, error: 'Failed to process' }, 500);
+  }
+});
+
+// Web Vitals Analytics Endpoint
+interface WebVitalsPayload {
+  metrics: Array<{
+    name: string;
+    value: number;
+    rating: string;
+  }>;
+  page: string;
+  timestamp: number;
+  sessionId: string;
+  userAgent: string;
+  connection?: {
+    effectiveType?: string;
+    downlink?: number;
+    rtt?: number;
+  };
+}
+
+app.post('/api/analytics/web-vitals', async (c) => {
+  try {
+    const payload = await c.req.json<WebVitalsPayload>();
+    
+    // Validate required fields
+    if (!payload.metrics || !Array.isArray(payload.metrics)) {
+      return c.json({ success: false, error: 'Missing or invalid metrics' }, 400);
+    }
+    
+    // Log to Cloudflare Analytics
+    // In production, this would send to Cloudflare Analytics API or store in Durable Objects
+    console.log('[WEB VITALS]', JSON.stringify({
+      page: payload.page,
+      sessionId: payload.sessionId,
+      metrics: payload.metrics,
+      connection: payload.connection,
+      timestamp: new Date(payload.timestamp).toISOString(),
+    }));
+    
+    // Calculate performance score
+    const scores = payload.metrics.reduce((acc, metric) => {
+      acc[metric.name] = {
+        value: metric.value,
+        rating: metric.rating,
+      };
+      return acc;
+    }, {} as Record<string, { value: number; rating: string }>);
+    
+    // Check for performance issues
+    const issues = payload.metrics.filter(m => m.rating === 'poor');
+    if (issues.length > 0) {
+      console.warn(`[WEB VITALS WARNING] ${issues.length} poor metrics on ${payload.page}:`, 
+        issues.map(i => `${i.name}=${i.value}`).join(', ')
+      );
+    }
+    
+    return c.json({ 
+      success: true, 
+      data: { 
+        received: payload.metrics.length,
+        scores,
+      }
+    });
+  } catch (error) {
+    console.error('[WEB VITALS HANDLER] Failed:', error);
+    return c.json({ success: false, error: 'Failed to process metrics' }, 500);
   }
 });
 

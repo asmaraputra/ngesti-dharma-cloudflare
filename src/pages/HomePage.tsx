@@ -7,6 +7,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
 import type { Article, GalleryImage } from '@shared/types';
 const heroImages = [
@@ -71,17 +72,26 @@ export function HomePage() {
       {/* Hero Section */}
       <section className="relative h-[80vh] min-h-[600px] flex items-center justify-center text-center text-white overflow-hidden">
         <div className="absolute inset-0 bg-black/50 z-10"></div>
-        <AnimatePresence>
-          <motion.img
+        <AnimatePresence mode="wait">
+          <motion.div
             key={currentImageIndex}
-            src={heroImages[currentImageIndex]}
-            alt="Pura Ngesti Dharma"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0"
             initial={{ opacity: 0, scale: 1.05 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 2, ease: 'easeInOut' }}
-          />
+          >
+            <OptimizedImage
+              src={heroImages[currentImageIndex]}
+              alt="Pura Ngesti Dharma"
+              imageType="hero"
+              quality={70}
+              responsive={true}
+              priority={true}
+              className="absolute inset-0 w-full h-full"
+              objectFit="cover"
+            />
+          </motion.div>
         </AnimatePresence>
         <div className="relative z-20 max-w-4xl mx-auto px-4">
           <motion.h1
@@ -106,10 +116,14 @@ export function HomePage() {
       <section className="py-20 md:py-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
           <motion.div {...fadeInProps} transition={fadeInTransition}>
-            <img
+            <OptimizedImage
               src="https://images.unsplash.com/photo-1547483238-f400e657b3c2?q=80&w=800&auto=format&fit=crop"
               alt="Upacara di Pura"
-              className="rounded-lg shadow-xl w-full h-auto object-cover aspect-[4/3]"
+              imageType="card"
+              quality={75}
+              responsive={true}
+              className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
+              objectFit="cover"
             />
           </motion.div>
           <motion.div {...fadeInProps} transition={fadeInTransition}>
@@ -148,7 +162,15 @@ export function HomePage() {
                 <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
                   <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
                     <CardHeader className="p-0">
-                      <img src={article.imageUrl} alt={article.title} className="w-full h-64 object-cover" />
+                      <OptimizedImage
+                        src={article.imageUrl}
+                        alt={article.title}
+                        imageType="card"
+                        quality={75}
+                        responsive={true}
+                        className="w-full h-64"
+                        objectFit="cover"
+                      />
                     </CardHeader>
                     <CardContent className="p-6 flex-grow">
                       <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
@@ -199,10 +221,14 @@ export function HomePage() {
                   transition={{ ...fadeInTransition, delay: index * 0.1 }}
                   className="overflow-hidden rounded-lg group"
                 >
-                  <img
+                  <OptimizedImage
                     src={image.src}
                     alt={image.alt}
-                    className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-110"
+                    imageType="thumbnail"
+                    quality={75}
+                    responsive={true}
+                    className="w-full h-full aspect-square transition-transform duration-500 group-hover:scale-110"
+                    objectFit="cover"
                   />
                 </motion.div>
               ))

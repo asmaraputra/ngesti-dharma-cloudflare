@@ -1,0 +1,212 @@
+/**
+ * Image Optimization Utilities
+ * Provides functions for responsive image loading, format detection, and lazy loading
+ */
+
+export interface ImageParams {
+  width?: number;
+  height?: number;
+  quality?: number;
+  format?: 'avif' | 'webp' | 'jpg' | 'auto';
+  fit?: 'crop' | 'scale' | 'fill';
+}
+
+export interface ResponsiveImageConfig {
+  src: string;
+  widths: number[];
+  quality?: number;
+}
+
+/**
+ * Check if browser supports AVIF format
+ */
+export function supportsAvif(): boolean {
+  if (typeof document === 'undefined') return false;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  return canvas.toDataURL('image/avif').indexOf('data:image/avif') === 0;
+}
+
+/**
+ * Check if browser supports WebP format
+ */
+export function supportsWebp(): boolean {
+  if (typeof document === 'undefined') return false;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  return canvas.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+}
+
+/**
+ * Get the best supported image format for the current browser
+ */
+export function getBestImageFormat(): 'avif' | 'webp' | 'jpg' {
+  if (supportsAvif()) return 'avif';
+  if (supportsWebp()) return 'webp';
+  return 'jpg';
+}
+
+/**
+ * Generate optimized Unsplash URL with parameters
+ * @param url Original Unsplash URL
+ * @param params Image optimization parameters
+ */
+export function getOptimizedImageUrl(url: string, params: ImageParams = {}): string {
+  try {
+    const urlObj = new URL(url);
+    const searchParams = urlObj.searchParams;
+
+    // Set width
+    if (params.width) {
+      searchParams.set('w', params.width.toString());
+    }
+
+    // Set height
+    if (params.height) {
+      searchParams.set('h', params.height.toString());
+    }
+
+    // Set quality (default 75 for good balance)
+    const quality = params.quality ?? 75;
+    searchParams.set('q', quality.toString());
+
+    // Set format
+    const format = params.format === 'auto' ? getBestImageFormat() : params.format;
+    if (format === 'avif') {
+      searchParams.set('fm', 'avif');
+    } else if (format === 'webp') {
+      searchParams.set('fm', 'webp');
+    } else {
+      searchParams.set('fm', 'jpg');
+    }
+
+    // Set fit mode (default crop)
+    searchParams.set('fit', params.fit ?? 'crop');
+
+    // Enable auto formatting and optimization
+    searchParams.set('auto', 'format');
+
+    return urlObj.toString();
+  } catch (error) {
+    console.warn('Failed to optimize image URL:', error);
+    return url;
+  }
+}
+
+/**
+ * Generate srcSet string for responsive images
+ * @param config Responsive image configuration
+ */
+export function generateSrcSet(config: ResponsiveImageConfig): string {
+  const { src, widths, quality = 75 } = config;
+  const format = getBestImageFormat();
+
+  return widths
+    .map((width) => {
+      const optimizedUrl = getOptimizedImageUrl(src, {
+        width,
+        quality,
+        format,
+        fit: 'crop',
+      });
+      return `${optimizedUrl} ${width}w`;
+    })
+    .join(', ');
+}
+
+/**
+ * Generate sizes attribute for responsive images based on common breakpoints
+ */
+export function generateSizes(maxWidth?: string): string {
+  if (maxWidth) {
+    return maxWidth;
+  }
+  
+  return [
+    '(max-width: 640px) 100vw',
+    '(max-width: 768px) 50vw',
+    '(max-width: 1024px) 33vw',
+    '25vw',
+  ].join(', ');
+}
+
+/**
+ * Intersection Observer options for lazy loading
+ */
+export const LAZY_LOAD_OPTIONS: IntersectionObserverInit = {
+  root: null,
+  rootMargin: '50px', // Start loading 50px before image enters viewport
+  threshold: 0.01,
+};
+
+/**
+ * Create an Intersection Observer for lazy loading images
+ * @param callback Function to call when element intersects
+ */
+export function createLazyLoadObserver(
+  callback: (entry: IntersectionObserverEntry) => void
+): IntersectionObserver {
+  return new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        callback(entry);
+      }
+    });
+  }, LAZY_LOAD_OPTIONS);
+}
+
+/**
+ * Preload an image to avoid layout shift
+ * @param src Image source URL
+ */
+export function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+/**
+ * Get responsive image widths based on device type
+ */
+export function getResponsiveWidths(type: 'thumbnail' | 'card' | 'hero' | 'full'): number[] {
+  switch (type) {
+    case 'thumbnail':
+      return [200, 400, 600];
+    case 'card':
+      return [400, 800, 1200];
+    case 'hero':
+      return [640, 1280, 1920];
+    case 'full':
+      return [800, 1200, 1600, 2400];
+    default:
+      return [400, 800, 1200];
+  }
+}
+
+/**
+ * Calculate blur data URL for placeholder
+ * @param width Blur image width
+ * @param height Blur image height
+ */
+export function getBlurDataUrl(width = 10, height = 10): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  
+  if (ctx) {
+    // Create a subtle gradient
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, '#f3f4f6');
+    gradient.addColorStop(1, '#e5e7eb');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+  }
+  
+  return canvas.toDataURL('image/jpeg', 0.1);
+}

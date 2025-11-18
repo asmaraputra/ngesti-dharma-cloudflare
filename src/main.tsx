@@ -1,7 +1,11 @@
 import '@/lib/errorReporter';
 import { enableMapSet } from "immer";
 enableMapSet();
-import { StrictMode } from 'react'
+
+if (import.meta.env.DEV) {
+  import('react-grab').catch(() => {});
+}
+import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
@@ -10,18 +14,23 @@ import {
 import { ThemeProvider } from 'next-themes';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
+import { PageLoader } from '@/components/PageLoader';
 import '@/index.css'
-import { HomePage } from '@/pages/HomePage'
-import { BlogPage } from '@/pages/BlogPage';
-import { ArticlePage } from '@/pages/ArticlePage';
-import { GalleryPage } from '@/pages/GalleryPage';
-import { AboutPage } from '@/pages/AboutPage';
+
+// Lazy load page components
+const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })));
+const BlogPage = lazy(() => import('@/pages/BlogPage').then(m => ({ default: m.BlogPage })));
+const ArticlePage = lazy(() => import('@/pages/ArticlePage').then(m => ({ default: m.ArticlePage })));
+const GalleryPage = lazy(() => import('@/pages/GalleryPage').then(m => ({ default: m.GalleryPage })));
+const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })));
+const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
+const ArticleEditorPage = lazy(() => import('@/pages/admin/ArticleEditorPage').then(m => ({ default: m.ArticleEditorPage })));
+const AdminGalleryPage = lazy(() => import('@/pages/admin/AdminGalleryPage').then(m => ({ default: m.AdminGalleryPage })));
+
 import { RootLayout } from '@/components/RootLayout';
-import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
-import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
-import { ArticleEditorPage } from '@/pages/admin/ArticleEditorPage';
-import { AdminGalleryPage } from '@/pages/admin/AdminGalleryPage';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { initWebVitals } from '@/lib/web-vitals';
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -30,28 +39,28 @@ const router = createBrowserRouter([
       // Public routes
       {
         path: "/",
-        element: <HomePage />,
+        element: <Suspense fallback={<PageLoader />}><HomePage /></Suspense>,
       },
       {
         path: "/blog",
-        element: <BlogPage />,
+        element: <Suspense fallback={<PageLoader />}><BlogPage /></Suspense>,
       },
       {
         path: "/blog/:slug",
-        element: <ArticlePage />,
+        element: <Suspense fallback={<PageLoader />}><ArticlePage /></Suspense>,
       },
       {
         path: "/gallery",
-        element: <GalleryPage />,
+        element: <Suspense fallback={<PageLoader />}><GalleryPage /></Suspense>,
       },
       {
         path: "/about",
-        element: <AboutPage />,
+        element: <Suspense fallback={<PageLoader />}><AboutPage /></Suspense>,
       },
       // Admin login route (unprotected)
       {
         path: "/admin/login",
-        element: <AdminLoginPage />,
+        element: <Suspense fallback={<PageLoader />}><AdminLoginPage /></Suspense>,
       },
       // Protected admin routes
       {
@@ -60,25 +69,30 @@ const router = createBrowserRouter([
         children: [
           {
             path: "dashboard",
-            element: <AdminDashboardPage />,
+            element: <Suspense fallback={<PageLoader />}><AdminDashboardPage /></Suspense>,
           },
           {
             path: "new-article",
-            element: <ArticleEditorPage />,
+            element: <Suspense fallback={<PageLoader />}><ArticleEditorPage /></Suspense>,
           },
           {
             path: "edit-article/:slug",
-            element: <ArticleEditorPage />,
+            element: <Suspense fallback={<PageLoader />}><ArticleEditorPage /></Suspense>,
           },
           {
             path: "gallery",
-            element: <AdminGalleryPage />,
+            element: <Suspense fallback={<PageLoader />}><AdminGalleryPage /></Suspense>,
           },
         ],
       },
     ]
   }
 ]);
+// Initialize Web Vitals tracking in production
+if (!import.meta.env.DEV) {
+  initWebVitals().catch(console.error);
+}
+
 // Do not touch this code
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

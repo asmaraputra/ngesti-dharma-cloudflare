@@ -1,0 +1,1 @@
+async function a(a,t){const e=await fetch(a,{headers:{"Content-Type":"application/json"},...t}),o=await e.json();if(!e.ok||!o.success||void 0===o.data)throw new Error(o.error||"Request failed");return o.data}export{a};

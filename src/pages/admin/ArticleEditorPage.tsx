@@ -88,8 +88,8 @@ export function ArticleEditorPage() {
         toast.success('Article created successfully!');
       }
       navigate('/admin/dashboard');
-    } catch (error: any) {
-      const errorMessage = error?.message || 'An error occurred.';
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred.';
       toast.error(errorMessage);
       console.error(error);
     }

@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { exec } from "node:child_process";
 import pino from "pino";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { visualizer } from "rollup-plugin-visualizer";
 
 const logger = pino();
 
@@ -89,13 +90,62 @@ function watchDependenciesPlugin() {
 export default ({ mode }: { mode: string }) => {
   const env = loadEnv(mode, process.cwd());
   return defineConfig({
-    plugins: [react(), cloudflare(), watchDependenciesPlugin()],
+    plugins: [
+      react(), 
+      cloudflare(), 
+      watchDependenciesPlugin(),
+      mode !== 'lib' ? visualizer({
+        filename: "dist/client/stats.html",
+        open: false,
+        gzipSize: true,
+        brotliSize: true,
+      }) : null,
+    ],
     build: {
-      minify: true,
-      sourcemap: "inline", // Use inline source maps for better error reporting
+      minify: "terser",
+      sourcemap: false,
+      terserOptions: {
+        compress: {
+          drop_console: false,
+          drop_debugger: true,
+        },
+        mangle: true,
+      },
+      // Performance budget (will warn if exceeded)
+      chunkSizeWarningLimit: 600, // 600 KB
       rollupOptions: {
         output: {
           sourcemapExcludeSources: false, // Include original source in source maps
+          // Manual chunk splitting strategy
+          manualChunks: (id) => {
+            // Vendor chunk: all node_modules
+            if (id.includes("node_modules")) {
+              // Radix UI components in separate chunk
+              if (id.includes("@radix-ui")) {
+                return "vendor-radix";
+              }
+              // React core libraries
+              if (id.includes("react") || id.includes("react-dom") || id.includes("react-router")) {
+                return "vendor-react";
+              }
+              // Animation libraries
+              if (id.includes("framer-motion") || id.includes("tw-animate")) {
+                return "vendor-animation";
+              }
+              // Chart and visualization libraries
+              if (id.includes("recharts") || id.includes("react-photo-album") || id.includes("yet-another-react-lightbox")) {
+                return "vendor-viz";
+              }
+              // Remaining vendor code
+              return "vendor-misc";
+            }
+          },
+        },
+        // Aggressive tree-shaking
+        treeshake: {
+          moduleSideEffects: false,
+          propertyReadSideEffects: false,
+          tryCatchDeoptimization: false,
         },
       },
     },

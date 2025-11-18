@@ -1,0 +1,15 @@
+{
+  "_vendor-misc-BmEvbrsV.js": {
+    "file": "assets/vendor-misc-BmEvbrsV.js",
+    "name": "vendor-misc"
+  },
+  "virtual:cloudflare/worker-entry": {
+    "file": "index.js",
+    "name": "index",
+    "src": "virtual:cloudflare/worker-entry",
+    "isEntry": true,
+    "imports": [
+      "_vendor-misc-BmEvbrsV.js"
+    ]
+  }
+}

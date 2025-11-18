@@ -8,6 +8,9 @@ import type { Context } from "hono";
 
 export interface Env {
   GlobalDurableObject: DurableObjectNamespace<GlobalDurableObject>;
+  // Security: Admin password should be set via Cloudflare Workers environment variable
+  // Set via: wrangler secret put ADMIN_PASSWORD
+  ADMIN_PASSWORD?: string;
 }
 
 type Doc<T> = { v: number; data: T };
@@ -319,3 +322,101 @@ export const ok = <T>(c: Context, data: T) => c.json({ success: true, data } as 
 export const bad = (c: Context, error: string) => c.json({ success: false, error } as ApiResponse, 400);
 export const notFound = (c: Context, error = 'not found') => c.json({ success: false, error } as ApiResponse, 404);
 export const isStr = (s: unknown): s is string => typeof s === 'string' && s.length > 0;
+
+// SECURITY & VALIDATION HELPERS
+
+/**
+ * Sanitize string input to prevent XSS attacks
+ * Removes potentially dangerous characters and HTML tags
+ */
+export function sanitizeString(input: string): string {
+  if (typeof input !== 'string') return '';
+  
+  // Remove HTML tags
+  let sanitized = input.replace(/<[^>]*>/g, '');
+  
+  // Escape special characters
+  sanitized = sanitized
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;');
+  
+  return sanitized;
+}
+
+/**
+ * Validate URL format (for image sources)
+ * Only allows HTTPS URLs from trusted domains
+ */
+export function isValidUrl(url: string): boolean {
+  if (typeof url !== 'string' || url.length === 0) return false;
+  
+  try {
+    const parsed = new URL(url);
+    
+    // Only allow HTTPS (or HTTP for localhost in dev)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
+    
+    // Whitelist trusted image domains
+    const trustedDomains = [
+      'images.unsplash.com',
+      'unsplash.com',
+      'localhost', // Dev only
+      '127.0.0.1', // Dev only
+    ];
+    
+    // Check if hostname is in trusted domains or is a subdomain
+    const isAllowed = trustedDomains.some(domain => 
+      parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`)
+    );
+    
+    return isAllowed;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validate slug format (alphanumeric with hyphens only)
+ */
+export function isValidSlug(slug: string): boolean {
+  if (typeof slug !== 'string' || slug.length === 0) return false;
+  return /^[a-z0-9-]+$/.test(slug);
+}
+
+/**
+ * Validate image file extension
+ */
+export function isValidImageExtension(url: string): boolean {
+  const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+  const lowerUrl = url.toLowerCase();
+  return validExtensions.some(ext => lowerUrl.includes(ext));
+}
+
+/**
+ * Rate limiting helper (simple in-memory counter)
+ * In production, use Cloudflare Rate Limiting or Durable Objects
+ */
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+export function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const record = rateLimitMap.get(key);
+  
+  if (!record || now > record.resetAt) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  
+  if (record.count >= maxRequests) {
+    return false;
+  }
+  
+  record.count++;
+  return true;
+}
