@@ -7,6 +7,15 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+- Image optimization: Replaced 8 direct `<img>` tags with `OptimizedImage` component for better performance
+  - Added responsive image loading with srcSet and proper quality settings
+  - Implemented lazy loading with Intersection Observer
+  - Applied quality optimization (75-85%) and appropriate imageType for each use case
+  - Set priority flag for above-fold images (hero, article thumbnails)
+  - Expected 50-70% reduction in image sizes and faster LCP performance
+  - Fixed missing OptimizedImage imports in BlogPage and AboutPage
+
 ## [0.1.0] - 2025-11-19
 
 ### Added
