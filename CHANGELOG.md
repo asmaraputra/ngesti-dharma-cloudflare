@@ -7,6 +7,16 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- Uploadthing CDN URL optimization for all uploaded images
+  - Auto-detect Uploadthing URLs and apply CDN transformations
+  - Responsive width variants with ?w= parameter (?w=200, 400, 600, 800, 1200, etc)
+  - Quality optimization via ?q= parameter (defaults to 75%)
+  - Format auto-detection via ?f=auto (AVIF → WebP → JPG per browser)
+  - Expected 30-40% additional size reduction at CDN level
+  - Responsive images truly responsive with CDN-level resizing
+  - Better caching with pre-resized variants
+
 ### Changed
 - Image optimization: Replaced 8 direct `<img>` tags with `OptimizedImage` component for better performance
   - Added responsive image loading with srcSet and proper quality settings
@@ -15,6 +25,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - Set priority flag for above-fold images (hero, article thumbnails)
   - Expected 50-70% reduction in image sizes and faster LCP performance
   - Fixed missing OptimizedImage imports in BlogPage and AboutPage
+  - image-utils.ts now handles both Unsplash and Uploadthing URLs with auto-routing
 
 ## [0.1.0] - 2025-11-19
 
