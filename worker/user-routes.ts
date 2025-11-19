@@ -7,16 +7,52 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/test', (c) => c.json({ success: true, data: { name: 'CF Workers Demo' }}));
   // ADMIN
   app.post('/api/admin/login', async (c) => {
-    const { password } = await c.req.json<{ password?: string }>();
+    const { password, turnstileToken } = await c.req.json<{ password?: string; turnstileToken?: string }>();
     
     // Security: Use environment variable for admin password
     // Set via: wrangler secret put ADMIN_PASSWORD
     // Fallback to hardcoded password ONLY for development
     const adminPassword = c.env.ADMIN_PASSWORD || 'dharma_admin_2024';
+    const turnstileSecretKey = c.env.TURNSTILE_SECRET_KEY;
     
     // Basic input validation
     if (!password || typeof password !== 'string' || password.length === 0) {
       return c.json({ success: false, error: 'Password is required' }, 400);
+    }
+    
+    if (!turnstileToken || typeof turnstileToken !== 'string') {
+      return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
+    }
+    
+    if (!turnstileSecretKey) {
+      return c.json({ success: false, error: 'Server configuration error' }, 500);
+    }
+    
+    // Validate Turnstile token with Cloudflare
+    try {
+      const verifyResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          secret: turnstileSecretKey,
+          response: turnstileToken,
+        }),
+      });
+      
+      const verifyData = await verifyResponse.json<{
+        success: boolean;
+        error_codes?: string[];
+        challenge_ts?: string;
+        hostname?: string;
+      }>();
+      
+      if (!verifyData.success) {
+        return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
+      }
+    } catch (error) {
+      return c.json({ success: false, error: 'CAPTCHA verification error' }, 500);
     }
     
     // Rate limiting should be implemented via Cloudflare Rate Limiting rules
