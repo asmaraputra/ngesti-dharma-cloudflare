@@ -14,17 +14,16 @@ export function AuthorCard({ author, date }: AuthorCardProps) {
   const readingTime = 5;
 
   return (
-    <div className="bg-stone-50 border border-gray-200 rounded-lg p-6 my-12">
-      <div className="flex items-center gap-4">
-        <div className="bg-gradient-to-br from-brand-accent/20 to-yellow-200/20 rounded-full p-4">
-          <User className="h-8 w-8 text-brand-accent" />
-        </div>
-        <div className="flex-grow">
-          <p className="font-semibold text-gray-900">{author}</p>
-          <p className="text-sm text-gray-600">
-            {formatDate(date)} • {readingTime} min read
-          </p>
-        </div>
+    <div className="flex items-center gap-3 mb-6">
+      <div className="bg-gradient-to-br from-brand-accent/20 to-yellow-200/20 rounded-full p-2">
+        <User className="h-5 w-5 text-brand-accent" />
+      </div>
+      <div className="flex items-center gap-2 text-sm text-gray-600">
+        <span className="font-semibold text-gray-900">{author}</span>
+        <span>•</span>
+        <span>{formatDate(date)}</span>
+        <span>•</span>
+        <span>{readingTime} min read</span>
       </div>
     </div>
   );

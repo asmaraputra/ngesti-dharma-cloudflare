@@ -9,7 +9,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api-client';
 import { AuthorCard } from '@/components/blog/AuthorCard';
-import { SocialShare } from '@/components/blog/SocialShare';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
 import type { Article } from '@shared/types';
 const ArticlePageSkeleton = () => (
@@ -55,10 +54,18 @@ export function ArticlePage() {
     fetchArticle();
   }, [slug]);
 
-  const getRelatedArticles = (currentArticle: Article, allArticles: Article[]) => {
+  const getLatestArticles = (currentArticle: Article, allArticles: Article[]) => {
     return allArticles
       .filter(a => a.slug !== currentArticle.slug)
-      .sort(() => Math.random() - 0.5)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 3);
+  };
+
+  const getTrendingArticles = (currentArticle: Article, allArticles: Article[]) => {
+    // Sort by date as proxy for popularity until we have view counts
+    return allArticles
+      .filter(a => a.slug !== currentArticle.slug)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 3);
   };
 
@@ -88,7 +95,8 @@ export function ArticlePage() {
     }
 
     const adjacentArticles = getAdjacentArticles(article, allArticles);
-    const relatedArticles = getRelatedArticles(article, allArticles);
+    const latestArticles = getLatestArticles(article, allArticles);
+    const trendingArticles = getTrendingArticles(article, allArticles);
 
     return (
       <motion.div
@@ -96,119 +104,98 @@ export function ArticlePage() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7 }}
       >
-        <div className="bg-gradient-to-b from-gray-900 to-gray-800 relative">
-          <img 
-            src={article.imageUrl} 
-            alt={article.title} 
-            className="w-full h-96 object-cover opacity-40 absolute inset-0"
-          />
-          <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <Button asChild variant="ghost" className="mb-6 text-white hover:text-gray-200">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-4 pb-12">
+          <div className="lg:col-span-8">
+            <Button asChild variant="ghost" className="mb-6 text-gray-600 hover:text-gray-900 -ml-4">
               <Link to="/blog" className="flex items-center">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
               </Link>
             </Button>
-            <h1 className="text-4xl md:text-5xl font-display text-white font-bold mb-4 leading-tight">{article.title}</h1>
-            <p className="text-gray-300 text-lg">{article.excerpt}</p>
+
+            <h1 className="text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-gray-900">{article.title}</h1>
+            
+            <AuthorCard author={article.author} date={article.date} />
+
+            <img 
+              src={article.imageUrl} 
+              alt={article.title} 
+              className="w-full h-96 object-cover rounded-lg mb-8"
+            />
+
+            <div
+              className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
+              dangerouslySetInnerHTML={{ __html: article.content }}
+            />
+
+            <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
           </div>
-        </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2">
-              <AuthorCard author={article.author} date={article.date} />
-              
-              <div className="mb-12 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <SocialShare title={article.title} />
-              </div>
-
-              <div
-                className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
-                dangerouslySetInnerHTML={{ __html: article.content }}
-              />
-
-              <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
-            </div>
-
-            <aside className="lg:col-span-1">
-              <div className="space-y-6 sticky top-24">
-                {relatedArticles.length > 0 && (
-                  <Card className="border border-gray-200">
-                    <CardHeader>
-                      <CardTitle className="text-lg font-display">Baca Juga</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {relatedArticles.map((relArticle) => (
-                        <Link key={relArticle.slug} to={`/blog/${relArticle.slug}`} className="block group">
-                          <div className="flex gap-3">
-                            <img 
-                              src={relArticle.imageUrl} 
-                              alt={relArticle.title}
-                              className="w-20 h-20 object-cover rounded group-hover:opacity-75 transition-opacity"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
-                                {relArticle.title}
-                              </h4>
-                              <p className="text-xs text-gray-500">{relArticle.author}</p>
-                            </div>
-                          </div>
-                        </Link>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-
+          <aside className="hidden lg:block lg:col-span-4">
+            <div className="space-y-6 sticky top-24">
+              {/* What's New */}
+              {latestArticles.length > 0 && (
                 <Card className="border border-gray-200">
                   <CardHeader>
-                    <CardTitle className="text-lg font-display">Share</CardTitle>
+                    <CardTitle className="text-lg font-display">What's New</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className="flex gap-2 flex-wrap">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${window.location.href}`, '_blank')}
-                        className="text-blue-600 border-blue-200 hover:bg-blue-50"
-                      >
-                        FB
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => window.open(`https://twitter.com/intent/tweet?url=${window.location.href}`, '_blank')}
-                        className="text-blue-400 border-blue-200 hover:bg-blue-50"
-                      >
-                        𝕏
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => window.open(`https://wa.me/?text=${article.title}%20${window.location.href}`, '_blank')}
-                        className="text-green-600 border-green-200 hover:bg-green-50"
-                      >
-                        WA
-                      </Button>
-                    </div>
+                  <CardContent className="space-y-4">
+                    {latestArticles.map((article, index) => (
+                      <Link key={article.slug} to={`/blog/${article.slug}`} className="block group">
+                        <div className="flex gap-3">
+                          <span className="text-2xl font-bold text-brand-accent flex-shrink-0 w-8">{index + 1}</span>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
+                              {article.title}
+                            </h4>
+                            <p className="text-xs text-gray-500">{article.author}</p>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
                   </CardContent>
                 </Card>
+              )}
 
-                <Card className="border border-gray-200 bg-gradient-to-br from-brand-accent/10 to-yellow-200/10">
+              {/* Trending */}
+              {trendingArticles.length > 0 && (
+                <Card className="border border-gray-200">
                   <CardHeader>
-                    <CardTitle className="text-lg font-display">About Pura</CardTitle>
+                    <CardTitle className="text-lg font-display">Trending</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-gray-600 mb-4">
-                      Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary spiritual bagi community kami.
-                    </p>
-                    <Button asChild variant="outline" className="w-full">
-                      <Link to="/about">Learn More</Link>
-                    </Button>
+                  <CardContent className="space-y-4">
+                    {trendingArticles.map((article, index) => (
+                      <Link key={article.slug} to={`/blog/${article.slug}`} className="block group">
+                        <div className="flex gap-3">
+                          <span className="text-2xl font-bold text-red-500 flex-shrink-0 w-8">{index + 1}</span>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
+                              {article.title}
+                            </h4>
+                            <p className="text-xs text-gray-500">{article.author}</p>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
                   </CardContent>
                 </Card>
-              </div>
-            </aside>
-          </div>
+              )}
+
+              {/* Tentang Pura */}
+              <Card className="border border-gray-200 bg-gradient-to-br from-brand-accent/10 to-yellow-200/10">
+                <CardHeader>
+                  <CardTitle className="text-lg font-display">Tentang Pura</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary spiritual bagi community kami.
+                  </p>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link to="/about">Selengkapnya</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </aside>
         </div>
 
         <style>{`
@@ -292,9 +279,7 @@ export function ArticlePage() {
     <div className="bg-brand-background font-sans">
       <SiteHeader />
       <main className="py-20 md:py-28">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          {renderContent()}
-        </div>
+        {renderContent()}
       </main>
       <SiteFooter />
     </div>

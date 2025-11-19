@@ -10,30 +10,50 @@ interface ArticleNavigationProps {
 
 export function ArticleNavigation({ previousArticle, nextArticle }: ArticleNavigationProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-12 pt-8 border-t border-gray-200">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-12 pt-8 border-t border-gray-200">
       {previousArticle ? (
-        <Button asChild variant="outline" className="justify-start h-auto p-4 text-left">
-          <Link to={`/blog/${previousArticle.slug}`}>
-            <ArrowLeft className="h-5 w-5 mr-3 flex-shrink-0" />
-            <div>
-              <p className="text-xs text-gray-500 mb-1">Previous Article</p>
-              <p className="font-semibold text-sm">{previousArticle.title}</p>
+        <Link 
+          to={`/blog/${previousArticle.slug}`} 
+          className="group border border-gray-200 rounded-lg overflow-hidden hover:border-brand-accent transition-colors"
+        >
+          <div className="flex items-center gap-4 p-4">
+            <div className="flex-shrink-0">
+              <ArrowLeft className="h-5 w-5 text-gray-500 group-hover:text-brand-accent transition-colors" />
             </div>
-          </Link>
-        </Button>
+            <img 
+              src={previousArticle.imageUrl} 
+              alt={previousArticle.title}
+              className="w-20 h-20 object-cover rounded flex-shrink-0"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 mb-1">Previous Article</p>
+              <p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-accent transition-colors">{previousArticle.title}</p>
+            </div>
+          </div>
+        </Link>
       ) : (
         <div />
       )}
       {nextArticle ? (
-        <Button asChild variant="outline" className="justify-end h-auto p-4 text-right md:text-left">
-          <Link to={`/blog/${nextArticle.slug}`}>
-            <div>
+        <Link 
+          to={`/blog/${nextArticle.slug}`} 
+          className="group border border-gray-200 rounded-lg overflow-hidden hover:border-brand-accent transition-colors"
+        >
+          <div className="flex items-center gap-4 p-4">
+            <div className="flex-1 min-w-0">
               <p className="text-xs text-gray-500 mb-1">Next Article</p>
-              <p className="font-semibold text-sm">{nextArticle.title}</p>
+              <p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-accent transition-colors">{nextArticle.title}</p>
             </div>
-            <ArrowRight className="h-5 w-5 ml-3 flex-shrink-0" />
-          </Link>
-        </Button>
+            <img 
+              src={nextArticle.imageUrl} 
+              alt={nextArticle.title}
+              className="w-20 h-20 object-cover rounded flex-shrink-0"
+            />
+            <div className="flex-shrink-0">
+              <ArrowRight className="h-5 w-5 text-gray-500 group-hover:text-brand-accent transition-colors" />
+            </div>
+          </div>
+        </Link>
       ) : (
         <div />
       )}

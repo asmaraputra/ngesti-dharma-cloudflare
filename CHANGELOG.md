@@ -1,0 +1,69 @@
+# Changelog
+
+Semua perubahan signifikan pada proyek Pura Ngesti Dharma akan dicatat di file ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2025-11-19
+
+### Added
+- Sidebar widget sections: "What's New" (3 latest articles), "Trending" (3 popular articles), "Tentang Pura"
+- Article navigation cards with thumbnail images (Previous/Next Article)
+- Numbered list styling for sidebar articles (brand-accent for What's New, red for Trending)
+- Inline author card format showing avatar, author name, date, and reading time in single row
+
+### Changed
+- **ArticlePage layout**: Restructured from hidden overflow header to clean single-column layout
+  - Back button now at top with reduced padding
+  - Title displayed in black (not white overlay)
+  - Author info moved to inline format below title
+  - Featured image displayed as standalone full-width image
+  - Content width optimized at max-w-7xl with pt-4 pb-12 spacing
+
+- **Article header**: 
+  - Removed absolute positioned background gradient overlay
+  - Image and text now in clean sequential layout
+  - Proper padding consistency with main content area
+
+- **Navigation buttons**: 
+  - Converted from variant outline buttons to Link cards
+  - Added thumbnail images (80x80) for visual context
+  - Added hover effects (border color & text color transitions)
+  - Improved visual hierarchy with proper spacing
+
+### Removed
+- Social share box from article content area
+- "Baca Juga" (Related Articles) section from sidebar
+- Share buttons section from sidebar
+- SocialShare component import (no longer used in ArticlePage)
+
+### Fixed
+- Image padding alignment - header image now properly constrained within content padding
+- Background color consistency - removed dark background from non-content areas
+- AuthorCard styling - no longer has large border container, now compact inline format
+- Sidebar widget overflow - proper spacing and sticky positioning maintained
+
+### Technical Details
+- Added `getLatestArticles()` function for sorted articles by date (descending)
+- Added `getTrendingArticles()` function for trending articles sorting (currently by date, ready for view count integration)
+- Updated ArticleNavigation component to support thumbnail images and improved styling
+- Refactored AuthorCard to compact flex layout instead of card container
+- Removed unused component imports for cleaner code
+
+---
+
+## Notes for Future Updates
+
+### Trending Articles Enhancement
+- Current implementation sorts by date as proxy for popularity
+- Ready to integrate with view count tracking: add `views?: number` field to Article interface
+- Update `getTrendingArticles()` to sort by views when available
+
+### Article Type Enhancement
+- Consider adding `views: number` field for popularity tracking
+- Consider adding `category: string` for better article organization
+- Consider adding `tags: string[]` for flexible categorization
+
