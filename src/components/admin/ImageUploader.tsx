@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { UploadDropzone } from '@/lib/uploadthing';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import "@uploadthing/react/styles.css";
 
 interface ImageUploaderProps {
@@ -21,7 +22,14 @@ export function ImageUploader({ initialImageUrl, onUploadSuccess, className, hei
   if (imageUrl) {
     return (
       <div className="relative group w-full aspect-video rounded-md overflow-hidden border bg-muted">
-        <img src={imageUrl} alt="Uploaded preview" className="w-full h-full object-contain" />
+        <OptimizedImage 
+          src={imageUrl} 
+          alt="Uploaded preview" 
+          imageType="card"
+          quality={75}
+          responsive={true}
+          className="w-full h-full" 
+        />
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
           <button
             type="button"

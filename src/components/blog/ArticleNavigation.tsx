@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import type { Article } from '@shared/types';
 
 interface ArticleNavigationProps {
@@ -20,10 +21,13 @@ export function ArticleNavigation({ previousArticle, nextArticle }: ArticleNavig
             <div className="flex-shrink-0">
               <ArrowLeft className="h-5 w-5 text-gray-500 group-hover:text-brand-accent transition-colors" />
             </div>
-            <img 
+            <OptimizedImage 
               src={previousArticle.imageUrl} 
               alt={previousArticle.title}
-              className="w-20 h-20 object-cover rounded flex-shrink-0"
+              imageType="thumbnail"
+              quality={75}
+              responsive={true}
+              className="w-20 h-20 rounded flex-shrink-0"
             />
             <div className="flex-1 min-w-0">
               <p className="text-xs text-gray-500 mb-1">Previous Article</p>
@@ -44,10 +48,13 @@ export function ArticleNavigation({ previousArticle, nextArticle }: ArticleNavig
               <p className="text-xs text-gray-500 mb-1">Next Article</p>
               <p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-accent transition-colors">{nextArticle.title}</p>
             </div>
-            <img 
+            <OptimizedImage 
               src={nextArticle.imageUrl} 
               alt={nextArticle.title}
-              className="w-20 h-20 object-cover rounded flex-shrink-0"
+              imageType="thumbnail"
+              quality={75}
+              responsive={true}
+              className="w-20 h-20 rounded flex-shrink-0"
             />
             <div className="flex-shrink-0">
               <ArrowRight className="h-5 w-5 text-gray-500 group-hover:text-brand-accent transition-colors" />

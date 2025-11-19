@@ -8,6 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import { toast } from 'sonner';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
 export function AdminGalleryPage() {
@@ -80,7 +81,7 @@ export function AdminGalleryPage() {
               <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
             </Button>
           </div>
-          <Button onClick={() => handleOpenDialog()}>
+          <Button type="button" onClick={() => handleOpenDialog()}>
             <PlusCircle className="mr-2 h-4 w-4" /> Add New Image
           </Button>
         </div>
@@ -93,18 +94,25 @@ export function AdminGalleryPage() {
             {images.map((image) => (
               <Card key={image.id} className="overflow-hidden">
                 <CardHeader className="p-0">
-                  <img src={image.src} alt={image.alt} className="w-full h-40 object-cover" />
+                  <OptimizedImage 
+                    src={image.src} 
+                    alt={image.alt} 
+                    imageType="thumbnail"
+                    quality={75}
+                    responsive={true}
+                    className="w-full h-40" 
+                  />
                 </CardHeader>
                 <CardContent className="p-4">
                   <p className="text-sm text-muted-foreground truncate" title={image.alt}>{image.alt}</p>
                 </CardContent>
                 <CardFooter className="p-4 pt-0 flex justify-end space-x-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(image)}>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => handleOpenDialog(image)}>
                     <Edit className="h-4 w-4" />
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                      <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </AlertDialogTrigger>
@@ -131,7 +139,7 @@ export function AdminGalleryPage() {
           <div className="text-center py-16 border-2 border-dashed rounded-lg">
             <h3 className="text-xl font-semibold">No Images Found</h3>
             <p className="text-muted-foreground mt-2">Get started by adding a new image to the gallery.</p>
-            <Button className="mt-4" onClick={() => handleOpenDialog()}>
+            <Button type="button" className="mt-4" onClick={() => handleOpenDialog()}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add New Image
             </Button>
           </div>

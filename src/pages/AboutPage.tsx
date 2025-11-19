@@ -53,10 +53,14 @@ export function AboutPage() {
               </div>
             </motion.div>
             <motion.div {...fadeInProps} transition={{ ...fadeInProps.transition, delay: 0.2 }}>
-              <img
+              <OptimizedImage
                 src="https://images.unsplash.com/photo-1618091453913-b57d994c122c?q=80&w=800&auto=format&fit=crop"
                 alt="Pura di Bali"
-                className="rounded-lg shadow-xl w-full h-auto object-cover aspect-[4/3]"
+                imageType="full"
+                quality={80}
+                responsive={true}
+                priority={true}
+                className="rounded-lg shadow-xl w-full h-auto"
               />
             </motion.div>
           </div>

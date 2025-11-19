@@ -7,6 +7,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
@@ -116,10 +117,14 @@ export function ArticlePage() {
             
             <AuthorCard author={article.author} date={article.date} />
 
-            <img 
+            <OptimizedImage
               src={article.imageUrl} 
               alt={article.title} 
-              className="w-full h-96 object-cover rounded-lg mb-8"
+              imageType="full"
+              quality={80}
+              responsive={true}
+              priority={true}
+              className="w-full h-96 rounded-lg mb-8" 
             />
 
             <div

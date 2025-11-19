@@ -5,6 +5,7 @@ import { X, Upload, Loader2, Maximize2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/image-compression";
+import { OptimizedImage } from "@/components/OptimizedImage";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 interface CompactImageUploaderProps {
@@ -119,13 +120,13 @@ export function CompactImageUploader({ value, onChange, placeholder }: CompactIm
       {/* Optional Preview */}
       {localValue && (
         <div className="relative w-full max-w-xs aspect-video rounded-md overflow-hidden border bg-muted group">
-          <img 
+          <OptimizedImage 
             src={localValue} 
             alt="Preview" 
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-            }} 
+            imageType="card"
+            quality={75}
+            responsive={true}
+            className="w-full h-full"
           />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
             <Dialog>
@@ -141,10 +142,14 @@ export function CompactImageUploader({ value, onChange, placeholder }: CompactIm
               </DialogTrigger>
               <DialogContent className="max-w-4xl w-full p-0 overflow-hidden bg-transparent border-none shadow-none">
                 <div className="relative w-full h-full flex items-center justify-center">
-                  <img 
+                  <OptimizedImage 
                     src={localValue} 
                     alt="Full view" 
-                    className="max-w-full max-h-[90vh] object-contain rounded-md"
+                    imageType="full"
+                    quality={85}
+                    responsive={true}
+                    priority={true}
+                    className="max-w-full max-h-[90vh] rounded-md"
                   />
                 </div>
               </DialogContent>

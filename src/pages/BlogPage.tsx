@@ -100,11 +100,14 @@ export function BlogPage() {
                       <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-lg border border-gray-200 bg-white">
                         <CardHeader className="p-0 relative">
                           <Link to={`/blog/${article.slug}`}>
-                            <div className="relative">
-                              <img 
+                            <div className="relative overflow-hidden rounded-t-lg">
+                              <OptimizedImage
                                 src={article.imageUrl} 
                                 alt={article.title} 
-                                className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105" 
+                                imageType="card"
+                                quality={75}
+                                responsive={true}
+                                className="w-full h-48 transition-transform duration-500 group-hover:scale-105" 
                               />
                               <div className="absolute top-3 left-3 bg-black/60 text-white px-3 py-1 rounded text-xs font-medium backdrop-blur-sm">
                                 {formatDate(article.date)}
