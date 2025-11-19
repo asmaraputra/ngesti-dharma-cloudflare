@@ -112,47 +112,102 @@ export function ArticlePage() {
           </div>
         </div>
 
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <AuthorCard author={article.author} date={article.date} />
-          
-          <div className="mb-12 p-4 bg-gray-50 rounded-lg border border-gray-200">
-            <SocialShare title={article.title} />
-          </div>
-
-          <div
-            className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
-            dangerouslySetInnerHTML={{ __html: article.content }}
-          />
-
-          <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
-
-          {relatedArticles.length > 0 && (
-            <div className="mt-16 pt-12 border-t border-gray-200">
-              <h2 className="text-3xl font-display font-bold mb-8 text-brand-text">Baca Juga</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {relatedArticles.map((relArticle) => (
-                  <Link key={relArticle.slug} to={`/blog/${relArticle.slug}`}>
-                    <Card className="overflow-hidden h-full group hover:shadow-lg transition-all duration-300 border border-gray-200">
-                      <CardHeader className="p-0">
-                        <img 
-                          src={relArticle.imageUrl} 
-                          alt={relArticle.title} 
-                          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      </CardHeader>
-                      <CardContent className="p-4">
-                        <h3 className="font-display font-semibold text-lg mb-2 group-hover:text-brand-accent transition-colors line-clamp-2">
-                          {relArticle.title}
-                        </h3>
-                        <p className="text-xs text-gray-500 mb-2">{relArticle.author}</p>
-                        <p className="text-sm text-gray-600 line-clamp-2">{relArticle.excerpt}</p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+              <AuthorCard author={article.author} date={article.date} />
+              
+              <div className="mb-12 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <SocialShare title={article.title} />
               </div>
+
+              <div
+                className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
+                dangerouslySetInnerHTML={{ __html: article.content }}
+              />
+
+              <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
             </div>
-          )}
+
+            <aside className="lg:col-span-1">
+              <div className="space-y-6 sticky top-24">
+                {relatedArticles.length > 0 && (
+                  <Card className="border border-gray-200">
+                    <CardHeader>
+                      <CardTitle className="text-lg font-display">Baca Juga</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {relatedArticles.map((relArticle) => (
+                        <Link key={relArticle.slug} to={`/blog/${relArticle.slug}`} className="block group">
+                          <div className="flex gap-3">
+                            <img 
+                              src={relArticle.imageUrl} 
+                              alt={relArticle.title}
+                              className="w-20 h-20 object-cover rounded group-hover:opacity-75 transition-opacity"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
+                                {relArticle.title}
+                              </h4>
+                              <p className="text-xs text-gray-500">{relArticle.author}</p>
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
+                <Card className="border border-gray-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-display">Share</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${window.location.href}`, '_blank')}
+                        className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                      >
+                        FB
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(`https://twitter.com/intent/tweet?url=${window.location.href}`, '_blank')}
+                        className="text-blue-400 border-blue-200 hover:bg-blue-50"
+                      >
+                        𝕏
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(`https://wa.me/?text=${article.title}%20${window.location.href}`, '_blank')}
+                        className="text-green-600 border-green-200 hover:bg-green-50"
+                      >
+                        WA
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border border-gray-200 bg-gradient-to-br from-brand-accent/10 to-yellow-200/10">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-display">About Pura</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary spiritual bagi community kami.
+                    </p>
+                    <Button asChild variant="outline" className="w-full">
+                      <Link to="/about">Learn More</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </aside>
+          </div>
         </div>
 
         <style>{`
