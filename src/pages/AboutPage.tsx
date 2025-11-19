@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import { Users, Target, Eye } from 'lucide-react';
+import { motion } from 'framer-motion';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import { OptimizedImage } from '@/components/OptimizedImage';
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },

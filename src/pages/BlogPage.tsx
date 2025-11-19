@@ -7,6 +7,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
 import type { Article } from '@shared/types';
 const containerVariants = {
