@@ -49,11 +49,66 @@ export function getBestImageFormat(): 'avif' | 'webp' | 'jpg' {
 }
 
 /**
+ * Check if URL is from Uploadthing CDN
+ */
+export function isUploadthingUrl(url: string): boolean {
+  try {
+    const urlObj = new URL(url);
+    return urlObj.hostname.includes('ufs.sh');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Get optimized Uploadthing URL with CDN transformations
+ * @param url Original Uploadthing URL
+ * @param params Image optimization parameters
+ */
+export function getOptimizedUploadthingUrl(url: string, params: ImageParams = {}): string {
+  try {
+    const urlObj = new URL(url);
+    const searchParams = urlObj.searchParams;
+
+    // Set width
+    if (params.width) {
+      searchParams.set('w', params.width.toString());
+    }
+
+    // Set height
+    if (params.height) {
+      searchParams.set('h', params.height.toString());
+    }
+
+    // Set quality (default 75 for good balance)
+    const quality = params.quality ?? 75;
+    searchParams.set('q', quality.toString());
+
+    // Set format - Uploadthing uses 'f' parameter
+    const format = params.format === 'auto' ? 'auto' : params.format;
+    if (format === 'avif') {
+      searchParams.set('f', 'avif');
+    } else if (format === 'webp') {
+      searchParams.set('f', 'webp');
+    } else if (format === 'auto') {
+      searchParams.set('f', 'auto');
+    } else {
+      searchParams.set('f', 'jpg');
+    }
+
+    return urlObj.toString();
+  } catch (error) {
+    console.warn('Failed to optimize Uploadthing URL:', error);
+    return url;
+  }
+}
+
+/**
  * Generate optimized Unsplash URL with parameters
  * @param url Original Unsplash URL
  * @param params Image optimization parameters
  */
-export function getOptimizedImageUrl(url: string, params: ImageParams = {}): string {
+export function getOptimizedUnsplashUrl(url: string, params: ImageParams = {}): string {
   try {
     const urlObj = new URL(url);
     const searchParams = urlObj.searchParams;
@@ -93,6 +148,18 @@ export function getOptimizedImageUrl(url: string, params: ImageParams = {}): str
     console.warn('Failed to optimize image URL:', error);
     return url;
   }
+}
+
+/**
+ * Generate optimized image URL - auto-routes to correct handler based on image source
+ * @param url Original image URL
+ * @param params Image optimization parameters
+ */
+export function getOptimizedImageUrl(url: string, params: ImageParams = {}): string {
+  if (isUploadthingUrl(url)) {
+    return getOptimizedUploadthingUrl(url, params);
+  }
+  return getOptimizedUnsplashUrl(url, params);
 }
 
 /**
