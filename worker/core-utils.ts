@@ -11,6 +11,10 @@ export interface Env {
   // Security: Admin password should be set via Cloudflare Workers environment variable
   // Set via: wrangler secret put ADMIN_PASSWORD
   ADMIN_PASSWORD?: string;
+  
+  // UploadThing Token
+  // Set via: wrangler secret put UPLOADTHING_TOKEN
+  UPLOADTHING_TOKEN?: string;
 }
 
 type Doc<T> = { v: number; data: T };
@@ -366,6 +370,7 @@ export function isValidUrl(url: string): boolean {
     const trustedDomains = [
       'images.unsplash.com',
       'unsplash.com',
+      'utfs.io', // UploadThing
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];

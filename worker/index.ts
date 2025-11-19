@@ -10,19 +10,19 @@ import { Env, GlobalDurableObject } from './core-utils';
 // Need to export GlobalDurableObject to make it available in wrangler
 export { GlobalDurableObject };
 export interface ClientErrorReport {
-    message: string;
-    url: string;
-    userAgent: string;
-    timestamp: string;
-    stack?: string;
-    componentStack?: string;
-    errorBoundary?: boolean;
-    errorBoundaryProps?: Record<string, unknown>;
-    source?: string;
-    lineno?: number;
-    colno?: number;
-    error?: unknown;
-  }
+  message: string;
+  url: string;
+  userAgent: string;
+  timestamp: string;
+  stack?: string;
+  componentStack?: string;
+  errorBoundary?: boolean;
+  errorBoundaryProps?: Record<string, unknown>;
+  source?: string;
+  lineno?: number;
+  colno?: number;
+  error?: unknown;
+}
 const app = new Hono<{ Bindings: Env }>();
 
 app.use('*', logger());
@@ -34,11 +34,12 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:4173',
   'https://dharma-sanctuary-jl1hzkvwnwxsiyu3dmgkv.workers.dev',
+  'https://ngesti-dharma.asmara-putra.workers.dev',
   // Add custom domain here when available:
   // 'https://your-domain.com',
 ];
 
-app.use('/api/*', cors({ 
+app.use('/api/*', cors({
   origin: (origin) => {
     // Allow requests with no origin (e.g., mobile apps, Postman)
     if (!origin) return null;
@@ -51,7 +52,7 @@ app.use('/api/*', cors({
     // Otherwise deny
     return null;
   },
-  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], 
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization'],
   maxAge: 86400, // 24 hours
   credentials: false,
@@ -60,21 +61,21 @@ app.use('/api/*', cors({
 // Security Headers Middleware for API routes
 app.use('/api/*', async (c, next) => {
   await next();
-  
+
   // API responses should not be cached by default
   // Individual routes can override this by setting their own headers
   if (!c.res.headers.get('Cache-Control')) {
     c.res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   }
-  
+
   // Comprehensive Security Headers (OWASP recommended)
-  
+
   // Prevent MIME type sniffing
   c.res.headers.set('X-Content-Type-Options', 'nosniff');
-  
+
   // Prevent clickjacking attacks
   c.res.headers.set('X-Frame-Options', 'DENY');
-  
+
   // Content Security Policy (CSP)
   // Restricts sources from which content can be loaded
   const csp = [
@@ -89,32 +90,48 @@ app.use('/api/*', async (c, next) => {
     "form-action 'self'",
   ].join('; ');
   c.res.headers.set('Content-Security-Policy', csp);
-  
+
   // Referrer Policy - Control information sent in Referer header
   c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  
+
   // Permissions Policy (formerly Feature-Policy)
   // Restrict access to browser features
   c.res.headers.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
-  
+
   // HTTP Strict Transport Security (HSTS)
   // Force HTTPS connections (only for production)
   // max-age=31536000 (1 year), includeSubDomains, preload
   c.res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-  
+
   // X-XSS-Protection (legacy but still useful for older browsers)
   c.res.headers.set('X-XSS-Protection', '1; mode=block');
+});
+
+import { createRouteHandler } from "uploadthing/server";
+import { uploadRouter } from "./uploadthing";
+
+// ... existing imports ...
+
+// Setup UploadThing Handler inside the route to access environment variables
+app.all("/api/uploadthing", (c) => {
+  const handlers = createRouteHandler({
+    router: uploadRouter,
+    config: {
+      token: c.env.UPLOADTHING_TOKEN,
+    },
+  });
+  return handlers(c.req.raw);
 });
 
 userRoutes(app);
 
 // Health check endpoint with short cache (5 minutes)
-app.get('/api/health', 
+app.get('/api/health',
   cache({
     cacheName: 'health-check',
     cacheControl: 'public, max-age=300', // 5 minutes
   }),
-  (c) => c.json({ success: true, data: { status: 'healthy', timestamp: new Date().toISOString() }})
+  (c) => c.json({ success: true, data: { status: 'healthy', timestamp: new Date().toISOString() } })
 );
 
 app.post('/api/client-errors', async (c) => {
@@ -150,12 +167,12 @@ interface WebVitalsPayload {
 app.post('/api/analytics/web-vitals', async (c) => {
   try {
     const payload = await c.req.json<WebVitalsPayload>();
-    
+
     // Validate required fields
     if (!payload.metrics || !Array.isArray(payload.metrics)) {
       return c.json({ success: false, error: 'Missing or invalid metrics' }, 400);
     }
-    
+
     // Log to Cloudflare Analytics
     // In production, this would send to Cloudflare Analytics API or store in Durable Objects
     console.log('[WEB VITALS]', JSON.stringify({
@@ -165,7 +182,7 @@ app.post('/api/analytics/web-vitals', async (c) => {
       connection: payload.connection,
       timestamp: new Date(payload.timestamp).toISOString(),
     }));
-    
+
     // Calculate performance score
     const scores = payload.metrics.reduce((acc, metric) => {
       acc[metric.name] = {
@@ -174,18 +191,18 @@ app.post('/api/analytics/web-vitals', async (c) => {
       };
       return acc;
     }, {} as Record<string, { value: number; rating: string }>);
-    
+
     // Check for performance issues
     const issues = payload.metrics.filter(m => m.rating === 'poor');
     if (issues.length > 0) {
-      console.warn(`[WEB VITALS WARNING] ${issues.length} poor metrics on ${payload.page}:`, 
+      console.warn(`[WEB VITALS WARNING] ${issues.length} poor metrics on ${payload.page}:`,
         issues.map(i => `${i.name}=${i.value}`).join(', ')
       );
     }
-    
-    return c.json({ 
-      success: true, 
-      data: { 
+
+    return c.json({
+      success: true,
+      data: {
         received: payload.metrics.length,
         scores,
       }

@@ -54,16 +54,19 @@ Before writing ANY code for this project:
 - Max 600 lines per file, split into modules if larger
 
 **Frontend**
-- React 18.3+ with hooks
-- React Router v6 for navigation
-- TanStack Query for server state
-- Zustand for client state
+- React 18.3.1 with hooks
+- React Router v6.30 for navigation
+- TanStack Query v5 for server state
+- Zustand v5 for client state
 - shadcn/ui components (Radix UI based)
-- Framer Motion for animations
-- Tailwind CSS V3 only (no custom CSS unless necessary)
+- Framer Motion v12 for animations
+- Tailwind CSS v3.4 (V3 only - no V4 syntax)
+- Tiptap v3 for rich text editing
+- React Hook Form v7 + Zod for form validation
+- Uploadthing for file storage
 
 **Backend**
-- Hono framework on Cloudflare Workers
+- Hono v4.8+ on Cloudflare Workers
 - API routes in `worker/src`
 - Durable Objects for persistence
 - Pino for logging

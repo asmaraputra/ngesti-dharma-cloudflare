@@ -1,1 +1,0 @@
-import{j as r}from"./vendor-react-Cvp_NIzl.js";import{e as a}from"./index-BNXkjVXW.js";function e({className:e,...s}){return r.jsx("div",{className:a("animate-pulse rounded-md bg-primary/10",e),...s})}export{e as S};

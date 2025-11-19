@@ -45,7 +45,7 @@ const customLogger = {
   hasErrorLogged: () => false,
 
   // Keep these as-is
-  clearScreen: () => {},
+  clearScreen: () => { },
   hasWarned: false,
 };
 
@@ -91,8 +91,8 @@ export default ({ mode }: { mode: string }) => {
   const env = loadEnv(mode, process.cwd());
   return defineConfig({
     plugins: [
-      react(), 
-      cloudflare(), 
+      react(),
+      cloudflare(),
       watchDependenciesPlugin(),
       mode !== 'lib' ? visualizer({
         filename: "dist/client/stats.html",
@@ -117,29 +117,13 @@ export default ({ mode }: { mode: string }) => {
         output: {
           sourcemapExcludeSources: false, // Include original source in source maps
           // Manual chunk splitting strategy
+          // Manual chunk splitting removed to fix "React is undefined" errors
+          // Vite's default splitting is safer for now
+          /*
           manualChunks: (id) => {
-            // Vendor chunk: all node_modules
-            if (id.includes("node_modules")) {
-              // Radix UI components in separate chunk
-              if (id.includes("@radix-ui")) {
-                return "vendor-radix";
-              }
-              // React core libraries
-              if (id.includes("react") || id.includes("react-dom") || id.includes("react-router")) {
-                return "vendor-react";
-              }
-              // Animation libraries
-              if (id.includes("framer-motion") || id.includes("tw-animate")) {
-                return "vendor-animation";
-              }
-              // Chart and visualization libraries
-              if (id.includes("recharts") || id.includes("react-photo-album") || id.includes("yet-another-react-lightbox")) {
-                return "vendor-viz";
-              }
-              // Remaining vendor code
-              return "vendor-misc";
-            }
+             ...
           },
+          */
         },
         // Aggressive tree-shaking
         treeshake: {

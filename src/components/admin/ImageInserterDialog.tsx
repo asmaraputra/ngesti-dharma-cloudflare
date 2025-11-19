@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { ImageUploader } from './ImageUploader';
+import { CompactImageUploader } from './CompactImageUploader';
 const imageSchema = z.object({
   src: z.string().url('Must be a valid image URL.'),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long.'),
@@ -14,8 +14,9 @@ type ImageInserterDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onInsertImage: (imageTag: string) => void;
+  onInsert?: (data: { src: string; alt: string }) => void;
 };
-export function ImageInserterDialog({ open, onOpenChange, onInsertImage }: ImageInserterDialogProps) {
+export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInsert }: ImageInserterDialogProps) {
   const form = useForm<z.infer<typeof imageSchema>>({
     resolver: zodResolver(imageSchema),
     defaultValues: {
@@ -24,8 +25,12 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage }: Image
     },
   });
   const onSubmit = (values: z.infer<typeof imageSchema>) => {
-    const imageTag = `<img src="${values.src}" alt="${values.alt}" style="max-width:100%;height:auto;border-radius:8px;margin:1rem 0;" />`;
-    onInsertImage(imageTag);
+    if (onInsert) {
+      onInsert(values);
+    } else {
+      const imageTag = `<img src="${values.src}" alt="${values.alt}" style="max-width:100%;height:auto;border-radius:8px;margin:1rem 0;" />`;
+      onInsertImage(imageTag);
+    }
     form.reset();
     onOpenChange(false);
   };
@@ -43,14 +48,14 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage }: Image
             <FormField
               control={form.control}
               name="src"
-              render={() => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>Image</FormLabel>
                   <FormControl>
-                    <ImageUploader
-                      onUploadSuccess={(url) => {
-                        form.setValue('src', url, { shouldValidate: true, shouldDirty: true });
-                      }}
+                    <CompactImageUploader
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Enter image URL or upload..."
                     />
                   </FormControl>
                   <FormMessage />

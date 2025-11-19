@@ -1,0 +1,170 @@
+import { useUploadThing } from "@/lib/uploadthing";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { X, Upload, Loader2, Maximize2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { compressImage } from "@/lib/image-compression";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+
+interface CompactImageUploaderProps {
+  value?: string;
+  onChange: (url: string) => void;
+  placeholder?: string;
+}
+
+export function CompactImageUploader({ value, onChange, placeholder }: CompactImageUploaderProps) {
+  const [localValue, setLocalValue] = useState(value || "");
+  const [isCompressing, setIsCompressing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { startUpload, isUploading } = useUploadThing("imageUploader", {
+    onClientUploadComplete: (res) => {
+      if (res && res[0]) {
+        const url = res[0].url;
+        setLocalValue(url);
+        onChange(url);
+        toast.success("Image uploaded successfully");
+      }
+    },
+    onUploadError: (error: Error) => {
+      toast.error(`Upload failed: ${error.message}`);
+    },
+  });
+
+  useEffect(() => {
+    setLocalValue(value || "");
+  }, [value]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+    onChange(newValue);
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsCompressing(true);
+      toast.info("Compressing image...", { duration: 2000 });
+      
+      const compressedFile = await compressImage(file, {
+        maxSizeMB: 0.5, // Target 500KB
+        maxWidthOrHeight: 1600, // Reasonable max dimension for web
+      });
+
+      setIsCompressing(false);
+      
+      // Start upload with compressed file
+      await startUpload([compressedFile]);
+      
+      // Clear input so same file can be selected again if needed
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (error) {
+      console.error("Compression/Upload error:", error);
+      setIsCompressing(false);
+      toast.error("Failed to process image");
+    }
+  };
+
+  const triggerFileSelect = () => {
+    fileInputRef.current?.click();
+  };
+
+  const isLoading = isUploading || isCompressing;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex w-full items-center space-x-2">
+        <Input
+          placeholder={placeholder || "https://..."}
+          value={localValue}
+          onChange={handleChange}
+          className="flex-1"
+          disabled={isLoading}
+        />
+        <div className="shrink-0">
+          <input
+            type="file"
+            className="hidden"
+            ref={fileInputRef}
+            accept="image/*"
+            onChange={handleFileSelect}
+          />
+          <Button 
+            type="button" 
+            onClick={triggerFileSelect}
+            disabled={isLoading}
+            className="w-[100px]"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {isCompressing ? "..." : "Up..."}
+              </>
+            ) : (
+              <>
+                <Upload className="mr-2 h-4 w-4" />
+                Upload
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+      
+      {/* Optional Preview */}
+      {localValue && (
+        <div className="relative w-full max-w-xs aspect-video rounded-md overflow-hidden border bg-muted group">
+          <img 
+            src={localValue} 
+            alt="Preview" 
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+            }} 
+          />
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl w-full p-0 overflow-hidden bg-transparent border-none shadow-none">
+                <div className="relative w-full h-full flex items-center justify-center">
+                  <img 
+                    src={localValue} 
+                    alt="Full view" 
+                    className="max-w-full max-h-[90vh] object-contain rounded-md"
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
+            
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => {
+                setLocalValue("");
+                onChange("");
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
