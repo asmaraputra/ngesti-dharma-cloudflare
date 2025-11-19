@@ -86,6 +86,20 @@ export function ArticlePage() {
         </div>
       );
     }
+    if (!article) {
+      return (
+        <div className="text-center">
+          <h1 className="text-4xl font-display mb-4">Artikel Tidak Ditemukan</h1>
+          <p className="text-lg text-gray-600 mb-8">Maaf, kami tidak dapat menemukan artikel yang Anda cari.</p>
+          <Button asChild>
+            <Link to="/blog">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
+            </Link>
+          </Button>
+        </div>
+      );
+    }
+
     const adjacentArticles = getAdjacentArticles(article, allArticles);
     const relatedArticles = getRelatedArticles(article, allArticles);
 
