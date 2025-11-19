@@ -81,53 +81,108 @@ export function BlogPage() {
               Wawasan, cerita, dan pengumuman dari komunitas kami. Selami lebih dalam kekayaan tradisi dan spiritualitas Bali.
             </p>
           </motion.div>
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-2 gap-6"
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-          >
-            {isLoading ? (
-              Array.from({ length: 3 }).map((_, index) => (
-                <ArticleCardSkeleton key={index} />
-              ))
-            ) : (
-              articles.map((article) => (
-                <motion.div key={article.slug} variants={itemVariants}>
-                  <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-lg border border-gray-200 bg-white">
-                    <CardHeader className="p-0 relative">
-                      <Link to={`/blog/${article.slug}`}>
-                        <div className="relative">
-                          <img 
-                            src={article.imageUrl} 
-                            alt={article.title} 
-                            className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105" 
-                          />
-                          <div className="absolute top-3 left-3 bg-black/60 text-white px-3 py-1 rounded text-xs font-medium backdrop-blur-sm">
-                            {formatDate(article.date)}
-                          </div>
-                        </div>
-                      </Link>
-                    </CardHeader>
-                    <CardContent className="p-4 flex-grow">
-                      <CardTitle className="text-xl font-display mb-2 group-hover:text-brand-accent transition-colors">
-                        <Link to={`/blog/${article.slug}`}>{article.title}</Link>
-                      </CardTitle>
-                      <p className="text-xs text-gray-500 mb-2">{article.author}</p>
-                      <p className="text-sm text-gray-600 line-clamp-2">{article.excerpt}</p>
-                    </CardContent>
-                    <CardFooter className="p-4 pt-0">
-                      <Button asChild variant="link" className="p-0 text-brand-accent text-sm">
-                        <Link to={`/blog/${article.slug}`}>
-                          Selengkapnya <ArrowRight className="ml-1 h-3 w-3" />
-                        </Link>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <motion.div
+              className="lg:col-span-2"
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {isLoading ? (
+                  Array.from({ length: 4 }).map((_, index) => (
+                    <ArticleCardSkeleton key={index} />
+                  ))
+                ) : (
+                  articles.map((article) => (
+                    <motion.div key={article.slug} variants={itemVariants}>
+                      <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-lg border border-gray-200 bg-white">
+                        <CardHeader className="p-0 relative">
+                          <Link to={`/blog/${article.slug}`}>
+                            <div className="relative">
+                              <img 
+                                src={article.imageUrl} 
+                                alt={article.title} 
+                                className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105" 
+                              />
+                              <div className="absolute top-3 left-3 bg-black/60 text-white px-3 py-1 rounded text-xs font-medium backdrop-blur-sm">
+                                {formatDate(article.date)}
+                              </div>
+                            </div>
+                          </Link>
+                        </CardHeader>
+                        <CardContent className="p-4 flex-grow">
+                          <CardTitle className="text-xl font-display mb-2 group-hover:text-brand-accent transition-colors">
+                            <Link to={`/blog/${article.slug}`}>{article.title}</Link>
+                          </CardTitle>
+                          <p className="text-xs text-gray-500 mb-2">{article.author}</p>
+                          <p className="text-sm text-gray-600 line-clamp-2">{article.excerpt}</p>
+                        </CardContent>
+                        <CardFooter className="p-4 pt-0">
+                          <Button asChild variant="link" className="p-0 text-brand-accent text-sm">
+                            <Link to={`/blog/${article.slug}`}>
+                              Selengkapnya <ArrowRight className="ml-1 h-3 w-3" />
+                            </Link>
+                          </Button>
+                        </CardFooter>
+                      </Card>
+                    </motion.div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+
+            <aside className="lg:col-span-1">
+              <div className="space-y-6 sticky top-24">
+                <Card className="border border-gray-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-display">Search</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <input 
+                      type="text" 
+                      placeholder="Search articles..." 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card className="border border-gray-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-display">Categories</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <Button variant="outline" className="w-full justify-start text-sm">
+                        Pengumuman
                       </Button>
-                    </CardFooter>
-                  </Card>
-                </motion.div>
-              ))
-            )}
-          </motion.div>
+                      <Button variant="outline" className="w-full justify-start text-sm">
+                        Acara
+                      </Button>
+                      <Button variant="outline" className="w-full justify-start text-sm">
+                        Tips & Wawasan
+                      </Button>
+                      <Button variant="outline" className="w-full justify-start text-sm">
+                        Tradisi
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border border-gray-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-display">About</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-gray-600">
+                      Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary bagi spiritual seekers dan penyiap tradisi Bali.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </aside>
+          </div>
         </div>
       </main>
       <SiteFooter />
