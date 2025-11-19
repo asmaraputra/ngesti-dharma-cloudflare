@@ -34,6 +34,12 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInser
     form.reset();
     onOpenChange(false);
   };
+
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    form.handleSubmit(onSubmit)(e);
+  };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
@@ -44,7 +50,7 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInser
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+          <form onSubmit={handleFormSubmit} className="space-y-4 pt-4">
             <FormField
               control={form.control}
               name="src"

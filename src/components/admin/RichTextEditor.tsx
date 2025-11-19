@@ -176,6 +176,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                     <LinkIcon className="h-4 w-4" />
                 </Toggle>
                 <Button
+                    type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsImageDialogOpen(true)}
@@ -187,6 +188,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                 <div className="w-px h-6 bg-border mx-1 self-center" />
 
                 <Button
+                    type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => editor.chain().focus().undo().run()}
@@ -196,6 +198,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                     <Undo className="h-4 w-4" />
                 </Button>
                 <Button
+                    type="button"
                     variant="ghost"
                     size="sm"
                     onClick={() => editor.chain().focus().redo().run()}

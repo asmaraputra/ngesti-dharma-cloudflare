@@ -82,7 +82,7 @@ export function ArticleEditorPage() {
     <div className="min-h-screen bg-stone-100 p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-4">
-          <Button variant="ghost" asChild>
+          <Button type="button" variant="ghost" asChild>
             <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
           </Button>
         </div>

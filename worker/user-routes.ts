@@ -13,6 +13,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     // Set via: wrangler secret put ADMIN_PASSWORD
     // Fallback to hardcoded password ONLY for development
     const adminPassword = c.env.ADMIN_PASSWORD || 'dharma_admin_2024';
+    const turnstileEnabled = c.env.TURNSTILE_ENABLED === 'true';
     const turnstileSecretKey = c.env.TURNSTILE_SECRET_KEY;
     
     // Basic input validation
@@ -20,39 +21,42 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return c.json({ success: false, error: 'Password is required' }, 400);
     }
     
-    if (!turnstileToken || typeof turnstileToken !== 'string') {
-      return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
-    }
-    
-    if (!turnstileSecretKey) {
-      return c.json({ success: false, error: 'Server configuration error' }, 500);
-    }
-    
-    // Validate Turnstile token with Cloudflare
-    try {
-      const verifyResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          secret: turnstileSecretKey,
-          response: turnstileToken,
-        }),
-      });
-      
-      const verifyData = await verifyResponse.json<{
-        success: boolean;
-        error_codes?: string[];
-        challenge_ts?: string;
-        hostname?: string;
-      }>();
-      
-      if (!verifyData.success) {
+    // Validate CAPTCHA token only if enabled
+    if (turnstileEnabled) {
+      if (!turnstileToken || typeof turnstileToken !== 'string') {
         return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
       }
-    } catch (error) {
-      return c.json({ success: false, error: 'CAPTCHA verification error' }, 500);
+      
+      if (!turnstileSecretKey) {
+        return c.json({ success: false, error: 'Server configuration error' }, 500);
+      }
+      
+      // Validate Turnstile token with Cloudflare
+      try {
+        const verifyResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            secret: turnstileSecretKey,
+            response: turnstileToken,
+          }),
+        });
+        
+        const verifyData = await verifyResponse.json<{
+          success: boolean;
+          error_codes?: string[];
+          challenge_ts?: string;
+          hostname?: string;
+        }>();
+        
+        if (!verifyData.success) {
+          return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
+        }
+      } catch (error) {
+        return c.json({ success: false, error: 'CAPTCHA verification error' }, 500);
+      }
     }
     
     // Rate limiting should be implemented via Cloudflare Rate Limiting rules

@@ -11,10 +11,9 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
 import type { Article, GalleryImage } from '@shared/types';
 const heroImages = [
-  'https://images.unsplash.com/photo-1593693397638-79b607ead5a5?q=80&w=1920&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1537953773345-d1ab43d3d347?q=80&w=1920&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1573792339811-85a492c6f375?q=80&w=1920&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1587542989595-a1c888a00511?q=80&w=1920&auto=format&fit=crop',
+  'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbBdL2M6t0TJkxtI38ovLn2e0ZcP5RbuFsmjKaY',
+  'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9',
+  'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbBbgwUKvcXSqQ81Fg4Mz67GjUdcwZyDHNC5sux',
 ];
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
@@ -42,6 +41,12 @@ export function HomePage() {
   const [galleryPreview, setGalleryPreview] = useState<GalleryImage[]>([]);
   const [isGalleryLoading, setIsGalleryLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isFirstHeroLoad, setIsFirstHeroLoad] = useState(true);
+  
+  useEffect(() => {
+    setIsFirstHeroLoad(false);
+  }, []);
+
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
@@ -76,10 +81,13 @@ export function HomePage() {
           <motion.div
             key={currentImageIndex}
             className="absolute inset-0"
-            initial={{ opacity: 0, scale: 1.05 }}
+            initial={{ 
+              opacity: isFirstHeroLoad ? 1 : 0, 
+              scale: isFirstHeroLoad ? 1 : 1.05 
+            }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 2, ease: 'easeInOut' }}
+            transition={{ duration: isFirstHeroLoad ? 0 : 2, ease: 'easeInOut' }}
           >
             <OptimizedImage
               src={heroImages[currentImageIndex]}
@@ -93,7 +101,7 @@ export function HomePage() {
             />
           </motion.div>
         </AnimatePresence>
-        <div className="relative z-20 max-w-4xl mx-auto px-4">
+        <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.h1
             className="text-5xl md:text-7xl lg:text-8xl font-display font-bold mb-4"
             initial={{ opacity: 0, y: -20 }}

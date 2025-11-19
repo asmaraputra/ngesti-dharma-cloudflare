@@ -129,8 +129,8 @@ export function OptimizedImage({
 
   return (
     <div className={`relative ${className}`} ref={imgRef}>
-      {/* Skeleton loader */}
-      {!isLoaded && (
+      {/* Skeleton loader - skip for priority images */}
+      {!isLoaded && !priority && (
         <Skeleton
           className="absolute inset-0 w-full h-full"
           style={{
@@ -151,8 +151,8 @@ export function OptimizedImage({
           onLoad={handleLoad}
           onError={handleError}
           className={`${
-            isLoaded ? 'opacity-100' : 'opacity-0'
-          } transition-opacity duration-300 ${objectFit === 'cover' ? 'object-cover' : ''} ${
+            isLoaded || priority ? 'opacity-100' : 'opacity-0'
+          } ${!priority ? 'transition-opacity duration-300' : ''} ${objectFit === 'cover' ? 'object-cover' : ''} ${
             objectFit === 'contain' ? 'object-contain' : ''
           } ${objectFit === 'fill' ? 'object-fill' : ''} ${
             objectFit === 'none' ? 'object-none' : ''

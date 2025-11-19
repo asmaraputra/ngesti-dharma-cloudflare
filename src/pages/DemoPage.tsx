@@ -104,11 +104,11 @@ export function DemoPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="flex gap-2">
             <Input placeholder="New user name" value={name} onChange={(e) => updateName(e.target.value)} />
-            <Button onClick={createUser}>Add User</Button>
+            <Button type="button" onClick={createUser}>Add User</Button>
           </div>
           <div className="flex gap-2">
             <Input placeholder="New chat title" value={title} onChange={(e) => updateTitle(e.target.value)} />
-            <Button onClick={createChat}>Add Chat</Button>
+            <Button type="button" onClick={createChat}>Add Chat</Button>
           </div>
         </div>
 
@@ -155,7 +155,7 @@ export function DemoPage() {
         {/* Compose */}
         <div className="flex gap-2">
           <Textarea placeholder="Type a message" value={text} onChange={(e) => updateText(e.target.value)} disabled={!selectedUserId || !selectedChatId} />
-          <Button onClick={() => send().catch(err => toast.error(err.message))} disabled={!selectedUserId || !selectedChatId || !text.trim()}>Send</Button>
+          <Button type="button" onClick={() => send().catch(err => toast.error(err.message))} disabled={!selectedUserId || !selectedChatId || !text.trim()}>Send</Button>
         </div>
       </div>
 

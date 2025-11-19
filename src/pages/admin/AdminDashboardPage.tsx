@@ -48,7 +48,7 @@ export function AdminDashboardPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-display font-bold">Admin Dashboard</h1>
-          <Button onClick={handleLogout} variant="outline">Logout</Button>
+          <Button type="button" onClick={handleLogout} variant="outline">Logout</Button>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           <Card className="lg:col-span-2">
@@ -112,12 +112,12 @@ export function AdminDashboardPage() {
                           <TableCell className="hidden md:table-cell">{article.author}</TableCell>
                           <TableCell className="hidden sm:table-cell">{article.date}</TableCell>
                           <TableCell className="text-right space-x-1">
-                            <Button variant="ghost" size="icon" asChild>
+                            <Button type="button" variant="ghost" size="icon" asChild>
                               <Link to={`/admin/edit-article/${article.slug}`}><Edit className="h-4 w-4" /></Link>
                             </Button>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive">
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </AlertDialogTrigger>
