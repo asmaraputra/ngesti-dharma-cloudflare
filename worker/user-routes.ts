@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { ArticleEntity, GalleryImageEntity } from "./entities";
 import { ok, bad, notFound, sanitizeString, isValidUrl, isValidSlug, isValidImageExtension } from './core-utils';
 import type { Article, GalleryImage } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
@@ -71,13 +70,18 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   // ARTICLES
   app.get('/api/articles', async (c) => {
-    await ArticleEntity.ensureSeed(c.env);
-    const { items } = await ArticleEntity.list(c.env);
-    return ok(c, items);
+    try {
+      const { results } = await c.env.DB.prepare(
+        'SELECT * FROM articles ORDER BY date DESC'
+      ).all<Article>();
+      return ok(c, results || []);
+    } catch (error) {
+      console.error('Failed to fetch articles:', error);
+      return bad(c, 'Failed to fetch articles');
+    }
   });
   
   app.get('/api/articles/:slug', async (c) => {
-    await ArticleEntity.ensureSeed(c.env);
     const slug = c.req.param('slug');
     
     // Validate slug format
@@ -85,11 +89,19 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, 'Invalid slug format. Use lowercase alphanumeric with hyphens only.');
     }
     
-    const article = new ArticleEntity(c.env, slug);
-    if (!(await article.exists())) {
-      return notFound(c, 'Article not found');
+    try {
+      const { results } = await c.env.DB.prepare(
+        'SELECT * FROM articles WHERE slug = ?'
+      ).bind(slug).all<Article>();
+      
+      if (!results || results.length === 0) {
+        return notFound(c, 'Article not found');
+      }
+      return ok(c, results[0]);
+    } catch (error) {
+      console.error('Failed to fetch article:', error);
+      return bad(c, 'Failed to fetch article');
     }
-    return ok(c, await article.getState());
   });
   
   app.post('/api/articles', async (c) => {
@@ -115,17 +127,37 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, 'Invalid or untrusted image URL');
     }
     
-    // Note: Content is NOT sanitized here as it contains HTML from editor
-    // HTML sanitization should be done on the frontend before rendering
-    // or use a proper HTML sanitizer library like DOMPurify
-    
-    articleData.id = articleData.slug;
-    const article = new ArticleEntity(c.env, articleData.slug);
-    if (await article.exists()) {
-      return bad(c, 'Article with this slug already exists');
+    try {
+      // Check if slug already exists
+      const { results: existing } = await c.env.DB.prepare(
+        'SELECT id FROM articles WHERE slug = ?'
+      ).bind(articleData.slug).all();
+      
+      if (existing && existing.length > 0) {
+        return bad(c, 'Article with this slug already exists');
+      }
+      
+      // Insert new article
+      articleData.id = articleData.slug;
+      await c.env.DB.prepare(
+        `INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        articleData.id,
+        articleData.slug,
+        articleData.title,
+        articleData.author,
+        articleData.date,
+        articleData.imageUrl,
+        articleData.excerpt,
+        articleData.content
+      ).run();
+      
+      return ok(c, articleData);
+    } catch (error) {
+      console.error('Failed to create article:', error);
+      return bad(c, 'Failed to create article');
     }
-    const newArticle = await ArticleEntity.create(c.env, articleData);
-    return ok(c, newArticle);
   });
   
   app.put('/api/articles/:slug', async (c) => {
@@ -152,12 +184,63 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, 'Invalid or untrusted image URL');
     }
     
-    const article = new ArticleEntity(c.env, slug);
-    if (!(await article.exists())) {
-      return notFound(c, 'Article not found');
+    try {
+      // Check if article exists
+      const { results } = await c.env.DB.prepare(
+        'SELECT * FROM articles WHERE slug = ?'
+      ).bind(slug).all<Article>();
+      
+      if (!results || results.length === 0) {
+        return notFound(c, 'Article not found');
+      }
+      
+      // Update article
+      const updateFields: string[] = [];
+      const bindValues: any[] = [];
+      
+      if (articleData.title !== undefined) {
+        updateFields.push('title = ?');
+        bindValues.push(articleData.title);
+      }
+      if (articleData.author !== undefined) {
+        updateFields.push('author = ?');
+        bindValues.push(articleData.author);
+      }
+      if (articleData.date !== undefined) {
+        updateFields.push('date = ?');
+        bindValues.push(articleData.date);
+      }
+      if (articleData.imageUrl !== undefined) {
+        updateFields.push('imageUrl = ?');
+        bindValues.push(articleData.imageUrl);
+      }
+      if (articleData.excerpt !== undefined) {
+        updateFields.push('excerpt = ?');
+        bindValues.push(articleData.excerpt);
+      }
+      if (articleData.content !== undefined) {
+        updateFields.push('content = ?');
+        bindValues.push(articleData.content);
+      }
+      
+      if (updateFields.length > 0) {
+        updateFields.push('updated_at = CURRENT_TIMESTAMP');
+        bindValues.push(slug);
+        
+        await c.env.DB.prepare(
+          `UPDATE articles SET ${updateFields.join(', ')} WHERE slug = ?`
+        ).bind(...bindValues).run();
+      }
+      
+      const { results: updated } = await c.env.DB.prepare(
+        'SELECT * FROM articles WHERE slug = ?'
+      ).bind(slug).all<Article>();
+      
+      return ok(c, updated?.[0]);
+    } catch (error) {
+      console.error('Failed to update article:', error);
+      return bad(c, 'Failed to update article');
     }
-    await article.patch(articleData);
-    return ok(c, await article.getState());
   });
   
   app.delete('/api/articles/:slug', async (c) => {
@@ -168,17 +251,31 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, 'Invalid slug format');
     }
     
-    const deleted = await ArticleEntity.delete(c.env, slug);
-    if (!deleted) {
-      return notFound(c, 'Article not found');
+    try {
+      const { changes } = await c.env.DB.prepare(
+        'DELETE FROM articles WHERE slug = ?'
+      ).bind(slug).run();
+      
+      if (!changes || changes === 0) {
+        return notFound(c, 'Article not found');
+      }
+      return ok(c, { slug, deleted: true });
+    } catch (error) {
+      console.error('Failed to delete article:', error);
+      return bad(c, 'Failed to delete article');
     }
-    return ok(c, { slug, deleted: true });
   });
   // GALLERY
   app.get('/api/gallery', async (c) => {
-    await GalleryImageEntity.ensureSeed(c.env);
-    const { items } = await GalleryImageEntity.list(c.env);
-    return ok(c, items);
+    try {
+      const { results } = await c.env.DB.prepare(
+        'SELECT * FROM gallery_images ORDER BY created_at DESC'
+      ).all<GalleryImage>();
+      return ok(c, results || []);
+    } catch (error) {
+      console.error('Failed to fetch gallery images:', error);
+      return bad(c, 'Failed to fetch gallery images');
+    }
   });
   
   app.post('/api/gallery', async (c) => {
@@ -205,13 +302,22 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, 'Alt text cannot be empty');
     }
     
-    const newImage: GalleryImage = {
-      id: crypto.randomUUID(),
-      src: imageData.src,
-      alt: sanitizedAlt,
-    };
-    const createdImage = await GalleryImageEntity.create(c.env, newImage);
-    return ok(c, createdImage);
+    try {
+      const newImageId = crypto.randomUUID();
+      await c.env.DB.prepare(
+        'INSERT INTO gallery_images (id, src, alt) VALUES (?, ?, ?)'
+      ).bind(newImageId, imageData.src, sanitizedAlt).run();
+      
+      const newImage: GalleryImage = {
+        id: newImageId,
+        src: imageData.src,
+        alt: sanitizedAlt,
+      };
+      return ok(c, newImage);
+    } catch (error) {
+      console.error('Failed to create gallery image:', error);
+      return bad(c, 'Failed to create gallery image');
+    }
   });
   
   app.put('/api/gallery/:id', async (c) => {
@@ -236,20 +342,64 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       }
     }
     
-    const image = new GalleryImageEntity(c.env, id);
-    if (!(await image.exists())) {
-      return notFound(c, 'Image not found');
+    try {
+      // Check if image exists
+      const { results } = await c.env.DB.prepare(
+        'SELECT * FROM gallery_images WHERE id = ?'
+      ).bind(id).all<GalleryImage>();
+      
+      if (!results || results.length === 0) {
+        return notFound(c, 'Image not found');
+      }
+      
+      // Update image
+      const updateFields: string[] = [];
+      const bindValues: any[] = [];
+      
+      if (imageData.src !== undefined) {
+        updateFields.push('src = ?');
+        bindValues.push(imageData.src);
+      }
+      if (imageData.alt !== undefined) {
+        updateFields.push('alt = ?');
+        bindValues.push(imageData.alt);
+      }
+      
+      if (updateFields.length > 0) {
+        updateFields.push('updated_at = CURRENT_TIMESTAMP');
+        bindValues.push(id);
+        
+        await c.env.DB.prepare(
+          `UPDATE gallery_images SET ${updateFields.join(', ')} WHERE id = ?`
+        ).bind(...bindValues).run();
+      }
+      
+      const { results: updated } = await c.env.DB.prepare(
+        'SELECT * FROM gallery_images WHERE id = ?'
+      ).bind(id).all<GalleryImage>();
+      
+      return ok(c, updated?.[0]);
+    } catch (error) {
+      console.error('Failed to update gallery image:', error);
+      return bad(c, 'Failed to update gallery image');
     }
-    await image.patch(imageData);
-    return ok(c, await image.getState());
   });
   
   app.delete('/api/gallery/:id', async (c) => {
     const id = c.req.param('id');
-    const deleted = await GalleryImageEntity.delete(c.env, id);
-    if (!deleted) {
-      return notFound(c, 'Image not found');
+    
+    try {
+      const { changes } = await c.env.DB.prepare(
+        'DELETE FROM gallery_images WHERE id = ?'
+      ).bind(id).run();
+      
+      if (!changes || changes === 0) {
+        return notFound(c, 'Image not found');
+      }
+      return ok(c, { id, deleted: true });
+    } catch (error) {
+      console.error('Failed to delete gallery image:', error);
+      return bad(c, 'Failed to delete gallery image');
     }
-    return ok(c, { id, deleted: true });
   });
 }

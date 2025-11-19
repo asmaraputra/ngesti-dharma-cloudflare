@@ -7,6 +7,7 @@ declare namespace Cloudflare {
 		durableNamespaces: "GlobalDurableObject";
 	}
 	interface Env {
+		DB: D1Database;
 		GlobalDurableObject: DurableObjectNamespace<import("./worker/index").GlobalDurableObject>;
 		ASSETS: Fetcher;
 	}
