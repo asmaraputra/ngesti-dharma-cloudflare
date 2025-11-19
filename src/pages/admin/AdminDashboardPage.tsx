@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2, BookText, Image } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, BookText, Image, Home } from 'lucide-react';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
 import type { Article } from '@shared/types';
@@ -48,7 +48,15 @@ export function AdminDashboardPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-display font-bold">Admin Dashboard</h1>
-          <Button type="button" onClick={handleLogout} variant="outline">Logout</Button>
+          <div className="flex gap-2">
+            <Button type="button" asChild variant="outline">
+              <Link to="/">
+                <Home className="mr-2 h-4 w-4" />
+                Home
+              </Link>
+            </Button>
+            <Button type="button" onClick={handleLogout} variant="outline">Logout</Button>
+          </div>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           <Card className="lg:col-span-2">

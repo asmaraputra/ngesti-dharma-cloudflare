@@ -370,7 +370,8 @@ export function isValidUrl(url: string): boolean {
     const trustedDomains = [
       'images.unsplash.com',
       'unsplash.com',
-      'utfs.io', // UploadThing
+      'utfs.io', // UploadThing (legacy domain)
+      'ufs.sh', // UploadThing (new domain)
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];

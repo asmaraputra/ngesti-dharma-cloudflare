@@ -9,7 +9,12 @@ import {
 } from '@/lib/image-utils';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export interface OptimizedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'srcSet' | 'sizes'> {
+// Extend ImgHTMLAttributes to include fetchpriority
+interface ImgWithFetchPriority extends ImgHTMLAttributes<HTMLImageElement> {
+  fetchpriority?: 'high' | 'low' | 'auto';
+}
+
+export interface OptimizedImageProps extends Omit<ImgWithFetchPriority, 'src' | 'srcSet' | 'sizes'> {
   src: string;
   alt: string;
   width?: number;
@@ -148,6 +153,7 @@ export function OptimizedImage({
           alt={alt}
           loading={priority ? 'eager' : 'lazy'}
           decoding={priority ? 'sync' : 'async'}
+          fetchpriority={priority ? 'high' : 'auto'}
           onLoad={handleLoad}
           onError={handleError}
           className={`${

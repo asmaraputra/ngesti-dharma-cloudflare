@@ -13,9 +13,15 @@ const fadeInProps = {
 export function AboutPage() {
   return (
     <div className="bg-brand-background font-sans">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <SiteHeader />
       {/* Hero Section */}
-      <section className="relative py-32 md:py-48 flex items-center justify-center text-center text-white bg-brand-text">
+      <section 
+        className="relative py-32 md:py-48 flex items-center justify-center text-center text-white bg-brand-text"
+        aria-label="Hero section"
+      >
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: "url('https://images.unsplash.com/photo-1519181245277-cffeb31da2e3?q=80&w=1920&auto=format&fit=crop')" }}
@@ -39,7 +45,7 @@ export function AboutPage() {
           </motion.p>
         </div>
       </section>
-      <main>
+      <main id="main-content">
         {/* History Section */}
         <section className="py-20 md:py-28">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">

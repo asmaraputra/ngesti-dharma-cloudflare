@@ -69,4 +69,42 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-display text-balance;
   }
+
+  /* Universal focus indicator for accessibility (WCAG 2.1 AA) */
+  *:focus-visible {
+    outline: 3px solid hsl(0 0% 0%);
+    box-shadow: 0 0 0 2px hsl(0 0% 100%);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Skip to content link for keyboard navigation */
+  .skip-to-content {
+    position: absolute;
+    left: -9999px;
+    z-index: 999;
+    padding: 1em;
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    text-decoration: none;
+    border-radius: 0 0 0.5rem 0;
+  }
+
+  .skip-to-content:focus {
+    left: 0;
+    top: 0;
+  }
+
+  /* Ensure minimum touch target size (44x44px) for mobile */
+  @media (pointer: coarse) {
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [role="button"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
 }

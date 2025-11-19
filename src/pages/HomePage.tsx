@@ -73,9 +73,16 @@ export function HomePage() {
   }, []);
   return (
     <div className="bg-brand-background font-sans">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <SiteHeader />
       {/* Hero Section */}
-      <section className="relative h-[80vh] min-h-[600px] flex items-center justify-center text-center text-white overflow-hidden">
+      <section 
+        id="hero" 
+        className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] min-h-[500px] md:min-h-[600px] flex items-center justify-center text-center text-white overflow-hidden"
+        aria-label="Hero section"
+      >
         <div className="absolute inset-0 bg-black/50 z-10"></div>
         <AnimatePresence mode="wait">
           <motion.div
@@ -121,6 +128,7 @@ export function HomePage() {
         </div>
       </section>
       {/* About Section */}
+      <main id="main-content">
       <section className="py-20 md:py-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
           <motion.div {...fadeInProps} transition={fadeInTransition}>
@@ -251,6 +259,7 @@ export function HomePage() {
           </motion.div>
         </div>
       </section>
+      </main>
       <SiteFooter />
     </div>
   );

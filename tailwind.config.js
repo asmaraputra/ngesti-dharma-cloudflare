@@ -82,7 +82,14 @@ export default {
   			'72': '18rem',
   			'84': '21rem',
   			'96': '24rem',
-  			'128': '32rem'
+  			'128': '32rem',
+  			'touch': '44px'
+  		},
+  		minHeight: {
+  			'touch': '44px'
+  		},
+  		minWidth: {
+  			'touch': '44px'
   		},
   		borderRadius: {
   			'4xl': '2rem',

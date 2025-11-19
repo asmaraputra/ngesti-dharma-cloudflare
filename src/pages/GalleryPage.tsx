@@ -67,8 +67,11 @@ export function GalleryPage() {
   };
   return (
     <div className="bg-brand-background font-sans">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <SiteHeader />
-      <main className="py-20 md:py-28">
+      <main id="main-content" className="py-20 md:py-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center mb-16"

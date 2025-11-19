@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2, ArrowLeft } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, ArrowLeft, Home } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import type { GalleryImage } from '@shared/types';
 import { Button } from '@/components/ui/button';
@@ -77,9 +77,14 @@ export function AdminGalleryPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-3xl font-display font-bold">Gallery Management</h1>
-            <Button variant="ghost" asChild className="-ml-4 mt-2">
-              <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
-            </Button>
+            <div className="flex gap-2 -ml-4 mt-2">
+              <Button variant="ghost" asChild>
+                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
+              </Button>
+              <Button variant="ghost" asChild>
+                <Link to="/"><Home className="mr-2 h-4 w-4" /> Home</Link>
+              </Button>
+            </div>
           </div>
           <Button type="button" onClick={() => handleOpenDialog()}>
             <PlusCircle className="mr-2 h-4 w-4" /> Add New Image

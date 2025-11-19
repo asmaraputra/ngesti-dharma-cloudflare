@@ -15,9 +15,33 @@ function SiteFooter() {
               Menjaga tradisi, merawat spiritualitas.
             </p>
             <div className="flex space-x-4">
-              <a href="#" className="text-gray-400 hover:text-brand-accent transition-colors"><Twitter /></a>
-              <a href="#" className="text-gray-400 hover:text-brand-accent transition-colors"><Instagram /></a>
-              <a href="#" className="text-gray-400 hover:text-brand-accent transition-colors"><Facebook /></a>
+              <a 
+                href="https://twitter.com/ngestidharma" 
+                className="text-gray-400 hover:text-brand-accent transition-colors min-h-touch min-w-touch inline-flex items-center justify-center"
+                aria-label="Follow us on Twitter"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Twitter className="h-6 w-6" />
+              </a>
+              <a 
+                href="https://instagram.com/ngestidharma" 
+                className="text-gray-400 hover:text-brand-accent transition-colors min-h-touch min-w-touch inline-flex items-center justify-center"
+                aria-label="Follow us on Instagram"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Instagram className="h-6 w-6" />
+              </a>
+              <a 
+                href="https://facebook.com/ngestidharma" 
+                className="text-gray-400 hover:text-brand-accent transition-colors min-h-touch min-w-touch inline-flex items-center justify-center"
+                aria-label="Follow us on Facebook"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Facebook className="h-6 w-6" />
+              </a>
             </div>
           </div>
           <div className="md:col-span-1">

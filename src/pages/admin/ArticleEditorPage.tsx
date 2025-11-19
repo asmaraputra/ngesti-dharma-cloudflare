@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { toast } from 'sonner';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Home } from 'lucide-react';
 import { RichTextEditor } from '@/components/admin/RichTextEditor';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 
@@ -81,9 +81,12 @@ export function ArticleEditorPage() {
   return (
     <div className="min-h-screen bg-stone-100 p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto">
-        <div className="mb-4">
+        <div className="mb-4 flex gap-2">
           <Button type="button" variant="ghost" asChild>
             <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
+          </Button>
+          <Button type="button" variant="ghost" asChild>
+            <Link to="/"><Home className="mr-2 h-4 w-4" /> Home</Link>
           </Button>
         </div>
         <Card>
