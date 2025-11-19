@@ -6,7 +6,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api-client';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { SocialShare } from '@/components/blog/SocialShare';
@@ -77,19 +77,6 @@ export function ArticlePage() {
       return (
         <div className="text-center">
           <h1 className="text-4xl font-display mb-4">{error || 'Artikel Tidak Ditemukan'}</h1>
-          <p className="text-lg text-gray-600 mb-8">Maaf, kami tidak dapat menemukan artikel yang Anda cari.</p>
-          <Button asChild>
-            <Link to="/blog">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
-            </Link>
-          </Button>
-        </div>
-      );
-    }
-    if (!article) {
-      return (
-        <div className="text-center">
-          <h1 className="text-4xl font-display mb-4">Artikel Tidak Ditemukan</h1>
           <p className="text-lg text-gray-600 mb-8">Maaf, kami tidak dapat menemukan artikel yang Anda cari.</p>
           <Button asChild>
             <Link to="/blog">
