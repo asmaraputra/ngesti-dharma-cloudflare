@@ -1,7 +1,7 @@
 import { useState, useEffect, memo } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, Landmark, User } from 'lucide-react';
+import { Menu, Landmark } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -53,12 +53,6 @@ function SiteHeader() {
                 </NavLink>
               ))}
             </nav>
-            <Button asChild variant="outline" className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors">
-              <Link to="/admin/login">
-                <User className="mr-2 h-4 w-4" />
-                Admin Login
-              </Link>
-            </Button>
           </div>
           <div className="md:hidden">
             <Sheet open={isMobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -89,14 +83,6 @@ function SiteHeader() {
                       </NavLink>
                     ))}
                   </nav>
-                  <div className="mt-auto pt-6">
-                    <Button asChild className="w-full bg-brand-accent text-brand-text hover:bg-yellow-600" onClick={() => setMobileMenuOpen(false)}>
-                      <Link to="/admin/login">
-                        <User className="mr-2 h-5 w-5" />
-                        Admin Login
-                      </Link>
-                    </Button>
-                  </div>
                 </div>
               </SheetContent>
             </Sheet>

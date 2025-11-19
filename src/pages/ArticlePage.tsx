@@ -1,42 +1,36 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, User } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { api } from '@/lib/api-client';
+import { AuthorCard } from '@/components/blog/AuthorCard';
+import { SocialShare } from '@/components/blog/SocialShare';
+import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
 import type { Article } from '@shared/types';
 const ArticlePageSkeleton = () => (
-  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-    <Skeleton className="h-10 w-1/4 mb-8" />
-    <Skeleton className="h-12 md:h-16 w-full mb-4" />
-    <Skeleton className="h-10 md:h-12 w-3/4 mb-6" />
-    <div className="flex items-center space-x-6 mb-12">
-      <div className="flex items-center space-x-2">
-        <Skeleton className="h-6 w-6 rounded-full" />
-        <Skeleton className="h-6 w-24" />
+  <div>
+    <Skeleton className="w-full h-96 rounded-lg mb-8" />
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Skeleton className="h-10 w-1/4 mb-4" />
+      <Skeleton className="h-12 md:h-16 w-full mb-4" />
+      <Skeleton className="h-6 w-3/4 mb-8" />
+      <div className="space-y-4 mb-12">
+        <Skeleton className="h-6 w-full" />
+        <Skeleton className="h-6 w-full" />
+        <Skeleton className="h-6 w-5/6" />
       </div>
-      <div className="flex items-center space-x-2">
-        <Skeleton className="h-6 w-6 rounded-full" />
-        <Skeleton className="h-6 w-24" />
-      </div>
-    </div>
-    <Skeleton className="w-full aspect-video max-h-[500px] rounded-lg mb-12" />
-    <div className="space-y-4">
-      <Skeleton className="h-6 w-full" />
-      <Skeleton className="h-6 w-full" />
-      <Skeleton className="h-6 w-5/6" />
-      <br />
-      <Skeleton className="h-6 w-full" />
-      <Skeleton className="h-6 w-1/2" />
     </div>
   </div>
 );
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
   const [article, setArticle] = useState<Article | null>(null);
+  const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -45,8 +39,12 @@ export function ArticlePage() {
       setIsLoading(true);
       setError(null);
       try {
-        const data = await api<Article>(`/api/articles/${slug}`);
+        const [data, allArticlesData] = await Promise.all([
+          api<Article>(`/api/articles/${slug}`),
+          api<Article[]>('/api/articles'),
+        ]);
         setArticle(data);
+        setAllArticles(allArticlesData);
       } catch (err) {
         setError("Artikel tidak ditemukan.");
         console.error("Failed to fetch article:", err);
@@ -56,6 +54,21 @@ export function ArticlePage() {
     };
     fetchArticle();
   }, [slug]);
+
+  const getRelatedArticles = (currentArticle: Article, allArticles: Article[]) => {
+    return allArticles
+      .filter(a => a.slug !== currentArticle.slug)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+  };
+
+  const getAdjacentArticles = (currentArticle: Article, allArticles: Article[]) => {
+    const currentIndex = allArticles.findIndex(a => a.slug === currentArticle.slug);
+    return {
+      previous: currentIndex > 0 ? allArticles[currentIndex - 1] : undefined,
+      next: currentIndex < allArticles.length - 1 ? allArticles[currentIndex + 1] : undefined,
+    };
+  };
   const renderContent = () => {
     if (isLoading) {
       return <ArticlePageSkeleton />;
@@ -73,48 +86,147 @@ export function ArticlePage() {
         </div>
       );
     }
+    const adjacentArticles = getAdjacentArticles(article, allArticles);
+    const relatedArticles = getRelatedArticles(article, allArticles);
+
     return (
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.7 }}
       >
-        <div className="mb-8">
-          <Button asChild variant="ghost" className="mb-8">
-            <Link to="/blog" className="text-brand-accent hover:text-yellow-600">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Semua Artikel
-            </Link>
-          </Button>
-          <h1 className="text-4xl md:text-6xl font-display text-brand-text font-bold mb-4 leading-tight">{article.title}</h1>
-          <div className="flex items-center space-x-6 text-gray-500">
-            <div className="flex items-center space-x-2">
-              <User className="h-5 w-5" />
-              <span>{article.author}</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Calendar className="h-5 w-5" />
-              <span>{article.date}</span>
-            </div>
+        <div className="bg-gradient-to-b from-gray-900 to-gray-800 relative">
+          <img 
+            src={article.imageUrl} 
+            alt={article.title} 
+            className="w-full h-96 object-cover opacity-40 absolute inset-0"
+          />
+          <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <Button asChild variant="ghost" className="mb-6 text-white hover:text-gray-200">
+              <Link to="/blog" className="flex items-center">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
+              </Link>
+            </Button>
+            <h1 className="text-4xl md:text-5xl font-display text-white font-bold mb-4 leading-tight">{article.title}</h1>
+            <p className="text-gray-300 text-lg">{article.excerpt}</p>
           </div>
         </div>
-        <img src={article.imageUrl} alt={article.title} className="w-full h-auto max-h-[500px] object-cover rounded-lg shadow-lg mb-12" />
-        <div
-          className="prose lg:prose-xl max-w-none text-gray-700 leading-relaxed space-y-6"
-          dangerouslySetInnerHTML={{ __html: article.content }}
-        />
+
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <AuthorCard author={article.author} date={article.date} />
+          
+          <div className="mb-12 p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <SocialShare title={article.title} />
+          </div>
+
+          <div
+            className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
+            dangerouslySetInnerHTML={{ __html: article.content }}
+          />
+
+          <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
+
+          {relatedArticles.length > 0 && (
+            <div className="mt-16 pt-12 border-t border-gray-200">
+              <h2 className="text-3xl font-display font-bold mb-8 text-brand-text">Baca Juga</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {relatedArticles.map((relArticle) => (
+                  <Link key={relArticle.slug} to={`/blog/${relArticle.slug}`}>
+                    <Card className="overflow-hidden h-full group hover:shadow-lg transition-all duration-300 border border-gray-200">
+                      <CardHeader className="p-0">
+                        <img 
+                          src={relArticle.imageUrl} 
+                          alt={relArticle.title} 
+                          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </CardHeader>
+                      <CardContent className="p-4">
+                        <h3 className="font-display font-semibold text-lg mb-2 group-hover:text-brand-accent transition-colors line-clamp-2">
+                          {relArticle.title}
+                        </h3>
+                        <p className="text-xs text-gray-500 mb-2">{relArticle.author}</p>
+                        <p className="text-sm text-gray-600 line-clamp-2">{relArticle.excerpt}</p>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         <style>{`
           .prose h2 {
             font-family: 'Playfair Display', serif;
-            font-size: 2.25rem;
-            line-height: 2.5rem;
-            margin-top: 2.5rem;
-            margin-bottom: 1.5rem;
+            font-size: 2rem;
+            line-height: 2.25rem;
+            margin-top: 2rem;
+            margin-bottom: 1.25rem;
             color: #222222;
+            font-weight: 700;
+          }
+          .prose h3 {
+            font-size: 1.5rem;
+            line-height: 1.75rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            color: #333333;
+            font-weight: 600;
           }
           .prose p {
-            font-size: 1.125rem;
-            line-height: 1.75rem;
+            font-size: 1.0625rem;
+            line-height: 1.8;
             color: #4a4a4a;
+            margin-bottom: 1.25rem;
+          }
+          .prose ul, .prose ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1.25rem;
+          }
+          .prose li {
+            margin-bottom: 0.5rem;
+            line-height: 1.8;
+          }
+          .prose a {
+            color: #d97706;
+            text-decoration: underline;
+          }
+          .prose a:hover {
+            color: #ca8a04;
+          }
+          .prose strong {
+            font-weight: 700;
+            color: #222222;
+          }
+          .prose blockquote {
+            border-left: 4px solid #d97706;
+            padding-left: 1rem;
+            margin-left: 0;
+            margin-right: 0;
+            margin-top: 1.25rem;
+            margin-bottom: 1.25rem;
+            font-style: italic;
+            color: #666666;
+          }
+          .prose code {
+            background-color: #f3f4f6;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.9em;
+            color: #dc2626;
+          }
+          .prose pre {
+            background-color: #1f2937;
+            color: #f3f4f6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-bottom: 1.25rem;
+          }
+          .prose pre code {
+            background-color: transparent;
+            color: inherit;
+            padding: 0;
           }
         `}</style>
       </motion.div>

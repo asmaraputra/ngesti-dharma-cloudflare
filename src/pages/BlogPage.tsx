@@ -29,6 +29,11 @@ const itemVariants = {
     },
   },
 };
+
+const formatDate = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+};
 const ArticleCardSkeleton = () => (
   <Card className="overflow-hidden h-full flex flex-col bg-white">
     <Skeleton className="w-full h-56" />
@@ -77,7 +82,7 @@ export function BlogPage() {
             </p>
           </motion.div>
           <motion.div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
@@ -89,23 +94,32 @@ export function BlogPage() {
             ) : (
               articles.map((article) => (
                 <motion.div key={article.slug} variants={itemVariants}>
-                  <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 bg-white">
-                    <CardHeader className="p-0">
+                  <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-lg border border-gray-200 bg-white">
+                    <CardHeader className="p-0 relative">
                       <Link to={`/blog/${article.slug}`}>
-                        <img src={article.imageUrl} alt={article.title} className="w-full h-56 object-cover transition-transform duration-500 group-hover:scale-110" />
+                        <div className="relative">
+                          <img 
+                            src={article.imageUrl} 
+                            alt={article.title} 
+                            className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105" 
+                          />
+                          <div className="absolute top-3 left-3 bg-black/60 text-white px-3 py-1 rounded text-xs font-medium backdrop-blur-sm">
+                            {formatDate(article.date)}
+                          </div>
+                        </div>
                       </Link>
                     </CardHeader>
-                    <CardContent className="p-6 flex-grow">
-                      <p className="text-sm text-gray-500 mb-2">{article.date} • {article.author}</p>
-                      <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
+                    <CardContent className="p-4 flex-grow">
+                      <CardTitle className="text-xl font-display mb-2 group-hover:text-brand-accent transition-colors">
                         <Link to={`/blog/${article.slug}`}>{article.title}</Link>
                       </CardTitle>
-                      <p className="text-gray-600 line-clamp-3">{article.excerpt}</p>
+                      <p className="text-xs text-gray-500 mb-2">{article.author}</p>
+                      <p className="text-sm text-gray-600 line-clamp-2">{article.excerpt}</p>
                     </CardContent>
-                    <CardFooter className="p-6 pt-0">
-                      <Button asChild variant="link" className="p-0 text-brand-accent">
+                    <CardFooter className="p-4 pt-0">
+                      <Button asChild variant="link" className="p-0 text-brand-accent text-sm">
                         <Link to={`/blog/${article.slug}`}>
-                          Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
+                          Selengkapnya <ArrowRight className="ml-1 h-3 w-3" />
                         </Link>
                       </Button>
                     </CardFooter>

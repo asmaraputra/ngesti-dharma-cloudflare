@@ -76,7 +76,6 @@ export function ArticleEditorPage() {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An error occurred.';
       toast.error(errorMessage);
-      console.error(error);
     }
   };
   return (
