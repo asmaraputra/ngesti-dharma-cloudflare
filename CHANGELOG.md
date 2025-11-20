@@ -7,6 +7,13 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Security
+- **Admin Login**: Migrated from Cloudflare Turnstile to **Google reCAPTCHA v2 (Checkbox)** for stronger security
+  - Implemented `react-google-recaptcha` in AdminLoginPage
+  - Updated backend auth verification to validate tokens with Google servers
+  - Added `RECAPTCHA_SECRET_KEY` and `RECAPTCHA_ENABLED` environment variables
+  - Removed legacy Turnstile code and dependencies
+
 ### Added
 - Uploadthing CDN URL optimization for all uploaded images
   - Auto-detect Uploadthing URLs and apply CDN transformations

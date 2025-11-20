@@ -1,0 +1,66 @@
+import { Hono } from 'hono';
+import type { Env } from '../core-utils';
+import { ok, bad } from '../core-utils';
+
+export function authRoutes(app: Hono<{ Bindings: Env }>) {
+  app.post('/admin/login', async (c) => {
+    const { password, recaptchaToken } = await c.req.json<{ password?: string; recaptchaToken?: string }>();
+
+    const adminPassword = c.env.ADMIN_PASSWORD || 'dharma_admin_2024';
+    // Default to true if not specified, to enforce security
+    const recaptchaEnabled = c.env.RECAPTCHA_ENABLED !== 'false'; 
+    const recaptchaSecretKey = c.env.RECAPTCHA_SECRET_KEY;
+
+    if (!password || typeof password !== 'string' || password.length === 0) {
+      return c.json({ success: false, error: 'Password is required' }, 400);
+    }
+
+    if (recaptchaEnabled) {
+      if (!recaptchaToken || typeof recaptchaToken !== 'string') {
+        return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
+      }
+
+      if (!recaptchaSecretKey) {
+        console.error('RECAPTCHA_SECRET_KEY is not set');
+        return c.json({ success: false, error: 'Server configuration error' }, 500);
+      }
+
+      try {
+        const verifyResponse = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: `secret=${recaptchaSecretKey}&response=${recaptchaToken}`,
+        });
+
+        const verifyData = await verifyResponse.json<{
+          success: boolean;
+          'error-codes'?: string[];
+          challenge_ts?: string;
+          hostname?: string;
+        }>();
+
+        if (!verifyData.success) {
+          console.error('reCAPTCHA verification failed:', verifyData['error-codes']);
+          return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
+        }
+      } catch (error) {
+        console.error('reCAPTCHA verification error:', error);
+        return c.json({ success: false, error: 'CAPTCHA verification error' }, 500);
+      }
+    }
+
+    if (password === adminPassword) {
+      c.header('Set-Cookie', 'auth=true; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400');
+      return ok(c, { message: 'Login successful' });
+    }
+
+    return c.json({ success: false, error: 'Invalid credentials' }, 401);
+  });
+
+  app.post('/admin/logout', async (c) => {
+    c.header('Set-Cookie', 'auth=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
+    return ok(c, { message: 'Logout successful' });
+  });
+}
