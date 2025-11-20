@@ -184,51 +184,46 @@ function reportMetric(metric: WebVitalsMetric): void {
 export async function initWebVitals(): Promise<void> {
   try {
     // Dynamic import to keep bundle size small
-    const { onCLS, onFID, onLCP, onFCP, onTTFB, onINP } = await import('web-vitals');
+    const webVitals = await import('web-vitals');
     
-    // Track Core Web Vitals
-    onCLS((metric) => {
-      reportMetric({
-        ...metric,
-        rating: getRating('CLS', metric.value),
-      });
-    });
+    // Helper to safely call metric handlers with error handling
+    const safeMetricHandler = (name: string) => (metric: any) => {
+      try {
+        reportMetric({
+          ...metric,
+          rating: getRating(name, metric.value),
+        });
+      } catch (e) {
+        if (import.meta.env.DEV) {
+          console.warn(`Error reporting ${name} metric:`, e);
+        }
+      }
+    };
     
-    onFID((metric) => {
-      reportMetric({
-        ...metric,
-        rating: getRating('FID', metric.value),
-      });
-    });
+    // Track Core Web Vitals - check each function exists before calling
+    if (typeof webVitals.onCLS === 'function') {
+      webVitals.onCLS(safeMetricHandler('CLS'));
+    }
     
-    onLCP((metric) => {
-      reportMetric({
-        ...metric,
-        rating: getRating('LCP', metric.value),
-      });
-    });
+    if (typeof webVitals.onFID === 'function') {
+      webVitals.onFID(safeMetricHandler('FID'));
+    }
     
-    // Track additional metrics
-    onFCP((metric) => {
-      reportMetric({
-        ...metric,
-        rating: getRating('FCP', metric.value),
-      });
-    });
+    if (typeof webVitals.onLCP === 'function') {
+      webVitals.onLCP(safeMetricHandler('LCP'));
+    }
     
-    onTTFB((metric) => {
-      reportMetric({
-        ...metric,
-        rating: getRating('TTFB', metric.value),
-      });
-    });
+    if (typeof webVitals.onFCP === 'function') {
+      webVitals.onFCP(safeMetricHandler('FCP'));
+    }
     
-    onINP((metric) => {
-      reportMetric({
-        ...metric,
-        rating: getRating('INP', metric.value),
-      });
-    });
+    if (typeof webVitals.onTTFB === 'function') {
+      webVitals.onTTFB(safeMetricHandler('TTFB'));
+    }
+    
+    if (typeof webVitals.onINP === 'function') {
+      webVitals.onINP(safeMetricHandler('INP'));
+    }
     
     // Flush metrics before page unload
     window.addEventListener('visibilitychange', () => {

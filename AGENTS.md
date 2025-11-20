@@ -18,7 +18,13 @@ Digital sanctuary for Pura Ngesti Dharma featuring a React frontend deployed on 
 - ✅ Update README.md ONLY if adding new features/setup changes
 - ❌ DON'T create separate doc files
 
-### ⚠️ IMPORTANT: PROACTIVELY Use Firecrawl
+#### 🔴 DO NOT RUN DEV SERVER
+**DO NOT execute `bun dev` or `npm run dev` or any dev server commands.**
+- Development testing must be done manually by developer
+- No `bun run dev`, `npm run dev`, `vite`, or server startup commands allowed
+- Exception: Only `bun build` and `bun lint` commands allowed for verification
+
+## ⚠️ IMPORTANT: PROACTIVELY Use Firecrawl
 
 Before writing ANY code for this project:
 - Search official docs with Firecrawl for latest syntax/patterns (React, Tailwind, Hono, etc.)
@@ -37,11 +43,46 @@ Before writing ANY code for this project:
 
 ⚠️ **NOTE:** `wrangler deploy` command has bugs with Workers + Assets setup in v4.49.0
 
-**Correct deployment steps:**
+**Two deployment options available:**
+
+#### Option 1: Code-Only Deploy (Existing workflow)
+Use when you only changed code, not database content:
 ```bash
 bun run build                                          # Build project
 wrangler versions upload                                # Upload new version
 wrangler versions deploy [version-id]@100 --yes        # Deploy to production
+```
+
+#### Option 2: Deploy with Data Sync (NEW) 🆕
+Use when you added/updated articles or gallery images in development and want them in production:
+
+**Linux/Mac:**
+```bash
+bun run deploy:full
+```
+
+**Windows:**
+```bash
+bun run deploy:full:win
+```
+
+**What it does:**
+1. Builds the application
+2. Exports articles and gallery_images from local D1 database
+3. Uploads new version to Cloudflare
+4. Syncs data to production database
+5. Deploys to production
+
+**⚠️ Important Notes:**
+- Data sync **APPENDS** to production database (doesn't replace)
+- If article/image with same ID exists in production, SQL will error (expected)
+- For updating existing content, use admin panel at `https://yourdomain.com/admin`
+- First-time deployment: Use `deploy:full` to seed initial data
+
+**Manual Data Operations:**
+```bash
+bun run db:export    # Export local database to migrations/backup.sql
+bun run db:import    # Import backup.sql to production database
 ```
 
 Alternative: Deploy via Cloudflare Dashboard if CLI fails
