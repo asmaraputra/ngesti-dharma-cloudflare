@@ -28,10 +28,23 @@ Before writing ANY code for this project:
 ## Core Commands
 
 - **Dev server:** `bun dev` (starts Vite frontend + Hono worker on `http://localhost:3000`)
-- **Build:** `bun build` (builds frontend + worker)
+- **Build:** `bun run build` (builds frontend + worker)
 - **Lint:** `bun lint` (ESLint check)
-- **Deploy:** `bun deploy` (builds and deploys to Cloudflare)
+- **Deploy:** See deployment section below (Wrangler CLI has known issues)
 - **Preview:** `bun preview` (preview production build locally)
+
+### Deployment Workflow
+
+⚠️ **NOTE:** `wrangler deploy` command has bugs with Workers + Assets setup in v4.49.0
+
+**Correct deployment steps:**
+```bash
+bun run build                                          # Build project
+wrangler versions upload                                # Upload new version
+wrangler versions deploy [version-id]@100 --yes        # Deploy to production
+```
+
+Alternative: Deploy via Cloudflare Dashboard if CLI fails
 
 ## Project Layout
 
@@ -63,7 +76,16 @@ Before writing ANY code for this project:
 - Tailwind CSS v3.4 (V3 only - no V4 syntax)
 - Tiptap v3 for rich text editing
 - React Hook Form v7 + Zod for form validation
-- Uploadthing for file storage
+- Uploadthing for file storage with CDN optimization
+
+**Image Optimization**
+- OptimizedImage component with lazy loading & responsive srcSet
+- Auto-detect image sources (Unsplash vs Uploadthing) for CDN optimization
+- Client-side compression: max 1MB, 1920px, WebP format (browser-image-compression)
+- Uploadthing CDN transformations: `?w={width}&f={format}&q={quality}`
+- Priority images (hero) preloaded with fetchpriority="high"
+- Skeleton loader for non-priority images
+- Format auto-detection: AVIF → WebP → JPG based on browser support
 
 **Backend**
 - Hono v4.8+ on Cloudflare Workers
@@ -81,8 +103,20 @@ Before writing ANY code for this project:
 ## External Services & Setup
 
 - **Cloudflare Account:** Required for Workers deployment
-- **Wrangler CLI:** Must be installed and authenticated
-- **Environment Variables:** Configure in `wrangler.jsonc`
+- **Wrangler CLI:** Must be installed and authenticated (`wrangler login`)
+- **Google reCAPTCHA v2:** Security for admin login
+  - Test keys in `.env.local` (frontend) and `.dev.vars` (backend)
+  - Production keys in Cloudflare dashboard environment variables
+  - `RECAPTCHA_ENABLED=false` in dev (optional), `true` in production
+  - Uses Legacy/Standard keys (not Enterprise)
+- **Uploadthing:** File storage with CDN optimization
+  - Client-side compression before upload
+  - CDN transformations via query parameters
+  - `UPLOADTHING_TOKEN` secret in Cloudflare dashboard
+- **Environment Variables:**
+  - Development: `.dev.vars` (NOT committed, in gitignore)
+  - Production: Cloudflare dashboard → Workers → Environment Variables
+  - `wrangler.jsonc` contains keys (in gitignore, DO NOT COMMIT)
 - **Bun:** Package manager (install from https://bun.sh/)
 
 ## Evidence Required for Every PR
@@ -95,7 +129,31 @@ Before writing ANY code for this project:
 
 ## Known Gotchas
 
+### General
 - Tailwind CSS V3 only—V4 syntax not compatible
-- Wrangler deployment requires proper `wrangler.jsonc` setup
 - Bun package manager required (not npm/yarn)
 - Frontend and worker rebuild separately on changes during dev
+
+### Wrangler CLI Issues
+- **`wrangler deploy` BROKEN** in v4.49.0 with Workers + Assets
+  - Error: "`wrangler init --from-dash` is not yet supported for Workers with Assets"
+  - **Workaround:** Use `wrangler versions upload` then `wrangler versions deploy`
+- **Environment warning:** Wrangler shows warning about multiple environments
+  - Safe to ignore, configuration is correct
+  - Use `--env=""` flag to suppress warning
+
+### Security & Git
+- **DO NOT commit:**
+  - `wrangler.jsonc` (contains Turnstile site keys) → in `.gitignore`
+  - `.dev.vars` (contains secrets) → in `.gitignore`
+  - `.env.local` (contains local config) → in `.gitignore`
+- **Droid Shield:** Will block pushes if secrets detected in commits
+- **reCAPTCHA keys:**
+  - Site key (public) safe in client code
+  - Secret key MUST stay server-side only
+
+### Image Optimization
+- Priority images (hero): No skeleton, instant display, preloaded
+- Lazy images: Skeleton loader, fade-in transition, Intersection Observer
+- First hero image preloaded in `index.html` with fetchpriority="high"
+- OptimizedImage auto-routes Uploadthing vs Unsplash URLs for CDN optimization
