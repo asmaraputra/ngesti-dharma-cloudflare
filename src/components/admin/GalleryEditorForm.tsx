@@ -7,7 +7,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import type { GalleryImage } from '@shared/types';
 import { ImageUploader } from './ImageUploader';
 const galleryImageSchema = z.object({
-  src: z.string().url('Must be a valid image URL'),
+  src: z.string().min(1, 'Please upload an image').url('Must be a valid image URL'),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long'),
 });
 type GalleryEditorFormProps = {
@@ -36,6 +36,7 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
                 <ImageUploader
                   initialImageUrl={initialData?.src}
                   onUploadSuccess={(url) => {
+                    console.log('Image uploaded, setting form value:', url);
                     form.setValue('src', url, { shouldValidate: true, shouldDirty: true });
                   }}
                 />
