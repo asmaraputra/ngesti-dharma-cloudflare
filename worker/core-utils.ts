@@ -72,6 +72,8 @@ export function isValidUrl(url: string): boolean {
       'unsplash.com',
       'utfs.io', // UploadThing (legacy domain)
       'ufs.sh', // UploadThing (new domain)
+      'uploadthing.com',
+      'ingest.uploadthing.com',
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];
@@ -99,6 +101,11 @@ export function isValidSlug(slug: string): boolean {
  * Validate image file extension
  */
 export function isValidImageExtension(url: string): boolean {
+  // Allow UploadThing URLs to bypass extension check as they might be presigned/uuids
+  if (url.includes('utfs.io') || url.includes('ufs.sh') || url.includes('uploadthing.com')) {
+    return true;
+  }
+
   const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
   const lowerUrl = url.toLowerCase();
   return validExtensions.some(ext => lowerUrl.includes(ext));

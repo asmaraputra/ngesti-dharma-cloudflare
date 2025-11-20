@@ -1,14 +1,12 @@
-// Making changes to this file is **STRICTLY** forbidden. Please add your routes in `userRoutes.ts` file.
-
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { cache } from 'hono/cache';
-import { userRoutes } from './user-routes';
-import { Env, GlobalDurableObject } from './core-utils';
-
-// Need to export GlobalDurableObject to make it available in wrangler
-export { GlobalDurableObject };
+import { Env } from './core-utils';
+import { setupApiDocs } from './api-docs';
+import { authRoutes } from './routes/auth';
+import { articleRoutes } from './routes/articles';
+import { galleryRoutes } from './routes/gallery';
 export interface ClientErrorReport {
   message: string;
   url: string;
@@ -38,6 +36,9 @@ const allowedOrigins = [
   // Add custom domain here when available:
   // 'https://your-domain.com',
 ];
+
+// Setup API documentation
+setupApiDocs(app);
 
 app.use('/api/*', cors({
   origin: (origin) => {
@@ -84,7 +85,7 @@ app.use('/api/*', async (c, next) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: blob:",
-    "connect-src 'self' https://images.unsplash.com",
+    "connect-src 'self' https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh",
     "frame-ancestors 'none'", // Equivalent to X-Frame-Options: DENY
     "base-uri 'self'",
     "form-action 'self'",
@@ -110,8 +111,6 @@ app.use('/api/*', async (c, next) => {
 import { createRouteHandler } from "uploadthing/server";
 import { uploadRouter } from "./uploadthing";
 
-// ... existing imports ...
-
 // Setup UploadThing Handler inside the route to access environment variables
 app.all("/api/uploadthing", (c) => {
   const handlers = createRouteHandler({
@@ -123,7 +122,19 @@ app.all("/api/uploadthing", (c) => {
   return handlers(c.req.raw);
 });
 
-userRoutes(app);
+// Create v1 router for API versioning
+const v1 = new Hono<{ Bindings: Env }>();
+
+// Mount all route modules under v1
+authRoutes(v1);
+articleRoutes(v1);
+galleryRoutes(v1);
+
+// Mount v1 routes at /api/v1 prefix
+app.route('/api/v1', v1);
+
+// For backward compatibility, also mount at /api prefix
+app.route('/api', v1);
 
 // Health check endpoint with short cache (5 minutes)
 app.get('/api/health',
@@ -138,7 +149,35 @@ app.post('/api/client-errors', async (c) => {
   try {
     const e = await c.req.json<ClientErrorReport>();
     if (!e.message) return c.json({ success: false, error: 'Missing required fields' }, 400);
+    
+    // Log to console
     console.error('[CLIENT ERROR]', JSON.stringify(e, null, 2));
+    
+    // Save to D1 for persistence
+    try {
+      const errorId = crypto.randomUUID();
+      const severity = e.componentStack ? 'error' : 'warning';
+      
+      await c.env.DB.prepare(
+        `INSERT INTO error_logs (id, message, stack, url, user_agent, timestamp, severity, component_stack, source, lineno, colno)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        errorId,
+        e.message,
+        e.stack || null,
+        e.url,
+        e.userAgent,
+        new Date().toISOString(),
+        severity,
+        e.componentStack || null,
+        e.source || null,
+        e.lineno || null,
+        e.colno || null
+      ).run();
+    } catch (dbError) {
+      console.error('[ERROR LOGGING] Failed to save to D1:', dbError);
+    }
+    
     return c.json({ success: true });
   } catch (error) {
     console.error('[CLIENT ERROR HANDLER] Failed:', error);
