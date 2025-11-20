@@ -7,6 +7,7 @@ import { setupApiDocs } from './api-docs';
 import { authRoutes } from './routes/auth';
 import { articleRoutes } from './routes/articles';
 import { galleryRoutes } from './routes/gallery';
+import { GlobalDurableObject } from './migrations';
 export interface ClientErrorReport {
   message: string;
   url: string;
@@ -113,10 +114,12 @@ import { uploadRouter } from "./uploadthing";
 
 // Setup UploadThing Handler inside the route to access environment variables
 app.all("/api/uploadthing", (c) => {
+  console.log('UploadThing Request:', c.req.method, c.req.url);
   const handlers = createRouteHandler({
     router: uploadRouter,
     config: {
       token: c.env.UPLOADTHING_TOKEN,
+      callbackUrl: c.env.UPLOADTHING_CALLBACK_URL || (c.env as any).url || "https://dharma-sanctuary-jl1hzkvwnwxsiyu3dmgkv.workers.dev/api/uploadthing",
     },
   });
   return handlers(c.req.raw);
@@ -256,5 +259,10 @@ app.notFound((c) => c.json({ success: false, error: 'Not Found' }, 404));
 app.onError((err, c) => { console.error(`[ERROR] ${err}`); return c.json({ success: false, error: 'Internal Server Error' }, 500); });
 
 console.log(`Server is running`)
+
+// Export GlobalDurableObject for backward compatibility during migration
+// This class handles requests from existing Durable Object stubs
+// Data has been migrated to Cloudflare D1 database
+export { GlobalDurableObject };
 
 export default { fetch: app.fetch } satisfies ExportedHandler<Env>;
