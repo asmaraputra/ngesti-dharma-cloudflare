@@ -119,17 +119,32 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
     const id = c.req.param('id');
 
     try {
-      const { changes } = await c.env.DB.prepare(
+      console.log(`[DELETE] Attempting to delete gallery image with id: ${id}`);
+      
+      const result = await c.env.DB.prepare(
         'DELETE FROM gallery_images WHERE id = ?'
       ).bind(id).run();
 
-      if (!changes || changes === 0) {
+      console.log(`[DELETE] Result from database:`, result);
+      
+      if (!result.success) {
+        console.error(`[DELETE] Database operation failed:`, result);
+        return bad(c, 'Failed to delete image from database');
+      }
+
+      // Check if any rows were affected
+      const changes = result.meta?.changes ?? 0;
+      console.log(`[DELETE] Rows affected: ${changes}`);
+
+      if (changes === 0) {
         return notFound(c, 'Image not found');
       }
+      
       return ok(c, { id, deleted: true });
     } catch (error) {
-      console.error('Failed to delete gallery image:', error);
-      return bad(c, 'Failed to delete gallery image');
+      console.error('[DELETE] Exception caught:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return bad(c, `Failed to delete gallery image: ${errorMessage}`);
     }
   });
 }
