@@ -41,13 +41,12 @@ export function ArticlePage() {
       try {
         const [data, allArticlesData] = await Promise.all([
           api<Article>(`/api/articles/${slug}`),
-          api<Article[]>('/api/articles'),
+          api<{ items: Article[]; pagination: any }>('/api/articles'),
         ]);
         setArticle(data);
-        setAllArticles(allArticlesData);
-      } catch (err) {
+        setAllArticles(allArticlesData.items || []);
+      } catch {
         setError("Artikel tidak ditemukan.");
-        console.error("Failed to fetch article:", err);
       } finally {
         setIsLoading(false);
       }
@@ -135,7 +134,7 @@ export function ArticlePage() {
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
           </div>
 
-          <aside className="hidden lg:block lg:col-span-4">
+          <aside className="hidden lg:block lg:col-span-4" aria-label="Article sidebar">
             <div className="space-y-6 sticky top-24">
               {/* What's New */}
               {latestArticles.length > 0 && (
@@ -282,8 +281,11 @@ export function ArticlePage() {
   };
   return (
     <div className="bg-brand-background font-sans">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <SiteHeader />
-      <main className="py-20 md:py-28">
+      <main id="main-content" className="py-20 md:py-28">
         {renderContent()}
       </main>
       <SiteFooter />

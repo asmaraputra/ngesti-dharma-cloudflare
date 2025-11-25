@@ -17,11 +17,10 @@ export function AdminDashboardPage() {
   const fetchArticles = async () => {
     setIsLoading(true);
     try {
-      const data = await api<Article[]>('/api/articles');
-      setArticles(data);
-    } catch (error) {
+      const data = await api<{ items: Article[]; pagination: any }>('/api/articles');
+      setArticles(data.items || []);
+    } catch {
       toast.error('Failed to fetch articles.');
-      console.error(error);
     } finally {
       setIsLoading(false);
     }
@@ -38,9 +37,8 @@ export function AdminDashboardPage() {
       await api(`/api/articles/${slug}`, { method: 'DELETE' });
       toast.success('Article deleted successfully.');
       fetchArticles(); // Refresh list
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete article.');
-      console.error(error);
     }
   };
   return (

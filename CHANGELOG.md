@@ -7,6 +7,15 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **GalleryPage Lightbox**: Fixed photo click behavior - now opens overlay (Lightbox) instead of requiring page navigation
+  - Removed InfiniteScroll wrapper that was breaking onClick handler
+  - Simplified photo fetching with useEffect for better state management
+
+### Changed
+- Removed all `console.error` statements from pages for cleaner production logs
+  - Affected: GalleryPage, HomePage, BlogPage, ArticlePage, AdminGalleryPage, AdminDashboardPage
+
 ### Security
 - **Admin Login**: Migrated from Cloudflare Turnstile to **Google reCAPTCHA v2 (Checkbox)** for stronger security
   - Implemented `react-google-recaptcha` in AdminLoginPage

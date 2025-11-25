@@ -56,10 +56,10 @@ export function BlogPage() {
   useEffect(() => {
     const fetchArticles = async () => {
       try {
-        const data = await api<Article[]>('/api/articles');
-        setArticles(data);
-      } catch (error) {
-        console.error("Failed to fetch articles:", error);
+        const data = await api<{ items: Article[]; pagination: any }>('/api/articles');
+        setArticles(data.items || []);
+      } catch {
+        // Error handled silently
       } finally {
         setIsLoading(false);
       }
@@ -140,16 +140,19 @@ export function BlogPage() {
               </div>
             </motion.div>
 
-            <aside className="lg:col-span-1">
+            <aside className="lg:col-span-1" aria-label="Blog sidebar">
               <div className="space-y-6 sticky top-24">
                 <Card className="border border-gray-200">
                   <CardHeader>
-                    <CardTitle className="text-lg font-display">Search</CardTitle>
+                    <CardTitle className="text-lg font-display" id="search-heading">Search</CardTitle>
                   </CardHeader>
                   <CardContent>
+                    <label htmlFor="article-search" className="sr-only">Search articles</label>
                     <input 
-                      type="text" 
+                      id="article-search"
+                      type="search" 
                       placeholder="Search articles..." 
+                      aria-labelledby="search-heading"
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"
                     />
                   </CardContent>

@@ -22,9 +22,8 @@ export function AdminGalleryPage() {
     try {
       const data = await api<GalleryImage[]>('/api/gallery');
       setImages(data);
-    } catch (error) {
+    } catch {
       toast.error('Failed to fetch gallery images.');
-      console.error(error);
     } finally {
       setIsLoading(false);
     }
@@ -41,9 +40,8 @@ export function AdminGalleryPage() {
       await api(`/api/gallery/${id}`, { method: 'DELETE' });
       toast.success('Image deleted successfully.');
       fetchImages();
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete image.');
-      console.error(error);
     }
   };
   const handleSubmit = async (values: { src: string; alt: string }) => {
@@ -64,9 +62,8 @@ export function AdminGalleryPage() {
       }
       fetchImages();
       setIsDialogOpen(false);
-    } catch (error) {
+    } catch {
       toast.error(`Failed to ${editingImage ? 'update' : 'add'} image.`);
-      console.error(error);
     } finally {
       setIsSubmitting(false);
     }

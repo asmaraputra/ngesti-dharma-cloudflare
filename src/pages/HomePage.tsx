@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, Transition } from 'framer-motion';
 import { ArrowRight, BookOpen, Camera } from 'lucide-react';
+import Lightbox from 'yet-another-react-lightbox';
+import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
@@ -9,7 +11,18 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
+import { getOptimizedImageUrl } from '@/lib/image-utils';
 import type { Article, GalleryImage } from '@shared/types';
+
+// Shuffle array using Fisher-Yates algorithm
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
 const heroImages = [
   'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbBdL2M6t0TJkxtI38ovLn2e0ZcP5RbuFsmjKaY',
   'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9',
@@ -42,6 +55,20 @@ export function HomePage() {
   const [isGalleryLoading, setIsGalleryLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFirstHeroLoad, setIsFirstHeroLoad] = useState(true);
+  const [lightboxIndex, setLightboxIndex] = useState(-1);
+
+  // Lightbox slides
+  const lightboxSlides = useMemo(() => 
+    galleryPreview.map((image) => ({
+      src: getOptimizedImageUrl(image.src, { width: 1920, quality: 85, format: 'auto' }),
+      alt: image.alt,
+    })),
+    [galleryPreview]
+  );
+
+  const handleImageClick = useCallback((index: number) => {
+    setLightboxIndex(index);
+  }, []);
   
   useEffect(() => {
     setIsFirstHeroLoad(false);
@@ -57,13 +84,15 @@ export function HomePage() {
     const fetchContent = async () => {
       try {
         const [articlesData, galleryData] = await Promise.all([
-          api<Article[]>('/api/articles'),
-          api<GalleryImage[]>('/api/gallery'),
+          api<{ items: Article[] }>('/api/articles'),
+          api<GalleryImage[]>('/api/gallery?limit=20'),
         ]);
-        setArticles(articlesData.slice(0, 2));
-        setGalleryPreview(galleryData.slice(0, 4));
-      } catch (error) {
-        console.error("Failed to fetch page content:", error);
+        setArticles((articlesData.items || []).slice(0, 2));
+        // Shuffle gallery images for random order
+        const shuffledGallery = shuffleArray(galleryData || []);
+        setGalleryPreview(shuffledGallery.slice(0, 16));
+      } catch {
+        // Error handled silently
       } finally {
         setIsLoading(false);
         setIsGalleryLoading(false);
@@ -129,11 +158,11 @@ export function HomePage() {
       </section>
       {/* About Section */}
       <main id="main-content">
-      <section className="py-20 md:py-28">
+      <section className="py-20 md:py-28" aria-labelledby="about-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
           <motion.div {...fadeInProps} transition={fadeInTransition}>
             <OptimizedImage
-              src="https://images.unsplash.com/photo-1547483238-f400e657b3c2?q=80&w=800&auto=format&fit=crop"
+              src="https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9"
               alt="Upacara di Pura"
               imageType="card"
               quality={75}
@@ -143,7 +172,7 @@ export function HomePage() {
             />
           </motion.div>
           <motion.div {...fadeInProps} transition={fadeInTransition}>
-            <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
+            <h2 id="about-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
             <p className="text-lg text-gray-600 mb-4 leading-relaxed">
               Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
             </p>
@@ -159,15 +188,15 @@ export function HomePage() {
         </div>
       </section>
       {/* Articles Preview */}
-      <section className="py-20 md:py-28 bg-stone-100">
+      <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="articles-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
+            <h2 id="articles-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
               Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
             </p>
           </motion.div>
-          <div className="grid md:grid-cols-2 gap-8">
+          <div className="grid md:grid-cols-2 gap-8" aria-busy={isLoading} aria-live="polite">
             {isLoading ? (
               <>
                 <ArticleCardSkeleton />
@@ -215,41 +244,82 @@ export function HomePage() {
           </motion.div>
         </div>
       </section>
-      {/* Gallery Preview */}
-      <section className="py-20 md:py-28">
+      {/* Gallery Preview - Infinite Scroll Marquee */}
+      <section className="py-20 md:py-28 overflow-hidden" aria-labelledby="gallery-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Galeri Kegiatan</h2>
+            <h2 id="gallery-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Galeri Kegiatan</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
               Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
             </p>
           </motion.div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {isGalleryLoading ? (
-               Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} className="w-full aspect-square rounded-lg" />
-              ))
-            ) : (
-              galleryPreview.map((image, index) => (
-                <motion.div
-                  key={image.id}
-                  {...fadeInProps}
-                  transition={{ ...fadeInTransition, delay: index * 0.1 }}
-                  className="overflow-hidden rounded-lg group"
-                >
-                  <OptimizedImage
-                    src={image.src}
-                    alt={image.alt}
-                    imageType="thumbnail"
-                    quality={75}
-                    responsive={true}
-                    className="w-full h-full aspect-square transition-transform duration-500 group-hover:scale-110"
-                    objectFit="cover"
-                  />
-                </motion.div>
-              ))
-            )}
-          </div>
+        </div>
+        
+        {/* Marquee Container - Full Width */}
+        <div className="relative w-full" aria-busy={isGalleryLoading} aria-live="polite">
+          {isGalleryLoading ? (
+            <div className="flex gap-4 px-4">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <Skeleton key={index} className="w-64 h-64 flex-shrink-0 rounded-lg" />
+              ))}
+            </div>
+          ) : (
+            <div className="group">
+              {/* Gradient Overlays */}
+              <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-brand-background to-transparent z-10 pointer-events-none" />
+              <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-brand-background to-transparent z-10 pointer-events-none" />
+              
+              {/* Marquee Track */}
+              <div 
+                className="flex gap-4 animate-marquee group-hover:[animation-play-state:paused]"
+                style={{
+                  width: 'max-content',
+                }}
+              >
+                {/* Original set */}
+                {galleryPreview.map((image, index) => (
+                  <button
+                    key={image.id}
+                    type="button"
+                    onClick={() => handleImageClick(index)}
+                    className="flex-shrink-0 w-48 h-48 md:w-64 md:h-64 overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
+                  >
+                    <OptimizedImage
+                      src={image.src}
+                      alt={image.alt}
+                      imageType="thumbnail"
+                      quality={75}
+                      responsive={true}
+                      className="w-full h-full transition-transform duration-500 hover:scale-110"
+                      objectFit="cover"
+                    />
+                  </button>
+                ))}
+                {/* Duplicated set for seamless loop */}
+                {galleryPreview.map((image, index) => (
+                  <button
+                    key={`dup-${image.id}`}
+                    type="button"
+                    onClick={() => handleImageClick(index)}
+                    className="flex-shrink-0 w-48 h-48 md:w-64 md:h-64 overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
+                  >
+                    <OptimizedImage
+                      src={image.src}
+                      alt={image.alt}
+                      imageType="thumbnail"
+                      quality={75}
+                      responsive={true}
+                      className="w-full h-full transition-transform duration-500 hover:scale-110"
+                      objectFit="cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
             <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
               <Link to="/gallery">
@@ -260,6 +330,20 @@ export function HomePage() {
         </div>
       </section>
       </main>
+
+      {/* Lightbox */}
+      <Lightbox
+        open={lightboxIndex >= 0}
+        index={lightboxIndex}
+        close={() => setLightboxIndex(-1)}
+        slides={lightboxSlides}
+        carousel={{ finite: false }}
+        controller={{ closeOnBackdropClick: true }}
+        styles={{
+          container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+        }}
+      />
+
       <SiteFooter />
     </div>
   );
