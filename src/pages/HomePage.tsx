@@ -129,7 +129,7 @@ export function HomePage() {
               src={heroImages[currentImageIndex]}
               alt="Pura Ngesti Dharma"
               imageType="hero"
-              quality={70}
+              quality={50}
               responsive={true}
               priority={true}
               className="absolute inset-0 w-full h-full"
@@ -165,7 +165,7 @@ export function HomePage() {
               src="https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9"
               alt="Upacara di Pura"
               imageType="card"
-              quality={75}
+              quality={60}
               responsive={true}
               className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
               objectFit="cover"
@@ -211,7 +211,7 @@ export function HomePage() {
                         src={article.imageUrl}
                         alt={article.title}
                         imageType="card"
-                        quality={75}
+                        quality={60}
                         responsive={true}
                         className="w-full h-64"
                         objectFit="cover"
@@ -282,13 +282,14 @@ export function HomePage() {
                     key={image.id}
                     type="button"
                     onClick={() => handleImageClick(index)}
+                    aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
                     className="flex-shrink-0 w-48 h-48 md:w-64 md:h-64 overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
                   >
                     <OptimizedImage
                       src={image.src}
                       alt={image.alt}
                       imageType="thumbnail"
-                      quality={75}
+                      quality={60}
                       responsive={true}
                       className="w-full h-full transition-transform duration-500 hover:scale-110"
                       objectFit="cover"
@@ -301,13 +302,14 @@ export function HomePage() {
                     key={`dup-${image.id}`}
                     type="button"
                     onClick={() => handleImageClick(index)}
+                    aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
                     className="flex-shrink-0 w-48 h-48 md:w-64 md:h-64 overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
                   >
                     <OptimizedImage
                       src={image.src}
                       alt={image.alt}
                       imageType="thumbnail"
-                      quality={75}
+                      quality={60}
                       responsive={true}
                       className="w-full h-full transition-transform duration-500 hover:scale-110"
                       objectFit="cover"

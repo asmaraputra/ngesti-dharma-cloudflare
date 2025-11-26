@@ -190,18 +190,15 @@ export function generateSrcSet(config: ResponsiveImageConfig): string {
 export function generateSizes(imageType?: 'thumbnail' | 'card' | 'hero' | 'full'): string {
   switch (imageType) {
     case 'thumbnail':
-      // Thumbnails are typically 200-256px on mobile, smaller on desktop
-      return '(max-width: 640px) 200px, (max-width: 1024px) 256px, 200px';
+      return '(max-width: 640px) 192px, 256px';
     case 'card':
-      // Cards are ~half width on tablet, full on mobile
       return '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px';
     case 'hero':
-      // Hero images are full width but capped at 1280px
-      return '(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1280px';
+      return '(max-width: 640px) 100vw, 1200px';
     case 'full':
-      return '100vw';
+      return '(max-width: 640px) 100vw, 1200px';
     default:
-      return '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw';
+      return '(max-width: 640px) 100vw, 50vw';
   }
 }
 
@@ -254,9 +251,9 @@ export function getResponsiveWidths(type: 'thumbnail' | 'card' | 'hero' | 'full'
     case 'card':
       return [400, 800];
     case 'hero':
-      return [800, 1280]; // Reduced max to 1280 for faster LCP
+      return [800, 1200]; // Balance between quality and LCP
     case 'full':
-      return [800, 1280]; // Reduced max to 1280
+      return [800, 1200];
     default:
       return [400, 800];
   }
@@ -269,15 +266,15 @@ export function getResponsiveWidths(type: 'thumbnail' | 'card' | 'hero' | 'full'
 export function getRecommendedQuality(type: 'thumbnail' | 'card' | 'hero' | 'full'): number {
   switch (type) {
     case 'thumbnail':
-      return 60;
+      return 50;
     case 'card':
-      return 70;
+      return 60;
     case 'hero':
-      return 60; // Lower quality for faster LCP
+      return 50; // Aggressive compression for faster LCP
     case 'full':
-      return 75;
+      return 65;
     default:
-      return 70;
+      return 60;
   }
 }
 
