@@ -115,15 +115,23 @@ export default ({ mode }: { mode: string }) => {
       chunkSizeWarningLimit: 600, // 600 KB
       rollupOptions: {
         output: {
-          sourcemapExcludeSources: false, // Include original source in source maps
-          // Manual chunk splitting strategy
-          // Manual chunk splitting removed to fix "React is undefined" errors
-          // Vite's default splitting is safer for now
-          /*
-          manualChunks: (id) => {
-             ...
+          sourcemapExcludeSources: false,
+          // Safe chunk splitting - group by vendor category
+          manualChunks: {
+            // Core React - always needed
+            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+            // UI components - loaded on demand
+            'vendor-radix': [
+              '@radix-ui/react-dialog',
+              '@radix-ui/react-alert-dialog',
+              '@radix-ui/react-dropdown-menu',
+              '@radix-ui/react-slot',
+            ],
+            // Data fetching
+            'vendor-query': ['@tanstack/react-query'],
+            // Animation
+            'vendor-motion': ['framer-motion'],
           },
-          */
         },
         // Aggressive tree-shaking
         treeshake: {
@@ -140,6 +148,13 @@ export default ({ mode }: { mode: string }) => {
     },
     server: {
       allowedHosts: true,
+      proxy: {
+        '/api': {
+          target: 'http://localhost:8787',
+          changeOrigin: true,
+          secure: false,
+        },
+      },
     },
     resolve: {
       alias: {

@@ -152,7 +152,7 @@ export function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
           >
-            Sebuah Oase Spiritual di Jantung Bali. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
+            Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
           </motion.p>
         </div>
       </section>
@@ -177,7 +177,7 @@ export function HomePage() {
               Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
             </p>
             <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-              Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi adiluhung Bali, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
+              Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi Hindu, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
             </p>
             <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
               <Link to="/about">

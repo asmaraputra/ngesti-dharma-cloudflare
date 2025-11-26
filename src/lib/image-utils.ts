@@ -184,19 +184,25 @@ export function generateSrcSet(config: ResponsiveImageConfig): string {
 }
 
 /**
- * Generate sizes attribute for responsive images based on common breakpoints
+ * Generate sizes attribute for responsive images based on image type
+ * Optimized for actual displayed dimensions on different screen sizes
  */
-export function generateSizes(maxWidth?: string): string {
-  if (maxWidth) {
-    return maxWidth;
+export function generateSizes(imageType?: 'thumbnail' | 'card' | 'hero' | 'full'): string {
+  switch (imageType) {
+    case 'thumbnail':
+      // Thumbnails are typically 200-256px on mobile, smaller on desktop
+      return '(max-width: 640px) 200px, (max-width: 1024px) 256px, 200px';
+    case 'card':
+      // Cards are ~half width on tablet, full on mobile
+      return '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px';
+    case 'hero':
+      // Hero images are full width but capped at 1280px
+      return '(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1280px';
+    case 'full':
+      return '100vw';
+    default:
+      return '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw';
   }
-  
-  return [
-    '(max-width: 640px) 100vw',
-    '(max-width: 768px) 50vw',
-    '(max-width: 1024px) 33vw',
-    '25vw',
-  ].join(', ');
 }
 
 /**
@@ -239,19 +245,39 @@ export function preloadImage(src: string): Promise<void> {
 
 /**
  * Get responsive image widths based on device type
+ * Optimized to reduce HTTP requests while maintaining quality
  */
 export function getResponsiveWidths(type: 'thumbnail' | 'card' | 'hero' | 'full'): number[] {
   switch (type) {
     case 'thumbnail':
-      return [200, 400, 600];
+      return [200, 400];
     case 'card':
-      return [400, 800, 1200];
+      return [400, 800];
     case 'hero':
-      return [640, 1280, 1920];
+      return [800, 1280]; // Reduced max to 1280 for faster LCP
     case 'full':
-      return [800, 1200, 1600, 2400];
+      return [800, 1280]; // Reduced max to 1280
     default:
-      return [400, 800, 1200];
+      return [400, 800];
+  }
+}
+
+/**
+ * Get recommended quality based on image type
+ * Lower quality for hero = faster LCP
+ */
+export function getRecommendedQuality(type: 'thumbnail' | 'card' | 'hero' | 'full'): number {
+  switch (type) {
+    case 'thumbnail':
+      return 60;
+    case 'card':
+      return 70;
+    case 'hero':
+      return 60; // Lower quality for faster LCP
+    case 'full':
+      return 75;
+    default:
+      return 70;
   }
 }
 

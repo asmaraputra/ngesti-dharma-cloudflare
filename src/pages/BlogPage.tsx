@@ -82,7 +82,7 @@ export function BlogPage() {
           >
             <h1 className="text-5xl md:text-6xl font-display text-brand-text mb-4">Blog Pura Ngesti Dharma</h1>
             <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-              Wawasan, cerita, dan pengumuman dari komunitas kami. Selami lebih dalam kekayaan tradisi dan spiritualitas Bali.
+              Wawasan, cerita, dan pengumuman dari komunitas kami. Selami lebih dalam kekayaan tradisi dan spiritualitas Hindu.
             </p>
           </motion.div>
           
@@ -186,7 +186,7 @@ export function BlogPage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-gray-600">
-                      Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary bagi spiritual seekers dan penyiap tradisi Bali.
+                      Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary bagi spiritual seekers dan pelestari tradisi Hindu di Banyuwangi.
                     </p>
                   </CardContent>
                 </Card>
