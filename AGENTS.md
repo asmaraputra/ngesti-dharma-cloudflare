@@ -87,6 +87,44 @@ bun run db:import    # Import backup.sql to production database
 
 Alternative: Deploy via Cloudflare Dashboard if CLI fails
 
+### Custom Domain Setup
+
+Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cloudflare.
+
+#### Initial Setup (One-time)
+1. **Add domain ke Cloudflare:**
+   - Cloudflare Dashboard → Add site → masukkan domain
+   - Pilih Free plan → Cloudflare akan berikan nameservers
+
+2. **Update nameservers di Spaceship:**
+   - Spaceship → Domain Management → pilih domain
+   - Ganti nameservers ke Cloudflare nameservers
+   - Tunggu propagasi (15 menit - 48 jam)
+
+3. **Setup Custom Domain di Workers:**
+   - Workers & Pages → `ngesti-dharma` → Settings → Domains & Routes
+   - Add → Custom Domain → masukkan `ngesti-dharma.com`
+   - Cloudflare otomatis buat DNS record dan SSL certificate
+
+4. **Setup www redirect:**
+   - DNS → Records → Add CNAME: `www` → `ngesti-dharma.com` (Proxied)
+   - Rules → Redirect Rules → Create rule:
+     - When: Hostname equals `www.ngesti-dharma.com`
+     - Then: Dynamic redirect to `concat("https://ngesti-dharma.com", http.request.uri.path)`
+     - Status: 301
+
+#### DNS Records (Current)
+| Type | Name | Content | Proxy |
+|------|------|---------|-------|
+| Worker | ngesti-dharma.com | ngesti-dharma | Proxied |
+| CNAME | www | ngesti-dharma.com | Proxied |
+
+#### Troubleshooting
+- **"Domain already in use"**: Hapus existing A/CNAME records di DNS sebelum add Custom Domain
+- **SSL warning**: Tunggu 5-15 menit untuk certificate provisioning
+- **www tidak resolve**: Pastikan CNAME record untuk www sudah Proxied (orange cloud)
+- **NS records dari registrar lama**: Hapus NS records yang pointing ke registrar lama (contoh: spaceship.net)
+
 ## Project Layout
 
 ```

@@ -7,6 +7,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- **Custom Domain**: Configured `ngesti-dharma.com` with Cloudflare Workers
+  - Domain purchased from Spaceship.com, DNS managed by Cloudflare
+  - SSL certificate auto-provisioned by Cloudflare
+  - www subdomain redirects to apex domain (301)
+
 ### Fixed
 - **GalleryPage Lightbox**: Fixed photo click behavior - now opens overlay (Lightbox) instead of requiring page navigation
   - Removed InfiniteScroll wrapper that was breaking onClick handler
