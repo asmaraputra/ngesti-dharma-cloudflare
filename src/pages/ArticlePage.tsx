@@ -11,6 +11,7 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
+import { normalizeHtmlContent } from '@/lib/html-utils';
 import type { Article } from '@shared/types';
 const ArticlePageSkeleton = () => (
   <div>
@@ -128,7 +129,7 @@ export function ArticlePage() {
 
             <div
               className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
-              dangerouslySetInnerHTML={{ __html: article.content }}
+              dangerouslySetInnerHTML={{ __html: normalizeHtmlContent(article.content) }}
             />
 
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
@@ -203,6 +204,9 @@ export function ArticlePage() {
         </div>
 
         <style>{`
+          .prose {
+            white-space: normal;
+          }
           .prose h2 {
             font-family: 'Playfair Display', serif;
             font-size: 2rem;
@@ -212,6 +216,9 @@ export function ArticlePage() {
             color: #222222;
             font-weight: 700;
           }
+          .prose h2:first-child {
+            margin-top: 0;
+          }
           .prose h3 {
             font-size: 1.5rem;
             line-height: 1.75rem;
@@ -220,15 +227,28 @@ export function ArticlePage() {
             color: #333333;
             font-weight: 600;
           }
+          .prose h3:first-child {
+            margin-top: 0;
+          }
           .prose p {
             font-size: 1.0625rem;
             line-height: 1.8;
             color: #4a4a4a;
             margin-bottom: 1.25rem;
+            margin-top: 0;
+          }
+          .prose p:empty {
+            display: none;
+          }
+          .prose br + br {
+            display: block;
+            content: "";
+            margin-top: 0.75rem;
           }
           .prose ul, .prose ol {
             margin-left: 1.5rem;
             margin-bottom: 1.25rem;
+            margin-top: 0;
           }
           .prose li {
             margin-bottom: 0.5rem;
@@ -269,11 +289,19 @@ export function ArticlePage() {
             border-radius: 0.5rem;
             overflow-x: auto;
             margin-bottom: 1.25rem;
+            margin-top: 0;
           }
           .prose pre code {
             background-color: transparent;
             color: inherit;
             padding: 0;
+          }
+          .prose img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.5rem;
+            margin-top: 1.25rem;
+            margin-bottom: 1.25rem;
           }
         `}</style>
       </motion.div>

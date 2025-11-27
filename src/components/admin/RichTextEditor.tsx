@@ -34,6 +34,14 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
             // Disable default Link extension to avoid duplicates with our custom configuration
             // Tiptap v3 StarterKit includes Link by default
             link: false,
+            paragraph: {
+                HTMLAttributes: {
+                    class: 'mb-4',
+                },
+            },
+            hardBreak: {
+                keepMarks: false,
+            },
         }),
         Image.configure({
             HTMLAttributes: {
