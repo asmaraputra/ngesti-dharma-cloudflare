@@ -23,7 +23,7 @@ export function AboutPage() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1519181245277-cffeb31da2e3?q=80&w=1920&auto=format&fit=crop')" }}
+          style={{ backgroundImage: "url('https://95454nc0q9.ufs.sh/f/mHSCutwSrhbBdL2M6t0TJkxtI38ovLn2e0ZcP5RbuFsmjKaY')" }}
         ></div>
         <div className="relative z-10 max-w-4xl mx-auto px-4">
           <motion.h1
@@ -61,7 +61,7 @@ export function AboutPage() {
             </motion.div>
             <motion.div {...fadeInProps} transition={{ ...fadeInProps.transition, delay: 0.2 }}>
               <OptimizedImage
-                src="https://images.unsplash.com/photo-1618091453913-b57d994c122c?q=80&w=800&auto=format&fit=crop"
+                src="https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9"
                 alt="Pura Ngesti Dharma Sumberjo"
                 imageType="full"
                 quality={80}
