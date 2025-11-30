@@ -18,6 +18,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 - **Image URL Validation**: Form gallery dan artikel sekarang menerima path relatif (`/api/images/...`) selain URL penuh
+- **R2 Route Config**: Tambah `/body/*` dan `/uploads/*` ke `run_worker_first` agar Worker handle request sebelum Assets handler
 
 ---
 
