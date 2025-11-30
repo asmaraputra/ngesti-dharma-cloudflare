@@ -24,9 +24,9 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 const heroImages = [
-  'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbBdL2M6t0TJkxtI38ovLn2e0ZcP5RbuFsmjKaY',
-  'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9',
-  'https://95454nc0q9.ufs.sh/f/mHSCutwSrhbBbgwUKvcXSqQ81Fg4Mz67GjUdcwZyDHNC5sux',
+  'https://ngesti-dharma.com/body/hero-image1.jpg',
+  'https://ngesti-dharma.com/body/hero-image2.png',
+  'https://ngesti-dharma.com/body/hero-image3.jpg',
 ];
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {

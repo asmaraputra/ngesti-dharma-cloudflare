@@ -8,6 +8,22 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **R2 Static Routes**: Route `/uploads/*` dan `/body/*` untuk serve file langsung dari R2
+- **Contact Email**: Email sekretariat@ngesti-dharma.com di footer dengan mailto link
+- **WhatsApp Link**: Nomor telepon di footer sekarang clickable ke WhatsApp
+
+### Changed
+- **Hero Images**: Migrasi dari Uploadthing ke R2 storage (ngesti-dharma.com/body/*)
+- **About Page Images**: Hero dan Sejarah Singkat menggunakan R2 storage
+
+### Fixed
+- **Image URL Validation**: Form gallery dan artikel sekarang menerima path relatif (`/api/images/...`) selain URL penuh
+
+---
+
+## [Previous Unreleased]
+
+### Added
 - **Mobile Preview**: iPhone 15 Pro-style preview panel in article editor
   - Real-time preview dengan Dynamic Island, scrollable content area
   - Responsive 2-column layout (8:4 grid split)

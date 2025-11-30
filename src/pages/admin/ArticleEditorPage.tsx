@@ -34,7 +34,10 @@ const articleSchema = z.object({
   category: z.string().optional(),
   author: z.string().min(1, 'Penulis wajib diisi'),
   date: z.string().min(1, 'Tanggal wajib diisi'),
-  imageUrl: z.string().url('URL gambar tidak valid'),
+  imageUrl: z.string().min(1, 'Gambar sampul wajib diisi').refine(
+    (val) => val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://'),
+    'URL gambar tidak valid'
+  ),
   excerpt: z.string().min(1, 'Ringkasan wajib diisi'),
   content: z.string().min(1, 'Konten wajib diisi'),
 });

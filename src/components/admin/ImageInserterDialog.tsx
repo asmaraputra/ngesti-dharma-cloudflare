@@ -7,7 +7,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { CompactImageUploader } from './CompactImageUploader';
 const imageSchema = z.object({
-  src: z.string().url('Must be a valid image URL.'),
+  src: z.string().min(1, 'Please provide an image').refine(
+    (val) => val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://'),
+    'Must be a valid image URL or path'
+  ),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long.'),
 });
 type ImageInserterDialogProps = {

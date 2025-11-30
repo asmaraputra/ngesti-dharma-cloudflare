@@ -7,7 +7,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import type { GalleryImage } from '@shared/types';
 import { CompactImageUploader } from './CompactImageUploader';
 const galleryImageSchema = z.object({
-  src: z.string().min(1, 'Please upload an image').url('Must be a valid image URL'),
+  src: z.string().min(1, 'Please upload an image').refine(
+    (val) => val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://'),
+    'Must be a valid image URL or path'
+  ),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long'),
 });
 type GalleryEditorFormProps = {

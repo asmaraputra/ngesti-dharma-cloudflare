@@ -61,7 +61,10 @@ function SiteFooter() {
               Kabupaten Banyuwangi, Jawa Timur 68468
             </p>
             <p className="text-gray-300 mt-2">
-              Telepon: +62 819-1395-6658
+              Telepon: <a href="https://wa.me/6281913956658" target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">+62 819-1395-6658</a>
+            </p>
+            <p className="text-gray-300">
+              Email: <a href="mailto:sekretariat@ngesti-dharma.com" className="hover:text-brand-accent transition-colors">sekretariat@ngesti-dharma.com</a>
             </p>
             <a 
               href="https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7" 
