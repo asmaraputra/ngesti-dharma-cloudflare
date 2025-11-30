@@ -29,6 +29,49 @@ const app = new Hono<{ Bindings: Env }>();
 
 app.use('*', logger());
 
+// Serve files directly from R2 at /uploads/* and /body/* paths (MUST be before other routes)
+app.get('/uploads/*', async (c) => {
+  try {
+    if (!c.env.R2_IMAGES) {
+      return c.json({ success: false, error: 'Storage not configured' }, 503);
+    }
+    const path = c.req.path.replace('/uploads/', 'uploads/');
+    const object = await c.env.R2_IMAGES.get(path);
+    if (!object) {
+      return c.json({ success: false, error: 'File not found' }, 404);
+    }
+    const headers = new Headers();
+    headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    headers.set('Access-Control-Allow-Origin', '*');
+    return new Response(object.body, { headers });
+  } catch (error) {
+    console.error('[R2 UPLOADS ERROR]', error);
+    return c.json({ success: false, error: 'Failed to serve file' }, 500);
+  }
+});
+
+app.get('/body/*', async (c) => {
+  try {
+    if (!c.env.R2_IMAGES) {
+      return c.json({ success: false, error: 'Storage not configured' }, 503);
+    }
+    const path = c.req.path.replace('/body/', 'body/');
+    const object = await c.env.R2_IMAGES.get(path);
+    if (!object) {
+      return c.json({ success: false, error: 'File not found' }, 404);
+    }
+    const headers = new Headers();
+    headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    headers.set('Access-Control-Allow-Origin', '*');
+    return new Response(object.body, { headers });
+  } catch (error) {
+    console.error('[R2 BODY ERROR]', error);
+    return c.json({ success: false, error: 'Failed to serve file' }, 500);
+  }
+});
+
 // CORS Configuration - Allow specific origins in production
 // For development: localhost:3000, localhost:4173 (preview)
 // For production: Add your custom domain here
@@ -244,53 +287,6 @@ app.post('/api/analytics/web-vitals', async (c) => {
     return c.json({ success: false, error: 'Failed to process metrics' }, 500);
   }
 });
-
-// Serve files directly from R2 at /uploads/* and /body/* paths
-// This allows direct access to R2 files uploaded via Cloudflare dashboard
-const serveR2File = async (c: any, folder: string) => {
-  try {
-    if (!c.env.R2_IMAGES) {
-      return c.json({ success: false, error: 'Storage not configured' }, 503);
-    }
-
-    const path = `${folder}/${c.req.param('path')}`;
-    
-    // Check cache first
-    const cacheKey = new Request(c.req.url);
-    const cache = caches.default;
-    let response = await cache.match(cacheKey);
-    
-    if (response) {
-      return response;
-    }
-
-    const object = await c.env.R2_IMAGES.get(path);
-
-    if (!object) {
-      return c.json({ success: false, error: 'File not found' }, 404);
-    }
-
-    const headers = new Headers();
-    const contentType = object.httpMetadata?.contentType || 'application/octet-stream';
-    headers.set('Content-Type', contentType);
-    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-    headers.set('ETag', object.httpEtag);
-    headers.set('Access-Control-Allow-Origin', '*');
-
-    response = new Response(object.body, { headers });
-    
-    // Cache the response
-    c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
-    
-    return response;
-  } catch (error) {
-    console.error(`[R2 SERVE ERROR] ${folder}:`, error);
-    return c.json({ success: false, error: 'Failed to serve file' }, 500);
-  }
-};
-
-app.get('/uploads/:path{.+}', (c) => serveR2File(c, 'uploads'));
-app.get('/body/:path{.+}', (c) => serveR2File(c, 'body'));
 
 // Serve robots.txt for SEO crawlers
 app.get('/robots.txt', (c) => {
