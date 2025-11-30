@@ -8,12 +8,54 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Mobile Preview**: iPhone 15 Pro-style preview panel in article editor
+  - Real-time preview dengan Dynamic Island, scrollable content area
+  - Responsive 2-column layout (8:4 grid split)
+  - Phone frame styling dengan realistic bezels
+
+- **AI Summary Generation**: Cloudflare Workers AI integration
+  - Llama 3.1 8B model untuk generate ringkasan artikel
+  - "Buat dengan AI" button di sebelah label Ringkasan
+  - Auto post-processing untuk remove AI prefixes
+  - Endpoint: `POST /api/v1/ai/summary`
+
+- **Dynamic Category System**: Database-backed article categories
+  - Migration: `0005_add_article_category.sql`
+  - CRUD API: `GET/POST/DELETE /api/v1/categories`
+  - "Kelola Kategori" management dialog
+  - Confirmation dialog sebelum delete category
+
+- **Auto-Slug Generation**: Generate slug otomatis dari judul
+  - Replaces manual slug input field
+  - Converts "Hari Raya Nyepi" → `hari-raya-nyepi`
+
+### Changed
+- **UI Language**: All labels translated to Indonesian
+- **Editor Layout**: Wider container (`max-w-screen-2xl`), reduced gaps
+- **Form Layout**: Optimized row structure (Judul+Kategori, Penulis+Tanggal+Gambar)
+- **RichTextEditor**: Increased height dari 400px ke 500px
+- **Ringkasan**: Reduced textarea height ke `h-20`
+
+### Fixed
+- **CompactImageUploader**: Fixed `isCompressing` undefined variable error
+  - Changed ternary expression to static "..." text
+
+- **Rich Text Editor Enhancements**:
+  - WYSIWYG preview now matches published article styling exactly
+  - Find & Replace panel with match counter and Replace All button
+  - Raw HTML mode toggle for direct HTML editing
+  - Keyboard shortcut hints in toolbar (Enter = new paragraph, Shift+Enter = line break)
+
 - **Custom Domain**: Configured `ngesti-dharma.com` with Cloudflare Workers
   - Domain purchased from Spaceship.com, DNS managed by Cloudflare
   - SSL certificate auto-provisioned by Cloudflare
   - www subdomain redirects to apex domain (301)
 
 ### Fixed
+- **Admin Session Persistence**: Fixed login session not persisting after page refresh
+  - Conditional `Secure` cookie flag for localhost development
+  - Added `/api/admin/check` endpoint for session verification
+  - Proper Vite proxy cookie forwarding configuration
 - **GalleryPage Lightbox**: Fixed photo click behavior - now opens overlay (Lightbox) instead of requiring page navigation
   - Removed InfiniteScroll wrapper that was breaking onClick handler
   - Simplified photo fetching with useEffect for better state management

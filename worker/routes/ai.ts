@@ -1,0 +1,73 @@
+import { Hono } from 'hono';
+import { Env, ok, bad } from '../core-utils';
+
+export function aiRoutes(app: Hono<{ Bindings: Env }>) {
+  // Generate article summary using Workers AI
+  app.post('/ai/summary', async (c) => {
+    try {
+      if (!c.env.AI) {
+        return bad(c, 'AI tidak tersedia. Pastikan Workers AI sudah dikonfigurasi.');
+      }
+
+      const { content, title } = await c.req.json<{ content: string; title?: string }>();
+
+      if (!content || content.trim().length < 50) {
+        return bad(c, 'Konten artikel terlalu pendek. Minimal 50 karakter.');
+      }
+
+      // Strip HTML tags for cleaner input
+      const plainText = content
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .substring(0, 3000); // Limit input to ~3000 chars
+
+      const prompt = title 
+        ? `Ringkas artikel "${title}":\n\n${plainText}`
+        : `Ringkas artikel ini:\n\n${plainText}`;
+
+      const response = await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+        messages: [
+          {
+            role: 'system',
+            content: 'Kamu adalah penulis ringkasan artikel. Tulis HANYA ringkasan dalam 1-2 kalimat (maksimal 150 karakter). JANGAN tulis pengantar seperti "Berikut ringkasan" atau "Artikel ini membahas". Langsung tulis isi ringkasannya saja.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        max_tokens: 100,
+        temperature: 0.7,
+      });
+
+      let summary = (response as { response?: string }).response?.trim() || '';
+      
+      // Remove common AI prefixes
+      const prefixPatterns = [
+        /^berikut\s+(adalah\s+)?ringkasan.*?:\s*/i,
+        /^ringkasan\s+artikel\s+ini\s*/i,
+        /^ringkasan.*?:\s*/i,
+        /^artikel\s+ini\s+membahas\s+/i,
+        /^artikel\s+ini\s+/i,
+        /^["']/,
+      ];
+      
+      for (const pattern of prefixPatterns) {
+        summary = summary.replace(pattern, '');
+      }
+      
+      // Remove trailing quotes if present
+      summary = summary.replace(/["']$/, '').trim();
+
+      if (!summary) {
+        return bad(c, 'Gagal membuat ringkasan. Silakan coba lagi.');
+      }
+
+      return ok(c, { summary });
+    } catch (error) {
+      console.error('[AI ERROR]', error);
+      return bad(c, 'Terjadi kesalahan saat membuat ringkasan.');
+    }
+  });
+}

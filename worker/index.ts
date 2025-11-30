@@ -7,6 +7,9 @@ import { setupApiDocs } from './api-docs';
 import { authRoutes } from './routes/auth';
 import { articleRoutes } from './routes/articles';
 import { galleryRoutes } from './routes/gallery';
+import { uploadRoutes } from './routes/upload';
+import { aiRoutes } from './routes/ai';
+import { categoryRoutes } from './routes/categories';
 import { GlobalDurableObject } from './migrations';
 export interface ClientErrorReport {
   message: string;
@@ -32,10 +35,8 @@ app.use('*', logger());
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:4173',
-  'https://dharma-sanctuary-jl1hzkvwnwxsiyu3dmgkv.workers.dev',
-  'https://ngesti-dharma.asmara-putra.workers.dev',
-  // Add custom domain here when available:
-  // 'https://your-domain.com',
+  'https://ngesti-dharma.workers.dev',
+  'https://ngesti-dharma.com',
 ];
 
 // Setup API documentation
@@ -109,21 +110,7 @@ app.use('/api/*', async (c, next) => {
   c.res.headers.set('X-XSS-Protection', '1; mode=block');
 });
 
-import { createRouteHandler } from "uploadthing/server";
-import { uploadRouter } from "./uploadthing";
 
-// Setup UploadThing Handler inside the route to access environment variables
-app.all("/api/uploadthing", (c) => {
-  console.log('UploadThing Request:', c.req.method, c.req.url);
-  const handlers = createRouteHandler({
-    router: uploadRouter,
-    config: {
-      token: c.env.UPLOADTHING_TOKEN,
-      callbackUrl: c.env.UPLOADTHING_CALLBACK_URL || (c.env as any).url || "https://dharma-sanctuary-jl1hzkvwnwxsiyu3dmgkv.workers.dev/api/uploadthing",
-    },
-  });
-  return handlers(c.req.raw);
-});
 
 // Create v1 router for API versioning
 const v1 = new Hono<{ Bindings: Env }>();
@@ -132,6 +119,9 @@ const v1 = new Hono<{ Bindings: Env }>();
 authRoutes(v1);
 articleRoutes(v1);
 galleryRoutes(v1);
+uploadRoutes(v1);
+aiRoutes(v1);
+categoryRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
 app.route('/api/v1', v1);

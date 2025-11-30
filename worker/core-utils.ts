@@ -7,13 +7,11 @@ import type { D1Database } from '@cloudflare/workers-types';
 
 export interface Env {
   DB: D1Database;
+  R2_IMAGES: R2Bucket;
+  AI: Ai;
   // Security: Admin password should be set via Cloudflare Workers environment variable
   // Set via: wrangler secret put ADMIN_PASSWORD
   ADMIN_PASSWORD?: string;
-  
-  // UploadThing Token
-  // Set via: wrangler secret put UPLOADTHING_TOKEN
-  UPLOADTHING_TOKEN?: string;
   
   // Google reCAPTCHA
   RECAPTCHA_SECRET_KEY?: string;
@@ -70,13 +68,15 @@ export function isValidUrl(url: string): boolean {
     const trustedDomains = [
       'images.unsplash.com',
       'unsplash.com',
-      'utfs.io', // UploadThing (legacy domain)
-      'ufs.sh', // UploadThing (new domain)
-      'uploadthing.com',
-      'ingest.uploadthing.com',
+      'ngesti-dharma.com', // R2 images served via worker
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];
+    
+    // Also allow relative paths for R2 images served via /api/images/
+    if (parsed.pathname.startsWith('/api/images/')) {
+      return true;
+    }
     
     // Check if hostname is in trusted domains or is a subdomain
     const isAllowed = trustedDomains.some(domain => 
@@ -101,12 +101,12 @@ export function isValidSlug(slug: string): boolean {
  * Validate image file extension
  */
 export function isValidImageExtension(url: string): boolean {
-  // Allow UploadThing URLs to bypass extension check as they might be presigned/uuids
-  if (url.includes('utfs.io') || url.includes('ufs.sh') || url.includes('uploadthing.com')) {
+  // Allow R2 images served via API
+  if (url.includes('/api/images/')) {
     return true;
   }
 
-  const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+  const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.avif'];
   const lowerUrl = url.toLowerCase();
   return validExtensions.some(ext => lowerUrl.includes(ext));
 }

@@ -1,4 +1,3 @@
-import { useUploadThing } from "@/lib/uploadthing";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { X, Upload, Loader2, Maximize2 } from "lucide-react";
@@ -12,30 +11,39 @@ interface CompactImageUploaderProps {
   value?: string;
   onChange: (url: string) => void;
   placeholder?: string;
+  folder?: string;
 }
 
-export function CompactImageUploader({ value, onChange, placeholder }: CompactImageUploaderProps) {
+export function CompactImageUploader({ value, onChange, placeholder, folder = "uploads" }: CompactImageUploaderProps) {
   const [localValue, setLocalValue] = useState(value || "");
-  const [isCompressing, setIsCompressing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const { startUpload, isUploading } = useUploadThing("imageUploader", {
-    onClientUploadComplete: (res) => {
-      if (res && res[0]) {
-        const url = res[0].url;
-        setLocalValue(url);
-        onChange(url);
-        toast.success("Image uploaded successfully");
-      }
-    },
-    onUploadError: (error: Error) => {
-      toast.error(`Upload failed: ${error.message}`);
-    },
-  });
 
   useEffect(() => {
     setLocalValue(value || "");
   }, [value]);
+
+  const uploadToR2 = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+
+    const response = await fetch('/api/upload/image', {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Upload failed');
+    }
+
+    const result = await response.json();
+    if (result.success && result.data?.url) {
+      return result.data.url;
+    }
+    throw new Error('Invalid response from server');
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -48,27 +56,29 @@ export function CompactImageUploader({ value, onChange, placeholder }: CompactIm
     if (!file) return;
 
     try {
-      setIsCompressing(true);
+      setIsUploading(true);
       toast.info("Compressing image...", { duration: 2000 });
       
       const compressedFile = await compressImage(file, {
-        maxSizeMB: 0.5, // Target 500KB
-        maxWidthOrHeight: 1600, // Reasonable max dimension for web
+        maxSizeMB: 0.5,
+        maxWidthOrHeight: 1600,
       });
 
-      setIsCompressing(false);
+      toast.info("Uploading...", { duration: 2000 });
+      const url = await uploadToR2(compressedFile);
       
-      // Start upload with compressed file
-      await startUpload([compressedFile]);
+      setLocalValue(url);
+      onChange(url);
+      toast.success("Image uploaded successfully");
       
-      // Clear input so same file can be selected again if needed
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
     } catch (error) {
-      console.error("Compression/Upload error:", error);
-      setIsCompressing(false);
-      toast.error("Failed to process image");
+      console.error("Upload error:", error);
+      toast.error(error instanceof Error ? error.message : "Upload failed");
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -76,7 +86,7 @@ export function CompactImageUploader({ value, onChange, placeholder }: CompactIm
     fileInputRef.current?.click();
   };
 
-  const isLoading = isUploading || isCompressing;
+  const isLoading = isUploading;
 
   return (
     <div className="space-y-3">
@@ -105,7 +115,7 @@ export function CompactImageUploader({ value, onChange, placeholder }: CompactIm
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {isCompressing ? "..." : "Up..."}
+                ...
               </>
             ) : (
               <>

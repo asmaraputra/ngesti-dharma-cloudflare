@@ -153,15 +153,15 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - shadcn/ui components (Radix UI based)
 - Framer Motion v12 for animations
 - Tailwind CSS v3.4 (V3 only - no V4 syntax)
-- Tiptap v3 for rich text editing
+- TinyMCE for rich text editing (admin article editor)
 - React Hook Form v7 + Zod for form validation
-- Uploadthing for file storage with CDN optimization
+- Cloudflare R2 for image storage (bucket: `ngestidharma-images`)
 
 **Image Optimization**
 - OptimizedImage component with lazy loading & responsive srcSet
-- Auto-detect image sources (Unsplash vs Uploadthing) for CDN optimization
+- Auto-detect image sources (Unsplash vs R2) for CDN optimization
 - Client-side compression: max 1MB, 1920px, WebP format (browser-image-compression)
-- Uploadthing CDN transformations: `?w={width}&f={format}&q={quality}`
+- Cloudflare R2 bucket: `ngestidharma-images` (binding: `R2_IMAGES`)
 - Priority images (hero) preloaded with fetchpriority="high"
 - Skeleton loader for non-priority images
 - Format auto-detection: AVIF → WebP → JPG based on browser support
@@ -188,10 +188,15 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
   - Production keys in Cloudflare dashboard environment variables
   - `RECAPTCHA_ENABLED=false` in dev (optional), `true` in production
   - Uses Legacy/Standard keys (not Enterprise)
-- **Uploadthing:** File storage with CDN optimization
-  - Client-side compression before upload
-  - CDN transformations via query parameters
-  - `UPLOADTHING_TOKEN` secret in Cloudflare dashboard
+- **Cloudflare R2:** Image storage for articles and gallery
+  - Bucket name: `ngestidharma-images`
+  - Binding: `R2_IMAGES` (configured in wrangler.jsonc)
+  - Public URL: `https://pub-xxx.r2.dev/` or custom domain
+  - TinyMCE auto-upload: Images pasted/dragged → uploaded to R2 automatically
+- **Cloudflare Workers AI:** AI summary generation
+  - Binding: `AI` (configured in wrangler.jsonc)
+  - Model: `@cf/meta/llama-3.1-8b-instruct`
+  - Endpoint: `/api/v1/ai/summary` (POST with title, content)
 - **Environment Variables:**
   - Development: `.dev.vars` (NOT committed, in gitignore)
   - Production: Cloudflare dashboard → Workers → Environment Variables

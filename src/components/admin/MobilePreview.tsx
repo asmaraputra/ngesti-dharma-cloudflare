@@ -1,0 +1,193 @@
+import { OptimizedImage } from '@/components/OptimizedImage';
+
+interface ArticlePreviewData {
+  title: string;
+  imageUrl: string;
+  author: string;
+  date: string;
+  excerpt: string;
+  content: string;
+}
+
+interface MobilePreviewProps {
+  data: ArticlePreviewData;
+  className?: string;
+}
+
+export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
+  const formattedDate = data.date 
+    ? new Date(data.date).toLocaleDateString('id-ID', { 
+        day: 'numeric', 
+        month: 'long', 
+        year: 'numeric' 
+      })
+    : '';
+
+  return (
+    <div className={`flex flex-col items-center ${className}`}>
+      {/* Label */}
+      <div className="mb-4 text-center">
+        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+          Mobile Preview
+        </span>
+      </div>
+
+      {/* Phone Frame */}
+      <div className="relative">
+        {/* Outer frame with gradient border */}
+        <div 
+          className="relative rounded-[3rem] p-[3px]"
+          style={{
+            background: 'linear-gradient(145deg, #2a2a2a 0%, #1a1a1a 50%, #0a0a0a 100%)',
+            boxShadow: `
+              0 50px 100px -20px rgba(0, 0, 0, 0.5),
+              0 30px 60px -15px rgba(0, 0, 0, 0.4),
+              inset 0 1px 0 rgba(255, 255, 255, 0.1)
+            `
+          }}
+        >
+          {/* Inner bezel */}
+          <div 
+            className="relative rounded-[2.75rem] bg-black p-[10px]"
+            style={{
+              boxShadow: 'inset 0 0 20px rgba(0, 0, 0, 0.8)'
+            }}
+          >
+            {/* Screen container */}
+            <div 
+              className="relative w-[280px] h-[580px] rounded-[2.25rem] overflow-hidden bg-brand-background"
+              style={{
+                boxShadow: 'inset 0 0 1px rgba(255, 255, 255, 0.2)'
+              }}
+            >
+              {/* Dynamic Island */}
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20">
+                <div 
+                  className="w-[90px] h-[28px] bg-black rounded-full flex items-center justify-center gap-2"
+                  style={{
+                    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)'
+                  }}
+                >
+                  <div className="w-2 h-2 rounded-full bg-gray-800 ring-1 ring-gray-700" />
+                  <div className="w-3 h-3 rounded-full bg-gray-900 ring-1 ring-gray-700" />
+                </div>
+              </div>
+
+              {/* Screen content with scale */}
+              <div 
+                className="absolute inset-0 origin-top overflow-y-auto scrollbar-hide"
+                style={{
+                  WebkitOverflowScrolling: 'touch'
+                }}
+              >
+                {/* Status bar area spacer */}
+                <div className="h-12" />
+
+                {/* Article Preview Content */}
+                <div className="px-4 pb-8">
+                  {/* Back button mock */}
+                  <div className="flex items-center gap-2 text-gray-500 text-xs mb-4">
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>Kembali</span>
+                  </div>
+
+                  {/* Title */}
+                  <h1 
+                    className="font-display font-bold text-lg leading-tight text-gray-900 mb-3"
+                    style={{ fontFamily: "'Playfair Display', serif" }}
+                  >
+                    {data.title || 'Judul Artikel'}
+                  </h1>
+
+                  {/* Author & Date */}
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-accent to-yellow-600 flex items-center justify-center">
+                      <span className="text-white text-xs font-medium">
+                        {(data.author || 'A').charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-gray-900">
+                        {data.author || 'Penulis'}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {formattedDate || 'Tanggal'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Featured Image */}
+                  {data.imageUrl ? (
+                    <div className="relative w-full aspect-video rounded-lg overflow-hidden mb-4 bg-gray-100">
+                      <OptimizedImage
+                        src={data.imageUrl}
+                        alt={data.title || 'Preview'}
+                        imageType="thumbnail"
+                        quality={60}
+                        className="w-full h-full"
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-full aspect-video rounded-lg mb-4 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+                      <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                  )}
+
+                  {/* Content Preview */}
+                  <div 
+                    className="prose prose-sm max-w-none text-gray-700"
+                    style={{
+                      fontSize: '12px',
+                      lineHeight: '1.6'
+                    }}
+                  >
+                    {data.content ? (
+                      <div 
+                        dangerouslySetInnerHTML={{ 
+                          __html: data.content.substring(0, 800) + (data.content.length > 800 ? '...' : '')
+                        }} 
+                      />
+                    ) : data.excerpt ? (
+                      <p className="text-gray-600">{data.excerpt}</p>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="h-3 bg-gray-200 rounded w-full" />
+                        <div className="h-3 bg-gray-200 rounded w-5/6" />
+                        <div className="h-3 bg-gray-200 rounded w-4/6" />
+                        <div className="h-3 bg-gray-200 rounded w-full mt-4" />
+                        <div className="h-3 bg-gray-200 rounded w-3/4" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Home indicator */}
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2">
+                <div className="w-32 h-1 bg-black/20 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Reflection effect */}
+        <div 
+          className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-48 h-8 rounded-full opacity-20"
+          style={{
+            background: 'radial-gradient(ellipse, rgba(0,0,0,0.3) 0%, transparent 70%)',
+            filter: 'blur(4px)'
+          }}
+        />
+      </div>
+
+      {/* Device label */}
+      <div className="mt-6 text-center">
+        <span className="text-xs text-gray-400">iPhone 15 Pro</span>
+      </div>
+    </div>
+  );
+}

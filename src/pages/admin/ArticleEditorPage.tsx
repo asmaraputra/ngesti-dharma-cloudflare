@@ -1,39 +1,61 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { api } from '@/lib/api-client';
-import type { Article } from '@shared/types';
+import type { Article, Category } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2 } from 'lucide-react';
 import { RichTextEditor } from '@/components/admin/RichTextEditor';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
+import { MobilePreview } from '@/components/admin/MobilePreview';
+
+// Helper to generate slug from title
+function generateSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '') // Remove special chars
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/-+/g, '-') // Replace multiple hyphens with single
+    .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
+}
 
 const articleSchema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  slug: z.string().min(1, 'Slug is required').regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase with hyphens, e.g., "my-article-slug"'),
-  author: z.string().min(1, 'Author is required'),
-  date: z.string().min(1, 'Date is required'),
-  imageUrl: z.string().url('Must be a valid URL'),
-  excerpt: z.string().min(1, 'Excerpt is required'),
-  content: z.string().min(1, 'Content is required'),
+  title: z.string().min(1, 'Judul wajib diisi'),
+  category: z.string().optional(),
+  author: z.string().min(1, 'Penulis wajib diisi'),
+  date: z.string().min(1, 'Tanggal wajib diisi'),
+  imageUrl: z.string().url('URL gambar tidak valid'),
+  excerpt: z.string().min(1, 'Ringkasan wajib diisi'),
+  content: z.string().min(1, 'Konten wajib diisi'),
 });
 
 export function ArticleEditorPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const isEditMode = !!slug;
+  
+  // Categories state
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [showAddCategory, setShowAddCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+
   const form = useForm<z.infer<typeof articleSchema>>({
     resolver: zodResolver(articleSchema),
     defaultValues: {
       title: '',
-      slug: '',
+      category: '',
       author: '',
       date: new Date().toISOString().split('T')[0], // YYYY-MM-DD
       imageUrl: '',
@@ -41,14 +63,39 @@ export function ArticleEditorPage() {
       content: '',
     },
   });
+
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await api<Category[]>('/api/v1/categories');
+        setCategories(data);
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+      } finally {
+        setIsLoadingCategories(false);
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  // Fetch article data in edit mode
   useEffect(() => {
     if (isEditMode) {
       const fetchArticle = async () => {
         try {
           const data = await api<Article>(`/api/articles/${slug}`);
-          form.reset(data);
+          form.reset({
+            title: data.title,
+            category: data.category || '',
+            author: data.author,
+            date: data.date,
+            imageUrl: data.imageUrl,
+            excerpt: data.excerpt,
+            content: data.content,
+          });
         } catch (error) {
-          toast.error('Failed to fetch article data.');
+          toast.error('Gagal memuat data artikel.');
           navigate('/admin/dashboard');
         }
       };
@@ -56,21 +103,110 @@ export function ArticleEditorPage() {
     }
   }, [isEditMode, slug, form, navigate]);
 
+  // Add new category
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) return;
+    
+    setIsAddingCategory(true);
+    try {
+      const newCategory = await api<Category>('/api/v1/categories', {
+        method: 'POST',
+        body: JSON.stringify({ name: newCategoryName.trim() }),
+      });
+      setCategories(prev => [...prev, newCategory].sort((a, b) => a.name.localeCompare(b.name)));
+      form.setValue('category', newCategory.name);
+      setNewCategoryName('');
+      setShowAddCategory(false);
+      toast.success('Kategori berhasil ditambahkan');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Gagal menambah kategori';
+      toast.error(message);
+    } finally {
+      setIsAddingCategory(false);
+    }
+  };
+
+  // Delete category
+  const handleDeleteCategory = async (categoryId: string, categoryName: string) => {
+    if (!confirm(`Hapus kategori "${categoryName}"?`)) return;
+    
+    try {
+      await api(`/api/v1/categories/${categoryId}`, { method: 'DELETE' });
+      setCategories(prev => prev.filter(c => c.id !== categoryId));
+      
+      // Clear selection if deleted category was selected
+      if (form.getValues('category') === categoryName) {
+        form.setValue('category', '');
+      }
+      toast.success('Kategori berhasil dihapus');
+    } catch (error) {
+      toast.error('Gagal menghapus kategori');
+    }
+  };
+
+  // Watch form values for real-time preview
+  const watchedValues = useWatch({ control: form.control });
+  const previewData = {
+    title: watchedValues.title || '',
+    imageUrl: watchedValues.imageUrl || '',
+    author: watchedValues.author || '',
+    date: watchedValues.date || '',
+    excerpt: watchedValues.excerpt || '',
+    content: watchedValues.content || '',
+  };
+
+  // AI Summary Generation
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  
+  const generateSummary = async () => {
+    const content = form.getValues('content');
+    const title = form.getValues('title');
+    
+    if (!content || content.trim().length < 50) {
+      toast.error('Tulis konten artikel terlebih dahulu (minimal 50 karakter)');
+      return;
+    }
+    
+    setIsGeneratingSummary(true);
+    try {
+      const response = await api<{ summary: string }>('/api/v1/ai/summary', {
+        method: 'POST',
+        body: JSON.stringify({ content, title }),
+      });
+      
+      if (response.summary) {
+        form.setValue('excerpt', response.summary);
+        toast.success('Ringkasan berhasil dibuat!');
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Gagal membuat ringkasan';
+      toast.error(message);
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  };
+
   const onSubmit = async (values: z.infer<typeof articleSchema>) => {
     try {
+      const generatedSlug = generateSlug(values.title);
+      
       if (isEditMode) {
         await api(`/api/articles/${slug}`, {
           method: 'PUT',
-          body: JSON.stringify(values),
+          body: JSON.stringify({ ...values, slug: slug }), // Keep original slug on edit
         });
-        toast.success('Article updated successfully!');
+        toast.success('Artikel berhasil diperbarui!');
       } else {
-        const articleData: Article = { ...values, id: values.slug };
+        const articleData: Article = { 
+          ...values, 
+          id: generatedSlug,
+          slug: generatedSlug,
+        };
         await api('/api/articles', {
           method: 'POST',
           body: JSON.stringify(articleData),
         });
-        toast.success('Article created successfully!');
+        toast.success('Artikel berhasil dibuat!');
       }
       navigate('/admin/dashboard');
     } catch (error) {
@@ -80,95 +216,228 @@ export function ArticleEditorPage() {
   };
   return (
     <div className="min-h-screen bg-stone-100 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-screen-2xl mx-auto">
         <div className="mb-4 flex gap-2">
           <Button type="button" variant="ghost" asChild>
-            <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
+            <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali</Link>
           </Button>
           <Button type="button" variant="ghost" asChild>
-            <Link to="/"><Home className="mr-2 h-4 w-4" /> Home</Link>
+            <Link to="/"><Home className="mr-2 h-4 w-4" /> Beranda</Link>
           </Button>
         </div>
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display text-2xl">{isEditMode ? 'Edit Article' : 'Create New Article'}</CardTitle>
-            <CardDescription>Fill out the form below to {isEditMode ? 'update the' : 'create a new'} article.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField control={form.control} name="title" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl><Input placeholder="Article Title" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="slug" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Slug</FormLabel>
-                    <FormControl><Input placeholder="article-title-slug" {...field} disabled={isEditMode} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormField control={form.control} name="author" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Author</FormLabel>
-                      <FormControl><Input placeholder="Author Name" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="date" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date</FormLabel>
-                      <FormControl><Input type="date" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-                <FormField control={form.control} name="imageUrl" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Image URL</FormLabel>
-                    <FormControl>
-                      <CompactImageUploader
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Enter URL or upload an image"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="excerpt" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Excerpt</FormLabel>
-                    <FormControl><Textarea placeholder="A short summary of the article..." {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="content" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Content</FormLabel>
-                    <FormControl>
-                      <RichTextEditor
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Write your article content here..."
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? 'Saving...' : (isEditMode ? 'Update Article' : 'Create Article')}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+        
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          {/* Editor Form */}
+          <div className="xl:col-span-8">
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="font-display text-2xl">{isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}</CardTitle>
+                <CardDescription>Lengkapi formulir di bawah untuk {isEditMode ? 'memperbarui' : 'membuat'} artikel.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    {/* Row 1: Judul & Kategori */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                      <FormField control={form.control} name="title" render={({ field }) => (
+                        <FormItem className="md:col-span-8">
+                          <FormLabel>Judul</FormLabel>
+                          <FormControl><Input placeholder="Judul artikel" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="category" render={({ field }) => (
+                        <FormItem className="md:col-span-4">
+                          <FormLabel>Kategori</FormLabel>
+                          <div className="flex gap-2">
+                            <Select onValueChange={field.onChange} value={field.value || ''} disabled={isLoadingCategories}>
+                              <FormControl>
+                                <SelectTrigger className="flex-1">
+                                  <SelectValue placeholder={isLoadingCategories ? "Memuat..." : "Pilih kategori"} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {categories.map((cat) => (
+                                  <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setShowAddCategory(true)}
+                              title="Kelola kategori"
+                              className="h-9 w-9 shrink-0"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+
+                    {/* Row 2: Penulis, Tanggal, Gambar */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                      <FormField control={form.control} name="author" render={({ field }) => (
+                        <FormItem className="md:col-span-3">
+                          <FormLabel>Penulis</FormLabel>
+                          <FormControl><Input placeholder="Nama penulis" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="date" render={({ field }) => (
+                        <FormItem className="md:col-span-3">
+                          <FormLabel>Tanggal</FormLabel>
+                          <FormControl><Input type="date" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="imageUrl" render={({ field }) => (
+                        <FormItem className="md:col-span-6">
+                          <FormLabel>Gambar Sampul</FormLabel>
+                          <FormControl>
+                            <CompactImageUploader
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="URL atau upload gambar"
+                              folder="articles"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+
+                    {/* Row 3: Ringkasan */}
+                    <FormField control={form.control} name="excerpt" render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Ringkasan</FormLabel>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={generateSummary}
+                            disabled={isGeneratingSummary}
+                            className="h-7 text-xs text-brand-accent hover:text-brand-accent/80 hover:bg-brand-accent/10"
+                          >
+                            {isGeneratingSummary ? (
+                              <>
+                                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                Membuat...
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                                Buat dengan AI
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                        <FormControl><Textarea placeholder="Ringkasan singkat artikel..." className="h-20 resize-none" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+
+                    {/* Row 4: Konten (larger) */}
+                    <FormField control={form.control} name="content" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Konten Artikel</FormLabel>
+                        <FormControl>
+                          <RichTextEditor
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Tulis konten artikel di sini..."
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+
+                    <Button type="submit" disabled={form.formState.isSubmitting} className="w-full md:w-auto">
+                      {form.formState.isSubmitting ? 'Menyimpan...' : (isEditMode ? 'Perbarui Artikel' : 'Buat Artikel')}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Mobile Preview - Hidden on smaller screens */}
+          <aside className="hidden xl:block xl:col-span-4">
+            <div className="sticky top-8">
+              <MobilePreview data={previewData} />
+            </div>
+          </aside>
+        </div>
       </div>
 
+      {/* Manage Categories Dialog */}
+      <Dialog open={showAddCategory} onOpenChange={setShowAddCategory}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Kelola Kategori</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {/* Add new category */}
+            <div className="flex gap-2">
+              <Input
+                placeholder="Nama kategori baru"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCategory();
+                  }
+                }}
+                className="flex-1"
+              />
+              <Button 
+                type="button" 
+                onClick={handleAddCategory} 
+                disabled={isAddingCategory || !newCategoryName.trim()}
+                size="sm"
+              >
+                {isAddingCategory ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              </Button>
+            </div>
+
+            {/* Existing categories list */}
+            {categories.length > 0 && (
+              <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
+                {categories.map((cat) => (
+                  <div key={cat.id} className="flex items-center justify-between px-3 py-2 hover:bg-muted/50">
+                    <span className="text-sm">{cat.name}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => handleDeleteCategory(cat.id, cat.name)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {categories.length === 0 && !isLoadingCategories && (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                Belum ada kategori. Tambahkan kategori pertama!
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setShowAddCategory(false)}>
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
