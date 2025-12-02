@@ -49,58 +49,28 @@ export function getBestImageFormat(): 'avif' | 'webp' | 'jpg' {
 }
 
 /**
- * Check if URL is from Uploadthing CDN
+ * Check if URL is from R2 storage (served via Worker API)
  */
-export function isUploadthingUrl(url: string): boolean {
+export function isR2Url(url: string): boolean {
   try {
-    const urlObj = new URL(url);
-    return urlObj.hostname.includes('ufs.sh');
+    // R2 images are served via /api/images/ path
+    return url.includes('/api/images/') || url.includes('/images/');
   } catch {
     return false;
   }
 }
 
 /**
- * Get optimized Uploadthing URL with CDN transformations
- * @param url Original Uploadthing URL
- * @param params Image optimization parameters
+ * Get R2 image URL - images are already optimized on upload
+ * Future: Add query params for on-the-fly optimization
+ * @param url Original R2 URL
+ * @param params Image optimization parameters (reserved for future use)
  */
-export function getOptimizedUploadthingUrl(url: string, params: ImageParams = {}): string {
-  try {
-    const urlObj = new URL(url);
-    const searchParams = urlObj.searchParams;
-
-    // Set width
-    if (params.width) {
-      searchParams.set('w', params.width.toString());
-    }
-
-    // Set height
-    if (params.height) {
-      searchParams.set('h', params.height.toString());
-    }
-
-    // Set quality (default 75 for good balance)
-    const quality = params.quality ?? 75;
-    searchParams.set('q', quality.toString());
-
-    // Set format - Uploadthing uses 'f' parameter
-    const format = params.format === 'auto' ? 'auto' : params.format;
-    if (format === 'avif') {
-      searchParams.set('f', 'avif');
-    } else if (format === 'webp') {
-      searchParams.set('f', 'webp');
-    } else if (format === 'auto') {
-      searchParams.set('f', 'auto');
-    } else {
-      searchParams.set('f', 'jpg');
-    }
-
-    return urlObj.toString();
-  } catch (error) {
-    console.warn('Failed to optimize Uploadthing URL:', error);
-    return url;
-  }
+export function getOptimizedR2Url(url: string, _params: ImageParams = {}): string {
+  // R2 images are pre-compressed on upload via client-side compression
+  // No CDN transformations needed - just return the URL
+  // Future: Could add ?w=&q= params if we implement server-side resize
+  return url;
 }
 
 /**
@@ -156,10 +126,10 @@ export function getOptimizedUnsplashUrl(url: string, params: ImageParams = {}): 
  * @param params Image optimization parameters
  */
 export function getOptimizedImageUrl(url: string, params: ImageParams = {}): string {
-  if (isUploadthingUrl(url)) {
-    return getOptimizedUploadthingUrl(url, params);
-  }
-  return getOptimizedUnsplashUrl(url, params);
+  // BYPASS TOTAL: Return URL as is without modification
+  // User manually compresses images, so we don't need automatic optimization
+  // This also fixes issues with relative paths (/api/images/...) and 3rd party URLs (utfs.io)
+  return url;
 }
 
 /**

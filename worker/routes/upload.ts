@@ -79,10 +79,21 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
       const path = c.req.param('path');
       
-      // Check cache first
+      // Try to get from cache, but don't fail if cache errors
+      let response: Response | undefined;
       const cacheKey = new Request(c.req.url);
-      const cache = caches.default;
-      let response = await cache.match(cacheKey);
+      // Use standard Cache API if available, or fallback to null
+      // @ts-expect-error - caches is available in Workers environment
+      const cache = typeof caches !== 'undefined' ? caches.default : null;
+      
+      try {
+        if (cache) {
+          response = await cache.match(cacheKey);
+        }
+      } catch (e) {
+        console.warn('[CACHE ERROR]', e);
+        // Continue to fetch from R2
+      }
       
       if (response) {
         return response;
@@ -111,11 +122,21 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
       response = new Response(object.body, { headers });
       
       // Cache the response
-      c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+      try {
+        if (cache) {
+          c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+        }
+      } catch (e) {
+        console.warn('[CACHE PUT ERROR]', e);
+      }
       
       return response;
     } catch (error) {
       console.error('[IMAGE SERVE ERROR]', error);
+      // Log detailed error for debugging
+      if (error instanceof Error) {
+        console.error('Error details:', error.message, error.stack);
+      }
       return c.json({ success: false, error: 'Failed to serve image' }, 500);
     }
   });
