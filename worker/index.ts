@@ -130,7 +130,7 @@ app.use('/api/*', async (c, next) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: blob: https://ngesti-dharma.com",
-    "connect-src 'self' https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh",
+    "connect-src 'self' https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh https://ngesti-dharma.com",
     "frame-ancestors 'none'", // Equivalent to X-Frame-Options: DENY
     "base-uri 'self'",
     "form-action 'self'",
@@ -349,7 +349,11 @@ app.get('/sitemap.xml', async (c) => {
 });
 
 app.notFound((c) => c.json({ success: false, error: 'Not Found' }, 404));
-app.onError((err, c) => { console.error(`[ERROR] ${err}`); return c.json({ success: false, error: 'Internal Server Error' }, 500); });
+app.onError((err, c) => { 
+  console.error(`[GLOBAL ERROR]`, err); 
+  const message = err instanceof Error ? err.message : 'Internal Server Error';
+  return c.json({ success: false, error: message }, 500); 
+});
 
 console.log(`Server is running`)
 
