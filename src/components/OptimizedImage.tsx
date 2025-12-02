@@ -188,8 +188,10 @@ export function OptimizedImage({
           sizes={sizesAttr}
           alt={alt}
           loading={priority ? 'eager' : 'lazy'}
-          decoding={priority ? 'sync' : 'async'}
-          fetchpriority={priority ? 'high' : 'auto'}
+          // Safari can be buggy with decoding="sync" and fetchpriority
+          // defaulting to async is safer for cross-browser compatibility
+          decoding="async"
+          // fetchpriority removed to prevent Safari issues
           onLoad={handleLoad}
           onError={handleError}
           className={`${
