@@ -36,11 +36,7 @@ function SiteHeader() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
-            <img 
-              src="/body/logo-ngesti-dharma-putih.ico" 
-              alt="Logo Pura Ngesti Dharma" 
-              className="h-10 w-auto"
-            />
+            <Landmark className="h-7 w-7 text-brand-accent" aria-hidden="true" />
             <span>Pura Ngesti Dharma</span>
           </Link>
           <div className="hidden md:flex items-center space-x-8">
@@ -76,11 +72,7 @@ function SiteHeader() {
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                      <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
-                        <img 
-                          src="/body/logo-ngesti-dharma-putih.ico" 
-                          alt="Logo Pura Ngesti Dharma" 
-                          className="h-8 w-auto"
-                        />
+                        <Landmark className="h-6 w-6 text-brand-accent" />
                         <span>Pura Ngesti Dharma</span>
                       </Link>
                   </div>
