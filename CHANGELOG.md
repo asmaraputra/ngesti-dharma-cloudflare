@@ -7,6 +7,16 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **Safari/iPhone Image Loading**: Fixed blank images on iOS devices
+  - Updated `OptimizedImage.tsx` to use `decoding="async"` and removed `fetchpriority`
+  - Adjusted `getOptimizedImageUrl` to bypass optimization for custom uploads
+  - Relaxed Content Security Policy (CSP) `img-src` and `connect-src` for strict browsers
+- **Backend Error Handling**: Fixed generic "Internal Server Error" (500) responses
+  - Added try-catch block around cache operations in `upload.ts`
+  - Updated Global Error Handler to expose detailed error messages for debugging
+- **Site Logo**: Updated site logo and favicon to use custom R2 image (`/body/logo-ngesti-dharma-putih.ico`)
+
 ### Added
 - **R2 Static Routes**: Route `/uploads/*` dan `/body/*` untuk serve file langsung dari R2
 - **Contact Email**: Email sekretariat@ngesti-dharma.com di footer dengan mailto link
