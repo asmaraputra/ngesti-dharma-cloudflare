@@ -35,16 +35,21 @@ function SiteHeader() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text">
-            <Landmark className="h-7 w-7 text-brand-accent" />
+          <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
+            <img 
+              src="/body/logo-ngesti-dharma-putih.ico" 
+              alt="Logo Pura Ngesti Dharma" 
+              className="h-10 w-auto"
+            />
             <span>Pura Ngesti Dharma</span>
           </Link>
           <div className="hidden md:flex items-center space-x-8">
-            <nav className="flex items-center space-x-8">
+            <nav aria-label="Main navigation" className="flex items-center space-x-8">
               {navLinks.map((link) => (
                 <NavLink
                   key={link.href}
                   to={link.href}
+                  end={link.href === '/'}
                   className={({ isActive }) =>
                     cn('text-lg font-medium', isActive ? activeLinkClass : inactiveLinkClass)
                   }
@@ -71,15 +76,20 @@ function SiteHeader() {
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                      <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
-                        <Landmark className="h-6 w-6 text-brand-accent" />
+                        <img 
+                          src="/body/logo-ngesti-dharma-putih.ico" 
+                          alt="Logo Pura Ngesti Dharma" 
+                          className="h-8 w-auto"
+                        />
                         <span>Pura Ngesti Dharma</span>
                       </Link>
                   </div>
-                  <nav className="flex flex-col space-y-6">
+                  <nav aria-label="Mobile navigation" className="flex flex-col space-y-6">
                     {navLinks.map((link) => (
                       <NavLink
                         key={link.href}
                         to={link.href}
+                        end={link.href === '/'}
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
                           cn('text-2xl font-medium', isActive ? activeLinkClass : inactiveLinkClass)

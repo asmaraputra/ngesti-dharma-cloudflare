@@ -8,7 +8,11 @@ function SiteFooter() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-1 space-y-4">
             <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
-              <Landmark className="h-7 w-7 text-brand-accent" aria-hidden="true" />
+              <img 
+                src="/body/logo-ngesti-dharma-putih.ico" 
+                alt="Logo Pura Ngesti Dharma" 
+                className="h-10 w-auto"
+              />
               <span>Pura Ngesti Dharma</span>
             </Link>
             <p className="text-sm text-gray-300">
