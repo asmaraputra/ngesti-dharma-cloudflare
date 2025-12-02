@@ -117,20 +117,21 @@ export default ({ mode }: { mode: string }) => {
         output: {
           sourcemapExcludeSources: false,
           // Safe chunk splitting - group by vendor category
-          manualChunks: {
-            // Core React - always needed
-            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            // UI components - loaded on demand
-            'vendor-radix': [
-              '@radix-ui/react-dialog',
-              '@radix-ui/react-alert-dialog',
-              '@radix-ui/react-dropdown-menu',
-              '@radix-ui/react-slot',
-            ],
-            // Data fetching
-            'vendor-query': ['@tanstack/react-query'],
-            // Animation
-            'vendor-motion': ['framer-motion'],
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+                return 'vendor-react';
+              }
+              if (id.includes('@radix-ui')) {
+                return 'vendor-radix';
+              }
+              if (id.includes('@tanstack')) {
+                return 'vendor-query';
+              }
+              if (id.includes('framer-motion')) {
+                return 'vendor-motion';
+              }
+            }
           },
         },
         // Aggressive tree-shaking
@@ -153,6 +154,10 @@ export default ({ mode }: { mode: string }) => {
           target: 'http://localhost:8787',
           changeOrigin: true,
           secure: false,
+          cookieDomainRewrite: 'localhost',
+          cookiePathRewrite: {
+            '*': '/',
+          },
         },
       },
     },
