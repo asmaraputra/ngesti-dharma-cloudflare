@@ -84,7 +84,7 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
       }
 
       const updateFields: string[] = [];
-      const bindValues: any[] = [];
+      const bindValues: (string | number | boolean | null)[] = [];
 
       if (imageData.src !== undefined) {
         updateFields.push('src = ?');

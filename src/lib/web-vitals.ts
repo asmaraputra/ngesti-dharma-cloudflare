@@ -187,7 +187,7 @@ export async function initWebVitals(): Promise<void> {
     const webVitals = await import('web-vitals');
     
     // Helper to safely call metric handlers with error handling
-    const safeMetricHandler = (name: string) => (metric: any) => {
+    const safeMetricHandler = (name: string) => (metric: { name: string; value: number; delta: number; id: string; navigationType: string }) => {
       try {
         reportMetric({
           ...metric,

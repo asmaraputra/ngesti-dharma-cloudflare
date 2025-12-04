@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { PlusCircle, Edit, Trash2, BookText, Image, Home } from 'lucide-react';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
-import type { Article } from '@shared/types';
+import type { Article, ArticleListResponse } from '@shared/types';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -17,7 +18,7 @@ export function AdminDashboardPage() {
   const fetchArticles = async () => {
     setIsLoading(true);
     try {
-      const data = await api<{ items: Article[]; pagination: any }>('/api/articles');
+      const data = await api<ArticleListResponse>('/api/articles?include_drafts=true');
       setArticles(data.items || []);
     } catch {
       toast.error('Failed to fetch articles.');
@@ -114,7 +115,14 @@ export function AdminDashboardPage() {
                     ) : articles.length > 0 ? (
                       articles.map((article) => (
                         <TableRow key={article.slug}>
-                          <TableCell className="font-medium">{article.title}</TableCell>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              {article.title}
+                              {article.status === 'draft' && (
+                                <Badge variant="secondary" className="text-xs">Draft</Badge>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell className="hidden md:table-cell">{article.author}</TableCell>
                           <TableCell className="hidden sm:table-cell">{article.date}</TableCell>
                           <TableCell className="text-right space-x-1">

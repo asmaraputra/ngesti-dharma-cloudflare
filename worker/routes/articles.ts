@@ -11,15 +11,18 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     try {
       const page = parseInt(c.req.query('page') || String(DEFAULT_PAGE));
       const limit = parseInt(c.req.query('limit') || String(DEFAULT_LIMIT));
+      const includeDrafts = c.req.query('include_drafts') === 'true';
 
       const offset = (page - 1) * limit;
 
+      const statusFilter = includeDrafts ? '' : "WHERE (status = 'published' OR status IS NULL)";
+      
       const { results: articles } = await c.env.DB.prepare(
-        'SELECT * FROM articles ORDER BY date DESC LIMIT ? OFFSET ?'
+        `SELECT * FROM articles ${statusFilter} ORDER BY date DESC LIMIT ? OFFSET ?`
       ).bind(limit, offset).all<Article>();
 
       const { results: countResult } = await c.env.DB.prepare(
-        'SELECT COUNT(*) as total FROM articles'
+        `SELECT COUNT(*) as total FROM articles ${statusFilter}`
       ).all<{ total: number }>();
 
       const total = countResult?.[0]?.total || 0;
@@ -90,9 +93,10 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       }
 
       articleData.id = articleData.slug;
+      const status = articleData.status || 'published';
       await c.env.DB.prepare(
-        `INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         articleData.id,
         articleData.slug,
@@ -101,7 +105,8 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
         articleData.date,
         articleData.imageUrl,
         articleData.excerpt,
-        articleData.content
+        articleData.content,
+        status
       ).run();
 
       return ok(c, articleData);
@@ -143,7 +148,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       }
 
       const updateFields: string[] = [];
-      const bindValues: any[] = [];
+      const bindValues: (string | number | boolean | null)[] = [];
 
       if (articleData.title !== undefined) {
         updateFields.push('title = ?');
@@ -168,6 +173,10 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       if (articleData.content !== undefined) {
         updateFields.push('content = ?');
         bindValues.push(articleData.content);
+      }
+      if (articleData.status !== undefined) {
+        updateFields.push('status = ?');
+        bindValues.push(articleData.status);
       }
 
       if (updateFields.length > 0) {

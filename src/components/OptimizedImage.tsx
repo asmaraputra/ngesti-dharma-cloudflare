@@ -1,34 +1,61 @@
-import { useState, useRef, useEffect, ImgHTMLAttributes, useMemo } from 'react';
-import {
-  getOptimizedImageUrl,
-  generateSrcSet,
-  generateSizes,
-  createLazyLoadObserver,
-  getResponsiveWidths,
-  getRecommendedQuality,
-  type ImageParams,
-} from '@/lib/image-utils';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useState, ImgHTMLAttributes, useMemo } from 'react';
 
-// Extend ImgHTMLAttributes to include fetchpriority
-interface ImgWithFetchPriority extends ImgHTMLAttributes<HTMLImageElement> {
-  fetchpriority?: 'high' | 'low' | 'auto';
-}
+// Width variants for responsive srcSet
+const WIDTH_VARIANTS = [400, 800, 1200, 1600];
 
-export interface OptimizedImageProps extends Omit<ImgWithFetchPriority, 'src' | 'srcSet' | 'sizes'> {
+// R2 custom domain base URL
+const R2_BASE_URL = 'https://img.ngesti-dharma.com';
+
+export interface OptimizedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'sizes'> {
   src: string;
   alt: string;
   width?: number;
   height?: number;
   priority?: boolean;
-  quality?: number;
-  responsive?: boolean;
-  imageType?: 'thumbnail' | 'card' | 'hero' | 'full';
-  sizes?: string;
   objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down';
-  blurPlaceholder?: boolean;
+  showPlaceholder?: boolean;
   onLoad?: () => void;
   onError?: () => void;
+  /** Responsive sizes attribute for srcSet */
+  sizes?: string;
+  /** Enable WebP format (auto-detected from browser support) */
+  enableWebP?: boolean;
+}
+
+/**
+ * Check if URL is from R2 custom domain or local API
+ */
+function isR2Image(src: string): boolean {
+  return src.startsWith(R2_BASE_URL) || src.startsWith('/api/images/') || src.startsWith('/body/') || src.startsWith('/uploads/');
+}
+
+/**
+ * Generate optimized URL with transformation params
+ */
+function getOptimizedUrl(src: string, width?: number, format?: string): string {
+  // Only apply transformations to R2 images
+  if (!isR2Image(src)) {
+    return src;
+  }
+
+  // Convert R2 custom domain URLs to API route for transformation
+  let apiUrl = src;
+  if (src.startsWith(R2_BASE_URL)) {
+    // Extract path from R2 URL and convert to API route
+    const path = src.replace(R2_BASE_URL + '/', '');
+    apiUrl = `/api/images/${path}`;
+  } else if (src.startsWith('/body/') || src.startsWith('/uploads/')) {
+    // Convert direct paths to API route
+    apiUrl = `/api/images${src}`;
+  }
+
+  const params = new URLSearchParams();
+  if (width) params.set('w', width.toString());
+  if (format) params.set('f', format);
+  params.set('q', '80'); // Default quality
+
+  const queryString = params.toString();
+  return queryString ? `${apiUrl}?${queryString}` : apiUrl;
 }
 
 export function OptimizedImage({
@@ -37,79 +64,42 @@ export function OptimizedImage({
   width,
   height,
   priority = false,
-  quality = 75,
-  responsive = true,
-  imageType = 'card',
-  sizes,
   objectFit = 'cover',
-  blurPlaceholder = true,
+  showPlaceholder = true,
   className = '',
   onLoad,
   onError,
+  sizes,
+  enableWebP = true,
   ...props
 }: OptimizedImageProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [shouldLoad, setShouldLoad] = useState(priority);
-  const imgRef = useRef<HTMLImageElement>(null);
-  const observerRef = useRef<IntersectionObserver | null>(null);
 
-  // Use CSS gradient placeholder instead of blur image from CDN
-  // This saves 400KB-1400KB per image!
-  const showGradientPlaceholder = blurPlaceholder && !isLoaded;
+  // Generate srcSet for responsive images
+  const { srcSet, optimizedSrc } = useMemo(() => {
+    // For non-R2 images, just return original src
+    if (!isR2Image(src)) {
+      return { srcSet: undefined, optimizedSrc: src };
+    }
 
-  // Setup lazy loading with Intersection Observer
-  useEffect(() => {
-    if (priority || shouldLoad) return;
-
-    const currentImg = imgRef.current;
-    if (!currentImg) return;
-
-    observerRef.current = createLazyLoadObserver(() => {
-      setShouldLoad(true);
-      if (observerRef.current && currentImg) {
-        observerRef.current.unobserve(currentImg);
-      }
+    // Generate srcSet with width variants
+    const srcSetEntries = WIDTH_VARIANTS.map(w => {
+      const url = getOptimizedUrl(src, w, enableWebP ? 'auto' : undefined);
+      return `${url} ${w}w`;
     });
 
-    observerRef.current.observe(currentImg);
-
-    return () => {
-      if (observerRef.current && currentImg) {
-        observerRef.current.unobserve(currentImg);
-      }
-    };
-  }, [priority, shouldLoad]);
-
-  // Memoize optimized URLs to prevent recalculation
-  const { optimizedSrc, srcSet, sizesAttr } = useMemo(() => {
-    // Use recommended quality based on image type if not explicitly set
-    const effectiveQuality = quality || getRecommendedQuality(imageType);
+    // Also include original/max size
+    const maxUrl = getOptimizedUrl(src, undefined, enableWebP ? 'auto' : undefined);
     
-    const imageParams: ImageParams = {
-      width: width || (responsive ? undefined : 1200),
-      height,
-      quality: effectiveQuality,
-      format: 'auto',
-      fit: 'crop',
-    };
-
-    const optimized = getOptimizedImageUrl(src, imageParams);
-    
-    // Generate srcSet - use fewer widths for hero to reduce requests
-    const widths = getResponsiveWidths(imageType);
-    const srcSetValue = responsive
-      ? generateSrcSet({ src, widths, quality: effectiveQuality })
-      : undefined;
-
-    const sizesValue = responsive ? (sizes || generateSizes(imageType)) : undefined;
-
     return {
-      optimizedSrc: optimized,
-      srcSet: srcSetValue,
-      sizesAttr: sizesValue,
+      srcSet: srcSetEntries.join(', '),
+      optimizedSrc: maxUrl,
     };
-  }, [src, width, height, quality, responsive, imageType, sizes]);
+  }, [src, enableWebP]);
+
+  // Default sizes if not provided
+  const responsiveSizes = sizes || '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw';
 
   const handleLoad = () => {
     setIsLoaded(true);
@@ -120,6 +110,15 @@ export function OptimizedImage({
     setHasError(true);
     onError?.();
   };
+
+  // Object fit classes
+  const objectFitClass = {
+    cover: 'object-cover',
+    contain: 'object-contain',
+    fill: 'object-fill',
+    none: 'object-none',
+    'scale-down': 'object-scale-down',
+  }[objectFit];
 
   // Error state
   if (hasError) {
@@ -147,63 +146,39 @@ export function OptimizedImage({
     );
   }
 
-  // Object fit classes
-  const objectFitClass = {
-    cover: 'object-cover',
-    contain: 'object-contain',
-    fill: 'object-fill',
-    none: 'object-none',
-    'scale-down': 'object-scale-down',
-  }[objectFit];
-
   return (
-    <div className={`relative overflow-hidden ${className}`} ref={imgRef}>
-      {/* CSS gradient placeholder - lightweight alternative to blur images */}
-      {showGradientPlaceholder && !priority && (
+    <div className={`relative overflow-hidden ${className}`}>
+      {/* Gradient placeholder - shows while loading */}
+      {showPlaceholder && !isLoaded && !priority && (
         <div
           aria-hidden="true"
           className="absolute inset-0 w-full h-full animate-pulse"
           style={{
             background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%)',
-            backgroundSize: '200% 200%',
           }}
         />
       )}
 
-      {/* Skeleton loader - only show if no gradient placeholder */}
-      {!isLoaded && !priority && !blurPlaceholder && (
-        <Skeleton
-          className="absolute inset-0 w-full h-full"
-          style={{
-            aspectRatio: width && height ? `${width} / ${height}` : undefined,
-          }}
-        />
-      )}
-
-      {/* Actual image - only load if priority or in viewport */}
-      {shouldLoad && (
-        <img
-          src={optimizedSrc}
-          srcSet={srcSet}
-          sizes={sizesAttr}
-          alt={alt}
-          loading={priority ? 'eager' : 'lazy'}
-          // Safari can be buggy with decoding="sync" and fetchpriority
-          // defaulting to async is safer for cross-browser compatibility
-          decoding="async"
-          // fetchpriority removed to prevent Safari issues
-          onLoad={handleLoad}
-          onError={handleError}
-          className={`${
-            isLoaded ? 'opacity-100' : 'opacity-0'
-          } transition-opacity duration-300 ${objectFitClass}`}
-          style={{
-            width: '100%',
-            height: '100%',
-          }}
-          {...props}
-        />
-      )}
+      <img
+        src={optimizedSrc}
+        srcSet={srcSet}
+        sizes={srcSet ? responsiveSizes : undefined}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        onLoad={handleLoad}
+        onError={handleError}
+        className={`${
+          isLoaded ? 'opacity-100' : 'opacity-0'
+        } transition-opacity duration-200 ${objectFitClass}`}
+        style={{
+          width: '100%',
+          height: '100%',
+        }}
+        {...props}
+      />
     </div>
   );
 }

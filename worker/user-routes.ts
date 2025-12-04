@@ -62,19 +62,40 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     // or using Durable Objects to track login attempts per IP
     
     if (password === adminPassword) {
+      // Set httpOnly cookie - Secure flag only in production (HTTPS)
+      const isLocalhost = c.req.header('Host')?.includes('localhost') || c.req.header('Host')?.includes('127.0.0.1');
+      const secureFlag = isLocalhost ? '' : ' Secure;';
+      c.header('Set-Cookie', `auth=true; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=86400`);
       return ok(c, { message: 'Login successful' });
     }
     
     // Generic error message to prevent username enumeration
     return c.json({ success: false, error: 'Invalid credentials' }, 401);
   });
+
+  app.post('/api/admin/logout', async (c) => {
+    const isLocalhost = c.req.header('Host')?.includes('localhost') || c.req.header('Host')?.includes('127.0.0.1');
+    const secureFlag = isLocalhost ? '' : ' Secure;';
+    c.header('Set-Cookie', `auth=; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=0`);
+    return ok(c, { message: 'Logout successful' });
+  });
+
+  // Check auth status by verifying cookie
+  app.get('/api/admin/check', async (c) => {
+    const cookie = c.req.header('Cookie') || '';
+    const isAuthenticated = cookie.includes('auth=true');
+    return c.json({ success: true, data: { isAuthenticated } });
+  });
   // ARTICLES
   app.get('/api/articles', async (c) => {
     try {
+      const includeDrafts = c.req.query('include_drafts') === 'true';
+      const statusFilter = includeDrafts ? '' : "WHERE (status = 'published' OR status IS NULL)";
+      
       const { results } = await c.env.DB.prepare(
-        'SELECT * FROM articles ORDER BY date DESC'
+        `SELECT * FROM articles ${statusFilter} ORDER BY date DESC`
       ).all<Article>();
-      return ok(c, results || []);
+      return ok(c, { items: results || [], pagination: { total: results?.length || 0 } });
     } catch (error) {
       console.error('Failed to fetch articles:', error);
       return bad(c, 'Failed to fetch articles');
@@ -83,6 +104,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   
   app.get('/api/articles/:slug', async (c) => {
     const slug = c.req.param('slug');
+    const includeDrafts = c.req.query('include_drafts') === 'true';
     
     // Validate slug format
     if (!isValidSlug(slug)) {
@@ -90,8 +112,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     }
     
     try {
+      // Filter by status unless include_drafts is true (for admin)
+      const statusFilter = includeDrafts ? '' : "AND (status = 'published' OR status IS NULL)";
       const { results } = await c.env.DB.prepare(
-        'SELECT * FROM articles WHERE slug = ?'
+        `SELECT * FROM articles WHERE slug = ? ${statusFilter}`
       ).bind(slug).all<Article>();
       
       if (!results || results.length === 0) {
@@ -139,18 +163,21 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       
       // Insert new article
       articleData.id = articleData.slug;
+      const status = articleData.status || 'published';
       await c.env.DB.prepare(
-        `INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content, status, category)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         articleData.id,
         articleData.slug,
         articleData.title,
         articleData.author,
         articleData.date,
-        articleData.imageUrl,
+        articleData.imageUrl || '',
         articleData.excerpt,
-        articleData.content
+        articleData.content,
+        status,
+        articleData.category || null
       ).run();
       
       return ok(c, articleData);
@@ -196,7 +223,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       
       // Update article
       const updateFields: string[] = [];
-      const bindValues: any[] = [];
+      const bindValues: (string | number | boolean | null)[] = [];
       
       if (articleData.title !== undefined) {
         updateFields.push('title = ?');
@@ -221,6 +248,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       if (articleData.content !== undefined) {
         updateFields.push('content = ?');
         bindValues.push(articleData.content);
+      }
+      if (articleData.status !== undefined) {
+        updateFields.push('status = ?');
+        bindValues.push(articleData.status);
+      }
+      if (articleData.category !== undefined) {
+        updateFields.push('category = ?');
+        bindValues.push(articleData.category || null);
       }
       
       if (updateFields.length > 0) {
@@ -265,13 +300,44 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return bad(c, 'Failed to delete article');
     }
   });
-  // GALLERY
+  // GALLERY - with pagination support for thousands of images
   app.get('/api/gallery', async (c) => {
     try {
-      const { results } = await c.env.DB.prepare(
-        'SELECT * FROM gallery_images ORDER BY created_at DESC'
-      ).all<GalleryImage>();
-      return ok(c, results || []);
+      const url = new URL(c.req.url);
+      const limit = Math.min(parseInt(url.searchParams.get('limit') || '50'), 100);
+      const cursor = url.searchParams.get('cursor'); // Use created_at as cursor
+      
+      let query = 'SELECT * FROM gallery_images';
+      const params: string[] = [];
+      
+      if (cursor) {
+        query += ' WHERE created_at < ?';
+        params.push(cursor);
+      }
+      
+      query += ' ORDER BY created_at DESC LIMIT ?';
+      params.push(String(limit + 1)); // Fetch one extra to check if there's more
+      
+      const stmt = c.env.DB.prepare(query);
+      const { results } = await stmt.bind(...params).all<GalleryImage>();
+      
+      const items = results || [];
+      const hasMore = items.length > limit;
+      const data = hasMore ? items.slice(0, limit) : items;
+      const nextCursor = hasMore && data.length > 0 ? data[data.length - 1].created_at : null;
+      
+      // Also return total count for UI
+      const { results: countResult } = await c.env.DB.prepare(
+        'SELECT COUNT(*) as total FROM gallery_images'
+      ).all<{ total: number }>();
+      const total = countResult?.[0]?.total || 0;
+      
+      return ok(c, {
+        items: data,
+        nextCursor,
+        hasMore,
+        total,
+      });
     } catch (error) {
       console.error('Failed to fetch gallery images:', error);
       return bad(c, 'Failed to fetch gallery images');
@@ -354,7 +420,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       
       // Update image
       const updateFields: string[] = [];
-      const bindValues: any[] = [];
+      const bindValues: (string | number | boolean | null)[] = [];
       
       if (imageData.src !== undefined) {
         updateFields.push('src = ?');

@@ -45,8 +45,13 @@ Before writing ANY code for this project:
 
 **Two deployment options available:**
 
-#### Option 1: Code-Only Deploy (Existing workflow)
+#### Option 1: Code-Only Deploy (Recommended)
 Use when you only changed code, not database content:
+```bash
+bun run deploy:code    # Windows - automated script (build + upload + deploy)
+```
+
+Or manually:
 ```bash
 bun run build                                          # Build project
 wrangler versions upload                                # Upload new version
@@ -130,8 +135,9 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 ```
 ├─ src/               → React frontend (pages, components, hooks)
 ├─ worker/           → Hono backend (runs on Cloudflare Workers)
-├─ shared/           → Shared TypeScript types & mock data
+├─ shared/           → Shared TypeScript types (Article, GalleryImage, PaginationInfo, etc.)
 ├─ public/           → Static assets
+├─ scripts/          → Deployment & utility scripts (deploy-code.ps1, etc.)
 ├─ prompts/          → AI prompt templates
 └─ tailwind.config.js → Tailwind V3 configuration
 ```
@@ -172,6 +178,49 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Durable Objects for persistence
 - Pino for logging
 
+## Clean Code Guidelines
+
+**Functions**
+- Max 2-3 parameters; use object destructuring for more
+- Single responsibility: one function = one task
+- Use default parameters instead of conditionals
+
+**React Components**
+- Separate presentational vs container components
+- Extract reusable logic into custom hooks
+- Keep components focused—split if doing too many things
+
+**State Management**
+- TanStack Query: All server state (articles, gallery, API data)
+- Zustand: Client-only state (UI toggles, admin session)
+- Never duplicate server state in Zustand
+
+**Hono API Routes**
+- Keep handlers inline in route files—don't separate into controllers (breaks type inference)
+- Use `app.route()` for modular routing
+- Always return proper HTTP status codes with error responses
+- Use `D1BindValue[]` type for dynamic SQL bind values (not `any[]`)
+
+**Error Handling**
+- Always wrap async operations in try-catch
+- Log errors with context prefix: `[ARTICLE SAVE ERROR]`
+- Return user-friendly messages; never expose internal errors
+
+**Comments**
+- Comment the "why", never the "what"
+- Delete commented-out code (use git history)
+- If code needs explanation, refactor to be self-documenting
+
+**Pre-Commit Checklist**
+- [ ] No `any` types
+- [ ] Functions have max 2-3 parameters
+- [ ] Descriptive variable/function names
+- [ ] No commented-out code
+- [ ] Error handling with try-catch
+- [ ] Files < 600 lines
+- [ ] `bun lint` passes
+- [ ] `bun build` succeeds
+
 ## Git Workflow Essentials
 
 1. Branch from `main`: `feature/<slug>` or `fix/<slug>`
@@ -197,6 +246,13 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
   - Binding: `AI` (configured in wrangler.jsonc)
   - Model: `@cf/meta/llama-3.1-8b-instruct`
   - Endpoint: `/api/v1/ai/summary` (POST with title, content)
+- **Disqus:** Comment system untuk halaman artikel
+  - Package: `disqus-react`
+  - Component: `src/components/blog/CommentSection.tsx`
+  - Env variable: `VITE_DISQUS_SHORTNAME` di `.env.local`
+  - Setup: Buat site di [disqus.com/admin](https://disqus.com/admin), enable Guest Commenting
+  - **Limitation:** Background color tidak bisa diubah (iframe cross-origin security)
+  - Color scheme (light/dark) bisa diatur di Disqus Admin > Settings > General
 - **Environment Variables:**
   - Development: `.dev.vars` (NOT committed, in gitignore)
   - Production: Cloudflare dashboard → Workers → Environment Variables

@@ -15,6 +15,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 - **AI-Powered Summaries:** Cloudflare Workers AI generates article summaries
 - **Mobile Preview:** Real-time iPhone-style preview for articles
 - **Dynamic Categories:** User-managed article categories with database storage
+- **Comment Section:** Disqus integration with guest/anonymous commenting support
 
 ## Technology Stack
 
@@ -29,6 +30,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 | **State** | Zustand, TanStack Query v5 |
 | **Auth** | Google reCAPTCHA v2 |
 | **AI** | Cloudflare Workers AI (Llama 3.1 8B) |
+| **Comments** | Disqus (disqus-react) |
 
 ## Getting Started
 
@@ -84,6 +86,7 @@ Create `.env.local` for frontend:
 ```env
 VITE_TINYMCE_API_KEY=your-tinymce-key
 VITE_RECAPTCHA_SITE_KEY=your-site-key
+VITE_DISQUS_SHORTNAME=your-disqus-shortname
 ```
 
 ## Project Structure
@@ -143,6 +146,11 @@ Images are stored in Cloudflare R2 with the following optimizations:
 
 ### Code-Only Deploy
 ```sh
+bun run deploy:code    # Windows - automated (recommended)
+```
+
+Or manually:
+```sh
 bun run build
 wrangler versions upload
 wrangler versions deploy <version-id>@100 --yes
@@ -164,6 +172,7 @@ bun run deploy:full
 | `bun dev` | Start dev server |
 | `bun run build` | Build for production |
 | `bun lint` | Run ESLint |
+| `bun run deploy:code` | Build + deploy code only (Windows) |
 | `bun run deploy:full:win` | Build + deploy + sync data (Windows) |
 | `bun run db:export` | Export local D1 to SQL |
 | `bun run db:import` | Import SQL to production D1 |

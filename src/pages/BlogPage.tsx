@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
-import type { Article } from '@shared/types';
+import type { Article, ArticleListResponse } from '@shared/types';
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -56,7 +56,7 @@ export function BlogPage() {
   useEffect(() => {
     const fetchArticles = async () => {
       try {
-        const data = await api<{ items: Article[]; pagination: any }>('/api/articles');
+        const data = await api<ArticleListResponse>('/api/articles');
         setArticles(data.items || []);
       } catch {
         // Error handled silently
@@ -108,9 +108,6 @@ export function BlogPage() {
                               <OptimizedImage
                                 src={article.imageUrl} 
                                 alt={article.title} 
-                                imageType="card"
-                                quality={75}
-                                responsive={true}
                                 className="w-full h-48 transition-transform duration-500 group-hover:scale-105" 
                               />
                               <div className="absolute top-3 left-3 bg-black/60 text-white px-3 py-1 rounded text-xs font-medium backdrop-blur-sm">

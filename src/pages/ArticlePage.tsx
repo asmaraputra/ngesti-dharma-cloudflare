@@ -12,7 +12,7 @@ import { api } from '@/lib/api-client';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
 import { CommentSection } from '@/components/blog/CommentSection';
-import type { Article } from '@shared/types';
+import type { Article, ArticleListResponse } from '@shared/types';
 const ArticlePageSkeleton = () => (
   <div>
     <Skeleton className="w-full h-96 rounded-lg mb-8" />
@@ -42,7 +42,7 @@ export function ArticlePage() {
       try {
         const [data, allArticlesData] = await Promise.all([
           api<Article>(`/api/articles/${slug}`),
-          api<{ items: Article[]; pagination: any }>('/api/articles'),
+          api<ArticleListResponse>('/api/articles'),
         ]);
         setArticle(data);
         setAllArticles(allArticlesData.items || []);
@@ -120,9 +120,6 @@ export function ArticlePage() {
             <OptimizedImage
               src={article.imageUrl} 
               alt={article.title} 
-              imageType="full"
-              quality={80}
-              responsive={true}
               priority={true}
               className="w-full h-96 rounded-lg mb-8" 
             />

@@ -8,6 +8,40 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Deploy Script**: `bun run deploy:code` untuk automated code-only deployment (Windows)
+  - Script `scripts/deploy-code.ps1` handles build, upload, dan deploy otomatis
+  - Auto-extract version ID dari wrangler output
+- **Image Transformation Endpoint**: Query params `?w=width&q=quality&f=format` di `/api/images/`
+  - Cloudflare Image Resizing integration (dengan fallback ke original)
+  - Auto format detection dari Accept header (WebP/AVIF)
+
+### Performance
+- **Cache Headers Fixed**: R2 images sekarang di-cache 1 year (sebelumnya 4h)
+  - Added `CDN-Cache-Control` header untuk Cloudflare edge caching
+  - Added cache rules untuk `/body/*` dan `/uploads/*` di `_headers`
+- **Responsive Images**: OptimizedImage component generate srcSet (400, 800, 1200, 1600)
+  - Auto-request WebP format via query params
+  - Proper `sizes` attribute untuk responsive hints
+- **Preconnect Optimization**: Added crossorigin attribute ke img.ngesti-dharma.com preconnect
+
+### Changed
+- **Clean Code Implementation**: Refactored codebase mengikuti clean code guidelines
+  - Replaced all `any` types dengan proper TypeScript types
+  - Added `PaginationInfo` dan `ArticleListResponse` interfaces di `shared/types.ts`
+  - Worker routes menggunakan `D1BindValue[]` untuk SQL bind values
+  - Web vitals menggunakan `Metric` type dari web-vitals package
+- **Disqus Container**: Removed `bg-white` wrapper, background now inherits from parent
+  - Note: Internal Disqus iframe background cannot be changed (cross-origin security)
+
+### Documentation
+- **AGENTS.md**: Added Clean Code Guidelines section dan updated deployment workflow
+- **README.md**: Added `deploy:code` script documentation
+
+---
+
+## [Previous Unreleased]
+
+### Added
 - **Comment Section**: Disqus integration untuk kolom komentar di halaman artikel
   - Support login via Disqus, Google, Facebook, Twitter, dan Guest (Anonim)
   - Guest commenting dengan Name + Email fields

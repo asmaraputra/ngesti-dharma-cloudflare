@@ -46,11 +46,14 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
       await c.env.R2_IMAGES.put(filename, arrayBuffer, {
         httpMetadata: {
           contentType: file.type,
+          // Browser cache: 1 year immutable
           cacheControl: 'public, max-age=31536000, immutable',
         },
         customMetadata: {
           originalName: file.name,
           uploadedAt: new Date().toISOString(),
+          // CDN cache hint (stored in metadata for reference)
+          cdnCache: 'public, max-age=31536000, immutable',
         },
       });
 
@@ -76,8 +79,8 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
     }
   });
 
-  // Serve optimized image from R2 with caching
-  // Supports query params: ?w=width&q=quality (for future optimization)
+  // Serve optimized image from R2 with caching and optional transformation
+  // Query params: ?w=width&q=quality&f=format (webp/avif/auto)
   app.get('/images/:path{.+}', async (c) => {
     try {
       if (!c.env.R2_IMAGES) {
@@ -86,10 +89,15 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
       const path = c.req.param('path');
       
-      // Try to get from cache, but don't fail if cache errors
+      // Parse transformation query params
+      const url = new URL(c.req.url);
+      const width = url.searchParams.get('w');
+      const quality = url.searchParams.get('q') || '80';
+      const format = url.searchParams.get('f'); // webp, avif, or auto
+      
+      // Try to get from cache (include query params in cache key)
       let response: Response | undefined;
       const cacheKey = new Request(c.req.url);
-      // Use standard Cache API if available, or fallback to null
       // @ts-expect-error - caches is available in Workers environment
       const cache = typeof caches !== 'undefined' ? caches.default : null;
       
@@ -99,7 +107,6 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
         }
       } catch (e) {
         console.warn('[CACHE ERROR]', e);
-        // Continue to fetch from R2
       }
       
       if (response) {
@@ -112,23 +119,85 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
         return c.json({ success: false, error: 'Image not found' }, 404);
       }
 
+      // Determine output format based on Accept header or query param
+      const acceptHeader = c.req.header('Accept') || '';
+      let outputFormat = format;
+      if (format === 'auto' || !format) {
+        if (acceptHeader.includes('image/avif')) {
+          outputFormat = 'avif';
+        } else if (acceptHeader.includes('image/webp')) {
+          outputFormat = 'webp';
+        }
+      }
+
       const headers = new Headers();
-      const contentType = object.httpMetadata?.contentType || 'image/jpeg';
+      let contentType = object.httpMetadata?.contentType || 'image/jpeg';
+      
+      // If transformation params are provided and Cloudflare Image Resizing is available
+      // Note: Image Resizing requires paid plan - fallback to original if not available
+      if ((width || outputFormat) && c.req.raw.cf) {
+        try {
+          // Build transformation URL for Cloudflare Image Resizing
+          // This uses the cf.image option which requires Image Resizing enabled
+          const r2PublicUrl = c.env.R2_PUBLIC_URL || '';
+          const imageUrl = r2PublicUrl ? `${r2PublicUrl}/${path}` : c.req.url.split('?')[0];
+          
+          const cfOptions: RequestInitCfProperties['image'] = {
+            quality: parseInt(quality, 10),
+          };
+          
+          if (width) {
+            cfOptions.width = parseInt(width, 10);
+            cfOptions.fit = 'scale-down'; // Don't upscale
+          }
+          
+          if (outputFormat === 'webp') {
+            cfOptions.format = 'webp';
+            contentType = 'image/webp';
+          } else if (outputFormat === 'avif') {
+            cfOptions.format = 'avif';
+            contentType = 'image/avif';
+          }
+          
+          // Try Cloudflare Image Resizing
+          const transformedResponse = await fetch(imageUrl, {
+            cf: { image: cfOptions },
+          });
+          
+          if (transformedResponse.ok) {
+            headers.set('Content-Type', contentType);
+            headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+            headers.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
+            headers.set('Access-Control-Allow-Origin', '*');
+            headers.set('Vary', 'Accept');
+            headers.set('X-Image-Transformed', 'true');
+            
+            response = new Response(transformedResponse.body, { headers });
+            
+            if (cache) {
+              c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+            }
+            
+            return response;
+          }
+        } catch (transformError) {
+          // Image Resizing not available or failed, fall through to serve original
+          console.warn('[IMAGE TRANSFORM] Fallback to original:', transformError);
+        }
+      }
+
+      // Serve original image (no transformation or transformation failed)
       headers.set('Content-Type', contentType);
       headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      headers.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
       headers.set('ETag', object.httpEtag);
       headers.set('X-R2-Size', object.size.toString());
-      
-      // CORS headers for cross-origin image loading
       headers.set('Access-Control-Allow-Origin', '*');
       headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      
-      // Vary header for proper caching with Accept header
       headers.set('Vary', 'Accept');
 
       response = new Response(object.body, { headers });
       
-      // Cache the response
       try {
         if (cache) {
           c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
@@ -140,7 +209,6 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
       return response;
     } catch (error) {
       console.error('[IMAGE SERVE ERROR]', error);
-      // Log detailed error for debugging
       if (error instanceof Error) {
         console.error('Error details:', error.message, error.stack);
       }
