@@ -7,7 +7,27 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- **Comment Section**: Disqus integration untuk kolom komentar di halaman artikel
+  - Support login via Disqus, Google, Facebook, Twitter, dan Guest (Anonim)
+  - Guest commenting dengan Name + Email fields
+  - Component: `CommentSection.tsx` menggunakan `disqus-react`
+
+### Changed
+- **R2 Custom Domain**: Migrasi semua image URLs ke custom domain `img.ngesti-dharma.com`
+  - Upload handler returns custom domain URL di production
+  - Updated CSP headers untuk allow custom domain
+  - Hero images, favicon, dan preload menggunakan custom domain
+  - Database URLs di-migrate ke format baru
+- **Default Theme**: Site sekarang default ke Light Mode
+  - ThemeProvider `defaultTheme="light"` dengan `enableColorScheme={false}`
+  - `use-theme.ts` ignore system preference, default light
+
 ### Fixed
+- **Disqus Input Visibility**: Fixed input field text tidak terlihat di comment form
+  - Root cause: CSS `color-scheme` property mempengaruhi iframe styling
+  - Added `colorScheme: 'light'` inline style pada container
+  - Added global CSS rule untuk force light mode pada Disqus iframe
 - **Safari/iPhone Image Loading**: Fixed blank images on iOS devices
   - Updated `OptimizedImage.tsx` to use `decoding="async"` and removed `fetchpriority`
   - Adjusted `getOptimizedImageUrl` to bypass optimization for custom uploads

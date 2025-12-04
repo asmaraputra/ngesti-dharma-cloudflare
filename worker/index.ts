@@ -129,8 +129,8 @@ app.use('/api/*', async (c, next) => {
     "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Allow inline scripts for Vite/React
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: https: blob: https://ngesti-dharma.com",
-    "connect-src 'self' https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh https://ngesti-dharma.com",
+    "img-src 'self' data: https: blob: https://ngesti-dharma.com https://img.ngesti-dharma.com",
+    "connect-src 'self' https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh https://ngesti-dharma.com https://img.ngesti-dharma.com",
     "frame-ancestors 'none'", // Equivalent to X-Frame-Options: DENY
     "base-uri 'self'",
     "form-action 'self'",

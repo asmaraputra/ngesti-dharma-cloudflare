@@ -54,10 +54,17 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
         },
       });
 
+      // Use R2 custom domain in production, fallback to Worker API route in dev
+      // Check if request is from localhost (dev mode) - use local path for dev
+      const host = c.req.header('host') || '';
+      const isLocalDev = host.includes('localhost') || host.includes('127.0.0.1');
+      const r2PublicUrl = c.env.R2_PUBLIC_URL || '';
+      const imageUrl = (r2PublicUrl && !isLocalDev) ? `${r2PublicUrl}/${filename}` : `/api/images/${filename}`;
+
       return c.json({
         success: true,
         data: {
-          url: `/api/images/${filename}`,
+          url: imageUrl,
           filename,
           size: file.size,
           type: file.type,

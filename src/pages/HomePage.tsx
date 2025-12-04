@@ -23,10 +23,11 @@ function shuffleArray<T>(array: T[]): T[] {
   }
   return shuffled;
 }
+const R2_BASE_URL = 'https://img.ngesti-dharma.com';
 const heroImages = [
-  'https://ngesti-dharma.com/body/hero-image1.jpg',
-  'https://ngesti-dharma.com/body/hero-image2.png',
-  'https://ngesti-dharma.com/body/hero-image3.jpg',
+  `${R2_BASE_URL}/body/hero-image1.jpg`,
+  `${R2_BASE_URL}/body/hero-image2.png`,
+  `${R2_BASE_URL}/body/hero-image3.jpg`,
 ];
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
@@ -162,7 +163,7 @@ export function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
           <motion.div {...fadeInProps} transition={fadeInTransition}>
             <OptimizedImage
-              src="https://95454nc0q9.ufs.sh/f/mHSCutwSrhbB1PhEDR6Hk0YWmS6nvFpO7hQxg1L4bJcwslC9"
+              src={`${R2_BASE_URL}/body/hero-image3.jpg`}
               alt="Upacara di Pura"
               imageType="card"
               quality={60}

@@ -16,6 +16,9 @@ export interface Env {
   // Google reCAPTCHA
   RECAPTCHA_SECRET_KEY?: string;
   RECAPTCHA_ENABLED?: string;
+  
+  // R2 Public URL (custom domain)
+  R2_PUBLIC_URL?: string;
 }
 
 // API HELPERS
@@ -56,8 +59,15 @@ export function sanitizeString(input: string): string {
 export function isValidUrl(url: string): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
   
+  // Allow images served through the worker proxy without needing absolute URLs
+  if (url.startsWith('/api/images/')) {
+    return true;
+  }
+
   try {
-    const parsed = new URL(url);
+    const parsed = url.startsWith('/')
+      ? new URL(url, 'https://ngesti-dharma.com')
+      : new URL(url);
     
     // Only allow HTTPS (or HTTP for localhost in dev)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
@@ -69,6 +79,7 @@ export function isValidUrl(url: string): boolean {
       'images.unsplash.com',
       'unsplash.com',
       'ngesti-dharma.com', // R2 images served via worker
+      'img.ngesti-dharma.com', // R2 custom domain
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];

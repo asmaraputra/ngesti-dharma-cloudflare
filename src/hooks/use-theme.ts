@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 
 export function useTheme() {
+  // Default to light mode - ignore system preference for now
   const [isDark, setIsDark] = useState(() => {
     const savedTheme = localStorage.getItem('theme');
-    return savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return savedTheme === 'dark'; // Only dark if explicitly set
   });
 
   useEffect(() => {

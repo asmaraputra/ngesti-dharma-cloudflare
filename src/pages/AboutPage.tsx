@@ -3,6 +3,8 @@ import { Users, Target, Eye } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { OptimizedImage } from '@/components/OptimizedImage';
+
+const R2_BASE_URL = 'https://img.ngesti-dharma.com';
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
@@ -23,7 +25,7 @@ export function AboutPage() {
       >
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: "url('https://ngesti-dharma.com/body/hero-image1.jpg')" }}
+          style={{ backgroundImage: `url('${R2_BASE_URL}/body/hero-image1.jpg')` }}
         ></div>
         <div className="relative z-10 max-w-4xl mx-auto px-4">
           <motion.h1
@@ -61,7 +63,7 @@ export function AboutPage() {
             </motion.div>
             <motion.div {...fadeInProps} transition={{ ...fadeInProps.transition, delay: 0.2 }}>
               <OptimizedImage
-                src="https://ngesti-dharma.com/body/hero-image3.jpg"
+                src={`${R2_BASE_URL}/body/hero-image3.jpg`}
                 alt="Pura Ngesti Dharma Sumberjo"
                 imageType="full"
                 quality={80}

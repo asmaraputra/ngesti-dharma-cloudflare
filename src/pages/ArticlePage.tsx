@@ -11,6 +11,7 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
+import { CommentSection } from '@/components/blog/CommentSection';
 import type { Article } from '@shared/types';
 const ArticlePageSkeleton = () => (
   <div>
@@ -132,6 +133,8 @@ export function ArticlePage() {
             />
 
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
+
+            <CommentSection slug={article.slug} title={article.title} />
           </div>
 
           <aside className="hidden lg:block lg:col-span-4" aria-label="Article sidebar">
@@ -224,7 +227,15 @@ export function ArticlePage() {
             font-size: 1.0625rem;
             line-height: 1.8;
             color: #4a4a4a;
+            margin-bottom: 0.5rem;
+          }
+          .prose p:has(+ h2),
+          .prose p:has(+ h3),
+          .prose p:last-child {
             margin-bottom: 1.25rem;
+          }
+          .prose p:empty {
+            margin-bottom: 1rem;
           }
           .prose ul, .prose ol {
             margin-left: 1.5rem;

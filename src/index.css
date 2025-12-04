@@ -107,4 +107,32 @@
       min-width: 44px;
     }
   }
+
+  /* Respect user preferences for reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* High contrast mode support */
+  @media (forced-colors: active) {
+    .skip-to-content {
+      background: Canvas;
+      color: CanvasText;
+      border: 2px solid CanvasText;
+    }
+  }
+
+  /* Force light color-scheme for Disqus iframes to fix input visibility */
+  .disqus-container,
+  .disqus-container iframe,
+  iframe[src*="disqus.com"] {
+    color-scheme: light !important;
+  }
 }

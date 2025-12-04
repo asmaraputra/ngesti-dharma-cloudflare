@@ -49,12 +49,14 @@ export function getBestImageFormat(): 'avif' | 'webp' | 'jpg' {
 }
 
 /**
- * Check if URL is from R2 storage (served via Worker API)
+ * Check if URL is from R2 storage (served via Worker API or custom domain)
  */
 export function isR2Url(url: string): boolean {
   try {
-    // R2 images are served via /api/images/ path
-    return url.includes('/api/images/') || url.includes('/images/');
+    // R2 images are served via /api/images/ path or custom domain
+    return url.includes('/api/images/') || 
+           url.includes('/images/') ||
+           url.includes('img.ngesti-dharma.com');
   } catch {
     return false;
   }

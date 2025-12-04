@@ -68,6 +68,10 @@ const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
           {
+            index: true,
+            element: <Suspense fallback={<PageLoader />}><AdminDashboardPage /></Suspense>,
+          },
+          {
             path: "dashboard",
             element: <Suspense fallback={<PageLoader />}><AdminDashboardPage /></Suspense>,
           },
@@ -97,7 +101,7 @@ if (!import.meta.env.DEV) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme" enableColorScheme={false}>
         <RouterProvider router={router} />
       </ThemeProvider>
     </ErrorBoundary>
