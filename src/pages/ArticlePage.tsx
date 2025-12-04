@@ -252,9 +252,11 @@ export function ArticlePage() {
           .prose a:hover {
             color: #ca8a04;
           }
-          .prose strong {
-            font-weight: 700;
+          .prose strong,
+          .prose b {
+            font-weight: 700 !important;
             color: #222222;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           }
           .prose blockquote {
             border-left: 4px solid #d97706;
