@@ -8,6 +8,18 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Widget Kalender Hari Raya Hindu**: Menampilkan hari raya Hindu terdekat dan mendatang
+  - Data hari raya: Galungan, Kuningan, Nyepi, Saraswati, Pagerwesi (2025-2027)
+  - Tampilan hari raya terdekat dengan icon, tanggal, dan deskripsi
+  - Daftar hari raya mendatang (3-4 item)
+  - Component: `src/components/widgets/HinduCalendarWidget.tsx`
+- **Widget Visitor Counter**: Menampilkan jumlah pengunjung website
+  - Total visitors (all time) dan today visitors
+  - Deduplication dengan cookie-based visitor hash
+  - Animated counter dengan Framer Motion
+  - API: `GET/POST /api/analytics/visitor-count`
+  - Migration: `migrations/0007_add_visitor_counter.sql`
+  - Component: `src/components/widgets/VisitorCounterWidget.tsx`
 - **Lightbox Zoom**: Mouse wheel zoom in/out untuk semua gambar di lightbox
   - GalleryPage, HomePage, dan ArticlePage support zoom (max 4x)
   - Gambar dalam artikel (prose content) juga bisa diklik untuk lightbox

@@ -1,0 +1,141 @@
+import { Hono } from 'hono';
+import type { Env } from '../core-utils';
+
+interface VisitorStats {
+  total_visitors: number;
+  today_visitors: number;
+  last_reset_date: string;
+}
+
+interface TrackVisitorRequest {
+  visitorHash: string;
+}
+
+export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
+  // Get visitor count stats
+  app.get('/analytics/visitor-count', async (c) => {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Get current stats
+      const stats = await c.env.DB.prepare(
+        'SELECT total_visitors, today_visitors, last_reset_date FROM visitor_stats WHERE id = ?'
+      ).bind('global').first<VisitorStats>();
+
+      if (!stats) {
+        // Initialize if not exists
+        await c.env.DB.prepare(
+          'INSERT OR IGNORE INTO visitor_stats (id, total_visitors, today_visitors, last_reset_date) VALUES (?, 0, 0, ?)'
+        ).bind('global', today).run();
+        
+        return c.json({
+          success: true,
+          data: { total: 0, today: 0 }
+        });
+      }
+
+      // Reset today's count if it's a new day
+      if (stats.last_reset_date !== today) {
+        await c.env.DB.prepare(
+          'UPDATE visitor_stats SET today_visitors = 0, last_reset_date = ? WHERE id = ?'
+        ).bind(today, 'global').run();
+        
+        // Clean up old visitor hashes (older than today)
+        await c.env.DB.prepare(
+          'DELETE FROM visitor_hashes WHERE date < ?'
+        ).bind(today).run();
+
+        return c.json({
+          success: true,
+          data: { total: stats.total_visitors, today: 0 }
+        });
+      }
+
+      return c.json({
+        success: true,
+        data: { total: stats.total_visitors, today: stats.today_visitors }
+      });
+    } catch (error) {
+      console.error('[VISITOR COUNT ERROR]', error);
+      return c.json({ success: false, error: 'Failed to get visitor count' }, 500);
+    }
+  });
+
+  // Track a visitor (increment counter)
+  app.post('/analytics/visitor-count', async (c) => {
+    try {
+      const body = await c.req.json<TrackVisitorRequest>();
+      const visitorHash = body.visitorHash;
+
+      if (!visitorHash || typeof visitorHash !== 'string') {
+        return c.json({ success: false, error: 'Invalid visitor hash' }, 400);
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      const dailyHash = `${visitorHash}-${today}`;
+
+      // Check if this visitor was already counted today
+      const existing = await c.env.DB.prepare(
+        'SELECT hash FROM visitor_hashes WHERE hash = ?'
+      ).bind(dailyHash).first();
+
+      if (existing) {
+        // Already counted today, just return current stats
+        const stats = await c.env.DB.prepare(
+          'SELECT total_visitors, today_visitors FROM visitor_stats WHERE id = ?'
+        ).bind('global').first<VisitorStats>();
+        
+        return c.json({
+          success: true,
+          data: { 
+            total: stats?.total_visitors || 0, 
+            today: stats?.today_visitors || 0,
+            newVisitor: false 
+          }
+        });
+      }
+
+      // New unique visitor for today
+      // Insert hash to prevent duplicate counting
+      await c.env.DB.prepare(
+        'INSERT INTO visitor_hashes (hash, date) VALUES (?, ?)'
+      ).bind(dailyHash, today).run();
+
+      // Get current stats first
+      const currentStats = await c.env.DB.prepare(
+        'SELECT total_visitors, today_visitors, last_reset_date FROM visitor_stats WHERE id = ?'
+      ).bind('global').first<VisitorStats>();
+
+      let newTotal = 1;
+      let newToday = 1;
+
+      if (currentStats) {
+        // Reset today count if new day
+        if (currentStats.last_reset_date !== today) {
+          newTotal = currentStats.total_visitors + 1;
+          newToday = 1;
+        } else {
+          newTotal = currentStats.total_visitors + 1;
+          newToday = currentStats.today_visitors + 1;
+        }
+
+        await c.env.DB.prepare(
+          'UPDATE visitor_stats SET total_visitors = ?, today_visitors = ?, last_reset_date = ? WHERE id = ?'
+        ).bind(newTotal, newToday, today, 'global').run();
+      } else {
+        // Initialize stats
+        await c.env.DB.prepare(
+          'INSERT INTO visitor_stats (id, total_visitors, today_visitors, last_reset_date) VALUES (?, 1, 1, ?)'
+        ).bind('global', today).run();
+      }
+
+      return c.json({
+        success: true,
+        data: { total: newTotal, today: newToday, newVisitor: true }
+      });
+    } catch (error) {
+      console.error('[TRACK VISITOR ERROR]', error);
+      return c.json({ success: false, error: 'Failed to track visitor' }, 500);
+    }
+  });
+}

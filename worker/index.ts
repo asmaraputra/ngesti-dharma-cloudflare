@@ -10,6 +10,7 @@ import { galleryRoutes } from './routes/gallery';
 import { uploadRoutes } from './routes/upload';
 import { aiRoutes } from './routes/ai';
 import { categoryRoutes } from './routes/categories';
+import { analyticsRoutes } from './routes/analytics';
 import { GlobalDurableObject } from './migrations';
 export interface ClientErrorReport {
   message: string;
@@ -42,8 +43,12 @@ app.get('/uploads/*', async (c) => {
     }
     const headers = new Headers();
     headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
+    // Cache-Control for browser cache (1 year, immutable for hashed assets)
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    // CDN-Cache-Control specifically for Cloudflare edge cache
+    headers.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
     headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Vary', 'Accept');
     return new Response(object.body, { headers });
   } catch (error) {
     console.error('[R2 UPLOADS ERROR]', error);
@@ -63,8 +68,12 @@ app.get('/body/*', async (c) => {
     }
     const headers = new Headers();
     headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
+    // Cache-Control for browser cache (1 year, immutable for static assets)
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    // CDN-Cache-Control specifically for Cloudflare edge cache
+    headers.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
     headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Vary', 'Accept');
     return new Response(object.body, { headers });
   } catch (error) {
     console.error('[R2 BODY ERROR]', error);
@@ -165,6 +174,7 @@ galleryRoutes(v1);
 uploadRoutes(v1);
 aiRoutes(v1);
 categoryRoutes(v1);
+analyticsRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
 app.route('/api/v1', v1);
