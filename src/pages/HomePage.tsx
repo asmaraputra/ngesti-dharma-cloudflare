@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, Transition } from 'framer-motion';
 import { ArrowRight, BookOpen, Camera } from 'lucide-react';
 import Lightbox from 'yet-another-react-lightbox';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -11,7 +12,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
-import { getOptimizedImageUrl } from '@/lib/image-utils';
+
 import type { Article, GalleryImage } from '@shared/types';
 
 // Shuffle array using Fisher-Yates algorithm
@@ -61,7 +62,7 @@ export function HomePage() {
   // Lightbox slides
   const lightboxSlides = useMemo(() => 
     galleryPreview.map((image) => ({
-      src: getOptimizedImageUrl(image.src, { width: 1920, quality: 85, format: 'auto' }),
+      src: image.src,
       alt: image.alt,
     })),
     [galleryPreview]
@@ -129,9 +130,6 @@ export function HomePage() {
             <OptimizedImage
               src={heroImages[currentImageIndex]}
               alt="Pura Ngesti Dharma"
-              imageType="hero"
-              quality={50}
-              responsive={true}
               priority={true}
               className="absolute inset-0 w-full h-full"
               objectFit="cover"
@@ -165,9 +163,6 @@ export function HomePage() {
             <OptimizedImage
               src={`${R2_BASE_URL}/body/hero-image3.jpg`}
               alt="Upacara di Pura"
-              imageType="card"
-              quality={60}
-              responsive={true}
               className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
               objectFit="cover"
             />
@@ -211,9 +206,6 @@ export function HomePage() {
                       <OptimizedImage
                         src={article.imageUrl}
                         alt={article.title}
-                        imageType="card"
-                        quality={60}
-                        responsive={true}
                         className="w-full h-64"
                         objectFit="cover"
                       />
@@ -289,9 +281,6 @@ export function HomePage() {
                     <OptimizedImage
                       src={image.src}
                       alt={image.alt}
-                      imageType="thumbnail"
-                      quality={60}
-                      responsive={true}
                       className="w-full h-full transition-transform duration-500 hover:scale-110"
                       objectFit="cover"
                     />
@@ -309,9 +298,6 @@ export function HomePage() {
                     <OptimizedImage
                       src={image.src}
                       alt={image.alt}
-                      imageType="thumbnail"
-                      quality={60}
-                      responsive={true}
                       className="w-full h-full transition-transform duration-500 hover:scale-110"
                       objectFit="cover"
                     />
@@ -340,6 +326,11 @@ export function HomePage() {
         index={lightboxIndex}
         close={() => setLightboxIndex(-1)}
         slides={lightboxSlides}
+        plugins={[Zoom]}
+        zoom={{
+          maxZoomPixelRatio: 4,
+          scrollToZoom: true,
+        }}
         carousel={{ finite: false }}
         controller={{ closeOnBackdropClick: true }}
         styles={{

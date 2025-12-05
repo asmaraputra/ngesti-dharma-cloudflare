@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
+import Lightbox from 'yet-another-react-lightbox';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
@@ -34,6 +37,16 @@ export function ArticlePage() {
   const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [lightboxSlides, setLightboxSlides] = useState<{ src: string; alt?: string }[]>([]);
+  const proseRef = useRef<HTMLDivElement>(null);
+
+  const openLightbox = useCallback((src: string, alt?: string) => {
+    setLightboxSlides([{ src, alt }]);
+    setLightboxIndex(0);
+    setLightboxOpen(true);
+  }, []);
   useEffect(() => {
     const fetchArticle = async () => {
       if (!slug) return;
@@ -54,6 +67,28 @@ export function ArticlePage() {
     };
     fetchArticle();
   }, [slug]);
+
+  // Add click handler to images in prose content
+  useEffect(() => {
+    if (!proseRef.current || isLoading) return;
+
+    const images = proseRef.current.querySelectorAll('img');
+    const handleImageClick = (e: Event) => {
+      const img = e.currentTarget as HTMLImageElement;
+      openLightbox(img.src, img.alt);
+    };
+
+    images.forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', handleImageClick);
+    });
+
+    return () => {
+      images.forEach((img) => {
+        img.removeEventListener('click', handleImageClick);
+      });
+    };
+  }, [article, isLoading, openLightbox]);
 
   const getLatestArticles = (currentArticle: Article, allArticles: Article[]) => {
     return allArticles
@@ -117,14 +152,20 @@ export function ArticlePage() {
             
             <AuthorCard author={article.author} date={article.date} />
 
-            <OptimizedImage
-              src={article.imageUrl} 
-              alt={article.title} 
-              priority={true}
-              className="w-full h-96 rounded-lg mb-8" 
-            />
+            <div 
+              className="cursor-zoom-in"
+              onClick={() => openLightbox(article.imageUrl, article.title)}
+            >
+              <OptimizedImage
+                src={article.imageUrl} 
+                alt={article.title} 
+                priority={true}
+                className="w-full h-96 rounded-lg mb-8" 
+              />
+            </div>
 
             <div
+              ref={proseRef}
               className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
               dangerouslySetInnerHTML={{ __html: article.content }}
             />
@@ -299,6 +340,23 @@ export function ArticlePage() {
         {renderContent()}
       </main>
       <SiteFooter />
+
+      {/* Lightbox */}
+      <Lightbox
+        open={lightboxOpen}
+        index={lightboxIndex}
+        close={() => setLightboxOpen(false)}
+        slides={lightboxSlides}
+        plugins={[Zoom]}
+        zoom={{
+          maxZoomPixelRatio: 4,
+          scrollToZoom: true,
+        }}
+        controller={{ closeOnBackdropClick: true }}
+        styles={{
+          container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+        }}
+      />
     </div>
   );
 }

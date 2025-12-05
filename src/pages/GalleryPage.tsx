@@ -2,13 +2,14 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { MasonryPhotoAlbum } from 'react-photo-album';
 import Lightbox from 'yet-another-react-lightbox';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'react-photo-album/masonry.css';
 import 'yet-another-react-lightbox/styles.css';
 
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getOptimizedImageUrl, isUploadthingUrl } from '@/lib/image-utils';
+
 import type { GalleryImage } from '@shared/types';
 
 interface PhotoAlbumImage {
@@ -16,34 +17,19 @@ interface PhotoAlbumImage {
   width: number;
   height: number;
   alt: string;
-  srcSet?: { src: string; width: number; height: number }[];
 }
-
-
 
 // Default aspect ratio for images without dimensions (4:3)
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
 
-// Transform GalleryImage to PhotoAlbum format with srcSet
+// Transform GalleryImage to PhotoAlbum format (simplified - no srcSet)
 function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
-  const width = DEFAULT_WIDTH;
-  const height = DEFAULT_HEIGHT;
-  
-  // Generate srcSet for responsive loading
-  const widths = [400, 800];
-  const srcSet = widths.map((w) => ({
-    src: getOptimizedImageUrl(image.src, { width: w, quality: 75, format: 'auto' }),
-    width: w,
-    height: Math.round((w / width) * height),
-  }));
-
   return {
-    src: getOptimizedImageUrl(image.src, { width: 800, quality: 75, format: 'auto' }),
-    width,
-    height,
+    src: image.src,
+    width: DEFAULT_WIDTH,
+    height: DEFAULT_HEIGHT,
     alt: image.alt || 'Gallery image',
-    srcSet,
   };
 }
 
@@ -84,9 +70,7 @@ export function GalleryPage() {
 
   const lightboxSlides = useMemo(() => 
     photos.map((photo) => ({
-      src: isUploadthingUrl(photo.src) 
-        ? getOptimizedImageUrl(photo.src, { width: 1920, quality: 85, format: 'auto' })
-        : photo.src,
+      src: photo.src,
       alt: photo.alt,
       width: 1920,
       height: 1440,
@@ -165,6 +149,11 @@ export function GalleryPage() {
         index={lightboxIndex}
         close={() => setLightboxIndex(-1)}
         slides={lightboxSlides}
+        plugins={[Zoom]}
+        zoom={{
+          maxZoomPixelRatio: 4,
+          scrollToZoom: true,
+        }}
         carousel={{ finite: false }}
         controller={{ closeOnBackdropClick: true }}
         styles={{

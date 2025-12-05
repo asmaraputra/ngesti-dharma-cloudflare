@@ -8,6 +8,10 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Lightbox Zoom**: Mouse wheel zoom in/out untuk semua gambar di lightbox
+  - GalleryPage, HomePage, dan ArticlePage support zoom (max 4x)
+  - Gambar dalam artikel (prose content) juga bisa diklik untuk lightbox
+  - Plugin: `yet-another-react-lightbox/plugins/zoom`
 - **Deploy Script**: `bun run deploy:code` untuk automated code-only deployment (Windows)
   - Script `scripts/deploy-code.ps1` handles build, upload, dan deploy otomatis
   - Auto-extract version ID dari wrangler output
@@ -25,6 +29,13 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Preconnect Optimization**: Added crossorigin attribute ke img.ngesti-dharma.com preconnect
 
 ### Changed
+- **Favicon Update**: Ganti favicon ke PNG untuk Google Search visibility
+  - Format PNG dengan sizes 192x192 untuk search results
+  - Apple touch icon 180x180 untuk iOS devices
+  - URL: `https://img.ngesti-dharma.com/body/icon-putih-fix.png`
+- **Site Icon**: Ganti Lucide Landmark icon dengan custom image
+  - Header, mobile menu, dan footer menggunakan `Icon-Site-Gold.png`
+  - URL: `https://img.ngesti-dharma.com/body/Icon-Site-Gold.png`
 - **Clean Code Implementation**: Refactored codebase mengikuti clean code guidelines
   - Replaced all `any` types dengan proper TypeScript types
   - Added `PaginationInfo` dan `ArticleListResponse` interfaces di `shared/types.ts`

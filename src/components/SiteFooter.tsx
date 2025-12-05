@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import { Landmark, Twitter, Instagram, Facebook } from 'lucide-react';
+import { Twitter, Instagram, Facebook } from 'lucide-react';
+
+const SITE_ICON = 'https://img.ngesti-dharma.com/body/Icon-Site-Gold.png';
 function SiteFooter() {
   return (
     <footer className="bg-brand-text text-brand-background" role="contentinfo">
@@ -8,7 +10,7 @@ function SiteFooter() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-1 space-y-4">
             <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
-              <Landmark className="h-7 w-7 text-brand-accent" aria-hidden="true" />
+              <img src={SITE_ICON} alt="" className="h-7 w-7" aria-hidden="true" />
               <span>Pura Ngesti Dharma</span>
             </Link>
             <p className="text-sm text-gray-300">
