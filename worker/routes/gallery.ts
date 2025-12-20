@@ -6,6 +6,42 @@ import type { GalleryImage } from '@shared/types';
 export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/gallery', async (c) => {
     try {
+      const url = new URL(c.req.url);
+      const limitRaw = url.searchParams.get('limit');
+      const randomRaw = url.searchParams.get('random');
+
+      const limit = limitRaw ? Math.min(Math.max(Number.parseInt(limitRaw, 10) || 0, 1), 100) : null;
+      const isRandom = randomRaw === '1' || randomRaw === 'true';
+
+      if (isRandom && limit) {
+        const { results: countResult } = await c.env.DB.prepare(
+          'SELECT COUNT(*) as total FROM gallery_images'
+        ).all<{ total: number }>();
+
+        const total = countResult?.[0]?.total ?? 0;
+        if (total === 0) return ok(c, []);
+
+        const maxOffset = Math.max(0, total - limit);
+        const offset = maxOffset === 0 ? 0 : Math.floor(Math.random() * (maxOffset + 1));
+
+        const { results } = await c.env.DB.prepare(
+          'SELECT * FROM gallery_images ORDER BY created_at DESC LIMIT ? OFFSET ?'
+        )
+          .bind(limit, offset)
+          .all<GalleryImage>();
+
+        return ok(c, results || []);
+      }
+
+      if (limit) {
+        const { results } = await c.env.DB.prepare(
+          'SELECT * FROM gallery_images ORDER BY created_at DESC LIMIT ?'
+        )
+          .bind(limit)
+          .all<GalleryImage>();
+        return ok(c, results || []);
+      }
+
       const { results } = await c.env.DB.prepare(
         'SELECT * FROM gallery_images ORDER BY created_at DESC'
       ).all<GalleryImage>();

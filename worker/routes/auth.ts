@@ -52,7 +52,9 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     if (password === adminPassword) {
-      c.header('Set-Cookie', 'auth=true; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400');
+      const isLocalhost = c.req.header('Host')?.includes('localhost') || c.req.header('Host')?.includes('127.0.0.1');
+      const secureFlag = isLocalhost ? '' : ' Secure;';
+      c.header('Set-Cookie', `auth=true; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=86400`);
       return ok(c, { message: 'Login successful' });
     }
 
@@ -60,7 +62,16 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
   });
 
   app.post('/admin/logout', async (c) => {
-    c.header('Set-Cookie', 'auth=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
+    const isLocalhost = c.req.header('Host')?.includes('localhost') || c.req.header('Host')?.includes('127.0.0.1');
+    const secureFlag = isLocalhost ? '' : ' Secure;';
+    c.header('Set-Cookie', `auth=; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=0`);
     return ok(c, { message: 'Logout successful' });
+  });
+
+  // Check auth status by verifying cookie
+  app.get('/admin/check', async (c) => {
+    const cookie = c.req.header('Cookie') || '';
+    const isAuthenticated = cookie.includes('auth=true');
+    return c.json({ success: true, data: { isAuthenticated } });
   });
 }

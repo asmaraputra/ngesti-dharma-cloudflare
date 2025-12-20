@@ -24,9 +24,6 @@ export function ArticleNavigation({ previousArticle, nextArticle }: ArticleNavig
             <OptimizedImage 
               src={previousArticle.imageUrl} 
               alt={previousArticle.title}
-              imageType="thumbnail"
-              quality={75}
-              responsive={true}
               className="w-20 h-20 rounded flex-shrink-0"
             />
             <div className="flex-1 min-w-0">
@@ -51,9 +48,6 @@ export function ArticleNavigation({ previousArticle, nextArticle }: ArticleNavig
             <OptimizedImage 
               src={nextArticle.imageUrl} 
               alt={nextArticle.title}
-              imageType="thumbnail"
-              quality={75}
-              responsive={true}
               className="w-20 h-20 rounded flex-shrink-0"
             />
             <div className="flex-shrink-0">

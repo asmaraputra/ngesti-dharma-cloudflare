@@ -4,8 +4,9 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { api } from '@/lib/api-client';
-import type { Article, Category } from '@shared/types';
+import type { Article, Category, ArticleStatus } from '@shared/types';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { RichTextEditor } from '@/components/admin/RichTextEditor';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';
@@ -46,6 +47,10 @@ export function ArticleEditorPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const isEditMode = !!slug;
+  
+  // Article status state
+  const [articleStatus, setArticleStatus] = useState<ArticleStatus>('draft');
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   
   // Categories state
   const [categories, setCategories] = useState<Category[]>([]);
@@ -87,7 +92,7 @@ export function ArticleEditorPage() {
     if (isEditMode) {
       const fetchArticle = async () => {
         try {
-          const data = await api<Article>(`/api/articles/${slug}`);
+          const data = await api<Article>(`/api/articles/${slug}?include_drafts=true`);
           form.reset({
             title: data.title,
             category: data.category || '',
@@ -97,6 +102,7 @@ export function ArticleEditorPage() {
             excerpt: data.excerpt,
             content: data.content,
           });
+          setArticleStatus(data.status || 'published');
         } catch (error) {
           toast.error('Gagal memuat data artikel.');
           navigate('/admin/dashboard');
@@ -189,6 +195,56 @@ export function ArticleEditorPage() {
     }
   };
 
+  const saveDraft = async () => {
+    const values = form.getValues();
+    const title = values.title?.trim();
+    
+    if (!title) {
+      toast.error('Judul wajib diisi untuk menyimpan draft');
+      return;
+    }
+    
+    setIsSavingDraft(true);
+    try {
+      const generatedSlug = generateSlug(title);
+      const draftData = {
+        ...values,
+        id: isEditMode ? slug : generatedSlug,
+        slug: isEditMode ? slug : generatedSlug,
+        status: 'draft' as ArticleStatus,
+        author: values.author || 'Anonymous',
+        date: values.date || new Date().toISOString().split('T')[0],
+        imageUrl: values.imageUrl || '',
+        excerpt: values.excerpt || '',
+        content: values.content || '',
+      };
+      
+      if (isEditMode) {
+        await api(`/api/articles/${slug}`, {
+          method: 'PUT',
+          body: JSON.stringify(draftData),
+        });
+      } else {
+        await api('/api/articles', {
+          method: 'POST',
+          body: JSON.stringify(draftData),
+        });
+      }
+      
+      setArticleStatus('draft');
+      toast.success('Draft berhasil disimpan!');
+      
+      if (!isEditMode) {
+        navigate(`/admin/edit-article/${generatedSlug}`);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Gagal menyimpan draft';
+      toast.error(errorMessage);
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
   const onSubmit = async (values: z.infer<typeof articleSchema>) => {
     try {
       const generatedSlug = generateSlug(values.title);
@@ -196,20 +252,21 @@ export function ArticleEditorPage() {
       if (isEditMode) {
         await api(`/api/articles/${slug}`, {
           method: 'PUT',
-          body: JSON.stringify({ ...values, slug: slug }), // Keep original slug on edit
+          body: JSON.stringify({ ...values, slug: slug, status: 'published' as ArticleStatus }),
         });
-        toast.success('Artikel berhasil diperbarui!');
+        toast.success('Artikel berhasil dipublikasikan!');
       } else {
         const articleData: Article = { 
           ...values, 
           id: generatedSlug,
           slug: generatedSlug,
+          status: 'published',
         };
         await api('/api/articles', {
           method: 'POST',
           body: JSON.stringify(articleData),
         });
-        toast.success('Artikel berhasil dibuat!');
+        toast.success('Artikel berhasil dipublikasikan!');
       }
       navigate('/admin/dashboard');
     } catch (error) {
@@ -234,7 +291,14 @@ export function ArticleEditorPage() {
           <div className="xl:col-span-8">
             <Card>
               <CardHeader className="pb-4">
-                <CardTitle className="font-display text-2xl">{isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}</CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="font-display text-2xl">{isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}</CardTitle>
+                  {isEditMode && (
+                    <Badge variant={articleStatus === 'draft' ? 'secondary' : 'default'}>
+                      {articleStatus === 'draft' ? 'Draft' : 'Published'}
+                    </Badge>
+                  )}
+                </div>
                 <CardDescription>Lengkapi formulir di bawah untuk {isEditMode ? 'memperbarui' : 'membuat'} artikel.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -359,9 +423,32 @@ export function ArticleEditorPage() {
                       </FormItem>
                     )} />
 
-                    <Button type="submit" disabled={form.formState.isSubmitting} className="w-full md:w-auto">
-                      {form.formState.isSubmitting ? 'Menyimpan...' : (isEditMode ? 'Perbarui Artikel' : 'Buat Artikel')}
-                    </Button>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Button 
+                        type="button" 
+                        variant="outline"
+                        disabled={isSavingDraft || form.formState.isSubmitting}
+                        onClick={saveDraft}
+                        className="w-full sm:w-auto"
+                      >
+                        {isSavingDraft ? (
+                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan...</>
+                        ) : (
+                          <><Save className="mr-2 h-4 w-4" /> Simpan Draft</>
+                        )}
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={form.formState.isSubmitting || isSavingDraft} 
+                        className="w-full sm:w-auto"
+                      >
+                        {form.formState.isSubmitting ? (
+                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Mempublikasikan...</>
+                        ) : (
+                          <><Send className="mr-2 h-4 w-4" /> {isEditMode ? 'Publikasikan' : 'Publikasikan Artikel'}</>
+                        )}
+                      </Button>
+                    </div>
                   </form>
                 </Form>
               </CardContent>

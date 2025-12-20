@@ -43,8 +43,8 @@ export function AdminDashboardPage() {
     }
   };
   return (
-    <div className="min-h-screen bg-stone-100 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-[5cm] py-4 sm:py-6 lg:py-8">
+      <div className="w-full">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-display font-bold">Admin Dashboard</h1>
           <div className="flex gap-2">

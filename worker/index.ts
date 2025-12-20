@@ -193,32 +193,56 @@ app.get('/api/health',
 
 app.post('/api/client-errors', async (c) => {
   try {
-    const e = await c.req.json<ClientErrorReport>();
-    if (!e.message) return c.json({ success: false, error: 'Missing required fields' }, 400);
+    const raw = await c.req.json<unknown>();
+    const payload: Record<string, unknown> = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+
+    const toNonEmptyStringOrNull = (value: unknown): string | null => {
+      if (typeof value !== 'string') return null;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const toNumberOrNull = (value: unknown): number | null => {
+      if (typeof value !== 'number') return null;
+      return Number.isFinite(value) ? value : null;
+    };
+
+    const message = toNonEmptyStringOrNull(payload.message);
+    if (!message) return c.json({ success: false, error: 'Missing required fields' }, 400);
+
+    const stack = toNonEmptyStringOrNull(payload.stack);
+    const url = toNonEmptyStringOrNull(payload.url);
+    const userAgent =
+      toNonEmptyStringOrNull(payload.userAgent) ??
+      (c.req.header('user-agent')?.trim() ? c.req.header('user-agent')!.trim() : null);
+    const componentStack = toNonEmptyStringOrNull(payload.componentStack);
+    const source = toNonEmptyStringOrNull(payload.source);
+    const lineno = toNumberOrNull(payload.lineno);
+    const colno = toNumberOrNull(payload.colno);
     
     // Log to console
-    console.error('[CLIENT ERROR]', JSON.stringify(e, null, 2));
+    console.error('[CLIENT ERROR]', JSON.stringify(payload, null, 2));
     
     // Save to D1 for persistence
     try {
       const errorId = crypto.randomUUID();
-      const severity = e.componentStack ? 'error' : 'warning';
+      const severity = componentStack ? 'error' : 'warning';
       
       await c.env.DB.prepare(
         `INSERT INTO error_logs (id, message, stack, url, user_agent, timestamp, severity, component_stack, source, lineno, colno)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         errorId,
-        e.message,
-        e.stack || null,
-        e.url,
-        e.userAgent,
+        message,
+        stack,
+        url,
+        userAgent,
         new Date().toISOString(),
         severity,
-        e.componentStack || null,
-        e.source || null,
-        e.lineno || null,
-        e.colno || null
+        componentStack,
+        source,
+        lineno,
+        colno
       ).run();
     } catch (dbError) {
       console.error('[ERROR LOGGING] Failed to save to D1:', dbError);

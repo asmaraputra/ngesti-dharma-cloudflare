@@ -133,9 +133,6 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
           <OptimizedImage 
             src={localValue} 
             alt="Preview" 
-            imageType="card"
-            quality={75}
-            responsive={true}
             className="w-full h-full"
           />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -155,9 +152,6 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
                   <OptimizedImage 
                     src={localValue} 
                     alt="Full view" 
-                    imageType="full"
-                    quality={85}
-                    responsive={true}
                     priority={true}
                     className="max-w-full max-h-[90vh] rounded-md"
                   />

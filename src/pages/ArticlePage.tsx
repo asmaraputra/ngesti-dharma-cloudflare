@@ -19,7 +19,7 @@ import type { Article, ArticleListResponse } from '@shared/types';
 const ArticlePageSkeleton = () => (
   <div>
     <Skeleton className="w-full h-96 rounded-lg mb-8" />
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
       <Skeleton className="h-10 w-1/4 mb-4" />
       <Skeleton className="h-12 md:h-16 w-full mb-4" />
       <Skeleton className="h-6 w-3/4 mb-8" />
@@ -140,7 +140,7 @@ export function ArticlePage() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7 }}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-4 pb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full px-4 sm:px-6 lg:px-[5cm] pt-4 pb-12">
           <div className="lg:col-span-8">
             <Button asChild variant="ghost" className="mb-6 text-gray-600 hover:text-gray-900 -ml-4">
               <Link to="/blog" className="flex items-center">

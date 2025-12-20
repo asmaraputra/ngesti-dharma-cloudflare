@@ -18,7 +18,7 @@ export function AppLayout({ children, container = false, className, contentClass
           <SidebarTrigger />
         </div>
         {container ? (
-          <div className={"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12" + (contentClassName ? ` ${contentClassName}` : "")}>{children}</div>
+          <div className={"w-full px-4 sm:px-6 lg:px-[5cm] py-8 md:py-10 lg:py-12" + (contentClassName ? ` ${contentClassName}` : "")}>{children}</div>
         ) : (
           children
         )}

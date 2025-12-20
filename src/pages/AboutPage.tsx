@@ -27,7 +27,7 @@ export function AboutPage() {
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: `url('${R2_BASE_URL}/body/hero-image1.jpg')` }}
         ></div>
-        <div className="relative z-10 max-w-4xl mx-auto px-4">
+        <div className="relative z-10 w-full px-4 sm:px-6 lg:px-[5cm]">
           <motion.h1
             className="text-5xl md:text-7xl font-display font-bold mb-4"
             initial={{ opacity: 0, y: -20 }}
@@ -49,7 +49,7 @@ export function AboutPage() {
       <main id="main-content">
         {/* History Section */}
         <section className="py-20 md:py-28">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm] grid md:grid-cols-2 gap-12 items-center">
             <motion.div {...fadeInProps}>
               <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-6">Sejarah Singkat</h2>
               <div className="space-y-4 text-lg text-gray-600 leading-relaxed">
@@ -65,9 +65,6 @@ export function AboutPage() {
               <OptimizedImage
                 src={`${R2_BASE_URL}/body/hero-image3.jpg`}
                 alt="Pura Ngesti Dharma Sumberjo"
-                imageType="full"
-                quality={80}
-                responsive={true}
                 priority={true}
                 className="rounded-lg shadow-xl w-full h-auto"
               />
@@ -76,7 +73,7 @@ export function AboutPage() {
         </section>
         {/* Vision & Mission Section */}
         <section className="py-20 md:py-28 bg-stone-100">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
             <motion.div {...fadeInProps} className="text-center mb-12">
               <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Visi & Misi Kami</h2>
               <p className="text-lg text-gray-600 max-w-3xl mx-auto">
@@ -118,7 +115,7 @@ export function AboutPage() {
         </section>
         {/* Values Section */}
         <section className="py-20 md:py-28">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm] text-center">
             <motion.div {...fadeInProps}>
               <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-12">Nilai-Nilai Kami</h2>
             </motion.div>

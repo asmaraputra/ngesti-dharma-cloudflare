@@ -1,4 +1,4 @@
-import { useState, useEffect, memo } from 'react';
+import { useState, useEffect, memo, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Menu } from 'lucide-react';
@@ -15,27 +15,53 @@ const navLinks = [
 ];
 function SiteHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const lastScrollYRef = useRef(0);
+
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 10);
+
+      if (isMobileMenuOpen) {
+        lastScrollYRef.current = currentY;
+        setIsVisible(true);
+        return;
+      }
+
+      const lastY = lastScrollYRef.current;
+      const delta = currentY - lastY;
+      if (Math.abs(delta) >= 2) {
+        if (currentY < 64) {
+          setIsVisible(true);
+        } else if (delta > 0) {
+          setIsVisible(false);
+        } else {
+          setIsVisible(true);
+        }
+      }
+
+      lastScrollYRef.current = currentY;
     };
-    window.addEventListener('scroll', handleScroll);
+
+    lastScrollYRef.current = window.scrollY;
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isMobileMenuOpen]);
   const activeLinkClass = "text-brand-accent";
   const inactiveLinkClass = "hover:text-brand-accent transition-colors duration-300";
   return (
     <motion.header
       className={cn(
-        'sticky top-0 z-50 w-full transition-all duration-300',
+        'sticky top-0 z-50 w-full transition-[background-color,box-shadow,backdrop-filter] duration-300',
         isScrolled ? 'bg-brand-background/80 backdrop-blur-lg shadow-md' : 'bg-transparent'
       )}
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
+      initial={{ y: '-100%' }}
+      animate={{ y: isVisible ? '0%' : '-100%' }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
             <img src={SITE_ICON} alt="" className="h-7 w-7" aria-hidden="true" />

@@ -1,10 +1,12 @@
 import { useState, ImgHTMLAttributes, useMemo } from 'react';
-
-// Width variants for responsive srcSet
-const WIDTH_VARIANTS = [400, 800, 1200, 1600];
-
-// R2 custom domain base URL
-const R2_BASE_URL = 'https://img.ngesti-dharma.com';
+import { 
+  getTransformUrl, 
+  generateSrcSet, 
+  normalizeImageUrl,
+  isTransformableUrl,
+  isTransformEnabled,
+  type TransformOptions 
+} from '@/lib/image-transform';
 
 export interface OptimizedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'sizes'> {
   src: string;
@@ -16,46 +18,14 @@ export interface OptimizedImageProps extends Omit<ImgHTMLAttributes<HTMLImageEle
   showPlaceholder?: boolean;
   onLoad?: () => void;
   onError?: () => void;
-  /** Responsive sizes attribute for srcSet */
+  /** Responsive sizes attribute for browser native responsive loading */
   sizes?: string;
-  /** Enable WebP format (auto-detected from browser support) */
-  enableWebP?: boolean;
-}
-
-/**
- * Check if URL is from R2 custom domain or local API
- */
-function isR2Image(src: string): boolean {
-  return src.startsWith(R2_BASE_URL) || src.startsWith('/api/images/') || src.startsWith('/body/') || src.startsWith('/uploads/');
-}
-
-/**
- * Generate optimized URL with transformation params
- */
-function getOptimizedUrl(src: string, width?: number, format?: string): string {
-  // Only apply transformations to R2 images
-  if (!isR2Image(src)) {
-    return src;
-  }
-
-  // Convert R2 custom domain URLs to API route for transformation
-  let apiUrl = src;
-  if (src.startsWith(R2_BASE_URL)) {
-    // Extract path from R2 URL and convert to API route
-    const path = src.replace(R2_BASE_URL + '/', '');
-    apiUrl = `/api/images/${path}`;
-  } else if (src.startsWith('/body/') || src.startsWith('/uploads/')) {
-    // Convert direct paths to API route
-    apiUrl = `/api/images${src}`;
-  }
-
-  const params = new URLSearchParams();
-  if (width) params.set('w', width.toString());
-  if (format) params.set('f', format);
-  params.set('q', '80'); // Default quality
-
-  const queryString = params.toString();
-  return queryString ? `${apiUrl}?${queryString}` : apiUrl;
+  /** Image quality (1-100), default 80 */
+  quality?: number;
+  /** Output format, default 'auto' */
+  format?: TransformOptions['format'];
+  /** Enable Cloudflare Image Transformations, default true */
+  enableTransform?: boolean;
 }
 
 export function OptimizedImage({
@@ -70,35 +40,46 @@ export function OptimizedImage({
   onLoad,
   onError,
   sizes,
-  enableWebP = true,
+  quality = 80,
+  format = 'auto',
+  enableTransform = true,
   ...props
 }: OptimizedImageProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
 
-  // Generate srcSet for responsive images
-  const { srcSet, optimizedSrc } = useMemo(() => {
-    // For non-R2 images, just return original src
-    if (!isR2Image(src)) {
-      return { srcSet: undefined, optimizedSrc: src };
+  // Memoize transform options
+  const transformOptions: TransformOptions = useMemo(() => ({
+    quality,
+    format,
+    fit: objectFit === 'cover' ? 'cover' : objectFit === 'contain' ? 'contain' : 'scale-down',
+  }), [quality, format, objectFit]);
+
+  // Determine if we should use image transformations
+  const shouldTransform = enableTransform && 
+    isTransformEnabled() && 
+    isTransformableUrl(src) && 
+    !useFallback;
+
+  // Generate image URLs (memoized to prevent recalculation)
+  const { imageSrc, imageSrcSet } = useMemo(() => {
+    if (shouldTransform) {
+      // Use Cloudflare Image Transformations
+      const defaultWidth = width || 800;
+      return {
+        imageSrc: getTransformUrl(src, { ...transformOptions, width: defaultWidth }),
+        imageSrcSet: generateSrcSet(src, transformOptions),
+      };
     }
-
-    // Generate srcSet with width variants
-    const srcSetEntries = WIDTH_VARIANTS.map(w => {
-      const url = getOptimizedUrl(src, w, enableWebP ? 'auto' : undefined);
-      return `${url} ${w}w`;
-    });
-
-    // Also include original/max size
-    const maxUrl = getOptimizedUrl(src, undefined, enableWebP ? 'auto' : undefined);
-    
+    // Fallback to original URL (normalized)
     return {
-      srcSet: srcSetEntries.join(', '),
-      optimizedSrc: maxUrl,
+      imageSrc: normalizeImageUrl(src),
+      imageSrcSet: '',
     };
-  }, [src, enableWebP]);
+  }, [src, shouldTransform, transformOptions, width]);
 
-  // Default sizes if not provided
+  // Default sizes for responsive images
   const responsiveSizes = sizes || '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw';
 
   const handleLoad = () => {
@@ -107,6 +88,12 @@ export function OptimizedImage({
   };
 
   const handleError = () => {
+    // If transformation failed, try fallback to original URL
+    if (shouldTransform && !useFallback) {
+      setUseFallback(true);
+      return;
+    }
+    // If fallback also failed, show error state
     setHasError(true);
     onError?.();
   };
@@ -160,13 +147,14 @@ export function OptimizedImage({
       )}
 
       <img
-        src={optimizedSrc}
-        srcSet={srcSet}
-        sizes={srcSet ? responsiveSizes : undefined}
+        src={imageSrc}
+        srcSet={imageSrcSet || undefined}
+        sizes={imageSrcSet ? responsiveSizes : undefined}
         alt={alt}
         width={width}
         height={height}
         loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         onLoad={handleLoad}
         onError={handleError}

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence, Transition } from 'framer-motion';
-import { ArrowRight, BookOpen, Camera } from 'lucide-react';
+import { motion, Transition } from 'framer-motion';
+import { ArrowRight, BookOpen, Camera, MapPin, Check } from 'lucide-react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
@@ -25,17 +25,65 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 const R2_BASE_URL = 'https://img.ngesti-dharma.com';
-const heroImages = [
-  `${R2_BASE_URL}/body/hero-image1.jpg`,
-  `${R2_BASE_URL}/body/hero-image2.png`,
-  `${R2_BASE_URL}/body/hero-image3.jpg`,
-];
+const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7';
+const GOOGLE_MAPS_EMBED_URL =
+  'https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed';
+const heroImage = `${R2_BASE_URL}/body/sunrise2-ngestidharma.webp`;
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.3 },
 };
+
+const HOME_GALLERY_MASONRY = [
+  // Left top
+  'md:col-start-1 md:col-span-4 md:row-start-1 md:row-span-3',
+  // Center hero
+  'md:col-start-5 md:col-span-6 md:row-start-1 md:row-span-4',
+  // Right top
+  'md:col-start-11 md:col-span-2 md:row-start-1 md:row-span-2',
+  // Right tall
+  'md:col-start-11 md:col-span-2 md:row-start-3 md:row-span-4',
+  // Left bottom
+  'md:col-start-1 md:col-span-4 md:row-start-4 md:row-span-3',
+  // Bottom center left
+  'md:col-start-5 md:col-span-3 md:row-start-5 md:row-span-2',
+  // Bottom center right
+  'md:col-start-8 md:col-span-3 md:row-start-5 md:row-span-2',
+] as const;
+
+const FALLBACK_GALLERY_IMAGES: Array<Pick<GalleryImage, 'src' | 'alt'>> = [
+  { src: `${R2_BASE_URL}/body/sunrise2-ngestidharma.webp`, alt: 'Pura Ngesti Dharma' },
+  { src: `${R2_BASE_URL}/body/hero-image1.jpg`, alt: 'Pura Ngesti Dharma' },
+  { src: `${R2_BASE_URL}/body/hero-image3.jpg`, alt: 'Upacara di Pura' },
+];
+
+type HomeMasonryTile = {
+  key: string;
+  src: string;
+  alt: string;
+};
+
+function buildHomeMasonryTiles(images: GalleryImage[]): HomeMasonryTile[] {
+  const sourceList: Array<Pick<GalleryImage, 'id' | 'src' | 'alt'>> =
+    images.length > 0
+      ? images
+      : FALLBACK_GALLERY_IMAGES.map((img, index) => ({
+          id: `fallback-${index}`,
+          src: img.src,
+          alt: img.alt,
+        }));
+
+  return Array.from({ length: HOME_GALLERY_MASONRY.length }, (_, index) => {
+    const img = sourceList[index % sourceList.length];
+    return {
+      key: `${img.id}-${index}`,
+      src: img.src,
+      alt: img.alt || 'Foto galeri',
+    };
+  });
+}
 const ArticleCardSkeleton = () => (
   <Card className="overflow-hidden h-full flex flex-col">
     <Skeleton className="w-full h-64" />
@@ -55,39 +103,26 @@ export function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [galleryPreview, setGalleryPreview] = useState<GalleryImage[]>([]);
   const [isGalleryLoading, setIsGalleryLoading] = useState(true);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isFirstHeroLoad, setIsFirstHeroLoad] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState(-1);
 
+  const masonryTiles = useMemo(() => buildHomeMasonryTiles(galleryPreview), [galleryPreview]);
+
   // Lightbox slides
-  const lightboxSlides = useMemo(() => 
-    galleryPreview.map((image) => ({
-      src: image.src,
-      alt: image.alt,
-    })),
-    [galleryPreview]
+  const lightboxSlides = useMemo(
+    () => masonryTiles.map((image) => ({ src: image.src, alt: image.alt })),
+    [masonryTiles]
   );
 
   const handleImageClick = useCallback((index: number) => {
     setLightboxIndex(index);
   }, []);
-  
-  useEffect(() => {
-    setIsFirstHeroLoad(false);
-  }, []);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
-    }, 7000); // Change image every 7 seconds
-    return () => clearInterval(timer);
-  }, []);
   useEffect(() => {
     const fetchContent = async () => {
       try {
         const [articlesData, galleryData] = await Promise.all([
           api<{ items: Article[] }>('/api/articles'),
-          api<GalleryImage[]>('/api/gallery?limit=20'),
+          api<GalleryImage[]>('/api/gallery?limit=20&random=true'),
         ]);
         setArticles((articlesData.items || []).slice(0, 2));
         // Shuffle gallery images for random order
@@ -111,60 +146,85 @@ export function HomePage() {
       {/* Hero Section */}
       <section 
         id="hero" 
-        className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] min-h-[500px] md:min-h-[600px] flex items-center justify-center text-center text-white overflow-hidden"
+        className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] min-h-[500px] md:min-h-[600px] flex items-center justify-start text-left text-white overflow-hidden"
         aria-label="Hero section"
       >
-        <div className="absolute inset-0 bg-black/50 z-10"></div>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentImageIndex}
-            className="absolute inset-0"
-            initial={{ 
-              opacity: isFirstHeroLoad ? 1 : 0, 
-              scale: isFirstHeroLoad ? 1 : 1.05 
-            }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: isFirstHeroLoad ? 0 : 2, ease: 'easeInOut' }}
-          >
-            <OptimizedImage
-              src={heroImages[currentImageIndex]}
-              alt="Pura Ngesti Dharma"
-              priority={true}
-              className="absolute inset-0 w-full h-full"
-              objectFit="cover"
-            />
-          </motion.div>
-        </AnimatePresence>
-        <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.h1
-            className="text-5xl md:text-7xl lg:text-8xl font-display font-bold mb-4"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-          >
-            Selamat Datang di Pura Ngesti Dharma
-          </motion.h1>
-          <motion.p
-            className="text-lg md:text-xl max-w-2xl mx-auto"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-          >
-            Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
-          </motion.p>
+        <div className="absolute inset-0 bg-gradient-to-r from-black/75 to-transparent z-10"></div>
+        <motion.div
+          className="absolute inset-0"
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.2, ease: 'easeOut' }}
+        >
+          <OptimizedImage
+            src={heroImage}
+            alt="Pura Ngesti Dharma"
+            priority={true}
+            className="absolute inset-0 w-full h-full"
+            objectFit="cover"
+            sizes="100vw"
+            width={1920}
+          />
+        </motion.div>
+
+        <div className="relative z-20 w-full px-4 sm:px-6 lg:px-[5cm]">
+          <div className="max-w-[640px] lg:max-w-[720px]">
+            <motion.h1
+              className="text-5xl sm:text-6xl md:text-7xl lg:text-7xl font-display font-bold leading-[0.95] tracking-tight drop-shadow-sm"
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            >
+              <span className="block">Harmoni Spiritual di</span>
+              <span className="block">Jantung Banyuwangi.</span>
+            </motion.h1>
+            <motion.p
+              className="mt-4 max-w-[560px] text-base sm:text-lg md:text-xl text-white/90 drop-shadow-sm"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+            >
+              Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
+            </motion.p>
+
+            <motion.div
+              className="mt-7 flex flex-wrap items-center gap-4"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+            >
+              <Button
+                asChild
+                size="lg"
+                className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-6 shadow-lg shadow-black/20"
+              >
+                <Link to="/about">Lihat Jadwal Sembahyang</Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-6 backdrop-blur-sm"
+              >
+                <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
+                  Lokasi Kami
+                </a>
+              </Button>
+            </motion.div>
+          </div>
         </div>
       </section>
       {/* About Section */}
       <main id="main-content">
       <section className="py-20 md:py-28" aria-labelledby="about-heading">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-12 items-center">
+        <div className="w-full px-4 sm:px-6 lg:px-[5cm] grid md:grid-cols-2 gap-12 items-center">
           <motion.div {...fadeInProps} transition={fadeInTransition}>
             <OptimizedImage
               src={`${R2_BASE_URL}/body/hero-image3.jpg`}
               alt="Upacara di Pura"
               className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
               objectFit="cover"
+              sizes="(max-width: 768px) 100vw, 50vw"
             />
           </motion.div>
           <motion.div {...fadeInProps} transition={fadeInTransition}>
@@ -185,7 +245,7 @@ export function HomePage() {
       </section>
       {/* Articles Preview */}
       <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="articles-heading">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
           <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
             <h2 id="articles-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
@@ -208,6 +268,7 @@ export function HomePage() {
                         alt={article.title}
                         className="w-full h-64"
                         objectFit="cover"
+                        sizes="(max-width: 768px) 100vw, 50vw"
                       />
                     </CardHeader>
                     <CardContent className="p-6 flex-grow">
@@ -237,78 +298,57 @@ export function HomePage() {
           </motion.div>
         </div>
       </section>
-      {/* Gallery Preview - Infinite Scroll Marquee */}
-      <section className="py-20 md:py-28 overflow-hidden" aria-labelledby="gallery-heading">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-            <h2 id="gallery-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Galeri Kegiatan</h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+      {/* Gallery Preview - Masonry */}
+      <section className="py-20 md:py-28" aria-labelledby="gallery-heading">
+        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-10">
+            <h2 id="gallery-heading" className="text-4xl md:text-5xl font-display text-brand-text">
+              Galeri Kegiatan
+            </h2>
+            <p className="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
               Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
             </p>
           </motion.div>
-        </div>
-        
-        {/* Marquee Container - Full Width */}
-        <div className="relative w-full" aria-busy={isGalleryLoading} aria-live="polite">
-          {isGalleryLoading ? (
-            <div className="flex gap-4 px-4">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <Skeleton key={index} className="w-64 h-64 flex-shrink-0 rounded-lg" />
-              ))}
-            </div>
-          ) : (
-            <div className="group">
-              {/* Gradient Overlays */}
-              <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-brand-background to-transparent z-10 pointer-events-none" />
-              <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-brand-background to-transparent z-10 pointer-events-none" />
-              
-              {/* Marquee Track */}
-              <div 
-                className="flex gap-4 animate-marquee group-hover:[animation-play-state:paused]"
-                style={{
-                  width: 'max-content',
-                }}
-              >
-                {/* Original set */}
-                {galleryPreview.map((image, index) => (
-                  <button
-                    key={image.id}
-                    type="button"
-                    onClick={() => handleImageClick(index)}
-                    aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-                    className="flex-shrink-0 w-48 h-48 md:w-64 md:h-64 overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
+
+          <div aria-busy={isGalleryLoading} aria-live="polite">
+            {isGalleryLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
+                {HOME_GALLERY_MASONRY.map((layout, index) => (
+                  <div
+                    key={layout}
+                    className={`relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm aspect-[16/10] md:aspect-auto ${layout}`}
+                    aria-hidden="true"
                   >
-                    <OptimizedImage
-                      src={image.src}
-                      alt={image.alt}
-                      className="w-full h-full transition-transform duration-500 hover:scale-110"
-                      objectFit="cover"
-                    />
-                  </button>
+                    <Skeleton className="absolute inset-0" />
+                    <span className="sr-only">Loading foto galeri {index + 1}</span>
+                  </div>
                 ))}
-                {/* Duplicated set for seamless loop */}
-                {galleryPreview.map((image, index) => (
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
+                {masonryTiles.map((image, index) => (
                   <button
-                    key={`dup-${image.id}`}
+                    key={image.key}
                     type="button"
                     onClick={() => handleImageClick(index)}
                     aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-                    className="flex-shrink-0 w-48 h-48 md:w-64 md:h-64 overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
+                    className={`group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-[16/10] md:aspect-auto ${HOME_GALLERY_MASONRY[index]}`}
                   >
                     <OptimizedImage
                       src={image.src}
                       alt={image.alt}
-                      className="w-full h-full transition-transform duration-500 hover:scale-110"
+                      className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
                       objectFit="cover"
+                      width={1200}
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
             <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
               <Link to="/gallery">
@@ -316,6 +356,77 @@ export function HomePage() {
               </Link>
             </Button>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Location Section */}
+      <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="location-heading">
+        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
+            <h2 id="location-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Lokasi & Informasi</h2>
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Temukan pura kami dan ketahui informasi penting sebelum berkunjung.
+            </p>
+          </motion.div>
+
+          <div className="grid lg:grid-cols-2 gap-10 items-start lg:items-stretch">
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="h-full">
+              <div className="rounded-xl overflow-hidden border border-stone-200 shadow-lg bg-white h-full">
+                <div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
+                  <iframe
+                    title="Peta Lokasi Pura Ngesti Dharma"
+                    src={GOOGLE_MAPS_EMBED_URL}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="absolute inset-0 h-full w-full"
+                  />
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div {...fadeInProps} transition={{ ...fadeInTransition, delay: 0.1 }} className="h-full">
+              <div className="bg-white rounded-xl border border-stone-200 shadow-lg p-6 md:p-8 h-full flex flex-col">
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-2xl font-display text-brand-text mb-3">Alamat</h3>
+                    <div className="flex gap-3 text-gray-700">
+                      <MapPin className="h-5 w-5 text-brand-accent mt-1 flex-shrink-0" />
+                      <p>
+                        Pura Ngesti Dharma, Dusun Sumberjo, Desa Jambewangi, Kec. Sempu, Kab. Banyuwangi
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-2xl font-display text-brand-text mb-4">Etika Berkunjung</h3>
+                    <div className="grid sm:grid-cols-2 gap-3 text-gray-700">
+                      {[
+                        'Berpakaian sopan',
+                        'Menjaga kesucian',
+                        'Menjaga kebersihan',
+                        'Menghormati upacara',
+                      ].map((item) => (
+                        <div key={item} className="flex items-center gap-3">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent/15">
+                            <Check className="h-4 w-4 text-brand-accent" />
+                          </span>
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-auto pt-8">
+                  <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-7">
+                    <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
+                      Buka Rute di Google Maps
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
       </main>

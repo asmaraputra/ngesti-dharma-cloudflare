@@ -12,18 +12,42 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       const page = parseInt(c.req.query('page') || String(DEFAULT_PAGE));
       const limit = parseInt(c.req.query('limit') || String(DEFAULT_LIMIT));
       const includeDrafts = c.req.query('include_drafts') === 'true';
+      const search = c.req.query('search')?.trim() || '';
+      const category = c.req.query('category')?.trim() || '';
 
       const offset = (page - 1) * limit;
 
-      const statusFilter = includeDrafts ? '' : "WHERE (status = 'published' OR status IS NULL)";
-      
-      const { results: articles } = await c.env.DB.prepare(
-        `SELECT * FROM articles ${statusFilter} ORDER BY date DESC LIMIT ? OFFSET ?`
-      ).bind(limit, offset).all<Article>();
+      // Build WHERE conditions
+      const conditions: string[] = [];
+      const bindValues: (string | number)[] = [];
 
+      if (!includeDrafts) {
+        conditions.push("(status = 'published' OR status IS NULL)");
+      }
+
+      if (search) {
+        conditions.push("(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)");
+        const searchPattern = `%${search}%`;
+        bindValues.push(searchPattern, searchPattern, searchPattern);
+      }
+
+      if (category) {
+        conditions.push("category = ?");
+        bindValues.push(category);
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      
+      // Query articles
+      const queryBindValues = [...bindValues, limit, offset];
+      const { results: articles } = await c.env.DB.prepare(
+        `SELECT * FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`
+      ).bind(...queryBindValues).all<Article>();
+
+      // Count total
       const { results: countResult } = await c.env.DB.prepare(
-        `SELECT COUNT(*) as total FROM articles ${statusFilter}`
-      ).all<{ total: number }>();
+        `SELECT COUNT(*) as total FROM articles ${whereClause}`
+      ).bind(...bindValues).all<{ total: number }>();
 
       const total = countResult?.[0]?.total || 0;
 

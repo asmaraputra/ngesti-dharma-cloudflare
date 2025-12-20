@@ -124,8 +124,6 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                       <OptimizedImage
                         src={data.imageUrl}
                         alt={data.title || 'Preview'}
-                        imageType="thumbnail"
-                        quality={60}
                         className="w-full h-full"
                       />
                     </div>

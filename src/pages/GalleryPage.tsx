@@ -9,6 +9,12 @@ import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Skeleton } from '@/components/ui/skeleton';
+import { 
+  getTransformUrl, 
+  isTransformEnabled, 
+  isTransformableUrl,
+  SRCSET_WIDTHS 
+} from '@/lib/image-transform';
 
 import type { GalleryImage } from '@shared/types';
 
@@ -17,14 +23,35 @@ interface PhotoAlbumImage {
   width: number;
   height: number;
   alt: string;
+  srcSet?: { src: string; width: number; height: number }[];
 }
 
 // Default aspect ratio for images without dimensions (4:3)
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
 
-// Transform GalleryImage to PhotoAlbum format (simplified - no srcSet)
+// Transform GalleryImage to PhotoAlbum format with Cloudflare Image Transformations
 function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
+  const shouldTransform = isTransformEnabled() && isTransformableUrl(image.src);
+  
+  if (shouldTransform) {
+    // Generate srcSet with transformed images
+    const srcSet = SRCSET_WIDTHS.map(width => ({
+      src: getTransformUrl(image.src, { width, quality: 80, format: 'auto' }),
+      width,
+      height: Math.round(width * (DEFAULT_HEIGHT / DEFAULT_WIDTH)),
+    }));
+    
+    return {
+      src: getTransformUrl(image.src, { width: DEFAULT_WIDTH, quality: 80, format: 'auto' }),
+      width: DEFAULT_WIDTH,
+      height: DEFAULT_HEIGHT,
+      alt: image.alt || 'Gallery image',
+      srcSet,
+    };
+  }
+  
+  // Fallback for non-transformable images
   return {
     src: image.src,
     width: DEFAULT_WIDTH,
@@ -47,6 +74,8 @@ export function GalleryPage() {
   const [photos, setPhotos] = useState<PhotoAlbumImage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Store original image URLs for lightbox (need full-res for zoom)
+  const [originalUrls, setOriginalUrls] = useState<string[]>([]);
 
   useEffect(() => {
     const fetchPhotos = async () => {
@@ -57,6 +86,8 @@ export function GalleryPage() {
         const json = await response.json();
         const images: GalleryImage[] = json.data || [];
         
+        // Store original URLs for lightbox (before transformation)
+        setOriginalUrls(images.map(img => img.src));
         setPhotos(images.map(transformToPhotoAlbumFormat));
       } catch {
         setError('Gagal memuat foto. Silakan coba lagi.');
@@ -67,15 +98,20 @@ export function GalleryPage() {
 
     fetchPhotos();
   }, []);
-
+  
   const lightboxSlides = useMemo(() => 
-    photos.map((photo) => ({
-      src: photo.src,
-      alt: photo.alt,
-      width: 1920,
-      height: 1440,
-    })),
-    [photos]
+    originalUrls.map((src, index) => {
+      const shouldTransform = isTransformEnabled() && isTransformableUrl(src);
+      return {
+        src: shouldTransform 
+          ? getTransformUrl(src, { width: 1920, quality: 85, format: 'auto' })
+          : src,
+        alt: photos[index]?.alt || 'Gallery image',
+        width: 1920,
+        height: 1440,
+      };
+    }),
+    [originalUrls, photos]
   );
 
   // Handle photo click
@@ -91,7 +127,7 @@ export function GalleryPage() {
       <SiteHeader />
       
       <main id="main-content" className="py-20 md:py-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
           {/* Header */}
           <motion.div
             className="text-center mb-16"

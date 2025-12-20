@@ -17,6 +17,87 @@ type BlobInfo = {
     uri: () => string | undefined;
 };
 
+const ALLOWED_TAGS = new Set([
+    'p',
+    'br',
+    'strong',
+    'b',
+    'em',
+    'i',
+    'u',
+    'ul',
+    'ol',
+    'li',
+    'blockquote',
+    'a',
+    'img',
+    'code',
+    'pre',
+]);
+
+const ALLOWED_ATTRIBUTES: Record<string, string[]> = {
+    a: ['href'],
+    img: ['src', 'alt'],
+};
+
+function sanitizePastedHtml(html: string): string {
+    if (typeof window === 'undefined') {
+        return html;
+    }
+
+    const temp = window.document.createElement('div');
+    temp.innerHTML = html;
+
+    const sanitizeElement = (el: Element) => {
+        const tagName = el.tagName.toLowerCase();
+
+        if (!ALLOWED_TAGS.has(tagName)) {
+            const parent = el.parentNode;
+            if (!parent) {
+                el.remove();
+                return;
+            }
+
+            const children = Array.from(el.childNodes);
+            children.forEach((child) => {
+                parent.insertBefore(child, el);
+                if (child.nodeType === Node.ELEMENT_NODE) {
+                    sanitizeElement(child as Element);
+                }
+            });
+            parent.removeChild(el);
+            return;
+        }
+
+        const allowedAttrs = ALLOWED_ATTRIBUTES[tagName] || [];
+        Array.from(el.attributes).forEach((attr) => {
+            const attrName = attr.name.toLowerCase();
+            if (!allowedAttrs.includes(attrName)) {
+                el.removeAttribute(attr.name);
+                return;
+            }
+
+            if (attrName === 'href' && attr.value.trim().startsWith('javascript:')) {
+                el.removeAttribute(attr.name);
+            }
+        });
+
+        Array.from(el.childNodes).forEach((child) => {
+            if (child.nodeType === Node.ELEMENT_NODE) {
+                sanitizeElement(child as Element);
+            }
+        });
+    };
+
+    Array.from(temp.childNodes).forEach((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+            sanitizeElement(node as Element);
+        }
+    });
+
+    return temp.innerHTML;
+}
+
 export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorProps) {
     const editorRef = useRef<unknown>(null);
 
@@ -83,6 +164,13 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                 images_reuse_filename: false,
                 // Allow paste and drag-drop of images
                 paste_data_images: true,
+                paste_as_text: true,
+                paste_remove_styles: true,
+                paste_webkit_styles: 'none',
+                paste_preprocess: (_plugin, args) => {
+                    args.content = sanitizePastedHtml(args.content);
+                },
+                valid_elements: 'p,br,strong/b,em/i,u,ul,ol,li,blockquote,a[href],img[src|alt],code,pre',
             }}
         />
     );

@@ -1,41 +1,42 @@
 import { create } from 'zustand';
 interface AdminState {
   isAuthenticated: boolean;
-  login: () => void;
-  logout: () => void;
-  checkAuth: () => void;
+  isCheckingAuth: boolean;
+  login: (onSuccess?: () => void) => Promise<void>;
+  logout: (onSuccess?: () => void) => Promise<void>;
+  checkAuth: () => Promise<void>;
 }
 export const useAdminStore = create<AdminState>((set) => ({
   isAuthenticated: false,
-  login: () => {
-    try {
-      sessionStorage.setItem('dharma_admin_auth', 'true');
-      set({ isAuthenticated: true });
-    } catch (error) {
-      console.error("Could not set auth status in sessionStorage", error);
-    }
+  isCheckingAuth: true, // Start as true, will be set to false after check
+  login: async (onSuccess?: () => void) => {
+    set({ isAuthenticated: true });
+    onSuccess?.();
   },
-  logout: () => {
+  logout: async (onSuccess?: () => void) => {
     try {
-      sessionStorage.removeItem('dharma_admin_auth');
+      await fetch('/api/admin/logout', { method: 'POST' });
     } catch (error) {
-      console.error("Could not remove auth status from sessionStorage", error);
+      console.error('Logout failed:', error);
     }
     set({ isAuthenticated: false });
+    onSuccess?.();
   },
-  checkAuth: () => {
+  checkAuth: async () => {
+    set({ isCheckingAuth: true });
     try {
-      const authStatus = sessionStorage.getItem('dharma_admin_auth');
-      if (authStatus === 'true') {
-        set({ isAuthenticated: true });
+      const response = await fetch('/api/admin/check', {
+        credentials: 'include', // Important: include cookies
+      });
+      if (response.ok) {
+        const data = await response.json() as { success: boolean; data: { isAuthenticated: boolean } };
+        set({ isAuthenticated: data.data?.isAuthenticated ?? false, isCheckingAuth: false });
       } else {
-        set({ isAuthenticated: false });
+        set({ isAuthenticated: false, isCheckingAuth: false });
       }
     } catch (error) {
-      console.error("Could not check auth status in sessionStorage", error);
-      set({ isAuthenticated: false });
+      console.error('Auth check failed:', error);
+      set({ isAuthenticated: false, isCheckingAuth: false });
     }
   },
 }));
-// Initialize auth state on application load
-useAdminStore.getState().checkAuth();
