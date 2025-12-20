@@ -39,6 +39,13 @@ Before writing ANY code for this project:
 - **Deploy:** See deployment section below (Wrangler CLI has known issues)
 - **Preview:** `bun preview` (preview production build locally)
 
+## Vite 7 Specifics
+
+- **Node.js:** Requires v20.19+ or v22.12+
+- **Build Target:** Defaults to `esnext` for modern browsers
+- **Security:** `server.allowedHosts` must be explicit list, not `true`
+- **Caching:** Smart caching enabled (no `optimizeDeps.force`)
+
 ### Deployment Workflow
 
 ⚠️ **NOTE:** `wrangler deploy` command has bugs with Workers + Assets setup in v4.49.0

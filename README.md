@@ -37,6 +37,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 ### Prerequisites
 
 - [Bun](https://bun.sh/) package manager
+- [Node.js](https://nodejs.org/) v20.19+ or v22.12+ (Required for Vite 7)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated
 
