@@ -102,6 +102,7 @@ export default ({ mode }: { mode: string }) => {
       }) : null,
     ],
     build: {
+      target: "esnext", // Vite 7 optimization: Use modern JS for smaller bundles
       minify: "terser",
       sourcemap: false,
       terserOptions: {
@@ -148,7 +149,7 @@ export default ({ mode }: { mode: string }) => {
       devSourcemap: true,
     },
     server: {
-      allowedHosts: true,
+      allowedHosts: ["localhost", "127.0.0.1", ".ngesti-dharma.com"], // Vite 7 security: explicit allowlist instead of boolean
       proxy: {
         '/api': {
           target: 'http://localhost:8787',
@@ -172,7 +173,6 @@ export default ({ mode }: { mode: string }) => {
       // is executed to when the server is actually ready.
       include: ["react", "react-dom", "react-router-dom"],
       exclude: ["agents"], // Exclude agents package from pre-bundling due to Node.js dependencies
-      force: true,
     },
     define: {
       // Define Node.js globals for the agents package
