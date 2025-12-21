@@ -8,6 +8,14 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Redesain Halaman Blog**: Perombakan total tata letak halaman Blog sesuai desain UI/UX baru
+  - Layout full-width tanpa sidebar (widget diarsipkan)
+  - Hero section baru dengan judul "Warta & Pengetahuan" (satu baris) dan deskripsi yang lebih besar
+  - Gambar header blog (`header_blog.webp`) dengan posisi custom (`object-position`)
+  - Featured article layout (horizontal) untuk postingan terbaru
+  - Grid artikel 3 kolom dengan lencana nomor urut (1, 2, 3...)
+  - Konsistensi tipografi dengan halaman Home (`Playfair Display` untuk judul)
+  - Filter kategori statis dan bar pencarian yang responsif
 - **Widget Kalender Hari Raya Hindu**: Menampilkan hari raya Hindu terdekat dan mendatang
   - Data hari raya: Galungan, Kuningan, Nyepi, Saraswati, Pagerwesi (2025-2027)
   - Tampilan hari raya terdekat dengan icon, tanggal, dan deskripsi

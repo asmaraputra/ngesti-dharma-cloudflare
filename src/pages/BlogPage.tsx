@@ -1,16 +1,25 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { Search, ArrowRight } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { HinduCalendarWidget, VisitorCounterWidget } from '@/components/widgets';
 import { api } from '@/lib/api-client';
-import type { Article, ArticleListResponse, Category } from '@shared/types';
+import type { Article, ArticleListResponse } from '@shared/types';
+import { cn } from '@/lib/utils';
+
+// Static categories based on the design request
+const STATIC_CATEGORIES = [
+  "Semua",
+  "Kegiatan Umat",
+  "Budaya & Sejarah",
+  "Renungan",
+  "Pembangunan"
+];
+
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -20,6 +29,7 @@ const containerVariants = {
     },
   },
 };
+
 const itemVariants = {
   hidden: { y: 20, opacity: 0 },
   visible: {
@@ -34,54 +44,25 @@ const itemVariants = {
 
 const formatDate = (dateStr: string) => {
   const date = new Date(dateStr);
-  return date.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 };
-const ArticleCardSkeleton = () => (
-  <Card className="overflow-hidden h-full flex flex-col bg-white">
-    <Skeleton className="w-full h-56" />
-    <CardContent className="p-6 flex-grow">
-      <Skeleton className="h-4 w-1/2 mb-4" />
-      <Skeleton className="h-8 w-full mb-2" />
-      <Skeleton className="h-4 w-full mb-2" />
-      <Skeleton className="h-4 w-full mb-2" />
-      <Skeleton className="h-4 w-2/3" />
-    </CardContent>
-    <CardFooter className="p-6 pt-0">
-      <Skeleton className="h-6 w-1/3" />
-    </CardFooter>
-  </Card>
-);
+
 export function BlogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [articles, setArticles] = useState<Article[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
   
-  const selectedCategory = searchParams.get('category') || '';
-  const searchQuery = searchParams.get('search') || '';
+  const selectedCategory = searchParams.get('category') || 'Semua';
 
-  // Fetch categories on mount
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const data = await api<Category[]>('/api/categories');
-        setCategories(data || []);
-      } catch {
-        // Categories fetch failed silently
-      }
-    };
-    fetchCategories();
-  }, []);
-
-  // Fetch articles when search or category changes
+  // Fetch articles
   useEffect(() => {
     const fetchArticles = async () => {
       setIsLoading(true);
       try {
         const params = new URLSearchParams();
-        if (searchQuery) params.set('search', searchQuery);
-        if (selectedCategory) params.set('category', selectedCategory);
+        if (searchInput) params.set('search', searchInput);
+        if (selectedCategory && selectedCategory !== 'Semua') params.set('category', selectedCategory);
         
         const queryString = params.toString();
         const url = queryString ? `/api/articles?${queryString}` : '/api/articles';
@@ -93,225 +74,259 @@ export function BlogPage() {
         setIsLoading(false);
       }
     };
-    fetchArticles();
-  }, [searchQuery, selectedCategory]);
 
-  // Debounced search handler
-  const handleSearch = useCallback((value: string) => {
-    setSearchInput(value);
-    const timeout = setTimeout(() => {
-      const newParams = new URLSearchParams(searchParams);
-      if (value.trim()) {
-        newParams.set('search', value.trim());
-      } else {
-        newParams.delete('search');
-      }
-      setSearchParams(newParams);
-    }, 300);
-    return () => clearTimeout(timeout);
-  }, [searchParams, setSearchParams]);
+    // Debounce search fetch
+    const timeoutId = setTimeout(() => {
+      fetchArticles();
+    }, 500);
 
-  // Category filter handler
-  const handleCategoryClick = (categoryName: string) => {
+    return () => clearTimeout(timeoutId);
+  }, [searchInput, selectedCategory]);
+
+  const handleCategoryClick = (category: string) => {
     const newParams = new URLSearchParams(searchParams);
-    if (selectedCategory === categoryName) {
+    if (category === 'Semua') {
       newParams.delete('category');
     } else {
-      newParams.set('category', categoryName);
+      newParams.set('category', category);
     }
     setSearchParams(newParams);
   };
 
-  // Clear all filters
-  const clearFilters = () => {
-    setSearchInput('');
-    setSearchParams({});
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchInput(value);
+    const newParams = new URLSearchParams(searchParams);
+    if (value) {
+      newParams.set('search', value);
+    } else {
+      newParams.delete('search');
+    }
+    setSearchParams(newParams);
   };
 
-  const hasActiveFilters = searchQuery || selectedCategory;
+  // Split articles into featured and grid
+  const { featuredArticle, gridArticles } = useMemo(() => {
+    if (articles.length === 0) return { featuredArticle: null, gridArticles: [] };
+    return {
+      featuredArticle: articles[0],
+      gridArticles: articles.slice(1)
+    };
+  }, [articles]);
+
   return (
-    <div className="bg-brand-background font-sans">
-      <a href="#main-content" className="skip-to-content">
-        Skip to main content
-      </a>
+    <div className="bg-[#FFF9F0] min-h-screen font-sans text-[#4A3B32]">
       <SiteHeader />
-      <main id="main-content" className="py-20 md:py-28">
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
-          <motion.div
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-          >
-            <h1 className="text-5xl md:text-6xl font-display text-brand-text mb-4">Blog Pura Ngesti Dharma</h1>
-            <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-              Wawasan, cerita, dan pengumuman dari komunitas kami. Selami lebih dalam kekayaan tradisi dan spiritualitas Hindu.
-            </p>
-          </motion.div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <motion.div
-              className="lg:col-span-2"
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {isLoading ? (
-                  Array.from({ length: 4 }).map((_, index) => (
-                    <ArticleCardSkeleton key={index} />
-                  ))
-                ) : articles.length === 0 ? (
-                  <div className="col-span-2 text-center py-12">
-                    <p className="text-gray-500 text-lg mb-4">
-                      {hasActiveFilters 
-                        ? 'Tidak ada artikel yang sesuai dengan filter.' 
-                        : 'Belum ada artikel.'}
-                    </p>
-                    {hasActiveFilters && (
-                      <Button variant="outline" onClick={clearFilters}>
-                        Hapus Filter
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  articles.map((article) => (
-                    <motion.div key={article.slug} variants={itemVariants}>
-                      <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-lg border border-gray-200 bg-white">
-                        <CardHeader className="p-0 relative">
-                          <Link to={`/blog/${article.slug}`}>
-                            <div className="relative overflow-hidden rounded-t-lg">
-                              <OptimizedImage
-                                src={article.imageUrl} 
-                                alt={article.title} 
-                                className="w-full h-48 transition-transform duration-500 group-hover:scale-105" 
-                              />
-                              <div className="absolute top-3 left-3 bg-black/60 text-white px-3 py-1 rounded text-xs font-medium backdrop-blur-sm">
-                                {formatDate(article.date)}
-                              </div>
-                            </div>
-                          </Link>
-                        </CardHeader>
-                        <CardContent className="p-4 flex-grow">
-                          <CardTitle className="text-xl font-display mb-2 group-hover:text-brand-accent transition-colors">
-                            <Link to={`/blog/${article.slug}`}>{article.title}</Link>
-                          </CardTitle>
-                          <p className="text-xs text-gray-500 mb-2">{article.author}</p>
-                          <p className="text-sm text-gray-600 line-clamp-2">{article.excerpt}</p>
-                        </CardContent>
-                        <CardFooter className="p-4 pt-0">
-                          <Button asChild variant="link" className="p-0 text-brand-accent text-sm">
-                            <Link to={`/blog/${article.slug}`}>
-                              Selengkapnya <ArrowRight className="ml-1 h-3 w-3" />
-                            </Link>
-                          </Button>
-                        </CardFooter>
-                      </Card>
-                    </motion.div>
-                  ))
-                )}
-              </div>
-            </motion.div>
-
-            <aside className="lg:col-span-1" aria-label="Blog sidebar">
-              <div className="space-y-6 sticky top-24">
-                {/* Search Widget */}
-                <Card className="border border-gray-200">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-display" id="search-heading">Search</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <label htmlFor="article-search" className="sr-only">Search articles</label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <input 
-                        id="article-search"
-                        type="search" 
-                        placeholder="Cari artikel..." 
-                        value={searchInput}
-                        onChange={(e) => handleSearch(e.target.value)}
-                        aria-labelledby="search-heading"
-                        className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Categories Widget */}
-                <Card className="border border-gray-200">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-display">Categories</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      {categories.length > 0 ? (
-                        categories.map((cat) => (
-                          <Button 
-                            key={cat.id}
-                            variant={selectedCategory === cat.name ? "default" : "outline"} 
-                            className="w-full justify-start text-sm"
-                            onClick={() => handleCategoryClick(cat.name)}
-                          >
-                            {cat.name}
-                          </Button>
-                        ))
-                      ) : (
-                        <p className="text-sm text-gray-500">Belum ada kategori</p>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Active Filters */}
-                {hasActiveFilters && (
-                  <Card className="border border-gray-200 bg-brand-accent/5">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm font-medium flex items-center justify-between">
-                        Filter Aktif
-                        <Button variant="ghost" size="sm" onClick={clearFilters} className="h-6 px-2">
-                          <X className="h-3 w-3 mr-1" /> Hapus
-                        </Button>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="flex flex-wrap gap-2">
-                        {searchQuery && (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-brand-accent/10 text-brand-accent">
-                            Search: "{searchQuery}"
-                          </span>
-                        )}
-                        {selectedCategory && (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-brand-accent/10 text-brand-accent">
-                            {selectedCategory}
-                          </span>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Hindu Calendar Widget */}
-                <HinduCalendarWidget />
-
-                {/* Visitor Counter Widget */}
-                <VisitorCounterWidget />
-
-                {/* About Widget */}
-                <Card className="border border-gray-200">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-display">About</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-gray-600">
-                      Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary bagi spiritual seekers dan pelestari tradisi Hindu di Banyuwangi.
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-            </aside>
+      
+      <main className="pt-20">
+        {/* Hero Section */}
+        <section className="relative bg-[#2C2420] text-[#FFF9F0] overflow-hidden min-h-[450px] flex items-center">
+          {/* Background Image Layer */}
+          <div className="absolute inset-0 z-0">
+             <OptimizedImage
+               src="https://img.ngesti-dharma.com/body/header_blog.webp"
+               alt="Blog Header Background"
+               className="w-full h-full"
+               style={{ 
+                 objectPosition: 'right 61%',
+                 width: '100%',
+                 height: '100%'
+               }}
+             />
           </div>
+
+          <div className="container mx-auto px-4 md:px-6 relative z-10 grid md:grid-cols-2 gap-8 items-center h-full">
+            <motion.div 
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6 }}
+              className="space-y-4 max-w-lg py-12"
+            >
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm whitespace-nowrap">
+                Warta & Pengetahuan
+              </h1>
+              <p className="text-xl md:text-2xl text-gray-200 font-light drop-shadow-sm leading-relaxed max-w-md">
+                Kabar kegiatan umat, artikel budaya, dan filosofi dari Pura Ngesti Dharma.
+              </p>
+            </motion.div>
+            
+            {/* Empty right column to show the image clearly */}
+            <div className="hidden md:block"></div>
+          </div>
+          
+          {/* Subtle texture overlay */}
+          <div className="absolute inset-0 bg-[url('/noise.png')] opacity-5 pointer-events-none mix-blend-overlay"></div>
+        </section>
+
+        <div className="container mx-auto px-4 md:px-6 py-12 max-w-7xl">
+          {/* Search & Filter Bar */}
+          <div className="flex flex-col lg:flex-row gap-6 mb-12 items-center justify-between">
+            {/* Search */}
+            <div className="relative w-full lg:w-80 flex-shrink-0">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <input 
+                  type="text" 
+                  placeholder="Cari artikel..." 
+                  value={searchInput}
+                  onChange={handleSearchChange}
+                  className="w-full pl-12 pr-4 py-3 bg-white rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent transition-shadow shadow-sm text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Categories */}
+            <div className="flex items-center gap-2 overflow-x-auto w-full pb-2 lg:pb-0 scrollbar-hide">
+              {STATIC_CATEGORIES.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => handleCategoryClick(category)}
+                  className={cn(
+                    "px-6 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200",
+                    selectedCategory === category
+                      ? "bg-[#D4AF37] text-white shadow-md transform scale-105"
+                      : "bg-[#F5E6D3] text-[#5C4D44] hover:bg-[#E8D5BC] hover:text-[#4A3B32]"
+                  )}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Content Area */}
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="space-y-12"
+          >
+            {isLoading ? (
+              <div className="space-y-8">
+                <Skeleton className="w-full h-[400px] rounded-3xl" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {[1, 2, 3].map(i => <Skeleton key={i} className="h-[400px] rounded-3xl" />)}
+                </div>
+              </div>
+            ) : articles.length > 0 ? (
+              <>
+                {/* Featured Article */}
+                {featuredArticle && (
+                  <motion.article variants={itemVariants} className="bg-white rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow border border-[#E8D5BC]/30">
+                    <div className="grid md:grid-cols-12 gap-8 items-center">
+                      <div className="md:col-span-7 relative overflow-hidden rounded-2xl aspect-video md:aspect-[16/9] h-full">
+                         <Link to={`/blog/${featuredArticle.slug}`}>
+                            <OptimizedImage
+                              src={featuredArticle.imageUrl}
+                              alt={featuredArticle.title}
+                              className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                            />
+                         </Link>
+                      </div>
+                      <div className="md:col-span-5 space-y-4 pr-4">
+                        <div className="inline-block px-3 py-1 bg-[#F5E6D3] text-[#8B5E3C] text-xs font-bold tracking-wider uppercase rounded-md">
+                          {featuredArticle.category || 'UMUM'}
+                        </div>
+                        <Link to={`/blog/${featuredArticle.slug}`}>
+                          <h2 className="text-3xl md:text-4xl font-bold leading-tight hover:text-[#D4AF37] transition-colors font-display">
+                            {featuredArticle.title}
+                          </h2>
+                        </Link>
+                        <p className="text-sm text-gray-500 font-medium">
+                          {formatDate(featuredArticle.date)}
+                        </p>
+                        <p className="text-gray-600 leading-relaxed line-clamp-3">
+                          {featuredArticle.excerpt}
+                        </p>
+                        <Link 
+                          to={`/blog/${featuredArticle.slug}`}
+                          className="inline-flex items-center text-[#D4AF37] font-bold text-sm hover:underline mt-2 group"
+                        >
+                          Baca Selengkapnya
+                          <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                        </Link>
+                      </div>
+                    </div>
+                  </motion.article>
+                )}
+
+                {/* Grid Articles */}
+                {gridArticles.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {gridArticles.map((article, index) => (
+                      <motion.article 
+                        key={article.slug}
+                        variants={itemVariants}
+                        className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-[#E8D5BC]/30 group flex flex-col"
+                      >
+                        <div className="relative aspect-[4/3] overflow-hidden">
+                           {/* Index Badge */}
+                           <div className="absolute top-4 left-4 z-10 w-8 h-8 flex items-center justify-center bg-[#4A3B32] text-white font-bold rounded-lg text-sm shadow-lg">
+                             {index + 1}
+                           </div>
+                           
+                           <Link to={`/blog/${article.slug}`}>
+                            <OptimizedImage
+                              src={article.imageUrl}
+                              alt={article.title}
+                              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                            />
+                           </Link>
+                        </div>
+                        
+                        <div className="p-6 flex flex-col flex-1">
+                          <div className="mb-3">
+                             <span className="inline-block px-2 py-1 bg-[#F5E6D3]/50 text-[#8B5E3C] text-[10px] font-bold tracking-wider uppercase rounded">
+                               {article.category || 'UMUM'}
+                             </span>
+                          </div>
+                          
+                          <Link to={`/blog/${article.slug}`} className="block mb-2 flex-1">
+                            <h3 className="text-xl font-bold leading-snug font-display group-hover:text-[#D4AF37] transition-colors line-clamp-2">
+                              {article.title}
+                            </h3>
+                          </Link>
+                          
+                          <div className="text-xs text-gray-400 font-medium mb-3">
+                            {formatDate(article.date)}
+                          </div>
+                          
+                          <p className="text-gray-600 text-sm leading-relaxed line-clamp-3 mb-4">
+                            {article.excerpt}
+                          </p>
+                          
+                          <Link 
+                            to={`/blog/${article.slug}`}
+                            className="inline-flex items-center text-[#D4AF37] font-bold text-xs hover:underline mt-auto"
+                          >
+                            Baca Selengkapnya
+                          </Link>
+                        </div>
+                      </motion.article>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Load More Button */}
+                <div className="flex justify-center pt-8 pb-4">
+                  <Button 
+                    variant="outline" 
+                    size="lg"
+                    className="rounded-full px-8 border-[#D4AF37] text-[#8B5E3C] hover:bg-[#D4AF37] hover:text-white transition-all font-medium text-base"
+                  >
+                    Muat Lebih Banyak Artikel
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-20">
+                <p className="text-xl text-gray-500 font-serif italic">Belum ada artikel yang ditemukan.</p>
+              </div>
+            )}
+          </motion.div>
         </div>
       </main>
+      
       <SiteFooter />
     </div>
   );
