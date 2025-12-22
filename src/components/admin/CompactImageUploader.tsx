@@ -5,7 +5,8 @@ import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/image-compression";
 import { OptimizedImage } from "@/components/OptimizedImage";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface CompactImageUploaderProps {
   value?: string;
@@ -148,6 +149,9 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-4xl w-full p-0 overflow-hidden bg-transparent border-none shadow-none">
+                <VisuallyHidden>
+                  <DialogTitle>Image Preview</DialogTitle>
+                </VisuallyHidden>
                 <div className="relative w-full h-full flex items-center justify-center">
                   <OptimizedImage 
                     src={localValue} 

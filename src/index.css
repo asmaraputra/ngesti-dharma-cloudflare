@@ -96,13 +96,14 @@
   }
 
   /* Ensure minimum touch target size (44x44px) for mobile */
+  /* Exception: .dot-indicator for carousel/pagination dots */
   @media (pointer: coarse) {
-    button,
+    button:not(.dot-indicator),
     a,
     input,
     select,
     textarea,
-    [role="button"] {
+    [role="button"]:not(.dot-indicator) {
       min-height: 44px;
       min-width: 44px;
     }
@@ -134,5 +135,17 @@
   .disqus-container iframe,
   iframe[src*="disqus.com"] {
     color-scheme: light !important;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;  /* Chrome, Safari, Opera */
   }
 }

@@ -154,7 +154,8 @@ export function OptimizedImage({
         width={width}
         height={height}
         loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : undefined}
+        // @ts-expect-error - React 18 doesn't fully support fetchpriority yet
+        fetchpriority={priority ? 'high' : undefined}
         decoding="async"
         onLoad={handleLoad}
         onError={handleError}

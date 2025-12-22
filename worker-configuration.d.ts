@@ -10,6 +10,7 @@ declare namespace Cloudflare {
 		DB: D1Database;
 		GlobalDurableObject: DurableObjectNamespace<import("./worker/index").GlobalDurableObject>;
 		ASSETS: Fetcher;
+		R2_IMAGES: R2Bucket;
 	}
 }
 interface Env extends Cloudflare.Env {}

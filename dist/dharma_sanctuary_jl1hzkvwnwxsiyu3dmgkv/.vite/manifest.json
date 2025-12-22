@@ -1,15 +1,24 @@
 {
-  "_vendor-misc-BmEvbrsV.js": {
-    "file": "assets/vendor-misc-BmEvbrsV.js",
-    "name": "vendor-misc"
+  "_vendor-motion-l0sNRNKZ.js": {
+    "file": "assets/vendor-motion-l0sNRNKZ.js",
+    "name": "vendor-motion"
+  },
+  "_vendor-query-l0sNRNKZ.js": {
+    "file": "assets/vendor-query-l0sNRNKZ.js",
+    "name": "vendor-query"
+  },
+  "_vendor-radix-l0sNRNKZ.js": {
+    "file": "assets/vendor-radix-l0sNRNKZ.js",
+    "name": "vendor-radix"
+  },
+  "_vendor-react-l0sNRNKZ.js": {
+    "file": "assets/vendor-react-l0sNRNKZ.js",
+    "name": "vendor-react"
   },
   "virtual:cloudflare/worker-entry": {
     "file": "index.js",
     "name": "index",
     "src": "virtual:cloudflare/worker-entry",
-    "isEntry": true,
-    "imports": [
-      "_vendor-misc-BmEvbrsV.js"
-    ]
+    "isEntry": true
   }
 }

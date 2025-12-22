@@ -2,10 +2,11 @@ import { useState, useEffect, memo, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Menu } from 'lucide-react';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 const SITE_ICON = 'https://img.ngesti-dharma.com/body/Icon-Site-Gold.png';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -97,6 +98,12 @@ function SiteHeader() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-brand-background">
+                <VisuallyHidden>
+                  <SheetTitle>Navigation Menu</SheetTitle>
+                </VisuallyHidden>
+                <VisuallyHidden>
+                  <SheetDescription>Main navigation links for Pura Ngesti Dharma website</SheetDescription>
+                </VisuallyHidden>
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                      <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>

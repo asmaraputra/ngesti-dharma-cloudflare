@@ -91,7 +91,11 @@ const router = createBrowserRouter([
       },
     ]
   }
-]);
+], {
+  future: {
+    v7_startTransition: true,
+  },
+});
 // Initialize Web Vitals tracking in production
 if (!import.meta.env.DEV) {
   initWebVitals().catch(console.error);

@@ -31,6 +31,16 @@ export interface GalleryImage {
   created_at?: string;
 }
 
+export interface PuraEvent {
+  id: string;
+  title: string;
+  date: string; // ISO date string
+  startTime: string; // HH:mm format
+  endTime: string; // HH:mm format
+  description?: string;
+  location?: string;
+}
+
 export interface PaginationInfo {
   page: number;
   limit: number;

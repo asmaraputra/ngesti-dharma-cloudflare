@@ -1,0 +1,6 @@
+﻿INSERT INTO "gallery_images" VALUES('312df152-9876-44bb-9fe7-55067ef10ea7','https://utfs.io/f/mHSCutwSrhbBqtoKcGRO7Znvy5mVhCpdt3xRQSbK8AecLJH6','ilustrasi','2025-11-20 11:04:15','2025-11-20 11:04:15');
+INSERT INTO "gallery_images" VALUES('8485f03c-702f-4f59-a450-ab946702ae35','https://utfs.io/f/mHSCutwSrhbBwtoOGMqbceEvQlOH0Y4hW27Z56iuaAjztFg3','tahun 2015','2025-11-25 15:05:24','2025-11-25 15:05:24');
+INSERT INTO "gallery_images" VALUES('1fe8100d-ae1b-4c60-b9c8-54e8e573895c','https://utfs.io/f/mHSCutwSrhbBI9Xwh6xCWe0sMAI5aolYUyZ6K4bgk3TitHrm','foto jalan','2025-11-25 15:06:14','2025-11-25 15:06:14');
+INSERT INTO "gallery_images" VALUES('37b520bd-f49c-49e4-9693-74c4d847085e','https://utfs.io/f/mHSCutwSrhbBOMx0pXFhUlmZKY7C2cJprdFIxe0TEVXS3b5N','2015','2025-11-25 15:06:32','2025-11-25 15:06:32');
+INSERT INTO "gallery_images" VALUES('aaf614a9-4c90-4345-9109-f9bbab81b550','https://utfs.io/f/mHSCutwSrhbBrHSci62aupMa0qHtVNzO2A5bBQWDU497xhEf','2015-2','2025-11-25 15:06:45','2025-11-25 15:06:45');
+INSERT INTO "gallery_images" VALUES('ff66ea3c-3cf9-4430-bffe-80a36f594f17','https://utfs.io/f/mHSCutwSrhbBxyhsjME2TCesmMSUtvWIdwjH8uDqZgK04lPa','2015-3','2025-11-25 15:06:59','2025-11-25 15:06:59');

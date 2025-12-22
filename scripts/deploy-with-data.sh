@@ -1,6 +1,28 @@
 #!/bin/bash
 set -e
 
+# Load environment variables from .env.local if exists
+if [ -f .env.local ]; then
+  export $(grep -v '^#' .env.local | xargs)
+fi
+
+# Function to purge Cloudflare cache
+purge_cache() {
+  if [ -n "$CF_CACHE_ZONE_ID" ] && [ -n "$CF_CACHE_TOKEN" ]; then
+    echo "🧹 Purging Cloudflare cache..."
+    curl -s -X POST "https://api.cloudflare.com/client/v4/zones/${CF_CACHE_ZONE_ID}/purge_cache" \
+      -H "Authorization: Bearer ${CF_CACHE_TOKEN}" \
+      -H "Content-Type: application/json" \
+      --data '{"purge_everything":true}' > /dev/null
+    echo "✅ Cache purged successfully"
+  else
+    echo "⚠️  Cache purge skipped (CF_CACHE_ZONE_ID or CF_CACHE_TOKEN not set)"
+    echo "   To enable auto cache purge, add to .env.local:"
+    echo "   CF_CACHE_ZONE_ID=your-zone-id"
+    echo "   CF_CACHE_TOKEN=your-api-token"
+  fi
+}
+
 echo "🔨 Building application..."
 bun run build
 
@@ -16,14 +38,17 @@ if [ -s migrations/sync-dev-data.sql ]; then
   echo "✅ Found data to sync"
   
   echo "☁️  Uploading to production..."
-  wrangler versions upload
+  wrangler versions upload --env=""
   
   echo "🗄️  Syncing data to production database..."
   wrangler d1 execute ngesti-dharma --file migrations/sync-dev-data.sql --remote
   
   echo "🚀 Deploying to production..."
-  VERSION_ID=$(wrangler versions list --json | jq -r '.[0].id')
-  wrangler versions deploy ${VERSION_ID}@100 --yes
+  VERSION_ID=$(wrangler versions list --json --env="" | jq -r '.[0].id')
+  wrangler versions deploy ${VERSION_ID}@100 --yes --env=""
+  
+  # Purge cache after deployment
+  purge_cache
   
   echo ""
   echo "✅ Deployment complete!"
@@ -32,11 +57,14 @@ if [ -s migrations/sync-dev-data.sql ]; then
 else
   echo "⚠️  No new data to sync (articles/gallery_images tables empty)"
   echo "☁️  Uploading to production..."
-  wrangler versions upload
+  wrangler versions upload --env=""
   
   echo "🚀 Deploying to production..."
-  VERSION_ID=$(wrangler versions list --json | jq -r '.[0].id')
-  wrangler versions deploy ${VERSION_ID}@100 --yes
+  VERSION_ID=$(wrangler versions list --json --env="" | jq -r '.[0].id')
+  wrangler versions deploy ${VERSION_ID}@100 --yes --env=""
+  
+  # Purge cache after deployment
+  purge_cache
   
   echo ""
   echo "✅ Deployment complete!"
