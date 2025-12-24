@@ -8,6 +8,18 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **OptimizedImage Loading Issues**: Mengatasi masalah gambar tidak tampil di desktop/mobile (2024-12-24)
+  - Fixed wrapper div without height causing collapsed containers di ArticlePage
+  - Implemented browser cache detection (`img.complete && naturalWidth > 0`) untuk reload reliability
+  - Added fallback timeout (3s priority, 5s lazy) untuk slow networks/mobile
+  - Removed inline style conflicts dengan className props
+  - Priority loading untuk featured article dan first 3 grid articles di BlogPage
+  - CSS fixes: `.prose img { height: auto !important }` untuk content images
+- **Mobile Scroll Position**: Halaman dimuat di posisi awal/top bukan tengah (2024-12-24)
+  - ArticlePage: Scroll-to-top saat slug berubah
+  - BlogPage: Scroll-to-top saat category filter berubah
+  - HomePage: Scroll-to-top saat mount
+  - Solusi: `window.scrollTo({ top: 0, behavior: 'instant' })`
 - **BlogPage Desktop Layout**: Menyesuaikan lebar konten utama halaman Blog agar sama dengan HomePage
   - Mengganti `container mx-auto max-w-7xl` dengan `w-full` dan padding konsisten `lg:px-[5cm]`
   - Header "Warta & Pengetahuan" sekarang dalam 1 baris dengan `lg:whitespace-nowrap`
@@ -17,12 +29,24 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - Affected: Desktop nav, mobile nav (Sheet), dan footer navigation links
 
 ### Changed
+- **Deployment Scripts**: Improved `deploy:code` dan `deploy:full:win` (2024-12-24)
+  - Added `--env=""` flag untuk suppress Wrangler environment warnings
+  - Implemented auto Cloudflare cache purge setelah deployment
+  - Better error handling dengan detailed error messages dan recovery instructions
+  - Step-by-step progress indicators dengan color coding
+  - Exit on failure untuk prevent silent errors
 - **Home Gallery Mobile**: Mengoptimalkan tampilan galeri untuk mobile
   - Mobile grid diubah menjadi 2 kolom x 3 baris (6 foto) untuk menghemat ruang
   - Foto ke-7 disembunyikan di mobile dengan `hidden md:block`
   - Desktop tetap menggunakan layout masonry 7 foto seperti sebelumnya
 
 ### Added
+- **AGENTS.md Documentation**: Comprehensive troubleshooting guide untuk image loading issues (2024-12-24)
+  - 4 common root causes dan solutions (wrapper div, cache, lazy loading, CSS conflicts)
+  - Quick checklist untuk image implementation
+  - Code examples dengan WRONG vs CORRECT patterns
+  - Files to check saat debugging
+  - Scroll position issues guide
 - **Redesain Halaman Blog**: Perombakan total tata letak halaman Blog sesuai desain UI/UX baru
   - Layout full-width tanpa sidebar (widget diarsipkan)
   - Hero section baru dengan judul "Warta & Pengetahuan" (satu baris) dan deskripsi yang lebih besar
