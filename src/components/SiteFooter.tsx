@@ -19,8 +19,8 @@ function SiteFooter() {
                 Menjaga tradisi, merawat spiritualitas.
               </p>
               <div className="flex gap-2 sm:gap-3">
-                <a 
-                  href="https://twitter.com/ngestidharma" 
+                <a
+                  href="https://twitter.com/ngestidharma"
                   className="text-gray-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
                   aria-label="Follow us on Twitter"
                   target="_blank"
@@ -28,8 +28,8 @@ function SiteFooter() {
                 >
                   <Twitter className="h-5 w-5 sm:h-6 sm:w-6" />
                 </a>
-                <a 
-                  href="https://instagram.com/ngestidharma" 
+                <a
+                  href="https://instagram.com/ngestidharma"
                   className="text-gray-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
                   aria-label="Follow us on Instagram"
                   target="_blank"
@@ -37,8 +37,8 @@ function SiteFooter() {
                 >
                   <Instagram className="h-5 w-5 sm:h-6 sm:w-6" />
                 </a>
-                <a 
-                  href="https://facebook.com/ngestidharma" 
+                <a
+                  href="https://facebook.com/ngestidharma"
                   className="text-gray-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
                   aria-label="Follow us on Facebook"
                   target="_blank"
@@ -48,29 +48,29 @@ function SiteFooter() {
                 </a>
               </div>
             </div>
-            
+
             {/* Navigation Section */}
             <nav aria-label="Footer navigation" className="space-y-4">
               <h3 className="text-base sm:text-lg font-semibold text-white">Navigasi</h3>
               <ul className="space-y-2 sm:space-y-3" role="list">
                 <li>
-                  <Link to="/" className="text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
+                  <Link to="/" className="nav-link text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link to="/blog" className="text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
+                  <Link to="/blog" className="nav-link text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
                     Blog
                   </Link>
                 </li>
                 <li>
-                  <Link to="/gallery" className="text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
+                  <Link to="/gallery" className="nav-link text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
                     Gallery
                   </Link>
                 </li>
               </ul>
             </nav>
-            
+
             {/* Contact Section */}
             <div className="space-y-4">
               <h3 className="text-base sm:text-lg font-semibold text-white">Kontak Kami</h3>
@@ -87,9 +87,9 @@ function SiteFooter() {
                 <p>
                   Email: <a href="mailto:sekretariat@ngesti-dharma.com" className="hover:text-brand-accent transition-colors underline decoration-gray-500 hover:decoration-brand-accent break-all">sekretariat@ngesti-dharma.com</a>
                 </p>
-                <a 
-                  href="https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7" 
-                  target="_blank" 
+                <a
+                  href="https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7"
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="text-brand-accent hover:text-yellow-400 transition-colors text-sm inline-flex items-center gap-1 mt-2 font-medium"
                 >
@@ -99,7 +99,7 @@ function SiteFooter() {
               </div>
             </div>
           </div>
-          
+
           {/* Copyright */}
           <div className="mt-10 sm:mt-12 pt-8 border-t border-gray-700 text-center">
             <p className="text-xs sm:text-sm text-gray-400">

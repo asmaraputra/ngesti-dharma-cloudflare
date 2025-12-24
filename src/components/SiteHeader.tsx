@@ -76,7 +76,7 @@ function SiteHeader() {
                   to={link.href}
                   end={link.href === '/'}
                   className={({ isActive }) =>
-                    cn('text-lg font-medium', isActive ? activeLinkClass : inactiveLinkClass)
+                    cn('nav-link text-lg font-medium leading-none', isActive ? activeLinkClass : inactiveLinkClass)
                   }
                 >
                   {link.label}
@@ -87,8 +87,8 @@ function SiteHeader() {
           <div className="md:hidden">
             <Sheet open={isMobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   size="icon"
                   aria-label="Toggle navigation menu"
                   aria-expanded={isMobileMenuOpen}
@@ -106,10 +106,10 @@ function SiteHeader() {
                 </VisuallyHidden>
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
-                     <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
-                        <img src={SITE_ICON} alt="" className="h-6 w-6" aria-hidden="true" />
-                        <span>Pura Ngesti Dharma</span>
-                      </Link>
+                    <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
+                      <img src={SITE_ICON} alt="" className="h-6 w-6" aria-hidden="true" />
+                      <span>Pura Ngesti Dharma</span>
+                    </Link>
                   </div>
                   <nav aria-label="Mobile navigation" className="flex flex-col space-y-6">
                     {navLinks.map((link) => (
@@ -119,7 +119,7 @@ function SiteHeader() {
                         end={link.href === '/'}
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
-                          cn('text-2xl font-medium', isActive ? activeLinkClass : inactiveLinkClass)
+                          cn('nav-link text-2xl font-medium', isActive ? activeLinkClass : inactiveLinkClass)
                         }
                       >
                         {link.label}

@@ -6,7 +6,11 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/admin/login', async (c) => {
     const { password, recaptchaToken } = await c.req.json<{ password?: string; recaptchaToken?: string }>();
 
-    const adminPassword = c.env.ADMIN_PASSWORD || 'dharma_admin_2024';
+    const adminPassword = c.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    console.error('[AUTH ERROR] ADMIN_PASSWORD not configured');
+    return c.json({ success: false, error: 'Server configuration error' }, 500);
+  }
     // Default to true if not specified, to enforce security
     const recaptchaEnabled = c.env.RECAPTCHA_ENABLED !== 'false'; 
     const recaptchaSecretKey = c.env.RECAPTCHA_SECRET_KEY;

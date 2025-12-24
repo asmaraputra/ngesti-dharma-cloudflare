@@ -135,7 +135,7 @@ app.use('/api/*', async (c, next) => {
   // Restricts sources from which content can be loaded
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Allow inline scripts for Vite/React
+    "script-src 'self' 'unsafe-inline'", // Allow inline scripts for Vite/React (removed unsafe-eval)
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: blob: https://ngesti-dharma.com https://img.ngesti-dharma.com",
@@ -216,184 +216,20 @@ app.post('/api/client-errors', async (c) => {
       toNonEmptyStringOrNull(payload.userAgent) ??
       (c.req.header('user-agent')?.trim() ? c.req.header('user-agent')!.trim() : null);
     const componentStack = toNonEmptyStringOrNull(payload.componentStack);
-    const source = toNonEmptyStringOrNull(payload.source);
-    const lineno = toNumberOrNull(payload.lineno);
-    const colno = toNumberOrNull(payload.colno);
     
-    // Log to console
-    console.error('[CLIENT ERROR]', JSON.stringify(payload, null, 2));
-    
-    // Save to D1 for persistence
-    try {
-      const errorId = crypto.randomUUID();
-      const severity = componentStack ? 'error' : 'warning';
-      
-      await c.env.DB.prepare(
-        `INSERT INTO error_logs (id, message, stack, url, user_agent, timestamp, severity, component_stack, source, lineno, colno)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(
-        errorId,
-        message,
-        stack,
-        url,
-        userAgent,
-        new Date().toISOString(),
-        severity,
-        componentStack,
-        source,
-        lineno,
-        colno
-      ).run();
-    } catch (dbError) {
-      console.error('[ERROR LOGGING] Failed to save to D1:', dbError);
-    }
-    
+    console.error('[CLIENT ERROR REPORT]', {
+      message,
+      stack,
+      url,
+      userAgent,
+      componentStack
+    });
+
     return c.json({ success: true });
   } catch (error) {
-    console.error('[CLIENT ERROR HANDLER] Failed:', error);
-    return c.json({ success: false, error: 'Failed to process' }, 500);
+    console.error('Failed to report client error:', error);
+    return c.json({ success: false, error: 'Processing failed' }, 500);
   }
 });
 
-// Web Vitals Analytics Endpoint
-interface WebVitalsPayload {
-  metrics: Array<{
-    name: string;
-    value: number;
-    rating: string;
-  }>;
-  page: string;
-  timestamp: number;
-  sessionId: string;
-  userAgent: string;
-  connection?: {
-    effectiveType?: string;
-    downlink?: number;
-    rtt?: number;
-  };
-}
-
-app.post('/api/analytics/web-vitals', async (c) => {
-  try {
-    const payload = await c.req.json<WebVitalsPayload>();
-
-    // Validate required fields
-    if (!payload.metrics || !Array.isArray(payload.metrics)) {
-      return c.json({ success: false, error: 'Missing or invalid metrics' }, 400);
-    }
-
-    // Log to Cloudflare Analytics
-    // In production, this would send to Cloudflare Analytics API or store in Durable Objects
-    console.log('[WEB VITALS]', JSON.stringify({
-      page: payload.page,
-      sessionId: payload.sessionId,
-      metrics: payload.metrics,
-      connection: payload.connection,
-      timestamp: new Date(payload.timestamp).toISOString(),
-    }));
-
-    // Calculate performance score
-    const scores = payload.metrics.reduce((acc, metric) => {
-      acc[metric.name] = {
-        value: metric.value,
-        rating: metric.rating,
-      };
-      return acc;
-    }, {} as Record<string, { value: number; rating: string }>);
-
-    // Check for performance issues
-    const issues = payload.metrics.filter(m => m.rating === 'poor');
-    if (issues.length > 0) {
-      console.warn(`[WEB VITALS WARNING] ${issues.length} poor metrics on ${payload.page}:`,
-        issues.map(i => `${i.name}=${i.value}`).join(', ')
-      );
-    }
-
-    return c.json({
-      success: true,
-      data: {
-        received: payload.metrics.length,
-        scores,
-      }
-    });
-  } catch (error) {
-    console.error('[WEB VITALS HANDLER] Failed:', error);
-    return c.json({ success: false, error: 'Failed to process metrics' }, 500);
-  }
-});
-
-// Serve robots.txt for SEO crawlers
-app.get('/robots.txt', (c) => {
-  const robotsTxt = `User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /api/
-
-Sitemap: https://ngesti-dharma.com/sitemap.xml`;
-
-  return c.text(robotsTxt, 200, {
-    'Content-Type': 'text/plain',
-    'Cache-Control': 'public, max-age=86400',
-  });
-});
-
-// Serve sitemap.xml for SEO
-app.get('/sitemap.xml', async (c) => {
-  const baseUrl = 'https://ngesti-dharma.com';
-  const now = new Date().toISOString().split('T')[0];
-  
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${baseUrl}/</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/about</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/gallery</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/articles</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/contact</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-</urlset>`;
-
-  return c.text(sitemap, 200, {
-    'Content-Type': 'application/xml',
-    'Cache-Control': 'public, max-age=86400',
-  });
-});
-
-app.notFound((c) => c.json({ success: false, error: 'Not Found' }, 404));
-app.onError((err, c) => { 
-  console.error(`[GLOBAL ERROR]`, err); 
-  const message = err instanceof Error ? err.message : 'Internal Server Error';
-  return c.json({ success: false, error: message }, 500); 
-});
-
-console.log(`Server is running`)
-
-// Export GlobalDurableObject for backward compatibility during migration
-// This class handles requests from existing Durable Object stubs
-// Data has been migrated to Cloudflare D1 database
-export { GlobalDurableObject };
-
-export default { fetch: app.fetch } satisfies ExportedHandler<Env>;
+export default app;

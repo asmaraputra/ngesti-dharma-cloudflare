@@ -1,4 +1,4 @@
-import { useState, ImgHTMLAttributes, useMemo } from 'react';
+import { useState, useEffect, ImgHTMLAttributes, useMemo } from 'react';
 import { 
   getTransformUrl, 
   generateSrcSet, 
@@ -48,6 +48,11 @@ export function OptimizedImage({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
+  useEffect(() => {
+    setIsLoaded(false);
+    setHasError(false);
+    setUseFallback(false);
+  }, [src]);
 
   // Memoize transform options
   const transformOptions: TransformOptions = useMemo(() => ({

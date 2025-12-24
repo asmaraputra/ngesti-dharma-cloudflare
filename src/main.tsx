@@ -1,6 +1,4 @@
 import '@/lib/errorReporter';
-import { enableMapSet } from "immer";
-enableMapSet();
 
 if (import.meta.env.DEV) {
   import('react-grab').catch(() => {});
@@ -96,6 +94,7 @@ const router = createBrowserRouter([
     v7_startTransition: true,
   },
 });
+
 // Initialize Web Vitals tracking in production
 if (!import.meta.env.DEV) {
   initWebVitals().catch(console.error);

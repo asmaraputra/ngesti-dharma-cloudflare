@@ -55,7 +55,7 @@ export function ArticlePage() {
       try {
         const [data, allArticlesData] = await Promise.all([
           api<Article>(`/api/articles/${slug}`),
-          api<ArticleListResponse>('/api/articles'),
+          api<ArticleListResponse>('/api/articles?limit=100'),
         ]);
         setArticle(data);
         setAllArticles(allArticlesData.items || []);
@@ -336,7 +336,7 @@ export function ArticlePage() {
         Skip to main content
       </a>
       <SiteHeader />
-      <main id="main-content" className="py-20 md:py-28">
+      <main id="main-content" className="pb-12 md:py-28">
         {renderContent()}
       </main>
       <SiteFooter />

@@ -4,6 +4,7 @@
 import type { ApiResponse } from "@shared/types";
 import type { Context } from "hono";
 import type { D1Database } from '@cloudflare/workers-types';
+import DOMPurify from 'isomorphic-dompurify';
 
 export interface Env {
   DB: D1Database;
@@ -166,4 +167,13 @@ export async function checkRateLimit(
     // Fail open - allow request if rate limit check fails
     return true;
   }
+}
+
+/**
+ * Basic HTML sanitization for rich text content
+ * Uses DOMPurify to clean malicious code
+ */
+export function sanitizeHtml(html: string): string {
+  if (typeof html !== 'string') return '';
+  return DOMPurify.sanitize(html);
 }

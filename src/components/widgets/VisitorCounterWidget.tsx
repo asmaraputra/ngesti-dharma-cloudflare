@@ -43,6 +43,9 @@ export function VisitorCounterWidget() {
   const [hasTracked, setHasTracked] = useState(false);
 
   const fetchStats = useCallback(async () => {
+    // Skip if page is hidden to save resources
+    if (document.hidden) return;
+
     try {
       const response = await fetch('/api/analytics/visitor-count');
       if (response.ok) {
@@ -86,10 +89,26 @@ export function VisitorCounterWidget() {
     trackVisitor();
   }, [trackVisitor]);
 
-  // Poll for updates
+  // Poll for updates with Page Visibility API check
   useEffect(() => {
+    // Initial fetch
+    fetchStats();
+
     const interval = setInterval(fetchStats, POLL_INTERVAL);
-    return () => clearInterval(interval);
+    
+    // Also fetch immediately when tab becomes visible
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchStats();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [fetchStats]);
 
   return (

@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { UpcomingEventsSection } from '@/components/home/UpcomingEventsSection';
 import { api } from '@/lib/api-client';
 
 import type { Article, GalleryImage } from '@shared/types';
@@ -29,7 +28,7 @@ const R2_BASE_URL = 'https://img.ngesti-dharma.com';
 const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7';
 const GOOGLE_MAPS_EMBED_URL =
   'https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed';
-const heroImage = `${R2_BASE_URL}/body/Sunrise-NgestiDharma.webp`;
+const heroImage = `${R2_BASE_URL}/body/sunrise2-ngestidharma.webp`;
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
@@ -38,14 +37,20 @@ const fadeInProps = {
 };
 
 const HOME_GALLERY_MASONRY = [
-  // Top left
-  'md:col-start-1 md:col-span-6 md:row-start-1 md:row-span-3',
-  // Top right
-  'md:col-start-7 md:col-span-6 md:row-start-1 md:row-span-3',
-  // Bottom left
-  'md:col-start-1 md:col-span-6 md:row-start-4 md:row-span-3',
-  // Bottom right
-  'md:col-start-7 md:col-span-6 md:row-start-4 md:row-span-3',
+  // Left top
+  'md:col-start-1 md:col-span-4 md:row-start-1 md:row-span-3',
+  // Center hero
+  'md:col-start-5 md:col-span-6 md:row-start-1 md:row-span-4',
+  // Right top
+  'md:col-start-11 md:col-span-2 md:row-start-1 md:row-span-2',
+  // Right tall
+  'md:col-start-11 md:col-span-2 md:row-start-3 md:row-span-4',
+  // Left bottom
+  'md:col-start-1 md:col-span-4 md:row-start-4 md:row-span-3',
+  // Bottom center left
+  'md:col-start-5 md:col-span-3 md:row-start-5 md:row-span-2',
+  // Bottom center right
+  'md:col-start-8 md:col-span-3 md:row-start-5 md:row-span-2',
 ] as const;
 
 const FALLBACK_GALLERY_IMAGES: Array<Pick<GalleryImage, 'src' | 'alt'>> = [
@@ -65,10 +70,10 @@ function buildHomeMasonryTiles(images: GalleryImage[]): HomeMasonryTile[] {
     images.length > 0
       ? images
       : FALLBACK_GALLERY_IMAGES.map((img, index) => ({
-          id: `fallback-${index}`,
-          src: img.src,
-          alt: img.alt,
-        }));
+        id: `fallback-${index}`,
+        src: img.src,
+        alt: img.alt,
+      }));
 
   return Array.from({ length: HOME_GALLERY_MASONRY.length }, (_, index) => {
     const img = sourceList[index % sourceList.length];
@@ -139,31 +144,33 @@ export function HomePage() {
       </a>
       <SiteHeader />
       {/* Hero Section */}
-      <section 
-        id="hero" 
+      <section
+        id="hero"
         className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] min-h-[500px] md:min-h-[600px] flex items-center justify-start text-left text-white overflow-hidden"
         aria-label="Hero section"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-black/75 to-transparent z-10"></div>
         <motion.div
           className="absolute inset-0"
-          initial={{ opacity: 0, scale: 1.1 }}
-          animate={{ opacity: 1, scale: 1.1 }}
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, ease: 'easeOut' }}
         >
-          <div 
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ 
-              backgroundImage: `url(${heroImage})`,
-              backgroundPosition: 'center 90%'
-            }}
+          <OptimizedImage
+            src={heroImage}
+            alt="Pura Ngesti Dharma"
+            priority={true}
+            className="absolute inset-0 w-full h-full"
+            objectFit="cover"
+            sizes="100vw"
+            width={1920}
           />
         </motion.div>
 
         <div className="relative z-20 w-full px-4 sm:px-6 lg:px-[5cm]">
           <div className="max-w-[640px] lg:max-w-[720px]">
             <motion.h1
-              className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-display font-bold leading-tight md:leading-[0.95] tracking-tight drop-shadow-sm"
+              className="text-5xl sm:text-6xl md:text-7xl lg:text-7xl font-display font-bold leading-[0.95] tracking-tight drop-shadow-sm"
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
@@ -172,7 +179,7 @@ export function HomePage() {
               <span className="block">Jantung Banyuwangi.</span>
             </motion.h1>
             <motion.p
-              className="mt-5 md:mt-4 max-w-[560px] text-sm sm:text-base md:text-lg lg:text-xl text-white/90 drop-shadow-sm leading-relaxed"
+              className="mt-4 max-w-[560px] text-base sm:text-lg md:text-xl text-white/90 drop-shadow-sm"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
@@ -181,21 +188,23 @@ export function HomePage() {
             </motion.p>
 
             <motion.div
-              className="mt-6 md:mt-7 flex flex-wrap items-center gap-3 md:gap-4"
+              className="mt-7 flex flex-wrap items-center gap-4"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 }}
             >
               <Button
                 asChild
-                className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-6 py-3 md:px-7 md:py-3.5 text-sm md:text-base shadow-lg shadow-black/20 min-h-[44px]"
+                size="lg"
+                className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-6 shadow-lg shadow-black/20"
               >
                 <Link to="/about">Lihat Jadwal Sembahyang</Link>
               </Button>
               <Button
                 asChild
+                size="lg"
                 variant="outline"
-                className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-6 py-3 md:px-7 md:py-3.5 text-sm md:text-base backdrop-blur-sm min-h-[44px]"
+                className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-6 backdrop-blur-sm"
               >
                 <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
                   Lokasi Kami
@@ -207,223 +216,219 @@ export function HomePage() {
       </section>
       {/* About Section */}
       <main id="main-content">
-      <section className="py-20 md:py-28" aria-labelledby="about-heading">
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm] grid md:grid-cols-2 gap-12 items-center">
-          <motion.div {...fadeInProps} transition={fadeInTransition}>
-            <OptimizedImage
-              src={`${R2_BASE_URL}/body/hero-image3.jpg`}
-              alt="Upacara di Pura"
-              className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
-              objectFit="cover"
-              sizes="(max-width: 768px) 100vw, 50vw"
-            />
-          </motion.div>
-          <motion.div {...fadeInProps} transition={fadeInTransition}>
-            <h2 id="about-heading" className="text-3xl sm:text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
-            <p className="text-base sm:text-lg text-gray-600 mb-4 leading-relaxed">
-              Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
-            </p>
-            <p className="text-base sm:text-lg text-gray-600 mb-8 leading-relaxed">
-              Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi Hindu, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
-            </p>
-            <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105 min-h-[44px]">
-              <Link to="/about">
-                Pelajari Lebih Lanjut <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
-          </motion.div>
-        </div>
-      </section>
+        <section className="py-20 md:py-28" aria-labelledby="about-heading">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm] grid md:grid-cols-2 gap-12 items-center">
+            <motion.div {...fadeInProps} transition={fadeInTransition}>
+              <OptimizedImage
+                src={`${R2_BASE_URL}/body/hero-image3.jpg`}
+                alt="Upacara di Pura"
+                className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
+                objectFit="cover"
+                sizes="(max-width: 768px) 100vw, 50vw"
+              />
+            </motion.div>
+            <motion.div {...fadeInProps} transition={fadeInTransition}>
+              <h2 id="about-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
+              <p className="text-lg text-gray-600 mb-4 leading-relaxed">
+                Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
+              </p>
+              <p className="text-lg text-gray-600 mb-8 leading-relaxed">
+                Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi Hindu, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
+              </p>
+              <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
+                <Link to="/about">
+                  Pelajari Lebih Lanjut <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </Button>
+            </motion.div>
+          </div>
+        </section>
+        {/* Articles Preview */}
+        <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="articles-heading">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
+              <h2 id="articles-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
+              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
+              </p>
+            </motion.div>
+            <div className="grid md:grid-cols-2 gap-8" aria-busy={isLoading} aria-live="polite">
+              {isLoading ? (
+                <>
+                  <ArticleCardSkeleton />
+                  <ArticleCardSkeleton />
+                </>
+              ) : (
+                articles.map((article, index) => (
+                  <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
+                    <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
+                      <CardHeader className="p-0">
+                        <OptimizedImage
+                          src={article.imageUrl}
+                          alt={article.title}
+                          className="w-full h-64"
+                          objectFit="cover"
+                          sizes="(max-width: 768px) 100vw, 50vw"
+                        />
+                      </CardHeader>
+                      <CardContent className="p-6 flex-grow">
+                        <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
+                          <Link to={`/blog/${article.slug}`}>{article.title}</Link>
+                        </CardTitle>
+                        <p className="text-gray-600">{article.excerpt}</p>
+                      </CardContent>
+                      <CardFooter className="p-6 pt-0">
+                        <Button asChild variant="link" className="p-0 text-brand-accent">
+                          <Link to={`/blog/${article.slug}`}>
+                            Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
+                          </Link>
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  </motion.div>
+                ))
+              )}
+            </div>
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
+              <Button asChild size="lg" variant="outline" className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors duration-300">
+                <Link to="/blog">
+                  <BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel
+                </Link>
+              </Button>
+            </motion.div>
+          </div>
+        </section>
+        {/* Gallery Preview - Masonry */}
+        <section className="py-20 md:py-28" aria-labelledby="gallery-heading">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-10">
+              <h2 id="gallery-heading" className="text-4xl md:text-5xl font-display text-brand-text">
+                Galeri Kegiatan
+              </h2>
+              <p className="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+                Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
+              </p>
+            </motion.div>
 
-      {/* Upcoming Events */}
-      <UpcomingEventsSection />
-
-      {/* Articles Preview */}
-      <section className="py-12 md:py-16 bg-stone-100" aria-labelledby="articles-heading">
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
-          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-            <h2 id="articles-heading" className="text-3xl sm:text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
-            <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-              Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
-            </p>
-          </motion.div>
-          <div className="grid md:grid-cols-2 gap-6 sm:gap-8" aria-busy={isLoading} aria-live="polite">
-            {isLoading ? (
-              <>
-                <ArticleCardSkeleton />
-                <ArticleCardSkeleton />
-              </>
-            ) : (
-              articles.map((article, index) => (
-                <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
-                  <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
-                    <CardHeader className="p-0">
+            <div aria-busy={isGalleryLoading} aria-live="polite">
+              {isGalleryLoading ? (
+                <div className="grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
+                  {HOME_GALLERY_MASONRY.map((layout, index) => (
+                    <div
+                      key={layout}
+                      className={`relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm aspect-[16/10] md:aspect-auto ${index >= 6 ? 'hidden md:block' : ''} ${layout}`}
+                      aria-hidden="true"
+                    >
+                      <Skeleton className="absolute inset-0" />
+                      <span className="sr-only">Loading foto galeri {index + 1}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
+                  {masonryTiles.map((image, index) => (
+                    <button
+                      key={image.key}
+                      type="button"
+                      onClick={() => handleImageClick(index)}
+                      aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
+                      className={`group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-[16/10] md:aspect-auto ${index >= 6 ? 'hidden md:block' : ''} ${HOME_GALLERY_MASONRY[index]}`}
+                    >
                       <OptimizedImage
-                        src={article.imageUrl}
-                        alt={article.title}
-                        className="w-full h-56 sm:h-64"
+                        src={image.src}
+                        alt={image.alt}
+                        className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
                         objectFit="cover"
-                        sizes="(max-width: 768px) 100vw, 50vw"
+                        width={1200}
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       />
-                    </CardHeader>
-                    <CardContent className="p-5 sm:p-6 flex-grow">
-                      <CardTitle className="text-xl sm:text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
-                        <Link to={`/blog/${article.slug}`} className="min-h-[44px] inline-block">{article.title}</Link>
-                      </CardTitle>
-                      <p className="text-sm sm:text-base text-gray-600">{article.excerpt}</p>
-                    </CardContent>
-                    <CardFooter className="p-5 sm:p-6 pt-0">
-                      <Button asChild variant="link" className="p-0 text-brand-accent min-h-[44px]">
-                        <Link to={`/blog/${article.slug}`}>
-                          Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
-                        </Link>
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                </motion.div>
-              ))
-            )}
-          </div>
-          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
-            <Button asChild size="lg" variant="outline" className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors duration-300 min-h-[44px]">
-              <Link to="/blog">
-                <BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel
-              </Link>
-            </Button>
-          </motion.div>
-        </div>
-      </section>
-      {/* Gallery Preview - Masonry */}
-      <section className="py-20 md:py-28" aria-labelledby="gallery-heading">
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
-          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-10">
-            <h2 id="gallery-heading" className="text-3xl sm:text-4xl md:text-5xl font-display text-brand-text">
-              Galeri Kegiatan
-            </h2>
-            <p className="mt-4 text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-              Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
-            </p>
-          </motion.div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          <div aria-busy={isGalleryLoading} aria-live="polite">
-            {isGalleryLoading ? (
-              <div className="grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
-                {HOME_GALLERY_MASONRY.map((layout, index) => (
-                  <div
-                    key={layout}
-                    className={`relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm aspect-square md:aspect-auto ${layout}`}
-                    aria-hidden="true"
-                  >
-                    <Skeleton className="absolute inset-0" />
-                    <span className="sr-only">Loading foto galeri {index + 1}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
-                {masonryTiles.map((image, index) => (
-                  <button
-                    key={image.key}
-                    type="button"
-                    onClick={() => handleImageClick(index)}
-                    aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-                    className={`group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-square md:aspect-auto min-h-[120px] md:min-h-0 ${HOME_GALLERY_MASONRY[index]}`}
-                  >
-                    <OptimizedImage
-                      src={image.src}
-                      alt={image.alt}
-                      className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
-                      objectFit="cover"
-                      width={1200}
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
+              <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
+                <Link to="/gallery">
+                  <Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri
+                </Link>
+              </Button>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Location Section */}
+        <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="location-heading">
+          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
+              <h2 id="location-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Lokasi & Informasi</h2>
+              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                Temukan pura kami dan ketahui informasi penting sebelum berkunjung.
+              </p>
+            </motion.div>
+
+            <div className="grid lg:grid-cols-2 gap-10 items-start lg:items-stretch">
+              <motion.div {...fadeInProps} transition={fadeInTransition} className="h-full">
+                <div className="rounded-xl overflow-hidden border border-stone-200 shadow-lg bg-white h-full">
+                  <div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
+                    <iframe
+                      title="Peta Lokasi Pura Ngesti Dharma"
+                      src={GOOGLE_MAPS_EMBED_URL}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      className="absolute inset-0 h-full w-full"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
-            <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105 min-h-[44px]">
-              <Link to="/gallery">
-                <Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri
-              </Link>
-            </Button>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Location Section */}
-      <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="location-heading">
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
-          <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-            <h2 id="location-heading" className="text-3xl sm:text-4xl md:text-5xl font-display text-brand-text mb-4">Lokasi & Informasi</h2>
-            <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-              Temukan pura kami dan ketahui informasi penting sebelum berkunjung.
-            </p>
-          </motion.div>
-
-          <div className="grid lg:grid-cols-2 gap-10 items-start lg:items-stretch">
-            <motion.div {...fadeInProps} transition={fadeInTransition} className="h-full">
-              <div className="rounded-xl overflow-hidden border border-stone-200 shadow-lg bg-white h-full">
-                <div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
-                  <iframe
-                    title="Peta Lokasi Pura Ngesti Dharma"
-                    src={GOOGLE_MAPS_EMBED_URL}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="absolute inset-0 h-full w-full"
-                  />
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.div>
 
-            <motion.div {...fadeInProps} transition={{ ...fadeInTransition, delay: 0.1 }} className="h-full">
-              <div className="bg-white rounded-xl border border-stone-200 shadow-lg p-5 sm:p-6 md:p-8 h-full flex flex-col">
-                <div className="space-y-6 sm:space-y-8">
-                  <div>
-                    <h3 className="text-xl sm:text-2xl font-display text-brand-text mb-3">Alamat</h3>
-                    <div className="flex gap-3 text-sm sm:text-base text-gray-700">
-                      <MapPin className="h-5 w-5 text-brand-accent mt-1 flex-shrink-0" />
-                      <p>
-                        Pura Ngesti Dharma, Dusun Sumberjo, Desa Jambewangi, Kec. Sempu, Kab. Banyuwangi
-                      </p>
+              <motion.div {...fadeInProps} transition={{ ...fadeInTransition, delay: 0.1 }} className="h-full">
+                <div className="bg-white rounded-xl border border-stone-200 shadow-lg p-6 md:p-8 h-full flex flex-col">
+                  <div className="space-y-8">
+                    <div>
+                      <h3 className="text-2xl font-display text-brand-text mb-3">Alamat</h3>
+                      <div className="flex gap-3 text-gray-700">
+                        <MapPin className="h-5 w-5 text-brand-accent mt-1 flex-shrink-0" />
+                        <p>
+                          Pura Ngesti Dharma, Dusun Sumberjo, Desa Jambewangi, Kec. Sempu, Kab. Banyuwangi
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-2xl font-display text-brand-text mb-4">Etika Berkunjung</h3>
+                      <div className="grid sm:grid-cols-2 gap-3 text-gray-700">
+                        {[
+                          'Berpakaian sopan',
+                          'Menjaga kesucian',
+                          'Menjaga kebersihan',
+                          'Menghormati upacara',
+                        ].map((item) => (
+                          <div key={item} className="flex items-center gap-3">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent/15">
+                              <Check className="h-4 w-4 text-brand-accent" />
+                            </span>
+                            <span>{item}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-xl sm:text-2xl font-display text-brand-text mb-4">Etika Berkunjung</h3>
-                    <div className="grid sm:grid-cols-2 gap-3 text-sm sm:text-base text-gray-700">
-                      {[
-                        'Berpakaian sopan',
-                        'Menjaga kesucian',
-                        'Menjaga kebersihan',
-                        'Menghormati upacara',
-                      ].map((item) => (
-                        <div key={item} className="flex items-center gap-3">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent/15 flex-shrink-0">
-                            <Check className="h-4 w-4 text-brand-accent" />
-                          </span>
-                          <span>{item}</span>
-                        </div>
-                      ))}
-                    </div>
+                  <div className="mt-auto pt-8">
+                    <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-7">
+                      <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
+                        Buka Rute di Google Maps
+                      </a>
+                    </Button>
                   </div>
                 </div>
-
-                <div className="mt-auto pt-6 sm:pt-8">
-                  <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-6 sm:px-7 min-h-[44px] w-full sm:w-auto">
-                    <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
-                      Buka Rute di Google Maps
-                    </a>
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       </main>
 
       {/* Lightbox */}

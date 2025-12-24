@@ -7,6 +7,21 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **BlogPage Desktop Layout**: Menyesuaikan lebar konten utama halaman Blog agar sama dengan HomePage
+  - Mengganti `container mx-auto max-w-7xl` dengan `w-full` dan padding konsisten `lg:px-[5cm]`
+  - Header "Warta & Pengetahuan" sekarang dalam 1 baris dengan `lg:whitespace-nowrap`
+- **SiteHeader Navigation Alignment**: Memperbaiki alignment navigation links pada device toolbar/touch devices
+  - Root cause: Media query `@media (pointer: coarse)` memaksa `min-height: 44px` pada semua `<a>` elements
+  - Solusi: Menambahkan exception `a:not(.nav-link)` dan class `nav-link` pada navigation links
+  - Affected: Desktop nav, mobile nav (Sheet), dan footer navigation links
+
+### Changed
+- **Home Gallery Mobile**: Mengoptimalkan tampilan galeri untuk mobile
+  - Mobile grid diubah menjadi 2 kolom x 3 baris (6 foto) untuk menghemat ruang
+  - Foto ke-7 disembunyikan di mobile dengan `hidden md:block`
+  - Desktop tetap menggunakan layout masonry 7 foto seperti sebelumnya
+
 ### Added
 - **Redesain Halaman Blog**: Perombakan total tata letak halaman Blog sesuai desain UI/UX baru
   - Layout full-width tanpa sidebar (widget diarsipkan)

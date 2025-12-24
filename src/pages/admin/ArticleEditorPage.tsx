@@ -110,7 +110,7 @@ export function ArticleEditorPage() {
       };
       fetchArticle();
     }
-  }, [isEditMode, slug, form, navigate]);
+  }, [isEditMode, slug, navigate, form]);
 
   // Add new category
   const handleAddCategory = async () => {

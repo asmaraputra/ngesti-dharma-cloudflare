@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
-import { ok, bad, notFound, sanitizeString, isValidUrl, isValidSlug } from '../core-utils';
+import { ok, bad, notFound, sanitizeString, sanitizeHtml, isValidUrl, isValidSlug } from '../core-utils';
 import type { Article } from '@shared/types';
 
 const DEFAULT_PAGE = 1;
@@ -102,6 +102,8 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     articleData.title = sanitizeString(articleData.title);
     articleData.author = sanitizeString(articleData.author || '');
     articleData.excerpt = sanitizeString(articleData.excerpt || '');
+    // Sanitize content to prevent XSS (using DOMPurify via sanitizeHtml)
+    articleData.content = sanitizeHtml(articleData.content || '');
 
     if (articleData.imageUrl && !isValidUrl(articleData.imageUrl)) {
       return bad(c, 'Invalid or untrusted image URL');
@@ -196,7 +198,8 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       }
       if (articleData.content !== undefined) {
         updateFields.push('content = ?');
-        bindValues.push(articleData.content);
+        // Sanitize content updates
+        bindValues.push(sanitizeHtml(articleData.content));
       }
       if (articleData.status !== undefined) {
         updateFields.push('status = ?');
