@@ -11,7 +11,8 @@ import { uploadRoutes } from './routes/upload';
 import { aiRoutes } from './routes/ai';
 import { categoryRoutes } from './routes/categories';
 import { analyticsRoutes } from './routes/analytics';
-import { GlobalDurableObject } from './migrations';
+// Re-export Durable Object class (required by Cloudflare Workers)
+export { GlobalDurableObject } from './migrations';
 export interface ClientErrorReport {
   message: string;
   url: string;
@@ -216,7 +217,7 @@ app.post('/api/client-errors', async (c) => {
       toNonEmptyStringOrNull(payload.userAgent) ??
       (c.req.header('user-agent')?.trim() ? c.req.header('user-agent')!.trim() : null);
     const componentStack = toNonEmptyStringOrNull(payload.componentStack);
-    
+
     console.error('[CLIENT ERROR REPORT]', {
       message,
       stack,
