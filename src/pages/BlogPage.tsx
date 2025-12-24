@@ -55,6 +55,11 @@ export function BlogPage() {
 
   const selectedCategory = searchParams.get('category') || 'Semua';
 
+  // Scroll to top on mount and category change (fix navigation scroll position)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [selectedCategory]);
+
   // Fetch articles
   useEffect(() => {
     const fetchArticles = async () => {
@@ -219,7 +224,9 @@ export function BlogPage() {
                           <OptimizedImage
                             src={featuredArticle.imageUrl}
                             alt={featuredArticle.title}
-                            className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                            priority={true}
+                            objectFit="cover"
+                            className="w-full h-full transition-transform duration-700 hover:scale-105"
                           />
                         </Link>
                       </div>
@@ -269,7 +276,9 @@ export function BlogPage() {
                             <OptimizedImage
                               src={article.imageUrl}
                               alt={article.title}
-                              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                              priority={index < 3}
+                              objectFit="cover"
+                              className="w-full h-full transition-transform duration-700 group-hover:scale-110"
                             />
                           </Link>
                         </div>

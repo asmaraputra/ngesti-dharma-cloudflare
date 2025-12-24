@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
+import { transformContentImages } from '@/lib/transform-content-images';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
 import { CommentSection } from '@/components/blog/CommentSection';
@@ -47,6 +48,12 @@ export function ArticlePage() {
     setLightboxIndex(0);
     setLightboxOpen(true);
   }, []);
+
+  // Scroll to top when article changes (fix mobile scroll position issue)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [slug]);
+
   useEffect(() => {
     const fetchArticle = async () => {
       if (!slug) return;
@@ -67,6 +74,9 @@ export function ArticlePage() {
     };
     fetchArticle();
   }, [slug]);
+
+  // Note: Preloading is handled by OptimizedImage component with priority={true}
+  // No manual preload needed here to avoid URL mismatch warnings
 
   // Add click handler to images in prose content
   useEffect(() => {
@@ -153,21 +163,22 @@ export function ArticlePage() {
             <AuthorCard author={article.author} date={article.date} />
 
             <div
-              className="cursor-zoom-in"
+              className="cursor-zoom-in w-full h-96 mb-8 rounded-lg overflow-hidden"
               onClick={() => openLightbox(article.imageUrl, article.title)}
             >
               <OptimizedImage
                 src={article.imageUrl}
                 alt={article.title}
                 priority={true}
-                className="w-full h-96 rounded-lg mb-8"
+                objectFit="cover"
+                className="w-full h-full"
               />
             </div>
 
             <div
               ref={proseRef}
               className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
-              dangerouslySetInnerHTML={{ __html: article.content }}
+              dangerouslySetInnerHTML={{ __html: transformContentImages(article.content) }}
             />
 
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />

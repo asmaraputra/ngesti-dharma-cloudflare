@@ -1,11 +1,11 @@
-import { useState, useEffect, ImgHTMLAttributes, useMemo } from 'react';
-import { 
-  getTransformUrl, 
-  generateSrcSet, 
+import { useState, useEffect, useRef, ImgHTMLAttributes, useMemo } from 'react';
+import {
+  getTransformUrl,
+  generateSrcSet,
   normalizeImageUrl,
   isTransformableUrl,
   isTransformEnabled,
-  type TransformOptions 
+  type TransformOptions
 } from '@/lib/image-transform';
 
 export interface OptimizedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'sizes'> {
@@ -48,11 +48,54 @@ export function OptimizedImage({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const loadTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  const MAX_RETRIES = 2; // Reduced from 3 for faster fallback
+  const LOAD_TIMEOUT = priority ? 3000 : 5000; // Priority: 3s, Lazy: 5s
+
+  // Reset state when src changes
   useEffect(() => {
     setIsLoaded(false);
     setHasError(false);
     setUseFallback(false);
-  }, [src]);
+    setRetryCount(0);
+    
+    // Check if image is already cached and complete
+    if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
+      setIsLoaded(true);
+    }
+  }, [src, priority]);
+
+  // Fallback timeout: force show image if loading stuck (fixes mobile/slow network issues)
+  useEffect(() => {
+    if (!isLoaded && !hasError) {
+      loadTimeoutRef.current = setTimeout(() => {
+        console.warn('[Image Timeout] Force showing image after timeout:', src);
+        setIsLoaded(true);
+      }, LOAD_TIMEOUT);
+    }
+
+    return () => {
+      if (loadTimeoutRef.current) {
+        clearTimeout(loadTimeoutRef.current);
+      }
+    };
+  }, [isLoaded, hasError, src, LOAD_TIMEOUT]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+      }
+      if (loadTimeoutRef.current) {
+        clearTimeout(loadTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Memoize transform options
   const transformOptions: TransformOptions = useMemo(() => ({
@@ -62,9 +105,9 @@ export function OptimizedImage({
   }), [quality, format, objectFit]);
 
   // Determine if we should use image transformations
-  const shouldTransform = enableTransform && 
-    isTransformEnabled() && 
-    isTransformableUrl(src) && 
+  const shouldTransform = enableTransform &&
+    isTransformEnabled() &&
+    isTransformableUrl(src) &&
     !useFallback;
 
   // Generate image URLs (memoized to prevent recalculation)
@@ -89,16 +132,49 @@ export function OptimizedImage({
 
   const handleLoad = () => {
     setIsLoaded(true);
+    // Clear fallback timeout if image loaded successfully
+    if (loadTimeoutRef.current) {
+      clearTimeout(loadTimeoutRef.current);
+      loadTimeoutRef.current = undefined;
+    }
     onLoad?.();
   };
 
   const handleError = () => {
-    // If transformation failed, try fallback to original URL
+    console.error('[Image Error]', { src, retryCount, useFallback });
+    
+    // If transformation failed and not using fallback yet, try original URL immediately
     if (shouldTransform && !useFallback) {
+      console.warn('[Image Fallback] Transformation failed, switching to original URL');
       setUseFallback(true);
+      setRetryCount(0);
       return;
     }
-    // If fallback also failed, show error state
+
+    // If we haven't exhausted retries with fallback, try once more
+    if (retryCount < MAX_RETRIES) {
+      const delay = 500 + (retryCount * 300); // Progressive delay: 500ms, 800ms, 1100ms
+      console.log(`[Image Retry] Retrying in ${delay}ms (Attempt ${retryCount + 1}/${MAX_RETRIES})`);
+
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+      }
+
+      retryTimeoutRef.current = setTimeout(() => {
+        setRetryCount(prev => prev + 1);
+        // Force reload by updating src slightly
+        const img = document.querySelector(`img[alt="${alt}"]`) as HTMLImageElement;
+        if (img) {
+          const currentSrc = img.src;
+          img.src = '';
+          setTimeout(() => { img.src = currentSrc; }, 10);
+        }
+      }, delay);
+      return;
+    }
+
+    // All attempts failed, show error state
+    console.error('[Image Error] All attempts exhausted');
     setHasError(true);
     onError?.();
   };
@@ -140,18 +216,17 @@ export function OptimizedImage({
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
-      {/* Gradient placeholder - shows while loading */}
+      {/* Blur placeholder - shows while loading with smooth transition */}
       {showPlaceholder && !isLoaded && !priority && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full animate-pulse"
-          style={{
-            background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%)',
-          }}
+          className="absolute inset-0 w-full h-full animate-pulse bg-gradient-to-br from-gray-100 via-gray-200 to-gray-100"
         />
       )}
 
       <img
+        ref={imgRef}
+        key={`${src}-${useFallback ? 'fallback' : 'optimized'}`}
         src={imageSrc}
         srcSet={imageSrcSet || undefined}
         sizes={imageSrcSet ? responsiveSizes : undefined}
@@ -164,13 +239,9 @@ export function OptimizedImage({
         decoding="async"
         onLoad={handleLoad}
         onError={handleError}
-        className={`${
-          isLoaded ? 'opacity-100' : 'opacity-0'
-        } transition-opacity duration-200 ${objectFitClass}`}
-        style={{
-          width: '100%',
-          height: '100%',
-        }}
+        className={`w-full h-full ${
+          isLoaded ? 'opacity-100 blur-0 scale-100' : 'opacity-0 blur-sm scale-105'
+        } transition-all duration-300 ease-out ${objectFitClass}`}
         {...props}
       />
     </div>

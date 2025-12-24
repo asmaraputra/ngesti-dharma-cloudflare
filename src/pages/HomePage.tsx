@@ -107,6 +107,11 @@ export function HomePage() {
 
   const masonryTiles = useMemo(() => buildHomeMasonryTiles(galleryPreview), [galleryPreview]);
 
+  // Scroll to top on mount (fix navigation scroll position)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
   // Lightbox slides
   const lightboxSlides = useMemo(
     () => masonryTiles.map((image) => ({ src: image.src, alt: image.alt })),

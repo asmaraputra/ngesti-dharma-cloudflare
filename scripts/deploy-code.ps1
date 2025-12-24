@@ -2,43 +2,122 @@
 # Deploy code only (without data sync)
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/deploy-code.ps1
 
-$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Stop"
 
-Write-Host "`n=== Building application ===" -ForegroundColor Cyan
-bun run build
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Build failed!" -ForegroundColor Red
-    exit 1
+Write-Host ""
+Write-Host "======================================" -ForegroundColor Magenta
+Write-Host "  Ngesti Dharma - Code Deployment" -ForegroundColor Magenta
+Write-Host "======================================" -ForegroundColor Magenta
+Write-Host ""
+
+# Load environment variables from .env.local if exists (for cache purge)
+$envFile = ".env.local"
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+            $name = $matches[1].Trim()
+            $value = $matches[2].Trim().Trim("'`"")
+            [Environment]::SetEnvironmentVariable($name, $value, "Process")
+        }
+    }
 }
 
-Write-Host "`n=== Uploading new version ===" -ForegroundColor Cyan
+# Function to purge Cloudflare cache
+function Purge-CloudflareCache {
+    $zoneId = $env:CF_CACHE_ZONE_ID
+    $apiToken = $env:CF_CACHE_TOKEN
+    
+    if ($zoneId -and $apiToken) {
+        Write-Host "  Purging Cloudflare cache..." -ForegroundColor Gray
+        try {
+            $headers = @{
+                "Authorization" = "Bearer $apiToken"
+                "Content-Type" = "application/json"
+            }
+            $body = '{"purge_everything":true}'
+            $uri = "https://api.cloudflare.com/client/v4/zones/$zoneId/purge_cache"
+            
+            Invoke-RestMethod -Uri $uri -Method POST -Headers $headers -Body $body | Out-Null
+            Write-Host "  Cache purged successfully" -ForegroundColor Green
+            return $true
+        }
+        catch {
+            Write-Host "  Warning: Cache purge failed - $_" -ForegroundColor Yellow
+            return $false
+        }
+    }
+    return $false
+}
+
+Write-Host "[Step 1/3] Building application..." -ForegroundColor Cyan
+bun run build
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: Build failed!" -ForegroundColor Red
+    Write-Host "Please fix build errors and try again." -ForegroundColor Yellow
+    exit 1
+}
+Write-Host "Build successful!" -ForegroundColor Green
+Write-Host ""
+
+Write-Host "[Step 2/3] Uploading to Cloudflare..." -ForegroundColor Cyan
 # Capture output, warnings go to stderr but we check exit code
-$uploadOutput = & wrangler versions upload 2>&1 | Out-String
+# Use --env="" to suppress multiple environments warning (safe, config is correct)
+$uploadOutput = & wrangler versions upload --env="" 2>&1 | Out-String
 $uploadExitCode = $LASTEXITCODE
-Write-Host $uploadOutput
+
 if ($uploadExitCode -ne 0) {
-    Write-Host "Upload failed!" -ForegroundColor Red
+    Write-Host "ERROR: Upload failed!" -ForegroundColor Red
+    Write-Host $uploadOutput -ForegroundColor Red
     exit 1
 }
 
 # Extract version ID from output (format: Worker Version ID: xxx-xxx-xxx)
 if ($uploadOutput -match "Worker Version ID:\s*([a-f0-9\-]+)") {
     $versionId = $Matches[1]
-    Write-Host "Version ID: $versionId" -ForegroundColor Green
+    Write-Host "Version uploaded: $versionId" -ForegroundColor Green
 } else {
-    Write-Host "Could not extract version ID from output" -ForegroundColor Yellow
-    Write-Host "Please run manually: wrangler versions deploy [version-id]@100 --yes" -ForegroundColor Yellow
+    Write-Host "ERROR: Could not extract version ID from upload output" -ForegroundColor Red
+    Write-Host "Output was:" -ForegroundColor Yellow
+    Write-Host $uploadOutput -ForegroundColor Gray
+    Write-Host ""
+    Write-Host "Please deploy manually:" -ForegroundColor Yellow
+    Write-Host "  wrangler versions list" -ForegroundColor Gray
+    Write-Host "  wrangler versions deploy [version-id]@100 --yes" -ForegroundColor Gray
     exit 1
 }
+Write-Host ""
 
-Write-Host "`n=== Deploying version $versionId ===" -ForegroundColor Cyan
-$deployOutput = & wrangler versions deploy "${versionId}@100" --yes 2>&1 | Out-String
+Write-Host "[Step 3/3] Deploying version $versionId to production..." -ForegroundColor Cyan
+$deployOutput = & wrangler versions deploy "${versionId}@100" --yes --env="" 2>&1 | Out-String
 $deployExitCode = $LASTEXITCODE
-Write-Host $deployOutput
+
 if ($deployExitCode -ne 0) {
-    Write-Host "Deploy failed!" -ForegroundColor Red
+    Write-Host "ERROR: Deployment failed!" -ForegroundColor Red
+    Write-Host $deployOutput -ForegroundColor Red
+    Write-Host ""
+    Write-Host "The version was uploaded but deployment failed." -ForegroundColor Yellow
+    Write-Host "Try deploying manually:" -ForegroundColor Yellow
+    Write-Host "  wrangler versions deploy ${versionId}@100 --yes" -ForegroundColor Gray
     exit 1
 }
 
-Write-Host "`n=== Deploy completed successfully! ===" -ForegroundColor Green
-Write-Host "Visit: https://ngesti-dharma.com" -ForegroundColor Cyan
+Write-Host "Deployment successful!" -ForegroundColor Green
+Write-Host ""
+
+# Purge cache after successful deployment
+$cachePurged = Purge-CloudflareCache
+Write-Host ""
+
+# Success summary
+Write-Host "======================================" -ForegroundColor Magenta
+Write-Host "  Deployment Complete!" -ForegroundColor Green
+Write-Host "======================================" -ForegroundColor Magenta
+Write-Host "  Version:    $versionId" -ForegroundColor Gray
+Write-Host "  Live URL:   https://ngesti-dharma.com" -ForegroundColor Cyan
+if ($cachePurged) {
+    Write-Host "  Cache:      Purged successfully" -ForegroundColor Gray
+} else {
+    Write-Host "  Cache:      Not purged (optional)" -ForegroundColor Gray
+}
+Write-Host "======================================" -ForegroundColor Magenta
+Write-Host ""

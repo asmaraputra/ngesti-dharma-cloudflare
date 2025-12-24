@@ -304,3 +304,74 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Lazy images: Skeleton loader, fade-in transition, Intersection Observer
 - First hero image preloaded in `index.html` with fetchpriority="high"
 - OptimizedImage auto-routes Uploadthing vs Unsplash URLs for CDN optimization
+
+### Image Loading Issues - Common Fixes
+
+**Problem: Images not displaying (especially on reload or mobile)**
+
+**Root Causes & Solutions:**
+
+1. **Wrapper Div Without Height → Collapsed Container**
+   ```tsx
+   ❌ WRONG:
+   <div className="cursor-zoom-in">
+     <OptimizedImage className="w-full h-96" />
+   </div>
+   
+   ✅ CORRECT:
+   <div className="cursor-zoom-in w-full h-96 rounded-lg overflow-hidden">
+     <OptimizedImage className="w-full h-full" objectFit="cover" />
+   </div>
+   ```
+   - Parent div MUST have explicit height
+   - OptimizedImage fills parent with `w-full h-full`
+   - Styling (rounded, spacing) goes on parent
+
+2. **Browser Cache Not Detected → Blank on Reload**
+   - **Issue:** `useState(priority)` assumes image ready, but cache might be empty
+   - **Solution:** OptimizedImage checks `img.complete && naturalWidth > 0`
+   - **Fallback:** 3s timeout for priority, 5s for lazy images
+   - **Code:** See `src/components/OptimizedImage.tsx` lines 48-70
+
+3. **Lazy Loading Stuck on Mobile/Slow Networks**
+   - **Issue:** Intersection Observer tidak trigger dengan benar
+   - **Solution:** 
+     - Featured article: `priority={true}` (eager loading)
+     - First 3 grid articles: `priority={index < 3}`
+     - Others: lazy loading with fallback timeout
+   - **Always add:** `objectFit="cover"` untuk proper cropping
+
+4. **CSS Conflicts (inline style vs className)**
+   - **Issue:** `style={{ width: '100%', height: '100%' }}` overrides className
+   - **Solution:** Remove inline styles, use className only
+   - **Global CSS:** `.prose img { height: auto !important }` untuk content images
+
+**Quick Checklist for Image Implementation:**
+- [ ] Parent container has explicit height (`h-64`, `h-96`, `aspect-[4/3]`)
+- [ ] OptimizedImage uses `w-full h-full` to fill parent
+- [ ] Add `objectFit="cover"` for cropped images
+- [ ] Use `priority={true}` untuk above-the-fold images
+- [ ] No inline styles that conflict with className
+- [ ] Test on: first load, reload (Ctrl+R), mobile
+
+**Files to Check When Debugging:**
+- `src/components/OptimizedImage.tsx` - Core image component
+- `src/lib/image-transform.ts` - Cloudflare image transformation
+- `src/lib/transform-content-images.ts` - Content HTML image processing
+- `src/index.css` - Global `.prose img` styles
+
+### Scroll Position Issues
+
+**Problem: Mobile loads page at middle position instead of top**
+
+**Solution:** Add scroll-to-top on component mount:
+```tsx
+useEffect(() => {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}, [slug]); // or [] for mount only
+```
+
+**Applied to:**
+- `ArticlePage.tsx` - Triggers on slug change
+- `BlogPage.tsx` - Triggers on category change
+- `HomePage.tsx` - Triggers on mount

@@ -135,6 +135,26 @@
   iframe[src*="disqus.com"] {
     color-scheme: light !important;
   }
+
+  /* Prose content images - prevent CLS with aspect-ratio fallback */
+  /* Note: These styles only apply to images INSIDE .prose container (article content) */
+  /* Images outside .prose (like OptimizedImage in cover) are NOT affected */
+  .prose img {
+    /* Reserve space before image loads */
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%);
+    max-width: 100%;
+    height: auto !important; /* Force auto height for content images to maintain aspect ratio */
+    border-radius: 0.5rem;
+    /* Smooth fade-in when loaded */
+    transition: opacity 0.3s ease;
+  }
+
+  /* Override aspect-ratio when image is loaded and has natural dimensions */
+  .prose img[width][height] {
+    aspect-ratio: auto;
+  }
 }
 
 @layer utilities {
