@@ -13,11 +13,11 @@ export interface Env {
   // Security: Admin password should be set via Cloudflare Workers environment variable
   // Set via: wrangler secret put ADMIN_PASSWORD
   ADMIN_PASSWORD?: string;
-  
+
   // Google reCAPTCHA
   RECAPTCHA_SECRET_KEY?: string;
   RECAPTCHA_ENABLED?: string;
-  
+
   // R2 Public URL (custom domain)
   R2_PUBLIC_URL?: string;
 }
@@ -37,10 +37,10 @@ export const isStr = (s: unknown): s is string => typeof s === 'string' && s.len
  */
 export function sanitizeString(input: string): string {
   if (typeof input !== 'string') return '';
-  
+
   // Remove HTML tags
   let sanitized = input.replace(/<[^>]*>/g, '');
-  
+
   // Escape special characters
   sanitized = sanitized
     .replace(/&/g, '&amp;')
@@ -49,7 +49,7 @@ export function sanitizeString(input: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;')
     .replace(/\//g, '&#x2F;');
-  
+
   return sanitized;
 }
 
@@ -59,7 +59,7 @@ export function sanitizeString(input: string): string {
  */
 export function isValidUrl(url: string): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
-  
+
   // Allow images served through the worker proxy without needing absolute URLs
   if (url.startsWith('/api/images/')) {
     return true;
@@ -69,12 +69,12 @@ export function isValidUrl(url: string): boolean {
     const parsed = url.startsWith('/')
       ? new URL(url, 'https://ngesti-dharma.com')
       : new URL(url);
-    
+
     // Only allow HTTPS (or HTTP for localhost in dev)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return false;
     }
-    
+
     // Whitelist trusted image domains
     const trustedDomains = [
       'images.unsplash.com',
@@ -84,17 +84,17 @@ export function isValidUrl(url: string): boolean {
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];
-    
+
     // Also allow relative paths for R2 images served via /api/images/
     if (parsed.pathname.startsWith('/api/images/')) {
       return true;
     }
-    
+
     // Check if hostname is in trusted domains or is a subdomain
-    const isAllowed = trustedDomains.some(domain => 
+    const isAllowed = trustedDomains.some(domain =>
       parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`)
     );
-    
+
     return isAllowed;
   } catch {
     return false;
@@ -135,15 +135,15 @@ export async function checkRateLimit(
 ): Promise<boolean> {
   const now = Date.now();
   const resetAt = now + windowMs;
-  
+
   try {
     // Get current rate limit record
     const { results } = await db.prepare(
       'SELECT count, reset_at FROM rate_limits WHERE key = ?'
     ).bind(key).all<{ count: number; reset_at: number }>();
-    
+
     const record = results?.[0];
-    
+
     // No record or expired - create new
     if (!record || now > record.reset_at) {
       await db.prepare(
@@ -151,12 +151,12 @@ export async function checkRateLimit(
       ).bind(key, 1, resetAt).run();
       return true;
     }
-    
+
     // Check if limit exceeded
     if (record.count >= maxRequests) {
       return false;
     }
-    
+
     // Increment counter
     await db.prepare(
       'UPDATE rate_limits SET count = count + 1 WHERE key = ?'
@@ -172,8 +172,42 @@ export async function checkRateLimit(
 /**
  * Basic HTML sanitization for rich text content
  * Uses DOMPurify to clean malicious code
+ * Falls back to basic escaping if DOMPurify fails (e.g., in Workers)
  */
 export function sanitizeHtml(html: string): string {
   if (typeof html !== 'string') return '';
-  return DOMPurify.sanitize(html);
+
+  // Allowed tags for rich text content
+  const ALLOWED_TAGS = [
+    'p', 'br', 'strong', 'b', 'em', 'i', 'u',
+    'ul', 'ol', 'li',       // Lists - important!
+    'h1', 'h2', 'h3', 'h4', // Headings
+    'blockquote', 'a', 'img', 'code', 'pre',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td', // Tables
+    'span', 'div', // Block elements
+  ];
+
+  const ALLOWED_ATTR = ['href', 'src', 'alt', 'title', 'class', 'id'];
+
+  try {
+    return DOMPurify.sanitize(html, {
+      ALLOWED_TAGS,
+      ALLOWED_ATTR,
+      ALLOW_DATA_ATTR: false,         // No data-* attributes
+      FORBID_TAGS: ['script', 'style', 'iframe', 'form', 'input', 'button'],
+      FORBID_ATTR: ['onerror', 'onclick', 'onload', 'onmouseover'],
+    });
+  } catch (error) {
+    console.error('[SANITIZE] DOMPurify failed, using basic sanitization:', error);
+    // Fallback: basic dangerous tag removal
+    // This is less secure than DOMPurify but prevents crashes
+    // IMPORTANT: This fallback preserves ol, ul, li, headings etc.
+    return html
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
+      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+      .replace(/<form\b[^<]*(?:(?!<\/form>)<[^<]*)*<\/form>/gi, '')
+      .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
+      .replace(/javascript:/gi, '');
+  }
 }

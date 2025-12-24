@@ -149,18 +149,18 @@ export function ArticlePage() {
             </Button>
 
             <h1 className="text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-gray-900">{article.title}</h1>
-            
+
             <AuthorCard author={article.author} date={article.date} />
 
-            <div 
+            <div
               className="cursor-zoom-in"
               onClick={() => openLightbox(article.imageUrl, article.title)}
             >
               <OptimizedImage
-                src={article.imageUrl} 
-                alt={article.title} 
+                src={article.imageUrl}
+                alt={article.title}
                 priority={true}
-                className="w-full h-96 rounded-lg mb-8" 
+                className="w-full h-96 rounded-lg mb-8"
               />
             </div>
 
@@ -244,6 +244,16 @@ export function ArticlePage() {
         </div>
 
         <style>{`
+          /* Headings - consistent with editor */
+          .prose h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            line-height: 2.75rem;
+            margin-top: 2rem;
+            margin-bottom: 1.5rem;
+            color: #111111;
+            font-weight: 800;
+          }
           .prose h2 {
             font-family: 'Playfair Display', serif;
             font-size: 2rem;
@@ -261,6 +271,16 @@ export function ArticlePage() {
             color: #333333;
             font-weight: 600;
           }
+          .prose h4 {
+            font-size: 1.25rem;
+            line-height: 1.5rem;
+            margin-top: 1.25rem;
+            margin-bottom: 0.75rem;
+            color: #444444;
+            font-weight: 600;
+          }
+          
+          /* Paragraphs */
           .prose p {
             font-size: 1.0625rem;
             line-height: 1.8;
@@ -275,14 +295,35 @@ export function ArticlePage() {
           .prose p:empty {
             margin-bottom: 1rem;
           }
-          .prose ul, .prose ol {
+          
+          /* Lists - IMPORTANT: ensure numbering/bullets show correctly */
+          .prose ul {
+            list-style-type: disc;
             margin-left: 1.5rem;
             margin-bottom: 1.25rem;
+            padding-left: 0.5rem;
+          }
+          .prose ol {
+            list-style-type: decimal;
+            margin-left: 1.5rem;
+            margin-bottom: 1.25rem;
+            padding-left: 0.5rem;
           }
           .prose li {
             margin-bottom: 0.5rem;
             line-height: 1.8;
+            display: list-item;
           }
+          .prose li::marker {
+            color: #666666;
+          }
+          /* Nested lists */
+          .prose ul ul, .prose ol ol, .prose ul ol, .prose ol ul {
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+          }
+          
+          /* Links */
           .prose a {
             color: #d97706;
             text-decoration: underline;
@@ -290,12 +331,27 @@ export function ArticlePage() {
           .prose a:hover {
             color: #ca8a04;
           }
+          
+          /* Bold/Strong */
           .prose strong,
           .prose b {
             font-weight: 700 !important;
             color: #222222;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           }
+          
+          /* Italic/Emphasis */
+          .prose em,
+          .prose i {
+            font-style: italic;
+          }
+          
+          /* Underline */
+          .prose u {
+            text-decoration: underline;
+          }
+          
+          /* Blockquote */
           .prose blockquote {
             border-left: 4px solid #d97706;
             padding-left: 1rem;
@@ -306,6 +362,8 @@ export function ArticlePage() {
             font-style: italic;
             color: #666666;
           }
+          
+          /* Code */
           .prose code {
             background-color: #f3f4f6;
             padding: 0.25rem 0.5rem;

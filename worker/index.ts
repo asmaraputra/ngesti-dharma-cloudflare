@@ -29,6 +29,22 @@ export interface ClientErrorReport {
 }
 const app = new Hono<{ Bindings: Env }>();
 
+// Global error handler - ensures all errors return JSON format
+app.onError((err, c) => {
+  console.error('[GLOBAL ERROR]', {
+    path: c.req.path,
+    method: c.req.method,
+    error: err.message,
+    stack: err.stack
+  });
+
+  // Return consistent JSON error response
+  return c.json({
+    success: false,
+    error: err.message || 'Internal server error'
+  }, err.message?.includes('not found') ? 404 : 500);
+});
+
 app.use('*', logger());
 
 // Serve files directly from R2 at /uploads/* and /body/* paths (MUST be before other routes)
