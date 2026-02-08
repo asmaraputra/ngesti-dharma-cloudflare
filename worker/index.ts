@@ -30,6 +30,7 @@ export interface ClientErrorReport {
 const app = new Hono<{ Bindings: Env }>();
 
 // Global error handler - ensures all errors return JSON format
+// SECURITY: Never expose internal error details to clients
 app.onError((err, c) => {
   console.error('[GLOBAL ERROR]', {
     path: c.req.path,
@@ -38,11 +39,19 @@ app.onError((err, c) => {
     stack: err.stack
   });
 
-  // Return consistent JSON error response
+  // Determine if this is a "not found" type error
+  const isNotFound = err.message?.toLowerCase().includes('not found');
+  const statusCode = isNotFound ? 404 : 500;
+  
+  // Return generic message for 500 errors - never expose internal details
+  const clientMessage = isNotFound 
+    ? 'Resource not found' 
+    : 'An internal error occurred';
+
   return c.json({
     success: false,
-    error: err.message || 'Internal server error'
-  }, err.message?.includes('not found') ? 404 : 500);
+    error: clientMessage
+  }, statusCode);
 });
 
 app.use('*', logger());

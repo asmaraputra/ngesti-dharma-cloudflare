@@ -27,6 +27,22 @@ export interface Env {
 export const ok = <T>(c: Context, data: T) => c.json({ success: true, data } as ApiResponse<T>);
 export const bad = (c: Context, error: string) => c.json({ success: false, error } as ApiResponse, 400);
 export const notFound = (c: Context, error = 'not found') => c.json({ success: false, error } as ApiResponse, 404);
+
+/**
+ * Return 500 Internal Server Error with generic message
+ * Logs detailed error server-side but sends safe message to client
+ */
+export const internalError = (c: Context, logMessage: string, error?: unknown) => {
+  // Log detailed error for debugging (server-side only)
+  console.error(`[INTERNAL ERROR] ${logMessage}:`, error instanceof Error ? {
+    message: error.message,
+    stack: error.stack,
+  } : error);
+  
+  // Return generic message to client - never expose internal details
+  return c.json({ success: false, error: 'An internal error occurred' } as ApiResponse, 500);
+};
+
 export const isStr = (s: unknown): s is string => typeof s === 'string' && s.length > 0;
 
 // SECURITY & VALIDATION HELPERS
@@ -81,6 +97,9 @@ export function isValidUrl(url: string): boolean {
       'unsplash.com',
       'ngesti-dharma.com', // R2 images served via worker
       'img.ngesti-dharma.com', // R2 custom domain
+      'utfs.io', // UploadThing storage
+      'ufs.sh', // UploadThing short URL
+      'uploadthing.com', // UploadThing main domain
       'localhost', // Dev only
       '127.0.0.1', // Dev only
     ];
@@ -111,6 +130,7 @@ export function isValidSlug(slug: string): boolean {
 
 /**
  * Validate image file extension
+ * Uses proper URL parsing and pathname.endsWith() to avoid false positives
  */
 export function isValidImageExtension(url: string): boolean {
   // Allow R2 images served via API
@@ -119,8 +139,22 @@ export function isValidImageExtension(url: string): boolean {
   }
 
   const validExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.avif'];
-  const lowerUrl = url.toLowerCase();
-  return validExtensions.some(ext => lowerUrl.includes(ext));
+  
+  try {
+    // Parse URL to extract pathname (handles query strings properly)
+    const parsed = url.startsWith('/') 
+      ? new URL(url, 'https://example.com') 
+      : new URL(url);
+    
+    const pathname = parsed.pathname.toLowerCase();
+    
+    // Use endsWith for accurate extension matching (avoids false positives like "image.jpg.exe")
+    return validExtensions.some(ext => pathname.endsWith(ext));
+  } catch {
+    // If URL parsing fails, fallback to simple check on the string
+    const lowerUrl = url.toLowerCase();
+    return validExtensions.some(ext => lowerUrl.endsWith(ext));
+  }
 }
 
 /**
