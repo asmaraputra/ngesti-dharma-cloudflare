@@ -1,16 +1,23 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
-import { ok, bad } from '../core-utils';
+import { ok } from '../core-utils';
+import { 
+  createSession, 
+  setSessionCookie, 
+  clearSessionCookie, 
+  isAuthenticatedLegacy 
+} from '../middleware/auth';
 
 export function authRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/admin/login', async (c) => {
     const { password, recaptchaToken } = await c.req.json<{ password?: string; recaptchaToken?: string }>();
 
     const adminPassword = c.env.ADMIN_PASSWORD;
-  if (!adminPassword) {
-    console.error('[AUTH ERROR] ADMIN_PASSWORD not configured');
-    return c.json({ success: false, error: 'Server configuration error' }, 500);
-  }
+    if (!adminPassword) {
+      console.error('[AUTH ERROR] ADMIN_PASSWORD not configured');
+      return c.json({ success: false, error: 'Server configuration error' }, 500);
+    }
+    
     // Default to true if not specified, to enforce security
     const recaptchaEnabled = c.env.RECAPTCHA_ENABLED !== 'false'; 
     const recaptchaSecretKey = c.env.RECAPTCHA_SECRET_KEY;
@@ -56,9 +63,10 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     if (password === adminPassword) {
-      const isLocalhost = c.req.header('Host')?.includes('localhost') || c.req.header('Host')?.includes('127.0.0.1');
-      const secureFlag = isLocalhost ? '' : ' Secure;';
-      c.header('Set-Cookie', `auth=true; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=86400`);
+      // Create signed session token (secure)
+      const sessionToken = await createSession(c);
+      setSessionCookie(c, sessionToken);
+      
       return ok(c, { message: 'Login successful' });
     }
 
@@ -66,16 +74,15 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
   });
 
   app.post('/admin/logout', async (c) => {
-    const isLocalhost = c.req.header('Host')?.includes('localhost') || c.req.header('Host')?.includes('127.0.0.1');
-    const secureFlag = isLocalhost ? '' : ' Secure;';
-    c.header('Set-Cookie', `auth=; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=0`);
+    // Clear signed session cookie
+    clearSessionCookie(c);
     return ok(c, { message: 'Logout successful' });
   });
 
-  // Check auth status by verifying cookie
+  // Check auth status by verifying signed session token
   app.get('/admin/check', async (c) => {
-    const cookie = c.req.header('Cookie') || '';
-    const isAuthenticated = cookie.includes('auth=true');
+    // Use backward-compatible check during migration
+    const isAuthenticated = await isAuthenticatedLegacy(c);
     return c.json({ success: true, data: { isAuthenticated } });
   });
 }

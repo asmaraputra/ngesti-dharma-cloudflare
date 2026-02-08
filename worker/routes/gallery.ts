@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
-import { ok, bad, notFound, sanitizeString, isValidUrl, isValidImageExtension } from '../core-utils';
+import { ok, bad, notFound, internalError, sanitizeString, isValidUrl, isValidImageExtension } from '../core-utils';
+import { requireAuthCompat } from '../middleware/auth';
 import type { GalleryImage } from '@shared/types';
 
 export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
@@ -47,12 +48,11 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
       ).all<GalleryImage>();
       return ok(c, results || []);
     } catch (error) {
-      console.error('Failed to fetch gallery images:', error);
-      return bad(c, 'Failed to fetch gallery images');
+      return internalError(c, 'Failed to fetch gallery images', error);
     }
   });
 
-  app.post('/gallery', async (c) => {
+  app.post('/gallery', requireAuthCompat, async (c) => {
     const imageData = await c.req.json<Omit<GalleryImage, 'id'>>();
 
     if (!imageData.src || !imageData.alt) {
@@ -85,12 +85,11 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
       };
       return ok(c, newImage);
     } catch (error) {
-      console.error('Failed to create gallery image:', error);
-      return bad(c, 'Failed to create gallery image');
+      return internalError(c, 'Failed to create gallery image', error);
     }
   });
 
-  app.put('/gallery/:id', async (c) => {
+  app.put('/gallery/:id', requireAuthCompat, async (c) => {
     const id = c.req.param('id');
     const imageData = await c.req.json<Partial<GalleryImage>>();
 
@@ -146,31 +145,24 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 
       return ok(c, updated?.[0]);
     } catch (error) {
-      console.error('Failed to update gallery image:', error);
-      return bad(c, 'Failed to update gallery image');
+      return internalError(c, 'Failed to update gallery image', error);
     }
   });
 
-  app.delete('/gallery/:id', async (c) => {
+  app.delete('/gallery/:id', requireAuthCompat, async (c) => {
     const id = c.req.param('id');
 
     try {
-      console.log(`[DELETE] Attempting to delete gallery image with id: ${id}`);
-      
       const result = await c.env.DB.prepare(
         'DELETE FROM gallery_images WHERE id = ?'
       ).bind(id).run();
-
-      console.log(`[DELETE] Result from database:`, result);
       
       if (!result.success) {
-        console.error(`[DELETE] Database operation failed:`, result);
-        return bad(c, 'Failed to delete image from database');
+        return internalError(c, 'Database operation failed during gallery delete', result);
       }
 
       // Check if any rows were affected
       const changes = result.meta?.changes ?? 0;
-      console.log(`[DELETE] Rows affected: ${changes}`);
 
       if (changes === 0) {
         return notFound(c, 'Image not found');
@@ -178,9 +170,7 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
       
       return ok(c, { id, deleted: true });
     } catch (error) {
-      console.error('[DELETE] Exception caught:', error);
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      return bad(c, `Failed to delete gallery image: ${errorMessage}`);
+      return internalError(c, 'Failed to delete gallery image', error);
     }
   });
 }

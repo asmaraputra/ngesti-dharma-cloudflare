@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
-import { ok, bad, notFound, sanitizeString, sanitizeHtml, isValidUrl, isValidSlug } from '../core-utils';
+import { ok, bad, notFound, internalError, sanitizeString, sanitizeHtml, isValidUrl, isValidSlug } from '../core-utils';
+import { requireAuthCompat } from '../middleware/auth';
 import type { Article } from '@shared/types';
 
 const DEFAULT_PAGE = 1;
@@ -61,8 +62,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
         },
       });
     } catch (error) {
-      console.error('Failed to fetch articles:', error);
-      return bad(c, 'Failed to fetch articles');
+      return internalError(c, 'Failed to fetch articles', error);
     }
   });
 
@@ -83,12 +83,11 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       }
       return ok(c, results[0]);
     } catch (error) {
-      console.error('Failed to fetch article:', error);
-      return bad(c, 'Failed to fetch article');
+      return internalError(c, 'Failed to fetch article', error);
     }
   });
 
-  app.post('/articles', async (c) => {
+  app.post('/articles', requireAuthCompat, async (c) => {
     const articleData = await c.req.json<Article>();
 
     if (!articleData.slug || !articleData.title) {
@@ -137,12 +136,11 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 
       return ok(c, articleData);
     } catch (error) {
-      console.error('Failed to create article:', error);
-      return bad(c, 'Failed to create article');
+      return internalError(c, 'Failed to create article', error);
     }
   });
 
-  app.put('/articles/:slug', async (c) => {
+  app.put('/articles/:slug', requireAuthCompat, async (c) => {
     const slug = c.req.param('slug');
 
     if (!isValidSlug(slug)) {
@@ -221,12 +219,11 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 
       return ok(c, updated?.[0]);
     } catch (error) {
-      console.error('Failed to update article:', error);
-      return bad(c, 'Failed to update article');
+      return internalError(c, 'Failed to update article', error);
     }
   });
 
-  app.delete('/articles/:slug', async (c) => {
+  app.delete('/articles/:slug', requireAuthCompat, async (c) => {
     const slug = c.req.param('slug');
 
     if (!isValidSlug(slug)) {
@@ -234,17 +231,17 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     try {
-      const { changes } = await c.env.DB.prepare(
+      const result = await c.env.DB.prepare(
         'DELETE FROM articles WHERE slug = ?'
       ).bind(slug).run();
 
+      const changes = result.meta?.changes ?? 0;
       if (!changes || changes === 0) {
         return notFound(c, 'Article not found');
       }
       return ok(c, { slug, deleted: true });
     } catch (error) {
-      console.error('Failed to delete article:', error);
-      return bad(c, 'Failed to delete article');
+      return internalError(c, 'Failed to delete article', error);
     }
   });
 }

@@ -1,15 +1,11 @@
 import { Hono } from 'hono';
 import { Env } from '../core-utils';
+import { requireAuthCompat } from '../middleware/auth';
 
 export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
-  // Auth middleware for upload routes - require authentication
-  app.use('/upload/*', async (c, next) => {
-    const cookie = c.req.header('Cookie') || '';
-    if (!cookie.includes('auth=true')) {
-      return c.json({ success: false, error: 'Unauthorized' }, 401);
-    }
-    await next();
-  });
+  // Auth middleware for upload routes - using secure signed session verification
+  app.use('/upload/*', requireAuthCompat);
+  
   // Upload image to R2 bucket
   app.post('/upload/image', async (c) => {
     try {

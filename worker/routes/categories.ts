@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { Env, ok, bad } from '../core-utils';
+import { Env, ok, bad, internalError } from '../core-utils';
+import { requireAuthCompat } from '../middleware/auth';
 
 interface Category {
   id: string;
@@ -8,7 +9,7 @@ interface Category {
 }
 
 export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
-  // Get all categories
+  // Get all categories (public - no auth required)
   app.get('/categories', async (c) => {
     try {
       const { results } = await c.env.DB.prepare(
@@ -17,13 +18,12 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
       
       return ok(c, results || []);
     } catch (error) {
-      console.error('[CATEGORIES ERROR]', error);
-      return bad(c, 'Gagal memuat kategori');
+      return internalError(c, 'Failed to fetch categories', error);
     }
   });
 
-  // Add new category
-  app.post('/categories', async (c) => {
+  // Add new category (protected - requires auth)
+  app.post('/categories', requireAuthCompat, async (c) => {
     try {
       const { name } = await c.req.json<{ name: string }>();
       
@@ -50,13 +50,12 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
       const newCategory: Category = { id, name: trimmedName };
       return ok(c, newCategory);
     } catch (error) {
-      console.error('[CATEGORIES ERROR]', error);
-      return bad(c, 'Gagal menambah kategori');
+      return internalError(c, 'Failed to create category', error);
     }
   });
 
-  // Delete category
-  app.delete('/categories/:id', async (c) => {
+  // Delete category (protected - requires auth)
+  app.delete('/categories/:id', requireAuthCompat, async (c) => {
     try {
       const id = c.req.param('id');
       
@@ -66,8 +65,7 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
 
       return ok(c, { deleted: true });
     } catch (error) {
-      console.error('[CATEGORIES ERROR]', error);
-      return bad(c, 'Gagal menghapus kategori');
+      return internalError(c, 'Failed to delete category', error);
     }
   });
 }
