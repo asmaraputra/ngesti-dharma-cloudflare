@@ -1,12 +1,15 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Twitter, Instagram, Facebook } from 'lucide-react';
+import OrnamentalDivider from '@/components/OrnamentalDivider';
 
 const SITE_ICON = 'https://img.ngesti-dharma.com/body/Icon-Site-Gold.png';
 function SiteFooter() {
   return (
-    <footer className="bg-brand-text text-brand-background" role="contentinfo">
-      <div className="w-full px-4 sm:px-6 lg:px-[5cm] py-12 sm:py-16">
+    <>
+      <OrnamentalDivider className="bg-brand-background" />
+      <footer className="bg-brand-text text-brand-background" role="contentinfo">
+      <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-12 sm:py-16">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
             {/* Brand Section */}
@@ -15,13 +18,13 @@ function SiteFooter() {
                 <img src={SITE_ICON} alt="" className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
                 <span>Pura Ngesti Dharma</span>
               </Link>
-              <p className="text-sm sm:text-base text-gray-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-gray-200 leading-relaxed">
                 Menjaga tradisi, merawat spiritualitas.
               </p>
               <div className="flex gap-2 sm:gap-3">
                 <a
                   href="https://twitter.com/ngestidharma"
-                  className="text-gray-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
+                  className="text-gray-200 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
                   aria-label="Follow us on Twitter"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -30,7 +33,7 @@ function SiteFooter() {
                 </a>
                 <a
                   href="https://instagram.com/ngestidharma"
-                  className="text-gray-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
+                  className="text-gray-200 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
                   aria-label="Follow us on Instagram"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -39,7 +42,7 @@ function SiteFooter() {
                 </a>
                 <a
                   href="https://facebook.com/ngestidharma"
-                  className="text-gray-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
+                  className="text-gray-200 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/5"
                   aria-label="Follow us on Facebook"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -52,19 +55,19 @@ function SiteFooter() {
             {/* Navigation Section */}
             <nav aria-label="Footer navigation" className="space-y-4">
               <h3 className="text-base sm:text-lg font-semibold text-white">Navigasi</h3>
-              <ul className="space-y-2 sm:space-y-3" role="list">
+              <ul className="space-y-3 sm:space-y-4" role="list">
                 <li>
-                  <Link to="/" className="nav-link text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
+                  <Link to="/" className="nav-link text-sm sm:text-base text-gray-200 hover:text-brand-accent transition-colors inline-block py-1">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link to="/blog" className="nav-link text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
+                  <Link to="/blog" className="nav-link text-sm sm:text-base text-gray-200 hover:text-brand-accent transition-colors inline-block py-1">
                     Blog
                   </Link>
                 </li>
                 <li>
-                  <Link to="/gallery" className="nav-link text-sm sm:text-base text-gray-300 hover:text-brand-accent transition-colors inline-block py-1">
+                  <Link to="/gallery" className="nav-link text-sm sm:text-base text-gray-200 hover:text-brand-accent transition-colors inline-block py-1">
                     Gallery
                   </Link>
                 </li>
@@ -74,7 +77,7 @@ function SiteFooter() {
             {/* Contact Section */}
             <div className="space-y-4">
               <h3 className="text-base sm:text-lg font-semibold text-white">Kontak Kami</h3>
-              <div className="space-y-2 text-sm sm:text-base text-gray-300">
+              <div className="space-y-2 text-sm sm:text-base text-gray-200">
                 <p className="leading-relaxed">
                   Dusun Sumberjo, Desa Jambewangi, Kec. Sempu
                 </p>
@@ -109,6 +112,7 @@ function SiteFooter() {
         </div>
       </div>
     </footer>
+    </>
   );
 }
 

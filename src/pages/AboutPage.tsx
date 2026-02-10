@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
-import { Users, Target, Eye } from 'lucide-react';
+import { Target, Eye, Heart, HandHeart, Shield } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import SectionHeading from '@/components/SectionHeading';
+import OrnamentalDivider from '@/components/OrnamentalDivider';
 import { OptimizedImage } from '@/components/OptimizedImage';
 
 const R2_BASE_URL = 'https://img.ngesti-dharma.com';
@@ -27,7 +29,7 @@ export function AboutPage() {
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: `url('${R2_BASE_URL}/body/hero-image1.jpg')` }}
         ></div>
-        <div className="relative z-10 w-full px-4 sm:px-6 lg:px-[5cm]">
+        <div className="relative z-10 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
           <motion.h1
             className="text-5xl md:text-7xl font-display font-bold mb-4"
             initial={{ opacity: 0, y: -20 }}
@@ -49,10 +51,10 @@ export function AboutPage() {
       <main id="main-content">
         {/* History Section */}
         <section className="py-20 md:py-28">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm] grid md:grid-cols-2 gap-12 items-center">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-12 items-center">
             <motion.div {...fadeInProps}>
-              <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-6">Sejarah Singkat</h2>
-              <div className="space-y-4 text-lg text-gray-600 leading-relaxed">
+              <SectionHeading>Sejarah Singkat</SectionHeading>
+              <div className="space-y-4 text-lg text-gray-700 leading-relaxed">
                 <p>
                   Pura Ngesti Dharma didirikan pada tahun 1980 oleh para tetua masyarakat dengan visi untuk menciptakan sebuah pusat spiritual yang kokoh bagi komunitas Hindu di wilayah ini. Dibangun di atas tanah anugerah, pura ini merupakan simbol gotong royong dan dedikasi.
                 </p>
@@ -73,10 +75,10 @@ export function AboutPage() {
         </section>
         {/* Vision & Mission Section */}
         <section className="py-20 md:py-28 bg-stone-100">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} className="text-center mb-12">
-              <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-4">Visi & Misi Kami</h2>
-              <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+              <SectionHeading center>Visi & Misi Kami</SectionHeading>
+              <p className="text-lg text-gray-700 max-w-3xl mx-auto">
                 Menjadi mercusuar spiritual yang menyinari jalan Dharma, mempromosikan keharmonisan, dan melayani umat dengan tulus.
               </p>
             </motion.div>
@@ -89,7 +91,7 @@ export function AboutPage() {
                     </div>
                     <h3 className="text-3xl font-display text-brand-text">Visi</h3>
                   </div>
-                  <p className="text-gray-600 leading-relaxed">
+                  <p className="text-gray-700 leading-relaxed">
                     Terwujudnya komunitas Hindu yang religius, berbudaya, dan harmonis, yang berlandaskan pada ajaran Tri Hita Karana.
                   </p>
                 </div>
@@ -102,7 +104,7 @@ export function AboutPage() {
                     </div>
                     <h3 className="text-3xl font-display text-brand-text">Misi</h3>
                   </div>
-                  <ul className="list-disc list-inside text-gray-600 space-y-2 leading-relaxed">
+                  <ul className="list-disc list-inside text-gray-700 space-y-2 leading-relaxed">
                     <li>Menyelenggarakan upacara keagamaan secara rutin.</li>
                     <li>Menjadi pusat pendidikan dan pelestarian budaya Hindu.</li>
                     <li>Membangun kerukunan internal dan eksternal umat.</li>
@@ -115,26 +117,42 @@ export function AboutPage() {
         </section>
         {/* Values Section */}
         <section className="py-20 md:py-28">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm] text-center">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 text-center">
             <motion.div {...fadeInProps}>
-              <h2 className="text-4xl md:text-5xl font-display text-brand-text mb-12">Nilai-Nilai Kami</h2>
+              <SectionHeading center>Nilai-Nilai Kami</SectionHeading>
             </motion.div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
               <motion.div {...fadeInProps}>
-                <h3 className="text-2xl font-display text-brand-accent mb-2">Bhakti (Devosi)</h3>
-                <p className="text-gray-600">Menumbuhkan rasa cinta dan pengabdian yang tulus kepada Ida Sang Hyang Widhi Wasa.</p>
+                <div className="bg-white p-8 rounded-lg shadow-lg h-full border border-stone-200/50 hover:shadow-xl transition-shadow duration-300">
+                  <div className="bg-brand-accent/15 p-4 rounded-full w-fit mx-auto mb-4">
+                    <Heart className="h-8 w-8 text-brand-accent" />
+                  </div>
+                  <h3 className="text-2xl font-display text-brand-accent mb-3">Bhakti (Devosi)</h3>
+                  <p className="text-gray-700 leading-relaxed">Menumbuhkan rasa cinta dan pengabdian yang tulus kepada Ida Sang Hyang Widhi Wasa.</p>
+                </div>
               </motion.div>
               <motion.div {...fadeInProps} transition={{ ...fadeInProps.transition, delay: 0.15 }}>
-                <h3 className="text-2xl font-display text-brand-accent mb-2">Sewa (Pelayanan)</h3>
-                <p className="text-gray-600">Mengabdi kepada sesama dan lingkungan sebagai wujud implementasi ajaran Dharma.</p>
+                <div className="bg-white p-8 rounded-lg shadow-lg h-full border border-stone-200/50 hover:shadow-xl transition-shadow duration-300">
+                  <div className="bg-brand-accent/15 p-4 rounded-full w-fit mx-auto mb-4">
+                    <HandHeart className="h-8 w-8 text-brand-accent" />
+                  </div>
+                  <h3 className="text-2xl font-display text-brand-accent mb-3">Sewa (Pelayanan)</h3>
+                  <p className="text-gray-700 leading-relaxed">Mengabdi kepada sesama dan lingkungan sebagai wujud implementasi ajaran Dharma.</p>
+                </div>
               </motion.div>
               <motion.div {...fadeInProps} transition={{ ...fadeInProps.transition, delay: 0.3 }}>
-                <h3 className="text-2xl font-display text-brand-accent mb-2">Satya (Kebenaran)</h3>
-                <p className="text-gray-600">Menjunjung tinggi kejujuran dan kebenaran dalam pikiran, perkataan, dan perbuatan.</p>
+                <div className="bg-white p-8 rounded-lg shadow-lg h-full border border-stone-200/50 hover:shadow-xl transition-shadow duration-300">
+                  <div className="bg-brand-accent/15 p-4 rounded-full w-fit mx-auto mb-4">
+                    <Shield className="h-8 w-8 text-brand-accent" />
+                  </div>
+                  <h3 className="text-2xl font-display text-brand-accent mb-3">Satya (Kebenaran)</h3>
+                  <p className="text-gray-700 leading-relaxed">Menjunjung tinggi kejujuran dan kebenaran dalam pikiran, perkataan, dan perbuatan.</p>
+                </div>
               </motion.div>
             </div>
           </div>
         </section>
+
       </main>
       <SiteFooter />
     </div>

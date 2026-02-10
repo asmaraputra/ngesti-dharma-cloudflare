@@ -124,7 +124,7 @@ export function UpcomingEventsSection() {
 
   return (
     <section className="py-12 md:py-16 bg-stone-100" aria-labelledby="events-heading">
-      <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+      <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
         <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
           <h2 id="events-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">
             Agenda & Upacara Terdekat

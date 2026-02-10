@@ -50,8 +50,8 @@ function SiteHeader() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isMobileMenuOpen]);
-  const activeLinkClass = "text-brand-accent";
-  const inactiveLinkClass = "hover:text-brand-accent transition-colors duration-300";
+  const activeLinkClass = "text-brand-accent border-b-2 border-brand-accent pb-0.5 font-semibold";
+  const inactiveLinkClass = "hover:text-brand-accent transition-colors duration-300 border-b-2 border-transparent pb-0.5";
   return (
     <motion.header
       className={cn(
@@ -62,7 +62,7 @@ function SiteHeader() {
       animate={{ y: isVisible ? '0%' : '-100%' }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
     >
-      <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+      <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
             <img src={SITE_ICON} alt="" className="h-7 w-7" aria-hidden="true" />
@@ -119,7 +119,7 @@ function SiteHeader() {
                         end={link.href === '/'}
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
-                          cn('nav-link text-2xl font-medium', isActive ? activeLinkClass : inactiveLinkClass)
+                          cn('nav-link text-2xl font-medium', isActive ? 'text-brand-accent font-semibold' : 'hover:text-brand-accent transition-colors duration-300')
                         }
                       >
                         {link.label}

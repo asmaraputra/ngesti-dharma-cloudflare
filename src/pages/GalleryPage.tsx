@@ -8,6 +8,7 @@ import 'yet-another-react-lightbox/styles.css';
 
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import SectionHeading from '@/components/SectionHeading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
   getTransformUrl, 
@@ -127,7 +128,7 @@ export function GalleryPage() {
       <SiteHeader />
       
       <main id="main-content" className="py-20 md:py-28">
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+        <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
           {/* Header */}
           <motion.div
             className="text-center mb-16"
@@ -135,10 +136,10 @@ export function GalleryPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
           >
-            <h1 className="text-5xl md:text-6xl font-display text-brand-text mb-4">
+            <SectionHeading center className="text-5xl md:text-6xl">
               Galeri Pura Ngesti Dharma
-            </h1>
-            <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+            </SectionHeading>
+            <p className="text-lg text-gray-700 max-w-3xl mx-auto">
               Abadikan momen-momen suci dan keindahan arsitektur pura kami melalui koleksi foto ini.
             </p>
             {photos.length > 0 && (

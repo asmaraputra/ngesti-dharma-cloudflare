@@ -7,6 +7,8 @@ import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import SectionHeading from '@/components/SectionHeading';
+import OrnamentalDivider from '@/components/OrnamentalDivider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -172,7 +174,7 @@ export function HomePage() {
           />
         </motion.div>
 
-        <div className="relative z-20 w-full px-4 sm:px-6 lg:px-[5cm]">
+        <div className="relative z-20 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
           <div className="max-w-[640px] lg:max-w-[720px]">
             <motion.h1
               className="text-5xl sm:text-6xl md:text-7xl lg:text-7xl font-display font-bold leading-[0.95] tracking-tight drop-shadow-sm"
@@ -218,11 +220,31 @@ export function HomePage() {
             </motion.div>
           </div>
         </div>
+        
+        {/* Scroll Indicator */}
+        <motion.div
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.2, duration: 0.6 }}
+        >
+          <span className="text-white/60 text-xs tracking-widest uppercase font-light">Scroll</span>
+          <motion.div
+            className="w-5 h-8 rounded-full border-2 border-white/40 flex justify-center pt-1.5"
+            aria-hidden="true"
+          >
+            <motion.div
+              className="w-1 h-2 bg-white/70 rounded-full"
+              animate={{ y: [0, 8, 0] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </motion.div>
+        </motion.div>
       </section>
       {/* About Section */}
       <main id="main-content">
         <section className="py-20 md:py-28" aria-labelledby="about-heading">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm] grid md:grid-cols-2 gap-12 items-center">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-12 items-center">
             <motion.div {...fadeInProps} transition={fadeInTransition}>
               <OptimizedImage
                 src={`${R2_BASE_URL}/body/hero-image3.jpg`}
@@ -233,11 +255,11 @@ export function HomePage() {
               />
             </motion.div>
             <motion.div {...fadeInProps} transition={fadeInTransition}>
-              <h2 id="about-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-6">Tentang Pura Kami</h2>
-              <p className="text-lg text-gray-600 mb-4 leading-relaxed">
+              <SectionHeading>Tentang Pura Kami</SectionHeading>
+              <p className="text-lg text-gray-700 mb-4 leading-relaxed">
                 Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
               </p>
-              <p className="text-lg text-gray-600 mb-8 leading-relaxed">
+              <p className="text-lg text-gray-700 mb-8 leading-relaxed">
                 Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi Hindu, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
               </p>
               <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
@@ -250,10 +272,10 @@ export function HomePage() {
         </section>
         {/* Articles Preview */}
         <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="articles-heading">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-              <h2 id="articles-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Artikel & Wawasan</h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              <SectionHeading id="articles-heading" center>Artikel & Wawasan</SectionHeading>
+              <p className="text-lg text-gray-700 max-w-2xl mx-auto">
                 Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
               </p>
             </motion.div>
@@ -266,7 +288,7 @@ export function HomePage() {
               ) : (
                 articles.map((article, index) => (
                   <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
-                    <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-2">
+                    <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 border border-stone-200/60">
                       <CardHeader className="p-0">
                         <OptimizedImage
                           src={article.imageUrl}
@@ -280,7 +302,7 @@ export function HomePage() {
                         <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
                           <Link to={`/blog/${article.slug}`}>{article.title}</Link>
                         </CardTitle>
-                        <p className="text-gray-600">{article.excerpt}</p>
+                        <p className="text-gray-700">{article.excerpt}</p>
                       </CardContent>
                       <CardFooter className="p-6 pt-0">
                         <Button asChild variant="link" className="p-0 text-brand-accent">
@@ -305,12 +327,10 @@ export function HomePage() {
         </section>
         {/* Gallery Preview - Masonry */}
         <section className="py-20 md:py-28" aria-labelledby="gallery-heading">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-10">
-              <h2 id="gallery-heading" className="text-4xl md:text-5xl font-display text-brand-text">
-                Galeri Kegiatan
-              </h2>
-              <p className="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+              <SectionHeading id="gallery-heading" center>Galeri Kegiatan</SectionHeading>
+              <p className="mt-4 text-lg text-gray-700 max-w-2xl mx-auto">
                 Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
               </p>
             </motion.div>
@@ -366,10 +386,10 @@ export function HomePage() {
 
         {/* Location Section */}
         <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="location-heading">
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm]">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
-              <h2 id="location-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">Lokasi & Informasi</h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              <SectionHeading id="location-heading" center>Lokasi & Informasi</SectionHeading>
+              <p className="text-lg text-gray-700 max-w-2xl mx-auto">
                 Temukan pura kami dan ketahui informasi penting sebelum berkunjung.
               </p>
             </motion.div>

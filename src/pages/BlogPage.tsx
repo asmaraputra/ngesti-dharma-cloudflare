@@ -140,7 +140,7 @@ export function BlogPage() {
             />
           </div>
 
-          <div className="w-full px-4 sm:px-6 lg:px-[5cm] relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -163,7 +163,7 @@ export function BlogPage() {
           <div className="absolute inset-0 bg-[url('/noise.png')] opacity-5 pointer-events-none mix-blend-overlay"></div>
         </section>
 
-        <div className="w-full px-4 sm:px-6 lg:px-[5cm] py-8 sm:py-10 md:py-12">
+        <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-8 sm:py-10 md:py-12">
           {/* Search & Filter Bar */}
           <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between">
             {/* Search */}
@@ -242,7 +242,7 @@ export function BlogPage() {
                         <p className="text-xs sm:text-sm text-gray-500 font-medium">
                           {formatDate(featuredArticle.date)}
                         </p>
-                        <p className="text-sm sm:text-base text-gray-600 leading-relaxed line-clamp-3">
+                        <p className="text-sm sm:text-base text-gray-700 leading-relaxed line-clamp-3">
                           {featuredArticle.excerpt}
                         </p>
                         <Link
@@ -300,7 +300,7 @@ export function BlogPage() {
                             {formatDate(article.date)}
                           </div>
 
-                          <p className="text-gray-600 text-xs sm:text-sm leading-relaxed line-clamp-3 mb-3 sm:mb-4">
+                          <p className="text-gray-700 text-xs sm:text-sm leading-relaxed line-clamp-3 mb-3 sm:mb-4">
                             {article.excerpt}
                           </p>
 
