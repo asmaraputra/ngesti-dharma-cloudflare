@@ -30,6 +30,9 @@ interface PhotoAlbumImage {
 // Default aspect ratio for images without dimensions (4:3)
 const DEFAULT_WIDTH = 800;
 const DEFAULT_HEIGHT = 600;
+const GALLERY_SKELETON_KEYS = [
+  'gs-1', 'gs-2', 'gs-3', 'gs-4', 'gs-5', 'gs-6', 'gs-7', 'gs-8', 'gs-9', 'gs-10', 'gs-11', 'gs-12',
+];
 
 // Transform GalleryImage to PhotoAlbum format with Cloudflare Image Transformations
 function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
@@ -64,8 +67,8 @@ function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
 // Skeleton for loading state
 const GallerySkeleton = () => (
   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-    {Array.from({ length: 12 }).map((_, index) => (
-      <Skeleton key={index} className="w-full aspect-[4/3] rounded-lg" />
+    {GALLERY_SKELETON_KEYS.map((key) => (
+      <Skeleton key={key} className="w-full aspect-[4/3] rounded-lg" />
     ))}
   </div>
 );
@@ -121,62 +124,65 @@ export function GalleryPage() {
   }, []);
 
   return (
-    <div className="bg-brand-background font-sans min-h-screen">
+    <div className="bg-gradient-to-b from-brand-background via-brand-background to-brand-surface-muted/45 font-sans min-h-screen">
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
       <SiteHeader />
       
-      <main id="main-content" className="py-20 md:py-28">
+      <main id="main-content" className="py-16 sm:py-20 md:py-28">
         <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
           {/* Header */}
           <motion.div
-            className="text-center mb-16"
+            className="text-center mb-10 sm:mb-12 md:mb-16"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
           >
-            <SectionHeading center className="text-5xl md:text-6xl">
+            <SectionHeading center className="text-4xl sm:text-5xl md:text-6xl">
               Galeri Pura Ngesti Dharma
             </SectionHeading>
-            <p className="text-lg text-gray-700 max-w-3xl mx-auto">
+            <p className="text-lg text-brand-text-muted max-w-3xl mx-auto">
               Abadikan momen-momen suci dan keindahan arsitektur pura kami melalui koleksi foto ini.
             </p>
             {photos.length > 0 && (
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-sm text-brand-text-muted/80 mt-2">
                 {photos.length.toLocaleString('id-ID')} foto
               </p>
             )}
           </motion.div>
 
           {/* Gallery */}
-          {isLoading ? (
-            <GallerySkeleton />
-          ) : error ? (
-            <p className="text-center text-red-500 py-8">{error}</p>
-          ) : photos.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">
-              Belum ada foto di galeri
-            </p>
-          ) : (
-            <MasonryPhotoAlbum
-              photos={photos}
-              columns={(containerWidth) => {
-                if (containerWidth < 400) return 2;
-                if (containerWidth < 700) return 3;
-                return 4;
-              }}
-              spacing={12}
-              onClick={handleClick}
-              componentsProps={{
-                image: {
-                  loading: 'lazy',
-                  decoding: 'async',
-                },
-              }}
-              breakpoints={[400, 700, 1000]}
-            />
-          )}
+          <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-brand-surface/80 p-3 sm:p-5 md:p-6 shadow-elegant backdrop-blur-sm">
+            {isLoading ? (
+              <GallerySkeleton />
+            ) : error ? (
+              <p className="text-center text-red-600 py-8">{error}</p>
+            ) : photos.length === 0 ? (
+              <p className="text-center text-brand-text-muted py-8">
+                Belum ada foto di galeri
+              </p>
+            ) : (
+              <MasonryPhotoAlbum
+                photos={photos}
+                columns={(containerWidth) => {
+                  if (containerWidth < 520) return 1;
+                  if (containerWidth < 860) return 2;
+                  if (containerWidth < 1200) return 3;
+                  return 4;
+                }}
+                spacing={10}
+                onClick={handleClick}
+                componentsProps={{
+                  image: {
+                    loading: 'lazy',
+                    decoding: 'async',
+                  },
+                }}
+                breakpoints={[520, 860, 1200]}
+              />
+            )}
+          </div>
         </div>
       </main>
 

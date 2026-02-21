@@ -50,13 +50,15 @@ function SiteHeader() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isMobileMenuOpen]);
-  const activeLinkClass = "text-brand-accent border-b-2 border-brand-accent pb-0.5 font-semibold";
-  const inactiveLinkClass = "hover:text-brand-accent transition-colors duration-300 border-b-2 border-transparent pb-0.5";
+  const activeLinkClass = 'bg-brand-accent/15 text-brand-text shadow-inset-soft';
+  const inactiveLinkClass = 'text-brand-text-muted hover:text-brand-text hover:bg-brand-surface';
   return (
     <motion.header
       className={cn(
-        'sticky top-0 z-50 w-full transition-[background-color,box-shadow,backdrop-filter] duration-300',
-        isScrolled ? 'bg-brand-background/80 backdrop-blur-lg shadow-md' : 'bg-transparent'
+        'sticky top-0 z-50 w-full border-b border-transparent transition-[background-color,box-shadow,backdrop-filter,border-color] duration-300',
+        isScrolled
+          ? 'bg-brand-background/84 backdrop-blur-lg shadow-soft border-black/5'
+          : 'bg-brand-background/35 backdrop-blur-sm'
       )}
       initial={{ y: '-100%' }}
       animate={{ y: isVisible ? '0%' : '-100%' }}
@@ -68,15 +70,18 @@ function SiteHeader() {
             <img src={SITE_ICON} alt="" className="h-7 w-7" aria-hidden="true" />
             <span>Pura Ngesti Dharma</span>
           </Link>
-          <div className="hidden md:flex items-center space-x-8">
-            <nav aria-label="Main navigation" className="flex items-center space-x-8">
+          <div className="hidden md:flex items-center">
+            <nav aria-label="Main navigation" className="flex items-center gap-1 rounded-full border border-black/10 bg-brand-surface/70 px-2 py-1 shadow-inset-soft">
               {navLinks.map((link) => (
                 <NavLink
                   key={link.href}
                   to={link.href}
                   end={link.href === '/'}
                   className={({ isActive }) =>
-                    cn('nav-link text-lg font-medium leading-none', isActive ? activeLinkClass : inactiveLinkClass)
+                    cn(
+                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none transition-all duration-300',
+                      isActive ? activeLinkClass : inactiveLinkClass
+                    )
                   }
                 >
                   {link.label}
@@ -93,11 +98,11 @@ function SiteHeader() {
                   aria-label="Toggle navigation menu"
                   aria-expanded={isMobileMenuOpen}
                 >
-                  <Menu className="h-6 w-6" />
+                  <Menu className="h-6 w-6 text-brand-text" />
                   <span className="sr-only">Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-brand-background">
+              <SheetContent side="right" className="w-[300px] sm:w-[400px] border-l border-black/10 bg-brand-background">
                 <VisuallyHidden>
                   <SheetTitle>Navigation Menu</SheetTitle>
                 </VisuallyHidden>
@@ -111,7 +116,7 @@ function SiteHeader() {
                       <span>Pura Ngesti Dharma</span>
                     </Link>
                   </div>
-                  <nav aria-label="Mobile navigation" className="flex flex-col space-y-6">
+                  <nav aria-label="Mobile navigation" className="flex flex-col space-y-3">
                     {navLinks.map((link) => (
                       <NavLink
                         key={link.href}
@@ -119,7 +124,12 @@ function SiteHeader() {
                         end={link.href === '/'}
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
-                          cn('nav-link text-2xl font-medium', isActive ? 'text-brand-accent font-semibold' : 'hover:text-brand-accent transition-colors duration-300')
+                          cn(
+                            'nav-link rounded-2xl px-4 py-3 text-xl font-medium transition-all duration-300',
+                            isActive
+                              ? 'bg-brand-accent/15 text-brand-text font-semibold'
+                              : 'text-brand-text-muted hover:bg-brand-surface hover:text-brand-text'
+                          )
                         }
                       >
                         {link.label}

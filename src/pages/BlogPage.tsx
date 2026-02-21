@@ -55,10 +55,10 @@ export function BlogPage() {
 
   const selectedCategory = searchParams.get('category') || 'Semua';
 
-  // Scroll to top on mount and category change (fix navigation scroll position)
+  // Scroll to top on mount
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [selectedCategory]);
+  }, []);
 
   // Fetch articles
   useEffect(() => {
@@ -89,6 +89,7 @@ export function BlogPage() {
   }, [searchInput, selectedCategory]);
 
   const handleCategoryClick = (category: string) => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
     const newParams = new URLSearchParams(searchParams);
     if (category === 'Semua') {
       newParams.delete('category');
@@ -120,12 +121,12 @@ export function BlogPage() {
   }, [articles]);
 
   return (
-    <div className="bg-[#FFF9F0] min-h-screen font-sans text-[#4A3B32]">
+    <div className="bg-brand-background min-h-screen font-sans text-brand-text">
       <SiteHeader />
 
       <main>
         {/* Hero Section */}
-        <section className="relative bg-[#2C2420] text-[#FFF9F0] overflow-hidden min-h-[200px] sm:min-h-[300px] md:min-h-[400px] flex items-center">
+        <section className="relative bg-[#2C2420] text-brand-background overflow-hidden min-h-[240px] sm:min-h-[330px] md:min-h-[430px] flex items-center">
           {/* Background Image Layer */}
           <div className="absolute inset-0 z-0">
             <OptimizedImage
@@ -139,6 +140,8 @@ export function BlogPage() {
               }}
             />
           </div>
+          <div className="absolute inset-0 z-0 bg-gradient-to-r from-black/55 via-black/28 to-black/10" />
+          <div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
           <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
             <motion.div
@@ -150,7 +153,7 @@ export function BlogPage() {
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm lg:whitespace-nowrap">
                 Warta & Pengetahuan
               </h1>
-              <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-gray-200 font-light drop-shadow-sm leading-relaxed max-w-md">
+              <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-stone-200 font-light drop-shadow-sm leading-relaxed max-w-md">
                 Kabar kegiatan umat, artikel budaya, dan filosofi dari Pura Ngesti Dharma.
               </p>
             </motion.div>
@@ -165,32 +168,33 @@ export function BlogPage() {
 
         <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-8 sm:py-10 md:py-12">
           {/* Search & Filter Bar */}
-          <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between">
+          <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between rounded-2xl border border-stone-200/70 bg-brand-surface/75 p-4 sm:p-5 shadow-soft">
             {/* Search */}
             <div className="relative w-full lg:w-80 flex-shrink-0">
               <div className="relative">
-                <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-gray-400" />
+                <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-brand-text-muted" />
                 <input
                   type="text"
                   placeholder="Cari artikel..."
                   value={searchInput}
                   onChange={handleSearchChange}
-                  className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 bg-white rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent transition-shadow shadow-sm text-sm min-h-[44px]"
+                  className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 bg-brand-surface rounded-full border border-stone-200/80 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent transition-shadow shadow-soft text-sm min-h-[44px]"
                 />
               </div>
             </div>
 
             {/* Categories */}
-            <div className="flex items-center gap-2 overflow-x-auto w-full pb-2 lg:pb-0 scrollbar-hide snap-x snap-mandatory scroll-smooth px-1">
+            <div className="flex items-center gap-2 overflow-x-auto w-full pb-1 lg:pb-0 scrollbar-hide snap-x snap-mandatory scroll-smooth px-1">
               {STATIC_CATEGORIES.map((category) => (
                 <button
                   key={category}
+                  type="button"
                   onClick={() => handleCategoryClick(category)}
                   className={cn(
                     "px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 min-h-[44px] flex items-center justify-center snap-start flex-shrink-0",
                     selectedCategory === category
-                      ? "bg-[#D4AF37] text-white shadow-md transform scale-105"
-                      : "bg-[#F5E6D3] text-[#5C4D44] hover:bg-[#E8D5BC] hover:text-[#4A3B32]"
+                      ? 'bg-brand-accent text-brand-text shadow-soft transform scale-[1.03]'
+                      : 'bg-brand-surface-muted text-brand-text-muted hover:bg-brand-surface hover:text-brand-text'
                   )}
                 >
                   {category}
@@ -204,7 +208,7 @@ export function BlogPage() {
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="space-y-12"
+            className="space-y-10 sm:space-y-12"
           >
             {isLoading ? (
               <div className="space-y-6 sm:space-y-8">
@@ -217,7 +221,7 @@ export function BlogPage() {
               <>
                 {/* Featured Article */}
                 {featuredArticle && (
-                  <motion.article variants={itemVariants} className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md transition-shadow border border-[#E8D5BC]/30">
+                  <motion.article variants={itemVariants} className="bg-brand-surface rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-stone-200/70">
                     <div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-8 items-center">
                       <div className="md:col-span-7 relative overflow-hidden rounded-xl sm:rounded-2xl aspect-video md:aspect-[16/9] h-full">
                         <Link to={`/blog/${featuredArticle.slug}`}>
@@ -231,23 +235,23 @@ export function BlogPage() {
                         </Link>
                       </div>
                       <div className="md:col-span-5 space-y-3 sm:space-y-4 pr-0 sm:pr-2 md:pr-4">
-                        <div className="inline-block px-2.5 sm:px-3 py-1 bg-[#F5E6D3] text-[#8B5E3C] text-[10px] sm:text-xs font-bold tracking-wider uppercase rounded-md whitespace-nowrap">
+                        <div className="inline-block px-2.5 sm:px-3 py-1 bg-brand-surface-muted text-brand-text-muted text-[10px] sm:text-xs font-bold tracking-wider uppercase rounded-md whitespace-nowrap">
                           {featuredArticle.category || 'UMUM'}
                         </div>
                         <Link to={`/blog/${featuredArticle.slug}`}>
-                          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight hover:text-[#D4AF37] transition-colors font-display">
+                          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight hover:text-brand-accent transition-colors font-display">
                             {featuredArticle.title}
                           </h2>
                         </Link>
-                        <p className="text-xs sm:text-sm text-gray-500 font-medium">
+                        <p className="text-xs sm:text-sm text-brand-text-muted/80 font-medium">
                           {formatDate(featuredArticle.date)}
                         </p>
-                        <p className="text-sm sm:text-base text-gray-700 leading-relaxed line-clamp-3">
+                        <p className="text-sm sm:text-base text-brand-text-muted leading-relaxed line-clamp-3">
                           {featuredArticle.excerpt}
                         </p>
                         <Link
                           to={`/blog/${featuredArticle.slug}`}
-                          className="inline-flex items-center text-[#D4AF37] font-bold text-xs sm:text-sm hover:underline mt-2 group min-h-[44px]"
+                          className="inline-flex items-center text-brand-accent font-bold text-xs sm:text-sm hover:underline mt-2 group min-h-[44px]"
                         >
                           Baca Selengkapnya
                           <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -264,11 +268,11 @@ export function BlogPage() {
                       <motion.article
                         key={article.slug}
                         variants={itemVariants}
-                        className="bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-[#E8D5BC]/30 group flex flex-col"
+                        className="bg-brand-surface rounded-2xl sm:rounded-3xl overflow-hidden shadow-soft hover:shadow-elegant transition-all duration-300 border border-stone-200/70 group flex flex-col hover:-translate-y-1"
                       >
                         <div className="relative aspect-[4/3] overflow-hidden">
                           {/* Index Badge */}
-                          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center bg-[#4A3B32] text-white font-bold rounded-lg text-xs sm:text-sm shadow-lg">
+                          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center bg-brand-text text-brand-background font-bold rounded-lg text-xs sm:text-sm shadow-soft">
                             {index + 1}
                           </div>
 
@@ -285,30 +289,31 @@ export function BlogPage() {
 
                         <div className="p-4 sm:p-5 md:p-6 flex flex-col flex-1">
                           <div className="mb-2 sm:mb-3">
-                            <span className="inline-block px-2 py-1 bg-[#F5E6D3]/50 text-[#8B5E3C] text-[10px] font-bold tracking-wider uppercase rounded whitespace-nowrap">
+                            <span className="inline-block px-2 py-1 bg-brand-surface-muted/70 text-brand-text-muted text-[10px] font-bold tracking-wider uppercase rounded whitespace-nowrap">
                               {article.category || 'UMUM'}
                             </span>
                           </div>
 
                           <Link to={`/blog/${article.slug}`} className="block mb-2 flex-1 min-h-[44px] flex items-start">
-                            <h3 className="text-lg sm:text-xl font-bold leading-snug font-display group-hover:text-[#D4AF37] transition-colors line-clamp-2">
+                              <h3 className="text-lg sm:text-xl font-bold leading-snug font-display group-hover:text-brand-accent transition-colors line-clamp-2">
                               {article.title}
                             </h3>
                           </Link>
 
-                          <div className="text-[10px] sm:text-xs text-gray-400 font-medium mb-2 sm:mb-3">
+                          <div className="text-[10px] sm:text-xs text-brand-text-muted/75 font-medium mb-2 sm:mb-3">
                             {formatDate(article.date)}
                           </div>
 
-                          <p className="text-gray-700 text-xs sm:text-sm leading-relaxed line-clamp-3 mb-3 sm:mb-4">
+                          <p className="text-brand-text-muted text-xs sm:text-sm leading-relaxed line-clamp-3 mb-3 sm:mb-4">
                             {article.excerpt}
                           </p>
 
                           <Link
                             to={`/blog/${article.slug}`}
-                            className="inline-flex items-center text-[#D4AF37] font-bold text-xs hover:underline mt-auto min-h-[44px]"
+                            className="inline-flex items-center text-brand-accent font-bold text-xs hover:underline mt-auto min-h-[44px]"
                           >
                             Baca Selengkapnya
+                            <ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                           </Link>
                         </div>
                       </motion.article>
@@ -321,7 +326,7 @@ export function BlogPage() {
                   <Button
                     variant="outline"
                     size="lg"
-                    className="rounded-full px-6 sm:px-8 py-3 border-[#D4AF37] text-[#8B5E3C] hover:bg-[#D4AF37] hover:text-white transition-all font-medium text-sm sm:text-base min-h-[44px]"
+                    className="rounded-full px-6 sm:px-8 py-3 border-brand-accent text-brand-text hover:bg-brand-accent hover:text-brand-text transition-all font-medium text-sm sm:text-base min-h-[44px]"
                   >
                     Muat Lebih Banyak Artikel
                   </Button>
@@ -329,7 +334,7 @@ export function BlogPage() {
               </>
             ) : (
               <div className="text-center py-12 sm:py-16 md:py-20">
-                <p className="text-base sm:text-lg md:text-xl text-gray-500 font-serif italic">Belum ada artikel yang ditemukan.</p>
+                <p className="text-base sm:text-lg md:text-xl text-brand-text-muted font-serif italic">Belum ada artikel yang ditemukan.</p>
               </div>
             )}
           </motion.div>

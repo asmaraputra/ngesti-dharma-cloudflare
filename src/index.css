@@ -1,5 +1,8 @@
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind directive */
 @tailwind base;
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind directive */
 @tailwind components;
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind directive */
 @tailwind utilities;
 @layer base {
   :root {
@@ -53,7 +56,7 @@
     --input: 0 0% 14.9%;
   }
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
   html {
     scroll-behavior: smooth;
@@ -61,20 +64,38 @@
     -moz-osx-font-smoothing: grayscale;
   }
   body {
-    @apply bg-brand-background text-brand-text font-sans;
+    background-color: #f9f5ee;
+    color: #231c15;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     text-rendering: optimizeLegibility;
+    line-height: 1.6;
+    background-image:
+      radial-gradient(circle at 12% -8%, rgba(184, 138, 31, 0.14), transparent 40%),
+      radial-gradient(circle at 92% 0%, rgba(120, 0, 0, 0.06), transparent 34%),
+      linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
+    background-attachment: fixed;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display text-balance;
+    font-family: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
+    text-wrap: balance;
   }
 
   /* Universal focus indicator for accessibility (WCAG 2.1 AA) */
   *:focus-visible {
-    outline: 3px solid hsl(0 0% 0%);
+    outline: 3px solid hsl(var(--ring));
     box-shadow: 0 0 0 2px hsl(0 0% 100%);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.26);
+    color: hsl(var(--foreground));
+  }
+
+  a {
+    transition: color 220ms ease, opacity 220ms ease, transform 220ms ease;
   }
 
   /* Skip to content link for keyboard navigation */

@@ -51,6 +51,7 @@ export function ArticlePage() {
 
   // Scroll to top when article changes (fix mobile scroll position issue)
   useEffect(() => {
+    if (!slug) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [slug]);
 
@@ -80,7 +81,7 @@ export function ArticlePage() {
 
   // Add click handler to images in prose content
   useEffect(() => {
-    if (!proseRef.current || isLoading) return;
+    if (!proseRef.current || isLoading || !article) return;
 
     const images = proseRef.current.querySelectorAll('img');
     const handleImageClick = (e: Event) => {
@@ -128,9 +129,9 @@ export function ArticlePage() {
     }
     if (error || !article) {
       return (
-        <div className="text-center">
-          <h1 className="text-4xl font-display mb-4">{error || 'Artikel Tidak Ditemukan'}</h1>
-          <p className="text-lg text-gray-600 mb-8">Maaf, kami tidak dapat menemukan artikel yang Anda cari.</p>
+          <div className="text-center">
+            <h1 className="text-4xl font-display mb-4">{error || 'Artikel Tidak Ditemukan'}</h1>
+            <p className="text-lg text-brand-text-muted mb-8">Maaf, kami tidak dapat menemukan artikel yang Anda cari.</p>
           <Button asChild>
             <Link to="/blog">
               <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
@@ -150,21 +151,23 @@ export function ArticlePage() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7 }}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 pt-4 pb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 pt-4 pb-12">
           <div className="lg:col-span-8">
-            <Button asChild variant="ghost" className="mb-6 text-gray-600 hover:text-gray-900 -ml-4">
+            <Button asChild variant="ghost" className="mb-6 text-brand-text-muted hover:text-brand-text -ml-4">
               <Link to="/blog" className="flex items-center">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
               </Link>
             </Button>
 
-            <h1 className="text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-gray-900">{article.title}</h1>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-brand-text">{article.title}</h1>
 
             <AuthorCard author={article.author} date={article.date} />
 
-            <div
-              className="cursor-zoom-in w-full h-96 mb-8 rounded-lg overflow-hidden"
+            <button
+              type="button"
+              className="cursor-zoom-in w-full h-64 sm:h-80 md:h-96 mb-8 rounded-2xl overflow-hidden shadow-elegant"
               onClick={() => openLightbox(article.imageUrl, article.title)}
+              aria-label="Buka gambar artikel"
             >
               <OptimizedImage
                 src={article.imageUrl}
@@ -173,11 +176,12 @@ export function ArticlePage() {
                 objectFit="cover"
                 className="w-full h-full"
               />
-            </div>
+            </button>
 
             <div
               ref={proseRef}
-              className="prose lg:prose-lg max-w-none text-gray-700 leading-relaxed space-y-6"
+              className="prose lg:prose-lg max-w-none text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML berasal dari editor tepercaya dan diproses transformContentImages sebelum render.
               dangerouslySetInnerHTML={{ __html: transformContentImages(article.content) }}
             />
 
@@ -190,7 +194,7 @@ export function ArticlePage() {
             <div className="space-y-6 sticky top-24">
               {/* What's New */}
               {latestArticles.length > 0 && (
-                <Card className="border border-gray-200">
+                <Card className="border border-stone-200/80 shadow-soft bg-brand-surface">
                   <CardHeader>
                     <CardTitle className="text-lg font-display">What's New</CardTitle>
                   </CardHeader>
@@ -203,7 +207,7 @@ export function ArticlePage() {
                             <h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
                               {article.title}
                             </h4>
-                            <p className="text-xs text-gray-500">{article.author}</p>
+                             <p className="text-xs text-brand-text-muted/80">{article.author}</p>
                           </div>
                         </div>
                       </Link>
@@ -214,7 +218,7 @@ export function ArticlePage() {
 
               {/* Trending */}
               {trendingArticles.length > 0 && (
-                <Card className="border border-gray-200">
+                <Card className="border border-stone-200/80 shadow-soft bg-brand-surface">
                   <CardHeader>
                     <CardTitle className="text-lg font-display">Trending</CardTitle>
                   </CardHeader>
@@ -222,12 +226,12 @@ export function ArticlePage() {
                     {trendingArticles.map((article, index) => (
                       <Link key={article.slug} to={`/blog/${article.slug}`} className="block group">
                         <div className="flex gap-3">
-                          <span className="text-2xl font-bold text-red-500 flex-shrink-0 w-8">{index + 1}</span>
+                           <span className="text-2xl font-bold text-brand-accent flex-shrink-0 w-8">{index + 1}</span>
                           <div className="flex-1 min-w-0">
                             <h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
                               {article.title}
                             </h4>
-                            <p className="text-xs text-gray-500">{article.author}</p>
+                             <p className="text-xs text-brand-text-muted/80">{article.author}</p>
                           </div>
                         </div>
                       </Link>
@@ -237,12 +241,12 @@ export function ArticlePage() {
               )}
 
               {/* Tentang Pura */}
-              <Card className="border border-gray-200 bg-gradient-to-br from-brand-accent/10 to-yellow-200/10">
+              <Card className="border border-stone-200/80 bg-gradient-to-br from-brand-accent/12 to-brand-surface-muted shadow-soft">
                 <CardHeader>
                   <CardTitle className="text-lg font-display">Tentang Pura</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-gray-600 mb-4">
+                  <p className="text-sm text-brand-text-muted mb-4">
                     Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary spiritual bagi community kami.
                   </p>
                   <Button asChild variant="outline" className="w-full">
@@ -258,20 +262,20 @@ export function ArticlePage() {
           /* Headings - consistent with editor */
           .prose h1 {
             font-family: 'Playfair Display', serif;
-            font-size: 2.5rem;
+            font-size: 2.3rem;
             line-height: 2.75rem;
             margin-top: 2rem;
             margin-bottom: 1.5rem;
-            color: #111111;
+            color: #231c15;
             font-weight: 800;
           }
           .prose h2 {
             font-family: 'Playfair Display', serif;
-            font-size: 2rem;
+            font-size: 1.9rem;
             line-height: 2.25rem;
             margin-top: 2rem;
             margin-bottom: 1.25rem;
-            color: #222222;
+            color: #2f261f;
             font-weight: 700;
           }
           .prose h3 {
@@ -279,7 +283,7 @@ export function ArticlePage() {
             line-height: 1.75rem;
             margin-top: 1.5rem;
             margin-bottom: 1rem;
-            color: #333333;
+            color: #3b3027;
             font-weight: 600;
           }
           .prose h4 {
@@ -287,7 +291,7 @@ export function ArticlePage() {
             line-height: 1.5rem;
             margin-top: 1.25rem;
             margin-bottom: 0.75rem;
-            color: #444444;
+            color: #4a3d31;
             font-weight: 600;
           }
           
@@ -295,7 +299,7 @@ export function ArticlePage() {
           .prose p {
             font-size: 1.0625rem;
             line-height: 1.8;
-            color: #4a4a4a;
+            color: #65574b;
             margin-bottom: 0.5rem;
           }
           .prose p:has(+ h2),
@@ -326,7 +330,7 @@ export function ArticlePage() {
             display: list-item;
           }
           .prose li::marker {
-            color: #666666;
+            color: #8b7c6e;
           }
           /* Nested lists */
           .prose ul ul, .prose ol ol, .prose ul ol, .prose ol ul {
@@ -336,18 +340,18 @@ export function ArticlePage() {
           
           /* Links */
           .prose a {
-            color: #d97706;
+            color: #b88a1f;
             text-decoration: underline;
           }
           .prose a:hover {
-            color: #ca8a04;
+            color: #9b7317;
           }
           
           /* Bold/Strong */
           .prose strong,
           .prose b {
             font-weight: 700 !important;
-            color: #222222;
+            color: #2f261f;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           }
           
@@ -364,23 +368,23 @@ export function ArticlePage() {
           
           /* Blockquote */
           .prose blockquote {
-            border-left: 4px solid #d97706;
+            border-left: 4px solid #b88a1f;
             padding-left: 1rem;
             margin-left: 0;
             margin-right: 0;
             margin-top: 1.25rem;
             margin-bottom: 1.25rem;
             font-style: italic;
-            color: #666666;
+            color: #7b6c5f;
           }
           
           /* Code */
           .prose code {
-            background-color: #f3f4f6;
+            background-color: #f4ecdc;
             padding: 0.25rem 0.5rem;
             border-radius: 0.25rem;
             font-size: 0.9em;
-            color: #dc2626;
+            color: #8a5a14;
           }
           .prose pre {
             background-color: #1f2937;
@@ -395,6 +399,22 @@ export function ArticlePage() {
             color: inherit;
             padding: 0;
           }
+          @media (max-width: 640px) {
+            .prose h1 {
+              font-size: 1.95rem;
+              line-height: 2.3rem;
+              margin-top: 1.5rem;
+            }
+            .prose h2 {
+              font-size: 1.6rem;
+              line-height: 2rem;
+            }
+            .prose p,
+            .prose li {
+              font-size: 1rem;
+              line-height: 1.75;
+            }
+          }
         `}</style>
       </motion.div>
     );
@@ -405,7 +425,7 @@ export function ArticlePage() {
         Skip to main content
       </a>
       <SiteHeader />
-      <main id="main-content" className="pb-12 md:py-28">
+      <main id="main-content" className="py-10 md:py-24">
         {renderContent()}
       </main>
       <SiteFooter />

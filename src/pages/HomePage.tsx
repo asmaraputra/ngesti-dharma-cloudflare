@@ -150,13 +150,15 @@ export function HomePage() {
         Skip to main content
       </a>
       <SiteHeader />
-      {/* Hero Section */}
       <section
         id="hero"
-        className="relative h-[60vh] sm:h-[70vh] md:h-[80vh] min-h-[500px] md:min-h-[600px] flex items-center justify-start text-left text-white overflow-hidden"
+        className="relative h-[62vh] sm:h-[72vh] md:h-[82vh] min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
         aria-label="Hero section"
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-black/75 to-transparent z-10"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-black/78 via-black/42 to-black/8 z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-black/12 z-10" />
+        <div className="absolute -left-28 top-20 h-64 w-64 rounded-full bg-brand-accent/20 blur-3xl z-10" aria-hidden="true" />
+        <div className="absolute -right-20 bottom-12 h-56 w-56 rounded-full bg-brand-primary/20 blur-3xl z-10" aria-hidden="true" />
         <motion.div
           className="absolute inset-0"
           initial={{ opacity: 0, scale: 1.05 }}
@@ -175,9 +177,9 @@ export function HomePage() {
         </motion.div>
 
         <div className="relative z-20 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
-          <div className="max-w-[640px] lg:max-w-[720px]">
+          <div className="max-w-[640px] lg:max-w-[760px] rounded-2xl border border-white/20 bg-black/22 backdrop-blur-sm px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
             <motion.h1
-              className="text-5xl sm:text-6xl md:text-7xl lg:text-7xl font-display font-bold leading-[0.95] tracking-tight drop-shadow-sm"
+              className="text-4xl sm:text-6xl md:text-7xl lg:text-7xl font-display font-bold leading-[0.95] tracking-tight drop-shadow-sm"
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
@@ -186,7 +188,7 @@ export function HomePage() {
               <span className="block">Jantung Banyuwangi.</span>
             </motion.h1>
             <motion.p
-              className="mt-4 max-w-[560px] text-base sm:text-lg md:text-xl text-white/90 drop-shadow-sm"
+              className="mt-4 max-w-[560px] text-base sm:text-lg md:text-xl text-white/90 drop-shadow-sm leading-relaxed"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
@@ -203,7 +205,7 @@ export function HomePage() {
               <Button
                 asChild
                 size="lg"
-                className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-6 shadow-lg shadow-black/20"
+                className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-7 shadow-floating"
               >
                 <Link to="/about">Lihat Jadwal Sembahyang</Link>
               </Button>
@@ -211,7 +213,7 @@ export function HomePage() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-6 backdrop-blur-sm"
+                className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-7 backdrop-blur-sm"
               >
                 <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
                   Lokasi Kami
@@ -244,25 +246,25 @@ export function HomePage() {
       {/* About Section */}
       <main id="main-content">
         <section className="py-20 md:py-28" aria-labelledby="about-heading">
-          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-12 items-center">
+          <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-10 md:gap-12 items-center">
             <motion.div {...fadeInProps} transition={fadeInTransition}>
               <OptimizedImage
                 src={`${R2_BASE_URL}/body/hero-image3.jpg`}
                 alt="Upacara di Pura"
-                className="rounded-lg shadow-xl w-full h-auto aspect-[4/3]"
+                className="rounded-2xl shadow-elegant w-full h-auto aspect-[4/3]"
                 objectFit="cover"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
             </motion.div>
-            <motion.div {...fadeInProps} transition={fadeInTransition}>
+            <motion.div {...fadeInProps} transition={fadeInTransition} className="rounded-2xl border border-stone-200/80 bg-brand-surface/70 p-6 sm:p-8 shadow-soft">
               <SectionHeading>Tentang Pura Kami</SectionHeading>
-              <p className="text-lg text-gray-700 mb-4 leading-relaxed">
+              <p className="text-lg text-brand-text-muted mb-4 leading-relaxed">
                 Pura Ngesti Dharma adalah tempat suci yang didedikasikan untuk pemujaan Ida Sang Hyang Widhi Wasa dalam berbagai manifestasi-Nya. Didirikan dengan semangat gotong royong, pura ini menjadi pusat kegiatan spiritual, budaya, dan sosial bagi masyarakat sekitar.
               </p>
-              <p className="text-lg text-gray-700 mb-8 leading-relaxed">
+              <p className="text-lg text-brand-text-muted mb-8 leading-relaxed">
                 Kami berkomitmen untuk melestarikan ajaran Dharma dan tradisi Hindu, sambil membuka diri terhadap dunia untuk berbagi nilai-nilai universal tentang kedamaian dan keharmonisan.
               </p>
-              <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
+              <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors duration-300 rounded-full px-7">
                 <Link to="/about">
                   Pelajari Lebih Lanjut <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
@@ -271,11 +273,11 @@ export function HomePage() {
           </div>
         </section>
         {/* Articles Preview */}
-        <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="articles-heading">
+        <section className="py-20 md:py-28 bg-brand-surface-muted/55" aria-labelledby="articles-heading">
           <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
               <SectionHeading id="articles-heading" center>Artikel & Wawasan</SectionHeading>
-              <p className="text-lg text-gray-700 max-w-2xl mx-auto">
+              <p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
                 Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
               </p>
             </motion.div>
@@ -288,7 +290,7 @@ export function HomePage() {
               ) : (
                 articles.map((article, index) => (
                   <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
-                    <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 border border-stone-200/60">
+                    <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-floating hover:-translate-y-1 border border-stone-200/70 bg-brand-surface rounded-2xl">
                       <CardHeader className="p-0">
                         <OptimizedImage
                           src={article.imageUrl}
@@ -302,10 +304,10 @@ export function HomePage() {
                         <CardTitle className="text-2xl font-display mb-2 group-hover:text-brand-accent transition-colors">
                           <Link to={`/blog/${article.slug}`}>{article.title}</Link>
                         </CardTitle>
-                        <p className="text-gray-700">{article.excerpt}</p>
+                        <p className="text-brand-text-muted">{article.excerpt}</p>
                       </CardContent>
                       <CardFooter className="p-6 pt-0">
-                        <Button asChild variant="link" className="p-0 text-brand-accent">
+                        <Button asChild variant="link" className="p-0 text-brand-accent hover:text-brand-accent-hover">
                           <Link to={`/blog/${article.slug}`}>
                             Baca Selengkapnya <ArrowRight className="ml-2 h-4 w-4" />
                           </Link>
@@ -326,11 +328,11 @@ export function HomePage() {
           </div>
         </section>
         {/* Gallery Preview - Masonry */}
-        <section className="py-20 md:py-28" aria-labelledby="gallery-heading">
+        <section className="py-20 md:py-28 bg-gradient-to-b from-brand-background to-brand-surface/45" aria-labelledby="gallery-heading">
           <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-10">
               <SectionHeading id="gallery-heading" center>Galeri Kegiatan</SectionHeading>
-              <p className="mt-4 text-lg text-gray-700 max-w-2xl mx-auto">
+              <p className="mt-4 text-lg text-brand-text-muted max-w-2xl mx-auto">
                 Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
               </p>
             </motion.div>
@@ -375,7 +377,7 @@ export function HomePage() {
             </div>
 
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mt-12">
-              <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors duration-300 transform hover:scale-105">
+              <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors duration-300">
                 <Link to="/gallery">
                   <Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri
                 </Link>
@@ -385,18 +387,18 @@ export function HomePage() {
         </section>
 
         {/* Location Section */}
-        <section className="py-20 md:py-28 bg-stone-100" aria-labelledby="location-heading">
+        <section className="py-20 md:py-28 bg-brand-surface-muted/55" aria-labelledby="location-heading">
           <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
             <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
               <SectionHeading id="location-heading" center>Lokasi & Informasi</SectionHeading>
-              <p className="text-lg text-gray-700 max-w-2xl mx-auto">
+              <p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
                 Temukan pura kami dan ketahui informasi penting sebelum berkunjung.
               </p>
             </motion.div>
 
             <div className="grid lg:grid-cols-2 gap-10 items-start lg:items-stretch">
               <motion.div {...fadeInProps} transition={fadeInTransition} className="h-full">
-                <div className="rounded-xl overflow-hidden border border-stone-200 shadow-lg bg-white h-full">
+                <div className="rounded-xl overflow-hidden border border-stone-200 shadow-elegant bg-brand-surface h-full">
                   <div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
                     <iframe
                       title="Peta Lokasi Pura Ngesti Dharma"
@@ -410,11 +412,11 @@ export function HomePage() {
               </motion.div>
 
               <motion.div {...fadeInProps} transition={{ ...fadeInTransition, delay: 0.1 }} className="h-full">
-                <div className="bg-white rounded-xl border border-stone-200 shadow-lg p-6 md:p-8 h-full flex flex-col">
+                <div className="bg-brand-surface rounded-xl border border-stone-200 shadow-elegant p-6 md:p-8 h-full flex flex-col">
                   <div className="space-y-8">
                     <div>
                       <h3 className="text-2xl font-display text-brand-text mb-3">Alamat</h3>
-                      <div className="flex gap-3 text-gray-700">
+                      <div className="flex gap-3 text-brand-text-muted">
                         <MapPin className="h-5 w-5 text-brand-accent mt-1 flex-shrink-0" />
                         <p>
                           Pura Ngesti Dharma, Dusun Sumberjo, Desa Jambewangi, Kec. Sempu, Kab. Banyuwangi
@@ -424,7 +426,7 @@ export function HomePage() {
 
                     <div>
                       <h3 className="text-2xl font-display text-brand-text mb-4">Etika Berkunjung</h3>
-                      <div className="grid sm:grid-cols-2 gap-3 text-gray-700">
+                      <div className="grid sm:grid-cols-2 gap-3 text-brand-text-muted">
                         {[
                           'Berpakaian sopan',
                           'Menjaga kesucian',
@@ -443,7 +445,7 @@ export function HomePage() {
                   </div>
 
                   <div className="mt-auto pt-8">
-                    <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-yellow-600 transition-colors rounded-full px-7">
+                    <Button asChild size="lg" className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-7">
                       <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
                         Buka Rute di Google Maps
                       </a>
