@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, Transition } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Camera, MapPin, Check } from 'lucide-react';
-import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
@@ -14,18 +14,11 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 
-import type { Article, GalleryImage } from '@shared/types';
+import type { Article, ArticleListResponse, GalleryImage } from '@shared/types';
 
-// Shuffle array using Fisher-Yates algorithm
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
+const Lightbox = lazy(() => import('yet-another-react-lightbox'));
 const R2_BASE_URL = 'https://img.ngesti-dharma.com';
 const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7';
 const GOOGLE_MAPS_EMBED_URL =
@@ -101,11 +94,27 @@ const ArticleCardSkeleton = () => (
   </Card>
 );
 export function HomePage() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [galleryPreview, setGalleryPreview] = useState<GalleryImage[]>([]);
-  const [isGalleryLoading, setIsGalleryLoading] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState(-1);
+
+  const {
+    data: articlesResponse,
+    isPending: isArticlesLoading,
+  } = useQuery({
+    queryKey: queryKeys.articles.list({ limit: 3 }),
+    queryFn: () => api<ArticleListResponse>('/api/v1/articles?limit=3'),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const {
+    data: galleryPreview = [],
+    isPending: isGalleryLoading,
+  } = useQuery({
+    queryKey: queryKeys.gallery.list({ limit: 8, random: true }),
+    queryFn: () => api<GalleryImage[]>('/api/v1/gallery?random=1&limit=8'),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const articles = articlesResponse?.items ?? [];
 
   const masonryTiles = useMemo(() => buildHomeMasonryTiles(galleryPreview), [galleryPreview]);
 
@@ -124,26 +133,6 @@ export function HomePage() {
     setLightboxIndex(index);
   }, []);
 
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const [articlesData, galleryData] = await Promise.all([
-          api<{ items: Article[] }>('/api/articles'),
-          api<GalleryImage[]>('/api/gallery?limit=20&random=true'),
-        ]);
-        setArticles((articlesData.items || []).slice(0, 2));
-        // Shuffle gallery images for random order
-        const shuffledGallery = shuffleArray(galleryData || []);
-        setGalleryPreview(shuffledGallery.slice(0, 16));
-      } catch {
-        // Error handled silently
-      } finally {
-        setIsLoading(false);
-        setIsGalleryLoading(false);
-      }
-    };
-    fetchContent();
-  }, []);
   return (
     <div className="bg-brand-background font-sans">
       <a href="#main-content" className="skip-to-content">
@@ -281,8 +270,8 @@ export function HomePage() {
                 Jelajahi tulisan-tulisan tentang filosofi, upacara, dan kehidupan spiritual di Pura Ngesti Dharma.
               </p>
             </motion.div>
-            <div className="grid md:grid-cols-2 gap-8" aria-busy={isLoading} aria-live="polite">
-              {isLoading ? (
+            <div className="grid md:grid-cols-2 gap-8" aria-busy={isArticlesLoading} aria-live="polite">
+              {isArticlesLoading ? (
                 <>
                   <ArticleCardSkeleton />
                   <ArticleCardSkeleton />
@@ -459,22 +448,24 @@ export function HomePage() {
       </main>
 
       {/* Lightbox */}
-      <Lightbox
-        open={lightboxIndex >= 0}
-        index={lightboxIndex}
-        close={() => setLightboxIndex(-1)}
-        slides={lightboxSlides}
-        plugins={[Zoom]}
-        zoom={{
-          maxZoomPixelRatio: 4,
-          scrollToZoom: true,
-        }}
-        carousel={{ finite: false }}
-        controller={{ closeOnBackdropClick: true }}
-        styles={{
-          container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
-        }}
-      />
+      <Suspense fallback={null}>
+        <Lightbox
+          open={lightboxIndex >= 0}
+          index={lightboxIndex}
+          close={() => setLightboxIndex(-1)}
+          slides={lightboxSlides}
+          plugins={[Zoom]}
+          zoom={{
+            maxZoomPixelRatio: 4,
+            scrollToZoom: true,
+          }}
+          carousel={{ finite: false }}
+          controller={{ closeOnBackdropClick: true }}
+          styles={{
+            container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+          }}
+        />
+      </Suspense>
 
       <SiteFooter />
     </div>

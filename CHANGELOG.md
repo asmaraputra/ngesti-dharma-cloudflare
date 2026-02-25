@@ -7,6 +7,53 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Performance
+- **TanStack Query Migration**: Migrasi semua data fetching dari raw `useState+useEffect` ke TanStack Query
+  - `HomePage`, `BlogPage`, `GalleryPage`, `ArticlePage` kini pakai `useQuery` dengan `staleTime` yang sesuai
+  - Eliminasi redundant API calls saat navigasi — data di-cache dan di-reuse
+  - `src/lib/query-keys.ts` baru: typed query key factory untuk semua resource
+  - `QueryClient` dikonfigurasi dengan `staleTime: 2 menit` dan `retry: 1` sebagai default global
+- **Lazy Loading Lightbox**: `yet-another-react-lightbox` sekarang lazy loaded di `HomePage` dan `GalleryPage`
+  - Hanya di-load saat user klik gambar (bukan saat page load)
+  - Chunk terpisah `vendor-lightbox` (~15KB gzip)
+- **Lazy Loading Recharts**: Chart admin diekstrak ke `AdminArticlesChart.tsx` dan di-lazy load
+  - Chunk `vendor-charts` (recharts + D3) ~99KB gzip hanya di-load di halaman admin dashboard
+- **Cache-Control Headers**: Semua GET API endpoint kini kirim header caching yang tepat
+  - `GET /articles` → `public, max-age=60, stale-while-revalidate=120`
+  - `GET /articles/:slug` → `public, max-age=300, stale-while-revalidate=600`
+  - `GET /gallery` → `public, max-age=120, stale-while-revalidate=300`
+  - `GET /categories` → `public, max-age=600, stale-while-revalidate=1200`
+  - Gallery random results → `max-age=30` (pendek karena hasilnya acak)
+- **D1 Query Optimization**: Kurangi jumlah query ke database Cloudflare D1
+  - `GET /articles` dan `GET /gallery`: gabung query data + count menjadi 1 query via `COUNT(*) OVER()` window function
+  - `PUT /articles/:slug` dan `PUT /gallery/:id`: hapus pre-`SELECT` exists check, gunakan `meta.changes` untuk detect not-found (3 query → 2 query)
+  - `GET /gallery?random=1`: ganti pola count+offset dengan `ORDER BY RANDOM() LIMIT n` (lebih efisien)
+- **Pagination Limit Cap**: Semua endpoint sekarang membatasi maksimum rows yang bisa di-fetch
+  - Articles: `MAX_LIMIT = 50`, Gallery: `MAX_LIMIT = 100`
+  - Mencegah unbounded query dari client yang request `limit=99999`
+- **Bundle Splitting Improvements**: Chunk splitting lebih agresif di Vite config
+  - `react-dom` dipisah ke chunk `vendor-react-dom` tersendiri
+  - `react-router` ke chunk `vendor-router`
+  - `recharts` + D3 ke chunk `vendor-charts`
+  - `yet-another-react-lightbox` ke chunk `vendor-lightbox`
+- **Drop Console in Production**: `drop_console: true` di Vite config — semua `console.log/warn/error` otomatis dihapus dari production build
+- **Chunk Size Warning Limit**: Turun dari 600KB ke 300KB agar selaras dengan performance budget
+- **Logger Middleware Dev-Only**: `hono/logger` di worker hanya aktif di development, tidak di production
+
+### Fixed
+- **QueryClientProvider Missing**: `QueryClientProvider` tidak terdaftar di `main.tsx` menyebabkan error "No QueryClient set" setelah migrasi TanStack Query
+- **OptimizedImage Retry**: Ganti `document.querySelector()` dengan `imgRef.current` untuk reload image saat retry — lebih reliable dan tidak bergantung DOM global
+- **React Router v7 Warnings**: Tambah `v7_relativeSplatPath: true` ke future flags `createBrowserRouter` (melengkapi `v7_startTransition` yang sudah ada)
+- **Preload Warning**: Tambah `type="image/webp"` pada `<link rel="preload">` hero image di `index.html` agar browser tidak membuang preload hint
+- **Image Error Reporting**: Filter di `console-interceptors.ts` diperluas — semua prefix `[Image Error]` (termasuk `All attempts exhausted`) tidak lagi di-report ke `/api/client-errors`
+  - Sebelumnya hanya `[Image Error] {` (dengan kurung kurawal) yang di-filter
+
+### Changed
+- **GalleryPage Pagination**: Default fetch turun dari 100 gambar sekaligus ke 24 gambar per halaman dengan tombol "Load More"
+- **BlogPage Load More**: Tombol "Load More" yang sebelumnya tidak berfungsi kini mengimplementasikan pagination nyata dengan `keepPreviousData` dan deduplikasi by slug
+- **Dependencies Cleanup**:
+  - `react-flow` dihapus (tidak dipakai, hemat potensial ~400KB bundle)
+  - `eslint-import-resolver-typescript` dan `eslint-plugin-import` dipindah dari `dependencies` ke `devDependencies`
 ### Fixed
 - **OptimizedImage Loading Issues**: Mengatasi masalah gambar tidak tampil di desktop/mobile (2024-12-24)
   - Fixed wrapper div without height causing collapsed containers di ArticlePage

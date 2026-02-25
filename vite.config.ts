@@ -107,20 +107,27 @@ export default ({ mode }: { mode: string }) => {
       sourcemap: false,
       terserOptions: {
         compress: {
-          drop_console: false,
+          drop_console: true,
           drop_debugger: true,
         },
         mangle: true,
       },
       // Performance budget (will warn if exceeded)
-      chunkSizeWarningLimit: 600, // 600 KB
+      chunkSizeWarningLimit: 300, // 300 KB - align with performance budget
       rollupOptions: {
         output: {
           sourcemapExcludeSources: false,
           // Safe chunk splitting - group by vendor category
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              // Split react-dom separately (it's the heaviest chunk)
+              if (id.includes('react-dom')) {
+                return 'vendor-react-dom';
+              }
+              if (id.includes('react-router')) {
+                return 'vendor-router';
+              }
+              if (id.includes('/react/')) {
                 return 'vendor-react';
               }
               if (id.includes('@radix-ui')) {
@@ -129,8 +136,14 @@ export default ({ mode }: { mode: string }) => {
               if (id.includes('@tanstack')) {
                 return 'vendor-query';
               }
-              if (id.includes('framer-motion')) {
+              if (id.includes('framer-motion') || id.includes('motion')) {
                 return 'vendor-motion';
+              }
+              if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-')) {
+                return 'vendor-charts';
+              }
+              if (id.includes('yet-another-react-lightbox')) {
+                return 'vendor-lightbox';
               }
             }
           },

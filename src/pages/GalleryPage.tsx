@@ -1,7 +1,7 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { lazy, Suspense, useState, useCallback, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MasonryPhotoAlbum } from 'react-photo-album';
-import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'react-photo-album/masonry.css';
 import 'yet-another-react-lightbox/styles.css';
@@ -10,6 +10,9 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import SectionHeading from '@/components/SectionHeading';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { api } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 import { 
   getTransformUrl, 
   isTransformEnabled, 
@@ -17,7 +20,14 @@ import {
   SRCSET_WIDTHS 
 } from '@/lib/image-transform';
 
-import type { GalleryImage } from '@shared/types';
+import type { GalleryImage, PaginationInfo } from '@shared/types';
+
+const Lightbox = lazy(() => import('yet-another-react-lightbox'));
+
+interface GalleryListResponse {
+  items: GalleryImage[];
+  pagination: PaginationInfo;
+}
 
 interface PhotoAlbumImage {
   src: string;
@@ -75,33 +85,37 @@ const GallerySkeleton = () => (
 
 export function GalleryPage() {
   const [lightboxIndex, setLightboxIndex] = useState(-1);
-  const [photos, setPhotos] = useState<PhotoAlbumImage[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [images, setImages] = useState<GalleryImage[]>([]);
   // Store original image URLs for lightbox (need full-res for zoom)
-  const [originalUrls, setOriginalUrls] = useState<string[]>([]);
+  const {
+    data,
+    isPending,
+    isFetching,
+    error,
+  } = useQuery({
+    queryKey: queryKeys.gallery.list({ page, limit: 24 }),
+    queryFn: () => api<GalleryListResponse>(`/api/v1/gallery?limit=24&page=${page}`),
+    staleTime: 10 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
 
   useEffect(() => {
-    const fetchPhotos = async () => {
-      try {
-        const response = await fetch('/api/gallery?limit=100');
-        if (!response.ok) throw new Error('Failed to fetch');
-        
-        const json = await response.json();
-        const images: GalleryImage[] = json.data || [];
-        
-        // Store original URLs for lightbox (before transformation)
-        setOriginalUrls(images.map(img => img.src));
-        setPhotos(images.map(transformToPhotoAlbumFormat));
-      } catch {
-        setError('Gagal memuat foto. Silakan coba lagi.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    if (!data) return;
 
-    fetchPhotos();
-  }, []);
+    setImages((prev) => {
+      if (page === 1) {
+        return data.items || [];
+      }
+
+      const seen = new Set(prev.map((item) => item.id));
+      const uniqueNext = (data.items || []).filter((item) => !seen.has(item.id));
+      return [...prev, ...uniqueNext];
+    });
+  }, [data, page]);
+
+  const photos = useMemo(() => images.map(transformToPhotoAlbumFormat), [images]);
+  const originalUrls = useMemo(() => images.map((img) => img.src), [images]);
   
   const lightboxSlides = useMemo(() => 
     originalUrls.map((src, index) => {
@@ -154,10 +168,10 @@ export function GalleryPage() {
 
           {/* Gallery */}
           <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-brand-surface/80 p-3 sm:p-5 md:p-6 shadow-elegant backdrop-blur-sm">
-            {isLoading ? (
+            {isPending && page === 1 ? (
               <GallerySkeleton />
             ) : error ? (
-              <p className="text-center text-red-600 py-8">{error}</p>
+              <p className="text-center text-red-600 py-8">Gagal memuat foto. Silakan coba lagi.</p>
             ) : photos.length === 0 ? (
               <p className="text-center text-brand-text-muted py-8">
                 Belum ada foto di galeri
@@ -182,27 +196,42 @@ export function GalleryPage() {
                 breakpoints={[520, 860, 1200]}
               />
             )}
+
+            {data?.pagination && page < data.pagination.pages ? (
+              <div className="flex justify-center pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPage((prev) => prev + 1)}
+                  disabled={isFetching}
+                >
+                  {isFetching ? 'Memuat...' : 'Muat Lebih Banyak'}
+                </Button>
+              </div>
+            ) : null}
           </div>
         </div>
       </main>
 
       {/* Lightbox */}
-      <Lightbox
-        open={lightboxIndex >= 0}
-        index={lightboxIndex}
-        close={() => setLightboxIndex(-1)}
-        slides={lightboxSlides}
-        plugins={[Zoom]}
-        zoom={{
-          maxZoomPixelRatio: 4,
-          scrollToZoom: true,
-        }}
-        carousel={{ finite: false }}
-        controller={{ closeOnBackdropClick: true }}
-        styles={{
-          container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
-        }}
-      />
+      <Suspense fallback={null}>
+        <Lightbox
+          open={lightboxIndex >= 0}
+          index={lightboxIndex}
+          close={() => setLightboxIndex(-1)}
+          slides={lightboxSlides}
+          plugins={[Zoom]}
+          zoom={{
+            maxZoomPixelRatio: 4,
+            scrollToZoom: true,
+          }}
+          carousel={{ finite: false }}
+          controller={{ closeOnBackdropClick: true }}
+          styles={{
+            container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+          }}
+        />
+      </Suspense>
 
       <SiteFooter />
     </div>

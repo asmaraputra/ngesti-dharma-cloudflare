@@ -100,9 +100,8 @@ export function shouldReportImmediate(context: ErrorContext): boolean {
   if (level === "warning" && isDeprecatedReactWarningMessage(message)) return false;
 
   // Skip noisy transient image loading logs.
-  // OptimizedImage may emit retries/timeouts/fallback events that are expected and recoverable.
-  // Only report terminal image failures (e.g. "All attempts exhausted").
-  if (message.includes("[Image Error] {") ||
+  // OptimizedImage may emit retries/timeouts/fallback/exhausted events that are expected and recoverable.
+  if (message.includes("[Image Error]") ||
       message.includes("[Image Retry]") ||
       message.includes("[Image Timeout]") ||
       message.includes("[Image Fallback]")) {

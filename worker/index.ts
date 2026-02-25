@@ -54,7 +54,10 @@ app.onError((err, c) => {
   }, statusCode);
 });
 
-app.use('*', logger());
+// Logger middleware: dev-only to avoid production overhead
+if (import.meta.env?.DEV ?? process.env.NODE_ENV === 'development') {
+  app.use('*', logger());
+}
 
 // Serve files directly from R2 at /uploads/* and /body/* paths (MUST be before other routes)
 app.get('/uploads/*', async (c) => {

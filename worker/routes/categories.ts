@@ -2,6 +2,9 @@ import { Hono } from 'hono';
 import { Env, ok, bad, internalError } from '../core-utils';
 import { requireAuthCompat } from '../middleware/auth';
 
+// Cache TTL (seconds) — categories are the most static data in the app
+const CACHE_TTL_CATEGORIES = 600; // 10 min
+
 interface Category {
   id: string;
   name: string;
@@ -15,8 +18,10 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
       const { results } = await c.env.DB.prepare(
         'SELECT * FROM categories ORDER BY name ASC'
       ).all<Category>();
-      
-      return ok(c, results || []);
+
+      const response = ok(c, results || []);
+      response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_CATEGORIES}, stale-while-revalidate=1200`);
+      return response;
     } catch (error) {
       return internalError(c, 'Failed to fetch categories', error);
     }
@@ -26,7 +31,7 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/categories', requireAuthCompat, async (c) => {
     try {
       const { name } = await c.req.json<{ name: string }>();
-      
+
       if (!name || name.trim().length < 2) {
         return bad(c, 'Nama kategori minimal 2 karakter');
       }
@@ -58,7 +63,7 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
   app.delete('/categories/:id', requireAuthCompat, async (c) => {
     try {
       const id = c.req.param('id');
-      
+
       await c.env.DB.prepare(
         'DELETE FROM categories WHERE id = ?'
       ).bind(id).run();

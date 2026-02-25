@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Search, ArrowRight } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 import type { Article, ArticleListResponse } from '@shared/types';
 import { cn } from '@/lib/utils';
 
@@ -49,9 +51,10 @@ const formatDate = (dateStr: string) => {
 
 export function BlogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get('search') || '');
+  const [page, setPage] = useState(1);
+  const [articles, setArticles] = useState<Article[]>([]);
 
   const selectedCategory = searchParams.get('category') || 'Semua';
 
@@ -60,36 +63,66 @@ export function BlogPage() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
-  // Fetch articles
+  // Debounce search to avoid frequent query-key changes
   useEffect(() => {
-    const fetchArticles = async () => {
-      setIsLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (searchInput) params.set('search', searchInput);
-        if (selectedCategory && selectedCategory !== 'Semua') params.set('category', selectedCategory);
-
-        const queryString = params.toString();
-        const url = queryString ? `/api/articles?${queryString}` : '/api/articles';
-        const data = await api<ArticleListResponse>(url);
-        setArticles(data.items || []);
-      } catch {
-        // Error handled silently
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    // Debounce search fetch
     const timeoutId = setTimeout(() => {
-      fetchArticles();
-    }, 500);
+      setDebouncedSearch(searchInput);
+    }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [searchInput, selectedCategory]);
+  }, [searchInput]);
+
+  const activeCategory = selectedCategory !== 'Semua' ? selectedCategory : undefined;
+  const filterKey = `${debouncedSearch}::${activeCategory ?? ''}`;
+
+  const {
+    data: pageData,
+    isPending,
+    isFetching,
+  } = useQuery({
+    queryKey: queryKeys.articles.list({
+      search: debouncedSearch || undefined,
+      category: activeCategory,
+      page,
+      limit: 12,
+    }),
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', '12');
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (activeCategory) params.set('category', activeCategory);
+
+      return api<ArticleListResponse>(`/api/v1/articles?${params.toString()}`);
+    },
+    staleTime: 2 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
+
+  useEffect(() => {
+    void filterKey;
+    setPage(1);
+    setArticles([]);
+  }, [filterKey]);
+
+  useEffect(() => {
+    if (!pageData) return;
+
+    setArticles((prev) => {
+      if (page === 1) {
+        return pageData.items || [];
+      }
+
+      const nextItems = pageData.items || [];
+      const seen = new Set(prev.map((item) => item.slug));
+      const uniqueNext = nextItems.filter((item) => !seen.has(item.slug));
+      return [...prev, ...uniqueNext];
+    });
+  }, [pageData, page]);
 
   const handleCategoryClick = (category: string) => {
     window.scrollTo({ top: 0, behavior: 'instant' });
+    setPage(1);
     const newParams = new URLSearchParams(searchParams);
     if (category === 'Semua') {
       newParams.delete('category');
@@ -102,6 +135,7 @@ export function BlogPage() {
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchInput(value);
+    setPage(1);
     const newParams = new URLSearchParams(searchParams);
     if (value) {
       newParams.set('search', value);
@@ -210,7 +244,7 @@ export function BlogPage() {
             animate="visible"
             className="space-y-10 sm:space-y-12"
           >
-            {isLoading ? (
+            {isPending && page === 1 ? (
               <div className="space-y-6 sm:space-y-8">
                 <Skeleton className="w-full h-[350px] sm:h-[400px] rounded-2xl sm:rounded-3xl" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
@@ -322,15 +356,20 @@ export function BlogPage() {
                 )}
 
                 {/* Load More Button */}
-                <div className="flex justify-center pt-6 sm:pt-8 pb-4">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="rounded-full px-6 sm:px-8 py-3 border-brand-accent text-brand-text hover:bg-brand-accent hover:text-brand-text transition-all font-medium text-sm sm:text-base min-h-[44px]"
-                  >
-                    Muat Lebih Banyak Artikel
-                  </Button>
-                </div>
+                {pageData?.pagination && page < pageData.pagination.pages ? (
+                  <div className="flex justify-center pt-6 sm:pt-8 pb-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={() => setPage((prev) => prev + 1)}
+                      disabled={isFetching}
+                      className="rounded-full px-6 sm:px-8 py-3 border-brand-accent text-brand-text hover:bg-brand-accent hover:text-brand-text transition-all font-medium text-sm sm:text-base min-h-[44px]"
+                    >
+                      {isFetching ? 'Memuat...' : 'Muat Lebih Banyak Artikel'}
+                    </Button>
+                  </div>
+                ) : null}
               </>
             ) : (
               <div className="text-center py-12 sm:py-16 md:py-20">

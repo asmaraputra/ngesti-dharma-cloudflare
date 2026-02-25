@@ -162,8 +162,8 @@ export function OptimizedImage({
 
       retryTimeoutRef.current = setTimeout(() => {
         setRetryCount(prev => prev + 1);
-        // Force reload by updating src slightly
-        const img = document.querySelector(`img[alt="${alt}"]`) as HTMLImageElement;
+        // Force reload using imgRef (avoid fragile document.querySelector)
+        const img = imgRef.current;
         if (img) {
           const currentSrc = img.src;
           img.src = '';

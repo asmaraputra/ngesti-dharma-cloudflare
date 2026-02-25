@@ -10,6 +10,7 @@ import {
   RouterProvider,
 } from "react-router-dom";
 import { ThemeProvider } from 'next-themes';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { PageLoader } from '@/components/PageLoader';
@@ -92,6 +93,7 @@ const router = createBrowserRouter([
 ], {
   future: {
     v7_startTransition: true,
+    v7_relativeSplatPath: true,
   },
 });
 
@@ -101,12 +103,24 @@ if (!import.meta.env.DEV) {
 }
 
 // Do not touch this code
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 2 * 60 * 1000, // 2 min default
+      retry: 1,
+    },
+  },
+});
+
+// Do not touch this code
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme" enableColorScheme={false}>
-        <RouterProvider router={router} />
-      </ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme" enableColorScheme={false}>
+          <RouterProvider router={router} />
+        </ThemeProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   </StrictMode>,
 )

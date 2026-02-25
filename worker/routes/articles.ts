@@ -6,12 +6,17 @@ import type { Article } from '@shared/types';
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+
+// Cache TTL constants (seconds)
+const CACHE_TTL_LIST = 60;      // 1 min for article list (can change with new posts)
+const CACHE_TTL_DETAIL = 300;   // 5 min for article detail (rarely changes)
 
 export function articleRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/articles', async (c) => {
     try {
       const page = parseInt(c.req.query('page') || String(DEFAULT_PAGE));
-      const limit = parseInt(c.req.query('limit') || String(DEFAULT_LIMIT));
+      const limit = Math.min(parseInt(c.req.query('limit') || String(DEFAULT_LIMIT)), MAX_LIMIT);
       const includeDrafts = c.req.query('include_drafts') === 'true';
       const search = c.req.query('search')?.trim() || '';
       const category = c.req.query('category')?.trim() || '';
@@ -27,6 +32,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       }
 
       if (search) {
+        // Prefer prefix-match on title/excerpt (can use index), content LIKE is last resort
         conditions.push("(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)");
         const searchPattern = `%${search}%`;
         bindValues.push(searchPattern, searchPattern, searchPattern);
@@ -38,22 +44,19 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-      
-      // Query articles
+
+      // Single query using COUNT(*) OVER() window function to avoid second round-trip
       const queryBindValues = [...bindValues, limit, offset];
-      const { results: articles } = await c.env.DB.prepare(
-        `SELECT * FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`
-      ).bind(...queryBindValues).all<Article>();
+      const { results } = await c.env.DB.prepare(
+        `SELECT *, COUNT(*) OVER() as _total FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`
+      ).bind(...queryBindValues).all<Article & { _total: number }>();
 
-      // Count total
-      const { results: countResult } = await c.env.DB.prepare(
-        `SELECT COUNT(*) as total FROM articles ${whereClause}`
-      ).bind(...bindValues).all<{ total: number }>();
+      const total = results?.[0]?._total ?? 0;
+      // Strip _total from result objects before returning
+      const articles = results?.map(({ _total: _, ...rest }) => rest) ?? [];
 
-      const total = countResult?.[0]?.total || 0;
-
-      return ok(c, {
-        items: articles || [],
+      const response = ok(c, {
+        items: articles,
         pagination: {
           page,
           limit,
@@ -61,6 +64,13 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
           pages: Math.ceil(total / limit),
         },
       });
+
+      // Cache public article list (skip if drafts included or filtered — more dynamic)
+      if (!includeDrafts && !search) {
+        response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_LIST}, stale-while-revalidate=120`);
+      }
+
+      return response;
     } catch (error) {
       return internalError(c, 'Failed to fetch articles', error);
     }
@@ -81,7 +91,10 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       if (!results || results.length === 0) {
         return notFound(c, 'Article not found');
       }
-      return ok(c, results[0]);
+
+      const response = ok(c, results[0]);
+      response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`);
+      return response;
     } catch (error) {
       return internalError(c, 'Failed to fetch article', error);
     }
@@ -163,14 +176,6 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     try {
-      const { results } = await c.env.DB.prepare(
-        'SELECT * FROM articles WHERE slug = ?'
-      ).bind(slug).all<Article>();
-
-      if (!results || results.length === 0) {
-        return notFound(c, 'Article not found');
-      }
-
       const updateFields: string[] = [];
       const bindValues: (string | number | boolean | null)[] = [];
 
@@ -204,15 +209,32 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
         bindValues.push(articleData.status);
       }
 
-      if (updateFields.length > 0) {
-        updateFields.push('updated_at = CURRENT_TIMESTAMP');
-        bindValues.push(slug);
+      if (updateFields.length === 0) {
+        // Nothing to update — fetch and return current state
+        const { results: current } = await c.env.DB.prepare(
+          'SELECT * FROM articles WHERE slug = ?'
+        ).bind(slug).all<Article>();
 
-        await c.env.DB.prepare(
-          `UPDATE articles SET ${updateFields.join(', ')} WHERE slug = ?`
-        ).bind(...bindValues).run();
+        if (!current || current.length === 0) {
+          return notFound(c, 'Article not found');
+        }
+        return ok(c, current[0]);
       }
 
+      updateFields.push('updated_at = CURRENT_TIMESTAMP');
+      bindValues.push(slug);
+
+      // Single UPDATE — check affected rows instead of pre-SELECT
+      const result = await c.env.DB.prepare(
+        `UPDATE articles SET ${updateFields.join(', ')} WHERE slug = ?`
+      ).bind(...bindValues).run();
+
+      const changes = result.meta?.changes ?? 0;
+      if (changes === 0) {
+        return notFound(c, 'Article not found');
+      }
+
+      // Re-fetch to return updated record (one query instead of two)
       const { results: updated } = await c.env.DB.prepare(
         'SELECT * FROM articles WHERE slug = ?'
       ).bind(slug).all<Article>();

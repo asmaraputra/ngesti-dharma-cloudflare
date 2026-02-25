@@ -4,49 +4,67 @@ import { ok, bad, notFound, internalError, sanitizeString, isValidUrl, isValidIm
 import { requireAuthCompat } from '../middleware/auth';
 import type { GalleryImage } from '@shared/types';
 
+const DEFAULT_LIMIT = 24;
+const MAX_LIMIT = 100;
+
+// Cache TTL constants (seconds)
+const CACHE_TTL_GALLERY = 120;  // 2 min — gallery changes less frequently
+
 export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/gallery', async (c) => {
     try {
       const url = new URL(c.req.url);
       const limitRaw = url.searchParams.get('limit');
       const randomRaw = url.searchParams.get('random');
+      const pageRaw = url.searchParams.get('page');
 
-      const limit = limitRaw ? Math.min(Math.max(Number.parseInt(limitRaw, 10) || 0, 1), 100) : null;
+      // Always enforce a sane limit cap — never unbounded
+      const limit = limitRaw
+        ? Math.min(Math.max(Number.parseInt(limitRaw, 10) || DEFAULT_LIMIT, 1), MAX_LIMIT)
+        : DEFAULT_LIMIT;
       const isRandom = randomRaw === '1' || randomRaw === 'true';
+      const page = pageRaw ? Math.max(Number.parseInt(pageRaw, 10) || 1, 1) : 1;
+      const offset = (page - 1) * limit;
 
-      if (isRandom && limit) {
-        const { results: countResult } = await c.env.DB.prepare(
-          'SELECT COUNT(*) as total FROM gallery_images'
-        ).all<{ total: number }>();
+      let results: GalleryImage[];
+      let total = 0;
 
-        const total = countResult?.[0]?.total ?? 0;
-        if (total === 0) return ok(c, []);
-
-        const maxOffset = Math.max(0, total - limit);
-        const offset = maxOffset === 0 ? 0 : Math.floor(Math.random() * (maxOffset + 1));
-
-        const { results } = await c.env.DB.prepare(
-          'SELECT * FROM gallery_images ORDER BY created_at DESC LIMIT ? OFFSET ?'
-        )
-          .bind(limit, offset)
-          .all<GalleryImage>();
-
-        return ok(c, results || []);
-      }
-
-      if (limit) {
-        const { results } = await c.env.DB.prepare(
-          'SELECT * FROM gallery_images ORDER BY created_at DESC LIMIT ?'
+      if (isRandom) {
+        // Efficient random using ORDER BY RANDOM() instead of count+offset
+        const { results: rows } = await c.env.DB.prepare(
+          'SELECT * FROM gallery_images ORDER BY RANDOM() LIMIT ?'
         )
           .bind(limit)
           .all<GalleryImage>();
-        return ok(c, results || []);
+        results = rows ?? [];
+
+        const response = ok(c, results);
+        // Random results should not be heavily cached
+        response.headers.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+        return response;
       }
 
-      const { results } = await c.env.DB.prepare(
-        'SELECT * FROM gallery_images ORDER BY created_at DESC'
-      ).all<GalleryImage>();
-      return ok(c, results || []);
+      // Paginated query using window function for single round-trip
+      const { results: rows } = await c.env.DB.prepare(
+        'SELECT *, COUNT(*) OVER() as _total FROM gallery_images ORDER BY created_at DESC LIMIT ? OFFSET ?'
+      )
+        .bind(limit, offset)
+        .all<GalleryImage & { _total: number }>();
+
+      total = rows?.[0]?._total ?? 0;
+      results = rows?.map(({ _total: _, ...rest }) => rest) ?? [];
+
+      const response = ok(c, {
+        items: results,
+        pagination: {
+          page,
+          limit,
+          total,
+          pages: Math.ceil(total / limit),
+        },
+      });
+      response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_GALLERY}, stale-while-revalidate=300`);
+      return response;
     } catch (error) {
       return internalError(c, 'Failed to fetch gallery images', error);
     }
@@ -110,14 +128,6 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     try {
-      const { results } = await c.env.DB.prepare(
-        'SELECT * FROM gallery_images WHERE id = ?'
-      ).bind(id).all<GalleryImage>();
-
-      if (!results || results.length === 0) {
-        return notFound(c, 'Image not found');
-      }
-
       const updateFields: string[] = [];
       const bindValues: (string | number | boolean | null)[] = [];
 
@@ -130,15 +140,32 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
         bindValues.push(imageData.alt);
       }
 
-      if (updateFields.length > 0) {
-        updateFields.push('updated_at = CURRENT_TIMESTAMP');
-        bindValues.push(id);
+      if (updateFields.length === 0) {
+        // Nothing to update — fetch current
+        const { results: current } = await c.env.DB.prepare(
+          'SELECT * FROM gallery_images WHERE id = ?'
+        ).bind(id).all<GalleryImage>();
 
-        await c.env.DB.prepare(
-          `UPDATE gallery_images SET ${updateFields.join(', ')} WHERE id = ?`
-        ).bind(...bindValues).run();
+        if (!current || current.length === 0) {
+          return notFound(c, 'Image not found');
+        }
+        return ok(c, current[0]);
       }
 
+      updateFields.push('updated_at = CURRENT_TIMESTAMP');
+      bindValues.push(id);
+
+      // Single UPDATE — check affected rows instead of pre-SELECT
+      const result = await c.env.DB.prepare(
+        `UPDATE gallery_images SET ${updateFields.join(', ')} WHERE id = ?`
+      ).bind(...bindValues).run();
+
+      const changes = result.meta?.changes ?? 0;
+      if (changes === 0) {
+        return notFound(c, 'Image not found');
+      }
+
+      // Re-fetch to return updated record
       const { results: updated } = await c.env.DB.prepare(
         'SELECT * FROM gallery_images WHERE id = ?'
       ).bind(id).all<GalleryImage>();
@@ -156,18 +183,17 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
       const result = await c.env.DB.prepare(
         'DELETE FROM gallery_images WHERE id = ?'
       ).bind(id).run();
-      
+
       if (!result.success) {
         return internalError(c, 'Database operation failed during gallery delete', result);
       }
 
-      // Check if any rows were affected
       const changes = result.meta?.changes ?? 0;
 
       if (changes === 0) {
         return notFound(c, 'Image not found');
       }
-      
+
       return ok(c, { id, deleted: true });
     } catch (error) {
       return internalError(c, 'Failed to delete gallery image', error);

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
@@ -12,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { api } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 import { transformContentImages } from '@/lib/transform-content-images';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
@@ -34,14 +36,30 @@ const ArticlePageSkeleton = () => (
 );
 export function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
-  const [article, setArticle] = useState<Article | null>(null);
-  const [allArticles, setAllArticles] = useState<Article[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lightboxSlides, setLightboxSlides] = useState<{ src: string; alt?: string }[]>([]);
   const proseRef = useRef<HTMLDivElement>(null);
+
+  const {
+    data: article,
+    isPending: isArticleLoading,
+    isError: isArticleError,
+  } = useQuery({
+    queryKey: queryKeys.articles.detail(slug || ''),
+    queryFn: () => api<Article>(`/api/v1/articles/${slug}`),
+    staleTime: 10 * 60 * 1000,
+    enabled: Boolean(slug),
+  });
+
+  const { data: allArticlesResponse } = useQuery({
+    queryKey: queryKeys.articles.list({ limit: 100 }),
+    queryFn: () => api<ArticleListResponse>('/api/v1/articles?limit=100'),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const allArticles = allArticlesResponse?.items || [];
+  const errorMessage = isArticleError ? 'Artikel tidak ditemukan.' : null;
 
   const openLightbox = useCallback((src: string, alt?: string) => {
     setLightboxSlides([{ src, alt }]);
@@ -55,33 +73,12 @@ export function ArticlePage() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [slug]);
 
-  useEffect(() => {
-    const fetchArticle = async () => {
-      if (!slug) return;
-      setIsLoading(true);
-      setError(null);
-      try {
-        const [data, allArticlesData] = await Promise.all([
-          api<Article>(`/api/articles/${slug}`),
-          api<ArticleListResponse>('/api/articles?limit=100'),
-        ]);
-        setArticle(data);
-        setAllArticles(allArticlesData.items || []);
-      } catch {
-        setError("Artikel tidak ditemukan.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchArticle();
-  }, [slug]);
-
   // Note: Preloading is handled by OptimizedImage component with priority={true}
   // No manual preload needed here to avoid URL mismatch warnings
 
   // Add click handler to images in prose content
   useEffect(() => {
-    if (!proseRef.current || isLoading || !article) return;
+    if (!proseRef.current || isArticleLoading || !article) return;
 
     const images = proseRef.current.querySelectorAll('img');
     const handleImageClick = (e: Event) => {
@@ -99,7 +96,7 @@ export function ArticlePage() {
         img.removeEventListener('click', handleImageClick);
       });
     };
-  }, [article, isLoading, openLightbox]);
+  }, [article, isArticleLoading, openLightbox]);
 
   const getLatestArticles = (currentArticle: Article, allArticles: Article[]) => {
     return allArticles
@@ -124,13 +121,13 @@ export function ArticlePage() {
     };
   };
   const renderContent = () => {
-    if (isLoading) {
+    if (isArticleLoading) {
       return <ArticlePageSkeleton />;
     }
-    if (error || !article) {
+    if (errorMessage || !article) {
       return (
           <div className="text-center">
-            <h1 className="text-4xl font-display mb-4">{error || 'Artikel Tidak Ditemukan'}</h1>
+            <h1 className="text-4xl font-display mb-4">{errorMessage || 'Artikel Tidak Ditemukan'}</h1>
             <p className="text-lg text-brand-text-muted mb-8">Maaf, kami tidak dapat menemukan artikel yang Anda cari.</p>
           <Button asChild>
             <Link to="/blog">

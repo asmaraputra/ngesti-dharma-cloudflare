@@ -1,0 +1,16 @@
+export const queryKeys = {
+  articles: {
+    all: ['articles'] as const,
+    list: (params: { page?: number; limit?: number; search?: string; category?: string }) =>
+      ['articles', 'list', params] as const,
+    detail: (slug: string) => ['articles', slug] as const,
+  },
+  gallery: {
+    all: ['gallery'] as const,
+    list: (params: { page?: number; limit?: number; random?: boolean }) =>
+      ['gallery', 'list', params] as const,
+  },
+  categories: {
+    all: ['categories'] as const,
+  },
+} as const;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlusCircle, Edit, Trash2, BookText, Image, Home } from 'lucide-react';
 import { useAdminStore } from '@/stores/admin-store';
@@ -10,12 +10,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+
+const AdminArticlesChart = lazy(() => import('@/components/admin/AdminArticlesChart'));
+
 export function AdminDashboardPage() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const logout = useAdminStore((state) => state.logout);
-  const fetchArticles = async () => {
+  const fetchArticles = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await api<ArticleListResponse>('/api/articles?include_drafts=true');
@@ -25,10 +28,10 @@ export function AdminDashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
   useEffect(() => {
     fetchArticles();
-  }, []);
+  }, [fetchArticles]);
   const handleLogout = () => {
     logout();
     navigate('/admin/login');
@@ -58,6 +61,18 @@ export function AdminDashboardPage() {
           </div>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Analytics</CardTitle>
+              <CardDescription>Ringkasan status artikel saat ini.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Suspense fallback={<div className="h-72 w-full animate-pulse rounded-lg bg-stone-100" />}>
+                <AdminArticlesChart articles={articles} />
+              </Suspense>
+            </CardContent>
+          </Card>
+
           <Card className="lg:col-span-2">
             <CardHeader>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
