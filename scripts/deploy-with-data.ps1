@@ -1,7 +1,28 @@
 # PowerShell deployment script with data sync
 $ErrorActionPreference = "Stop"
 
+# Force npm-global Wrangler first to avoid old Bun-shim version on PATH
+$npmGlobalWrangler = Join-Path $env:APPDATA "npm\wrangler.cmd"
+if (Test-Path $npmGlobalWrangler) {
+    $script:WranglerCmd = $npmGlobalWrangler
+} else {
+    $wranglerCommand = Get-Command wrangler -ErrorAction Stop
+    $script:WranglerCmd = $wranglerCommand.Source
+}
+
+function Invoke-Wrangler {
+    param(
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$Args
+    )
+
+    & $script:WranglerCmd @Args
+}
+
 Write-Host "=== Ngesti Dharma - Full Deployment (Code + Data) ===" -ForegroundColor Magenta
+Write-Host ""
+Write-Host "Using Wrangler: $script:WranglerCmd" -ForegroundColor Gray
+Invoke-Wrangler --version
 Write-Host ""
 
 # Load environment variables from .env.local if exists
@@ -57,7 +78,7 @@ Write-Host "Build successful!" -ForegroundColor Green
 Write-Host ""
 
 Write-Host "[Step 2/6] Exporting development data..." -ForegroundColor Cyan
-wrangler d1 export ngesti-dharma --local --output migrations/temp-export.sql
+Invoke-Wrangler d1 export ngesti-dharma --local --output migrations/temp-export.sql
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: Data export failed!" -ForegroundColor Red
     exit 1
@@ -96,7 +117,7 @@ if ($hasData)
     Write-Host ""
     
     Write-Host "[Step 4/6] Uploading new version to Cloudflare..." -ForegroundColor Cyan
-    $uploadOutput = wrangler versions upload 2>&1 | Out-String
+    $uploadOutput = Invoke-Wrangler versions upload 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: Upload failed!" -ForegroundColor Red
         Write-Host $uploadOutput -ForegroundColor Red
@@ -114,7 +135,7 @@ if ($hasData)
     Write-Host ""
     
     Write-Host "[Step 5/6] Syncing data to production database..." -ForegroundColor Cyan
-    wrangler d1 execute ngesti-dharma --file migrations/sync-dev-data.sql --remote
+    Invoke-Wrangler d1 execute ngesti-dharma --file migrations/sync-dev-data.sql --remote
     if ($LASTEXITCODE -ne 0) {
         Write-Host "WARNING: Data sync had errors (this is expected if data already exists)" -ForegroundColor Yellow
         Write-Host "  To update existing content, use Admin Panel instead" -ForegroundColor Gray
@@ -124,7 +145,7 @@ if ($hasData)
     Write-Host ""
     
     Write-Host "[Step 6/6] Deploying version $versionId to production..." -ForegroundColor Cyan
-    wrangler versions deploy "${versionId}@100" --yes
+    Invoke-Wrangler versions deploy "${versionId}@100" --yes
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: Deployment failed!" -ForegroundColor Red
         exit 1
@@ -149,7 +170,7 @@ else
     Write-Host ""
     
     Write-Host "[Step 4/5] Uploading new version to Cloudflare..." -ForegroundColor Cyan
-    $uploadOutput = wrangler versions upload 2>&1 | Out-String
+    $uploadOutput = Invoke-Wrangler versions upload 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: Upload failed!" -ForegroundColor Red
         Write-Host $uploadOutput -ForegroundColor Red
@@ -167,7 +188,7 @@ else
     Write-Host ""
     
     Write-Host "[Step 5/5] Deploying version $versionId to production..." -ForegroundColor Cyan
-    wrangler versions deploy "${versionId}@100" --yes
+    Invoke-Wrangler versions deploy "${versionId}@100" --yes
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: Deployment failed!" -ForegroundColor Red
         exit 1

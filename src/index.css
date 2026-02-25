@@ -76,6 +76,12 @@
       linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
     background-attachment: fixed;
   }
+
+  @media (max-width: 1024px) {
+    body {
+      background-attachment: scroll;
+    }
+  }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
     text-wrap: balance;

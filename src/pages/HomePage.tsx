@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { motion, Transition } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Camera, MapPin, Check } from 'lucide-react';
-import Zoom from 'yet-another-react-lightbox/plugins/zoom';
-import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import SectionHeading from '@/components/SectionHeading';
@@ -18,12 +16,12 @@ import { queryKeys } from '@/lib/query-keys';
 
 import type { Article, ArticleListResponse, GalleryImage } from '@shared/types';
 
-const Lightbox = lazy(() => import('yet-another-react-lightbox'));
+const HomeLightbox = lazy(() => import('@/components/home/HomeLightbox'));
 const R2_BASE_URL = 'https://img.ngesti-dharma.com';
 const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7';
 const GOOGLE_MAPS_EMBED_URL =
   'https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed';
-const heroImage = `${R2_BASE_URL}/body/sunrise2-ngestidharma.webp`;
+const heroImage = `${R2_BASE_URL}/body/Sunrise-NgestiDharma.webp`;
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
@@ -95,6 +93,30 @@ const ArticleCardSkeleton = () => (
 );
 export function HomePage() {
   const [lightboxIndex, setLightboxIndex] = useState(-1);
+  const [contentQueriesEnabled, setContentQueriesEnabled] = useState(false);
+
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const enableQueries = () => {
+      timeoutId = setTimeout(() => {
+        setContentQueriesEnabled(true);
+      }, 500);
+    };
+
+    if (document.readyState === 'complete') {
+      enableQueries();
+    } else {
+      window.addEventListener('load', enableQueries, { once: true });
+    }
+
+    return () => {
+      window.removeEventListener('load', enableQueries);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, []);
 
   const {
     data: articlesResponse,
@@ -103,6 +125,7 @@ export function HomePage() {
     queryKey: queryKeys.articles.list({ limit: 3 }),
     queryFn: () => api<ArticleListResponse>('/api/v1/articles?limit=3'),
     staleTime: 5 * 60 * 1000,
+    enabled: contentQueriesEnabled,
   });
 
   const {
@@ -112,6 +135,7 @@ export function HomePage() {
     queryKey: queryKeys.gallery.list({ limit: 8, random: true }),
     queryFn: () => api<GalleryImage[]>('/api/v1/gallery?random=1&limit=8'),
     staleTime: 10 * 60 * 1000,
+    enabled: contentQueriesEnabled,
   });
 
   const articles = articlesResponse?.items ?? [];
@@ -148,12 +172,7 @@ export function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-black/12 z-10" />
         <div className="absolute -left-28 top-20 h-64 w-64 rounded-full bg-brand-accent/20 blur-3xl z-10" aria-hidden="true" />
         <div className="absolute -right-20 bottom-12 h-56 w-56 rounded-full bg-brand-primary/20 blur-3xl z-10" aria-hidden="true" />
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.2, ease: 'easeOut' }}
-        >
+        <div className="absolute inset-0">
           <OptimizedImage
             src={heroImage}
             alt="Pura Ngesti Dharma"
@@ -162,35 +181,25 @@ export function HomePage() {
             objectFit="cover"
             sizes="100vw"
             width={1920}
+            height={1080}
           />
-        </motion.div>
+        </div>
 
         <div className="relative z-20 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
           <div className="max-w-[640px] lg:max-w-[760px] rounded-2xl border border-white/20 bg-black/22 backdrop-blur-sm px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
-            <motion.h1
+            <h1
               className="text-4xl sm:text-6xl md:text-7xl lg:text-7xl font-display font-bold leading-[0.95] tracking-tight drop-shadow-sm"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
             >
               <span className="block">Harmoni Spiritual di</span>
               <span className="block">Jantung Banyuwangi.</span>
-            </motion.h1>
-            <motion.p
+            </h1>
+            <p
               className="mt-4 max-w-[560px] text-base sm:text-lg md:text-xl text-white/90 drop-shadow-sm leading-relaxed"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
             >
               Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
-            </motion.p>
+            </p>
 
-            <motion.div
-              className="mt-7 flex flex-wrap items-center gap-4"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.6 }}
-            >
+            <div className="mt-7 flex flex-wrap items-center gap-4">
               <Button
                 asChild
                 size="lg"
@@ -208,7 +217,7 @@ export function HomePage() {
                   Lokasi Kami
                 </a>
               </Button>
-            </motion.div>
+            </div>
           </div>
         </div>
         
@@ -271,7 +280,7 @@ export function HomePage() {
               </p>
             </motion.div>
             <div className="grid md:grid-cols-2 gap-8" aria-busy={isArticlesLoading} aria-live="polite">
-              {isArticlesLoading ? (
+              {!contentQueriesEnabled || isArticlesLoading ? (
                 <>
                   <ArticleCardSkeleton />
                   <ArticleCardSkeleton />
@@ -327,7 +336,7 @@ export function HomePage() {
             </motion.div>
 
             <div aria-busy={isGalleryLoading} aria-live="polite">
-              {isGalleryLoading ? (
+              {!contentQueriesEnabled || isGalleryLoading ? (
                 <div className="grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 md:[grid-auto-rows:90px] md:grid-flow-dense">
                   {HOME_GALLERY_MASONRY.map((layout, index) => (
                     <div
@@ -449,21 +458,11 @@ export function HomePage() {
 
       {/* Lightbox */}
       <Suspense fallback={null}>
-        <Lightbox
+        <HomeLightbox
           open={lightboxIndex >= 0}
           index={lightboxIndex}
-          close={() => setLightboxIndex(-1)}
           slides={lightboxSlides}
-          plugins={[Zoom]}
-          zoom={{
-            maxZoomPixelRatio: 4,
-            scrollToZoom: true,
-          }}
-          carousel={{ finite: false }}
-          controller={{ closeOnBackdropClick: true }}
-          styles={{
-            container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
-          }}
+          onClose={() => setLightboxIndex(-1)}
         />
       </Suspense>
 

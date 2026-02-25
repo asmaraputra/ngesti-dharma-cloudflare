@@ -36,7 +36,7 @@ Before writing ANY code for this project:
 - **Dev server:** `bun dev` (starts Vite frontend + Hono worker on `http://localhost:3000`)
 - **Build:** `bun run build` (builds frontend + worker)
 - **Lint:** `bun lint` (ESLint check)
-- **Deploy:** See deployment section below (Wrangler CLI has known issues)
+- **Deploy:** See deployment section below (use version-based deploy scripts)
 - **Preview:** `bun preview` (preview production build locally)
 
 ## Vite 7 Specifics
@@ -48,7 +48,7 @@ Before writing ANY code for this project:
 
 ### Deployment Workflow
 
-⚠️ **NOTE:** `wrangler deploy` command has bugs with Workers + Assets setup in v4.49.0
+⚠️ **NOTE:** Avoid direct `wrangler deploy` for this project setup. Use version-based workflow (`versions upload` + `versions deploy`) via scripts.
 
 **Two deployment options available:**
 
@@ -145,9 +145,15 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 ├─ shared/           → Shared TypeScript types (Article, GalleryImage, PaginationInfo, etc.)
 ├─ public/           → Static assets
 ├─ scripts/          → Deployment & utility scripts (deploy-code.ps1, etc.)
-├─ prompts/          → AI prompt templates
 └─ tailwind.config.js → Tailwind V3 configuration
 ```
+
+## UI Consistency Rules (Latest)
+
+- Use `SectionHeading` (`src/components/SectionHeading.tsx`) for section titles on content sections.
+- Use `OrnamentalDivider` (`src/components/OrnamentalDivider.tsx`) for decorative section transitions (for example above footer).
+- Avoid fixed physical-unit spacing like `px-[5cm]`; use responsive padding scale: `px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48`.
+- Use readable contrast on light backgrounds (`text-gray-700` for paragraph/body text by default).
 
 ## Development Patterns & Constraints
 
@@ -181,7 +187,7 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 
 **Backend**
 - Hono v4.8+ on Cloudflare Workers
-- API routes in `worker/src`
+- API routes in `worker/routes` (mounted from `worker/index.ts`)
 - Durable Objects for persistence
 - Pino for logging
 
@@ -282,10 +288,13 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Frontend and worker rebuild separately on changes during dev
 
 ### Wrangler CLI Issues
-- **`wrangler deploy` BROKEN** in v4.49.0 with Workers + Assets
-  - Error: "`wrangler init --from-dash` is not yet supported for Workers with Assets"
-  - **Workaround:** Use `wrangler versions upload` then `wrangler versions deploy`
-- **Environment warning:** Wrangler shows warning about multiple environments
+- **Use version-based deploy only**
+  - Use `wrangler versions upload` then `wrangler versions deploy`
+  - Prefer `bun run deploy:code` or `bun run deploy:full:win` scripts
+- **PATH precedence gotcha (Windows + Bun):**
+  - `bun run ...` can pick older `C:\Users\<user>\.bun\bin\wrangler.exe` first
+  - Deploy scripts now force npm-global Wrangler (`%APPDATA%\npm\wrangler.cmd`) and print active path/version at startup
+- **Environment warning:** Wrangler may show warning about multiple environments
   - Safe to ignore, configuration is correct
   - Use `--env=""` flag to suppress warning
 
@@ -294,6 +303,8 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
   - `wrangler.jsonc` (contains Turnstile site keys) → in `.gitignore`
   - `.dev.vars` (contains secrets) → in `.gitignore`
   - `.env.local` (contains local config) → in `.gitignore`
+  - build/cache artifacts (`dist/`, `.eslintcache`) unless intentionally updating generated outputs
+  - local screenshots/debug captures (`*.png`, `*.jpg`, `*.jpeg`) unless explicitly requested for review assets
 - **Droid Shield:** Will block pushes if secrets detected in commits
 - **reCAPTCHA keys:**
   - Site key (public) safe in client code

@@ -67,7 +67,7 @@ export function OptimizedImage({
     if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
       setIsLoaded(true);
     }
-  }, [src, priority]);
+  }, [src]);
 
   // Fallback timeout: force show image if loading stuck (fixes mobile/slow network issues)
   useEffect(() => {
@@ -206,6 +206,7 @@ export function OptimizedImage({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
+          <title>Image unavailable</title>
           <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
           <circle cx="8.5" cy="8.5" r="1.5" />
           <polyline points="21 15 16 10 5 21" />
@@ -236,7 +237,7 @@ export function OptimizedImage({
         loading={priority ? 'eager' : 'lazy'}
         // @ts-expect-error - React 18 doesn't fully support fetchpriority yet
         fetchpriority={priority ? 'high' : undefined}
-        decoding="async"
+        decoding={priority ? 'auto' : 'async'}
         onLoad={handleLoad}
         onError={handleError}
         className={`w-full h-full ${

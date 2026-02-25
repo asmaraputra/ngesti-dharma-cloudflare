@@ -4,10 +4,31 @@
 
 $ErrorActionPreference = "Stop"
 
+# Force npm-global Wrangler first to avoid old Bun-shim version on PATH
+$npmGlobalWrangler = Join-Path $env:APPDATA "npm\wrangler.cmd"
+if (Test-Path $npmGlobalWrangler) {
+    $script:WranglerCmd = $npmGlobalWrangler
+} else {
+    $wranglerCommand = Get-Command wrangler -ErrorAction Stop
+    $script:WranglerCmd = $wranglerCommand.Source
+}
+
+function Invoke-Wrangler {
+    param(
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$Args
+    )
+
+    & $script:WranglerCmd @Args
+}
+
 Write-Host ""
 Write-Host "======================================" -ForegroundColor Magenta
 Write-Host "  Ngesti Dharma - Code Deployment" -ForegroundColor Magenta
 Write-Host "======================================" -ForegroundColor Magenta
+Write-Host ""
+Write-Host "Using Wrangler: $script:WranglerCmd" -ForegroundColor Gray
+Invoke-Wrangler --version
 Write-Host ""
 
 # Load environment variables from .env.local if exists (for cache purge)
@@ -62,7 +83,7 @@ Write-Host ""
 Write-Host "[Step 2/3] Uploading to Cloudflare..." -ForegroundColor Cyan
 # Capture output, warnings go to stderr but we check exit code
 # Use --env="" to suppress multiple environments warning (safe, config is correct)
-$uploadOutput = & wrangler versions upload --env="" 2>&1 | Out-String
+$uploadOutput = Invoke-Wrangler versions upload --env="" 2>&1 | Out-String
 $uploadExitCode = $LASTEXITCODE
 
 if ($uploadExitCode -ne 0) {
@@ -88,7 +109,7 @@ if ($uploadOutput -match "Worker Version ID:\s*([a-f0-9\-]+)") {
 Write-Host ""
 
 Write-Host "[Step 3/3] Deploying version $versionId to production..." -ForegroundColor Cyan
-$deployOutput = & wrangler versions deploy "${versionId}@100" --yes --env="" 2>&1 | Out-String
+$deployOutput = Invoke-Wrangler versions deploy "${versionId}@100" --yes --env="" 2>&1 | Out-String
 $deployExitCode = $LASTEXITCODE
 
 if ($deployExitCode -ne 0) {

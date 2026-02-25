@@ -6,7 +6,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 
 ## Key Features
 
-- **Stunning Homepage:** Full-screen hero with smooth animations
+- **Stunning Homepage:** Full-screen hero optimized for mobile performance
 - **Rich Text Articles:** TinyMCE editor with auto image upload to R2
 - **Immersive Gallery:** Masonry layout with lightbox viewer
 - **Admin Dashboard:** Manage articles, gallery, and content
@@ -112,7 +112,7 @@ Images are stored in Cloudflare R2 with the following optimizations:
 
 | Feature | Implementation |
 |---------|---------------|
-| Client compression | Max 500KB, 1600px before upload |
+| Client compression | Max 1MB, 1920px before upload |
 | Supported formats | JPEG, PNG, GIF, WebP, AVIF |
 | Caching | `Cache-Control: max-age=31536000, immutable` |
 | Lazy loading | Intersection Observer via `OptimizedImage` |
@@ -139,11 +139,11 @@ Images are stored in Cloudflare R2 with the following optimizations:
 |----------|--------|-------------|
 | `/api/v1/categories` | GET | List all categories |
 | `/api/v1/categories` | POST | Create new category |
-| `/api/v1/categories/:name` | DELETE | Delete category |
+| `/api/v1/categories/:id` | DELETE | Delete category |
 
 ## Deployment
 
-> **Note:** `wrangler deploy` has bugs with Workers + Assets. Use version-based deployment:
+> **Note:** Avoid direct `wrangler deploy` for this setup. Use version-based deployment scripts (`versions upload` + `versions deploy`).
 
 ### Code-Only Deploy
 ```sh
@@ -165,6 +165,14 @@ bun run deploy:full:win
 # Linux/Mac
 bun run deploy:full
 ```
+
+### Wrangler Version Consistency (Windows)
+
+Saat menjalankan deploy via `bun run ...`, PATH Windows bisa memilih Wrangler lama dari Bun shim.
+
+- Script deploy di project ini sudah memaksa penggunaan npm-global Wrangler (`%APPDATA%\npm\wrangler.cmd`)
+- Di awal deploy script akan tampil baris `Using Wrangler: ...` dan output `--version`
+- Pastikan versi yang tampil sesuai versi terbaru yang terpasang di mesin kamu
 
 ## Scripts
 
