@@ -117,17 +117,10 @@ export default ({ mode }: { mode: string }) => {
       rollupOptions: {
         output: {
           sourcemapExcludeSources: false,
-          // Safe chunk splitting - group by vendor category
+          // Stable chunk splitting - avoid aggressive vendor fragmentation
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              // Split react-dom separately (it's the heaviest chunk)
-              if (id.includes('react-dom')) {
-                return 'vendor-react-dom';
-              }
-              if (id.includes('react-router')) {
-                return 'vendor-router';
-              }
-              if (id.includes('/react/')) {
+              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
                 return 'vendor-react';
               }
               if (id.includes('@radix-ui')) {
@@ -138,12 +131,6 @@ export default ({ mode }: { mode: string }) => {
               }
               if (id.includes('framer-motion') || id.includes('motion')) {
                 return 'vendor-motion';
-              }
-              if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-')) {
-                return 'vendor-charts';
-              }
-              if (id.includes('yet-another-react-lightbox')) {
-                return 'vendor-lightbox';
               }
             }
           },
