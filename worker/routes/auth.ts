@@ -48,7 +48,7 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
           },
-          body: `secret=${recaptchaSecretKey}&response=${recaptchaToken}`,
+          body: `secret=${encodeURIComponent(recaptchaSecretKey)}&response=${encodeURIComponent(recaptchaToken)}`,
         });
 
         const verifyData = await verifyResponse.json<{

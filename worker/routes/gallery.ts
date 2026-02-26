@@ -180,6 +180,15 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
     const id = c.req.param('id');
 
     try {
+      // Fetch src before deleting so we can clean up R2 object if it's a local upload
+      const { results: existing } = await c.env.DB.prepare(
+        'SELECT src FROM gallery_images WHERE id = ?'
+      ).bind(id).all<{ src: string }>();
+
+      if (!existing || existing.length === 0) {
+        return notFound(c, 'Image not found');
+      }
+
       const result = await c.env.DB.prepare(
         'DELETE FROM gallery_images WHERE id = ?'
       ).bind(id).run();
@@ -189,9 +198,20 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
       }
 
       const changes = result.meta?.changes ?? 0;
-
       if (changes === 0) {
         return notFound(c, 'Image not found');
+      }
+
+      // Clean up R2 object if this is a locally uploaded file (not an external URL)
+      const src = existing[0].src;
+      const isLocalUpload = src.startsWith('/uploads/') || src.startsWith('/body/');
+      if (isLocalUpload && c.env.R2_IMAGES) {
+        // Extract the R2 key (strip leading slash)
+        const r2Key = src.replace(/^\//, '');
+        await c.env.R2_IMAGES.delete(r2Key).catch(() => {
+          // Non-fatal: log but don't fail the request if R2 cleanup fails
+          console.error('[GALLERY DELETE] Failed to delete R2 object:', r2Key);
+        });
       }
 
       return ok(c, { id, deleted: true });

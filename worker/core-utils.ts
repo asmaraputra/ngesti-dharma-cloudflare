@@ -58,19 +58,10 @@ export const isStr = (s: unknown): s is string => typeof s === 'string' && s.len
 export function sanitizeString(input: string): string {
   if (typeof input !== 'string') return '';
 
-  // Remove HTML tags
-  let sanitized = input.replace(/<[^>]*>/g, '');
-
-  // Escape special characters
-  sanitized = sanitized
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;')
-    .replace(/\//g, '&#x2F;');
-
-  return sanitized;
+  // Strip HTML tags only — do NOT escape entities.
+  // Values are stored in DB as plain text; escaping here causes double-encoding
+  // when content is later displayed inside HTML templates.
+  return input.replace(/<[^>]*>/g, '').trim();
 }
 
 /**

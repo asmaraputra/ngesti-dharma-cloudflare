@@ -84,16 +84,24 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     try {
+      const isAuthenticated = await c.get('isAuthenticated' as never);
       const { results } = await c.env.DB.prepare(
-        'SELECT * FROM articles WHERE slug = ?'
+        isAuthenticated
+          ? 'SELECT * FROM articles WHERE slug = ?'
+          : "SELECT * FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)"
       ).bind(slug).all<Article>();
 
       if (!results || results.length === 0) {
         return notFound(c, 'Article not found');
       }
 
-      const response = ok(c, results[0]);
-      response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`);
+      const article = results[0];
+      const response = ok(c, article);
+      // Only cache published articles — drafts must not be served from cache
+      if (article.status !== 'draft') {
+        response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`);
+      }
+      return response;
       return response;
     } catch (error) {
       return internalError(c, 'Failed to fetch article', error);

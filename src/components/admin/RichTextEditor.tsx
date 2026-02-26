@@ -151,33 +151,29 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
         formData.append('file', blobInfo.blob(), blobInfo.filename());
         formData.append('folder', 'articles');
 
-        try {
-            progress(10);
+        progress(10);
 
-            const response = await fetch('/api/upload/image', {
-                method: 'POST',
-                body: formData,
-            });
+        const response = await fetch('/api/upload/image', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include',
+        });
 
-            progress(80);
+        progress(80);
 
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || 'Upload failed');
-            }
-
-            const result = await response.json();
-            progress(100);
-
-            if (result.success && result.data?.url) {
-                return result.data.url;
-            }
-
-            throw new Error('Invalid response from server');
-        } catch (error) {
-            console.error('Image upload error:', error);
-            throw error;
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || 'Upload failed');
         }
+
+        const result = await response.json();
+        progress(100);
+
+        if (result.success && result.data?.url) {
+            return result.data.url;
+        }
+
+        throw new Error('Invalid response from server');
     };
 
     return (
@@ -192,7 +188,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                 plugins: [
                     'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
                     'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
-                    'insertdatetime', 'media', 'table', 'code', 'help', 'wordcount'
+                    'insertdatetime', 'media', 'table', 'help', 'wordcount'
                 ],
                 toolbar: 'undo redo | blocks | ' +
                     'bold italic forecolor | alignleft aligncenter ' +

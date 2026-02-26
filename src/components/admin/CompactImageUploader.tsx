@@ -32,6 +32,7 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
     const response = await fetch('/api/upload/image', {
       method: 'POST',
       body: formData,
+      credentials: 'include',
     });
 
     if (!response.ok) {
@@ -76,7 +77,6 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
         fileInputRef.current.value = "";
       }
     } catch (error) {
-      console.error("Upload error:", error);
       toast.error(error instanceof Error ? error.message : "Upload failed");
     } finally {
       setIsUploading(false);

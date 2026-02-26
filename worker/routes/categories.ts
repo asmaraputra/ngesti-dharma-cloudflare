@@ -64,6 +64,15 @@ export function categoryRoutes(app: Hono<{ Bindings: Env }>) {
     try {
       const id = c.req.param('id');
 
+      // Prevent deleting a category that is still in use by articles
+      const { results: inUse } = await c.env.DB.prepare(
+        'SELECT id FROM articles WHERE category = ? LIMIT 1'
+      ).bind(id).all();
+
+      if (inUse && inUse.length > 0) {
+        return bad(c, 'Kategori masih digunakan oleh artikel. Hapus atau pindahkan artikel terlebih dahulu.');
+      }
+
       await c.env.DB.prepare(
         'DELETE FROM categories WHERE id = ?'
       ).bind(id).run();

@@ -43,7 +43,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const timestamp = Date.now();
-      const randomStr = Math.random().toString(36).substring(2, 10);
+      const randomStr = crypto.randomUUID().replace(/-/g, '').substring(0, 8);
       const filename = `${folder}/${timestamp}-${randomStr}.${ext}`;
 
       const arrayBuffer = await file.arrayBuffer();

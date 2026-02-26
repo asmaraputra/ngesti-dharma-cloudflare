@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -26,6 +27,14 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
       alt: initialData?.alt || '',
     },
   });
+
+  // Reset form setiap kali initialData berubah (fix stale form state saat edit→add atau edit→edit lain)
+  useEffect(() => {
+    form.reset({
+      src: initialData?.src || '',
+      alt: initialData?.alt || '',
+    });
+  }, [initialData, form]);
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

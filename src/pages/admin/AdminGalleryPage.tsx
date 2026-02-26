@@ -1,73 +1,56 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PlusCircle, Edit, Trash2, ArrowLeft, Home } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 import type { GalleryImage } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { toast } from 'sonner';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
+
 export function AdminGalleryPage() {
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingImage, setEditingImage] = useState<GalleryImage | null>(null);
-  const fetchImages = async () => {
-    setIsLoading(true);
-    try {
-      const data = await api<GalleryImage[]>('/api/gallery');
-      setImages(data);
-    } catch {
-      toast.error('Failed to fetch gallery images.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  useEffect(() => {
-    fetchImages();
-  }, []);
+  const queryClient = useQueryClient();
+
+  const { data: images = [], isLoading } = useQuery({
+    queryKey: queryKeys.gallery.all,
+    queryFn: () => api<GalleryImage[]>('/api/gallery'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api(`/api/gallery/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Image deleted successfully.');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
+    },
+    onError: () => toast.error('Failed to delete image.'),
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: (values: { src: string; alt: string }) =>
+      editingImage
+        ? api(`/api/gallery/${editingImage.id}`, { method: 'PUT', body: JSON.stringify(values) })
+        : api('/api/gallery', { method: 'POST', body: JSON.stringify(values) }),
+    onSuccess: () => {
+      toast.success(editingImage ? 'Image updated successfully!' : 'Image added successfully!');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
+      setIsDialogOpen(false);
+    },
+    onError: () => toast.error(`Failed to ${editingImage ? 'update' : 'add'} image.`),
+  });
+
   const handleOpenDialog = (image: GalleryImage | null = null) => {
     setEditingImage(image);
     setIsDialogOpen(true);
   };
-  const handleDelete = async (id: string) => {
-    try {
-      await api(`/api/gallery/${id}`, { method: 'DELETE' });
-      toast.success('Image deleted successfully.');
-      fetchImages();
-    } catch {
-      toast.error('Failed to delete image.');
-    }
-  };
-  const handleSubmit = async (values: { src: string; alt: string }) => {
-    setIsSubmitting(true);
-    try {
-      if (editingImage) {
-        await api(`/api/gallery/${editingImage.id}`, {
-          method: 'PUT',
-          body: JSON.stringify(values),
-        });
-        toast.success('Image updated successfully!');
-      } else {
-        await api('/api/gallery', {
-          method: 'POST',
-          body: JSON.stringify(values),
-        });
-        toast.success('Image added successfully!');
-      }
-      fetchImages();
-      setIsDialogOpen(false);
-    } catch {
-      toast.error(`Failed to ${editingImage ? 'update' : 'add'} image.`);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+
   return (
     <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
       <div className="w-full">
@@ -96,10 +79,11 @@ export function AdminGalleryPage() {
             {images.map((image) => (
               <Card key={image.id} className="overflow-hidden">
                 <CardHeader className="p-0">
-                  <OptimizedImage 
-                    src={image.src} 
-                    alt={image.alt} 
-                    className="w-full h-40" 
+                  <OptimizedImage
+                    src={image.src}
+                    alt={image.alt}
+                    className="w-full h-40"
+                    objectFit="cover"
                   />
                 </CardHeader>
                 <CardContent className="p-4">
@@ -117,15 +101,19 @@ export function AdminGalleryPage() {
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogTitle>Hapus gambar?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          This action cannot be undone. This will permanently delete the image from the gallery.
+                          Tindakan ini tidak dapat dibatalkan. Gambar akan dihapus secara permanen dari galeri.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDelete(image.id)} className="bg-destructive hover:bg-destructive/90">
-                          Delete
+                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => deleteMutation.mutate(image.id)}
+                          className="bg-destructive hover:bg-destructive/90"
+                          disabled={deleteMutation.isPending}
+                        >
+                          Hapus
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -153,9 +141,9 @@ export function AdminGalleryPage() {
             </DialogDescription>
           </DialogHeader>
           <GalleryEditorForm
-            onSubmit={handleSubmit}
-            initialData={editingImage || {}}
-            isSubmitting={isSubmitting}
+            onSubmit={submitMutation.mutate}
+            initialData={editingImage ?? {}}
+            isSubmitting={submitMutation.isPending}
           />
         </DialogContent>
       </Dialog>

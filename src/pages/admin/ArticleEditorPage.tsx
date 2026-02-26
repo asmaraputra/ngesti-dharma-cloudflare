@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useEffect, useState, useRef, useDeferredValue } from 'react';
+import { useParams, useNavigate, Link, useBlocker } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { RichTextEditor } from '@/components/admin/RichTextEditor';
@@ -58,6 +59,8 @@ export function ArticleEditorPage() {
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [isAddingCategory, setIsAddingCategory] = useState(false);
+  // Category deletion confirmation state
+  const [categoryToDelete, setCategoryToDelete] = useState<{ id: string; name: string } | null>(null);
 
   const form = useForm<z.infer<typeof articleSchema>>({
     resolver: zodResolver(articleSchema),
@@ -79,7 +82,7 @@ export function ArticleEditorPage() {
         const data = await api<Category[]>('/api/v1/categories');
         setCategories(data);
       } catch (error) {
-        console.error('Failed to fetch categories:', error);
+        // Categories fetch failure is non-critical; silently continue
       } finally {
         setIsLoadingCategories(false);
       }
@@ -137,7 +140,14 @@ export function ArticleEditorPage() {
 
   // Delete category
   const handleDeleteCategory = async (categoryId: string, categoryName: string) => {
-    if (!confirm(`Hapus kategori "${categoryName}"?`)) return;
+    setCategoryToDelete({ id: categoryId, name: categoryName });
+  };
+
+  const confirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+    const { id: categoryId, name: categoryName } = categoryToDelete;
+    setCategoryToDelete(null);
+
     
     try {
       await api(`/api/v1/categories/${categoryId}`, { method: 'DELETE' });
@@ -155,14 +165,21 @@ export function ArticleEditorPage() {
 
   // Watch form values for real-time preview
   const watchedValues = useWatch({ control: form.control });
+  // Debounce preview updates — only recalculate after user pauses typing
+  const deferredWatched = useDeferredValue(watchedValues);
   const previewData = {
-    title: watchedValues.title || '',
-    imageUrl: watchedValues.imageUrl || '',
-    author: watchedValues.author || '',
-    date: watchedValues.date || '',
-    excerpt: watchedValues.excerpt || '',
-    content: watchedValues.content || '',
+    title: deferredWatched.title || '',
+    imageUrl: deferredWatched.imageUrl || '',
+    author: deferredWatched.author || '',
+    date: deferredWatched.date || '',
+    excerpt: deferredWatched.excerpt || '',
+    content: deferredWatched.content || '',
   };
+  // Unsaved changes warning (Q6)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      form.formState.isDirty && currentLocation.pathname !== nextLocation.pathname
+  );
 
   // AI Summary Generation
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
@@ -528,6 +545,46 @@ export function ArticleEditorPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delete category confirmation dialog (B14) */}
+      {categoryToDelete && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setCategoryToDelete(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Hapus Kategori?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Kategori <strong>{categoryToDelete.name}</strong> akan dihapus secara permanen.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Batal</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDeleteCategory} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                Hapus
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
+      {/* Unsaved changes navigation blocker (Q6) */}
+      {blocker.state === 'blocked' && (
+        <AlertDialog open>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Tinggalkan halaman?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Artikel belum disimpan. Perubahan akan hilang jika Anda meninggalkan halaman ini.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => blocker.reset()}>Tetap di sini</AlertDialogCancel>
+              <AlertDialogAction onClick={() => blocker.proceed()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                Tinggalkan
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

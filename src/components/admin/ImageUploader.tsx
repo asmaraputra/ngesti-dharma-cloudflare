@@ -33,6 +33,7 @@ export function ImageUploader({
       const response = await fetch('/api/upload/image', {
         method: 'POST',
         body: formData,
+        credentials: 'include',
       });
 
       if (!response.ok) {
@@ -68,7 +69,6 @@ export function ImageUploader({
       onUploadSuccess(url);
       toast.success('Image uploaded successfully');
     } catch (error) {
-      console.error('Upload error:', error);
       toast.error(error instanceof Error ? error.message : 'Upload failed');
     } finally {
       setIsUploading(false);

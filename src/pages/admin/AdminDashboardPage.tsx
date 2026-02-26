@@ -1,50 +1,47 @@
-import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlusCircle, Edit, Trash2, BookText, Image, Home } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 import type { Article, ArticleListResponse } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
 const AdminArticlesChart = lazy(() => import('@/components/admin/AdminArticlesChart'));
 
 export function AdminDashboardPage() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const logout = useAdminStore((state) => state.logout);
-  const fetchArticles = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await api<ArticleListResponse>('/api/articles?include_drafts=true');
-      setArticles(data.items || []);
-    } catch {
-      toast.error('Failed to fetch articles.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    fetchArticles();
-  }, [fetchArticles]);
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: queryKeys.articles.all,
+    queryFn: () => api<ArticleListResponse>('/api/articles?include_drafts=true'),
+    select: (d) => d.items ?? [],
+  });
+  const articles: Article[] = data ?? [];
+
+  const deleteMutation = useMutation({
+    mutationFn: (slug: string) => api(`/api/articles/${slug}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Article deleted successfully.');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all });
+    },
+    onError: () => toast.error('Failed to delete article.'),
+  });
+
   const handleLogout = () => {
     logout();
     navigate('/admin/login');
   };
-  const handleDelete = async (slug: string) => {
-    try {
-      await api(`/api/articles/${slug}`, { method: 'DELETE' });
-      toast.success('Article deleted successfully.');
-      fetchArticles(); // Refresh list
-    } catch {
-      toast.error('Failed to delete article.');
-    }
-  };
+
   return (
     <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
       <div className="w-full">
@@ -99,6 +96,7 @@ export function AdminDashboardPage() {
               </Link>
             </CardContent>
           </Card>
+
           <Card className="lg:col-span-2">
             <CardHeader>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -126,7 +124,14 @@ export function AdminDashboardPage() {
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow><TableCell colSpan={4} className="text-center h-24">Loading articles...</TableCell></TableRow>
+                      Array.from({ length: 5 }).map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                          <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
+                          <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
+                          <TableCell className="text-right"><Skeleton className="h-8 w-16 ml-auto" /></TableCell>
+                        </TableRow>
+                      ))
                     ) : articles.length > 0 ? (
                       articles.map((article) => (
                         <TableRow key={article.slug}>
@@ -152,15 +157,19 @@ export function AdminDashboardPage() {
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogTitle>Hapus artikel?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the article.
+                                    Tindakan ini tidak dapat dibatalkan. Artikel akan dihapus secara permanen.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleDelete(article.slug)} className="bg-destructive hover:bg-destructive/90">
-                                    Delete
+                                  <AlertDialogCancel>Batal</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => deleteMutation.mutate(article.slug)}
+                                    className="bg-destructive hover:bg-destructive/90"
+                                    disabled={deleteMutation.isPending}
+                                  >
+                                    Hapus
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
