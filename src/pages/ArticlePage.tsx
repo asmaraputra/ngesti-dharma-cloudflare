@@ -19,6 +19,7 @@ import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
 import { CommentSection } from '@/components/blog/CommentSection';
 import type { Article, ArticleListResponse } from '@shared/types';
+import DOMPurify from 'isomorphic-dompurify';
 const ArticlePageSkeleton = () => (
   <div>
     <Skeleton className="w-full h-96 rounded-lg mb-8" />
@@ -178,8 +179,8 @@ export function ArticlePage() {
             <div
               ref={proseRef}
               className="prose lg:prose-lg max-w-none text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML berasal dari editor tepercaya dan diproses transformContentImages sebelum render.
-              dangerouslySetInnerHTML={{ __html: transformContentImages(article.content) }}
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(transformContentImages(article.content)) }}
             />
 
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />

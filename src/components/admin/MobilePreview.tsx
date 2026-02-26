@@ -1,4 +1,5 @@
 import { OptimizedImage } from '@/components/OptimizedImage';
+import DOMPurify from 'isomorphic-dompurify';
 
 interface ArticlePreviewData {
   title: string;
@@ -145,8 +146,9 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                   >
                     {data.content ? (
                       <div 
+                        // biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
                         dangerouslySetInnerHTML={{ 
-                          __html: data.content.substring(0, 800) + (data.content.length > 800 ? '...' : '')
+                          __html: DOMPurify.sanitize(data.content.substring(0, 800) + (data.content.length > 800 ? '...' : ''))
                         }} 
                       />
                     ) : data.excerpt ? (

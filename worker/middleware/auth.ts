@@ -154,13 +154,12 @@ export function clearSessionCookie(c: Context<{ Bindings: Env }>): void {
 
 /**
  * Get session secret from environment
- * Falls back to ADMIN_PASSWORD if SESSION_SECRET not set
+ * SESSION_SECRET is required - no fallback to ADMIN_PASSWORD
  */
 function getSessionSecret(c: Context<{ Bindings: Env }>): string {
-  // Prefer dedicated SESSION_SECRET, fallback to ADMIN_PASSWORD
-  const secret = (c.env as { SESSION_SECRET?: string }).SESSION_SECRET || c.env.ADMIN_PASSWORD;
+  const secret = (c.env as { SESSION_SECRET?: string }).SESSION_SECRET;
   if (!secret) {
-    throw new Error('SESSION_SECRET or ADMIN_PASSWORD must be configured');
+    throw new Error('SESSION_SECRET environment variable is required but not set. Run: wrangler secret put SESSION_SECRET');
   }
   return secret;
 }
@@ -208,32 +207,10 @@ export async function requireAuth(c: Context<{ Bindings: Env }>, next: Next): Pr
 }
 
 /**
- * BACKWARD COMPATIBILITY: Check for legacy 'auth=true' cookie
- * This allows a graceful migration period. Should be removed after migration.
- */
-export async function isAuthenticatedLegacy(c: Context<{ Bindings: Env }>): Promise<boolean> {
-  // First check new signed session
-  const newAuth = await isAuthenticated(c);
-  if (newAuth) return true;
-  
-  // Fallback to legacy check (TEMPORARY)
-  const cookieHeader = c.req.header('Cookie') || '';
-  const cookies = parseCookies(cookieHeader);
-  return cookies['auth'] === 'true';
-}
-
-/**
- * Backward compatible auth middleware - supports both old and new auth
+ * Backward compatible auth middleware
+ * NOTE: Legacy 'auth=true' cookie bypass has been removed.
+ * Only signed HMAC session tokens are accepted.
  */
 export async function requireAuthCompat(c: Context<{ Bindings: Env }>, next: Next): Promise<Response | void> {
-  const authenticated = await isAuthenticatedLegacy(c);
-  
-  if (!authenticated) {
-    return c.json(
-      { success: false, error: 'Unauthorized' },
-      401
-    );
-  }
-  
-  await next();
+  return requireAuth(c, next);
 }

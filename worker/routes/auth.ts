@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
-import { ok } from '../core-utils';
+import { ok, checkRateLimit } from '../core-utils';
 import { 
   createSession, 
   setSessionCookie, 
   clearSessionCookie, 
-  isAuthenticatedLegacy 
+  isAuthenticated
 } from '../middleware/auth';
 
 export function authRoutes(app: Hono<{ Bindings: Env }>) {
@@ -26,6 +26,12 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
       return c.json({ success: false, error: 'Password is required' }, 400);
     }
 
+    // Rate limit: 5 attempts per 15 minutes per IP (brute-force protection)
+    const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'unknown';
+    const allowed = await checkRateLimit(c.env.DB, `login:${ip}`, 5, 15 * 60);
+    if (!allowed) {
+      return c.json({ success: false, error: 'Too many login attempts. Try again in 15 minutes.' }, 429);
+    }
     if (recaptchaEnabled) {
       if (!recaptchaToken || typeof recaptchaToken !== 'string') {
         return c.json({ success: false, error: 'CAPTCHA verification failed' }, 400);
@@ -62,7 +68,18 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
       }
     }
 
-    if (password === adminPassword) {
+    // Constant-time comparison to prevent timing attacks
+    // Encode both strings as Uint8Array and compare byte-by-byte
+    const encoder = new TextEncoder();
+    const passwordBytes = encoder.encode(password);
+    const storedBytes = encoder.encode(adminPassword);
+
+    let match = passwordBytes.length === storedBytes.length;
+    for (let i = 0; i < Math.max(passwordBytes.length, storedBytes.length); i++) {
+      if ((passwordBytes[i] ?? 0) !== (storedBytes[i] ?? 0)) match = false;
+    }
+
+    if (match) {
       // Create signed session token (secure)
       const sessionToken = await createSession(c);
       setSessionCookie(c, sessionToken);
@@ -81,8 +98,7 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 
   // Check auth status by verifying signed session token
   app.get('/admin/check', async (c) => {
-    // Use backward-compatible check during migration
-    const isAuthenticated = await isAuthenticatedLegacy(c);
-    return c.json({ success: true, data: { isAuthenticated } });
+    const authenticated = await isAuthenticated(c);
+    return c.json({ success: true, data: { isAuthenticated: authenticated } });
   });
 }

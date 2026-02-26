@@ -205,17 +205,12 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                 automatic_uploads: true,
                 images_reuse_filename: false,
 
-                // Paste configuration - optimized for Word content
+                // Paste configuration - TinyMCE 8 handles Word content automatically
                 paste_data_images: true,
                 paste_as_text: false,             // Keep HTML formatting
                 paste_remove_styles_if_webkit: true,  // Clean WebKit styles
-                paste_retain_style_properties: 'font-weight,font-style,text-decoration', // Keep important formatting
                 paste_merge_formats: true,        // Merge similar formats
                 paste_tab_spaces: 4,              // Convert tabs to spaces
-
-                // Word-specific paste settings
-                paste_word_valid_elements: 'p,b,strong,i,em,u,ol,ul,li,h1,h2,h3,h4,a[href],img[src|alt],blockquote,code,pre,br',
-                paste_enable_default_filters: true,   // Enable built-in Word filters
 
                 paste_preprocess: (_plugin, args) => {
                     args.content = sanitizePastedHtml(args.content);

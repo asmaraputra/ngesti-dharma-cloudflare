@@ -6,10 +6,14 @@ import type { Context } from "hono";
 import type { D1Database } from '@cloudflare/workers-types';
 import DOMPurify from 'isomorphic-dompurify';
 
+interface WorkersAIBinding {
+  run(model: string, input: unknown): Promise<unknown>;
+}
+
 export interface Env {
   DB: D1Database;
   R2_IMAGES: R2Bucket;
-  AI: Ai;
+  AI: WorkersAIBinding;
   // Security: Admin password should be set via Cloudflare Workers environment variable
   // Set via: wrangler secret put ADMIN_PASSWORD
   ADMIN_PASSWORD?: string;
@@ -198,8 +202,8 @@ export async function checkRateLimit(
     return true;
   } catch (error) {
     console.error('Rate limit check failed:', error);
-    // Fail open - allow request if rate limit check fails
-    return true;
+    // Fail closed - deny request if rate limit check fails (security-critical)
+    return false;
   }
 }
 

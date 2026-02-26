@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
+import { checkRateLimit } from '../core-utils';
 
 interface VisitorStats {
   total_visitors: number;
@@ -69,6 +70,18 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 
       if (!visitorHash || typeof visitorHash !== 'string') {
         return c.json({ success: false, error: 'Invalid visitor hash' }, 400);
+      }
+
+      // Validate hash format: only alphanumeric/dash/underscore, max 128 chars
+      if (!/^[a-zA-Z0-9_-]{8,128}$/.test(visitorHash)) {
+        return c.json({ success: false, error: 'Invalid visitor hash format' }, 400);
+      }
+
+      // Rate limit: 10 tracking requests per minute per IP
+      const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'unknown';
+      const allowed = await checkRateLimit(c.env.DB, `analytics:${ip}`, 10, 60);
+      if (!allowed) {
+        return c.json({ success: false, error: 'Rate limit exceeded' }, 429);
       }
 
       const today = new Date().toISOString().split('T')[0];

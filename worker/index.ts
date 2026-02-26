@@ -76,7 +76,7 @@ app.get('/uploads/*', async (c) => {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
     // CDN-Cache-Control specifically for Cloudflare edge cache
     headers.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
-    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Access-Control-Allow-Origin', 'https://ngesti-dharma.com');
     headers.set('Vary', 'Accept');
     return new Response(object.body, { headers });
   } catch (error) {
@@ -101,7 +101,7 @@ app.get('/body/*', async (c) => {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
     // CDN-Cache-Control specifically for Cloudflare edge cache
     headers.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
-    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Access-Control-Allow-Origin', 'https://ngesti-dharma.com');
     headers.set('Vary', 'Accept');
     return new Response(object.body, { headers });
   } catch (error) {

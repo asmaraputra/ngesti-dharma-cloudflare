@@ -1,12 +1,20 @@
 import { Hono } from 'hono';
-import { Env, ok, bad } from '../core-utils';
+import { Env, ok, bad, checkRateLimit } from '../core-utils';
+import { requireAuthCompat } from '../middleware/auth';
 
 export function aiRoutes(app: Hono<{ Bindings: Env }>) {
   // Generate article summary using Workers AI
-  app.post('/ai/summary', async (c) => {
+  // Protected: requires admin auth + rate limit (prevents billing abuse)
+  app.post('/ai/summary', requireAuthCompat, async (c) => {
     try {
       if (!c.env.AI) {
         return bad(c, 'AI tidak tersedia. Pastikan Workers AI sudah dikonfigurasi.');
+      }
+
+      const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'unknown';
+      const allowed = await checkRateLimit(c.env.DB, `ai-summary:${ip}`, 10, 60);
+      if (!allowed) {
+        return c.json({ success: false, error: 'Terlalu banyak permintaan. Coba lagi dalam 1 menit.' }, 429);
       }
 
       const { content, title } = await c.req.json<{ content: string; title?: string }>();

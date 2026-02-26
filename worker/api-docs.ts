@@ -257,8 +257,23 @@ const openApiSpec = {
 };
 
 export function setupApiDocs(app: Hono<{ Bindings: Env }>) {
-  app.get('/api/openapi.json', (c) => c.json(openApiSpec));
-  app.get('/api/docs', swaggerUI({ url: '/api/openapi.json' }));
+  // Only expose API docs in development environment
+  // In production, protect docs behind admin auth to prevent API surface disclosure
+  app.get('/api/openapi.json', async (c) => {
+    const isProduction = !c.req.url.includes('localhost') && !c.req.url.includes('127.0.0.1');
+    if (isProduction) {
+      return c.json({ success: false, error: 'Not found' }, 404);
+    }
+    return c.json(openApiSpec);
+  });
+
+  app.get('/api/docs', async (c) => {
+    const isProduction = !c.req.url.includes('localhost') && !c.req.url.includes('127.0.0.1');
+    if (isProduction) {
+      return c.json({ success: false, error: 'Not found' }, 404);
+    }
+    return swaggerUI({ url: '/api/openapi.json' })(c);
+  });
 
   return app;
 }
