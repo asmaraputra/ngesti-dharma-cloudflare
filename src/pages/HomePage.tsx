@@ -252,6 +252,8 @@ export function HomePage() {
                 className="rounded-2xl shadow-elegant w-full h-auto aspect-[4/3]"
                 objectFit="cover"
                 sizes="(max-width: 768px) 100vw, 50vw"
+                width={1200}
+                height={900}
               />
             </motion.div>
             <motion.div {...fadeInProps} transition={fadeInTransition} className="rounded-2xl border border-stone-200/80 bg-brand-surface/70 p-6 sm:p-8 shadow-soft">
@@ -288,7 +290,7 @@ export function HomePage() {
               ) : (
                 articles.map((article, index) => (
                   <motion.div key={article.slug} {...fadeInProps} transition={{ ...fadeInTransition, delay: index * 0.1 }}>
-                    <Card className="overflow-hidden h-full flex flex-col group transition-all duration-300 hover:shadow-floating hover:-translate-y-1 border border-stone-200/70 bg-brand-surface rounded-2xl">
+                    <Card className="overflow-hidden h-full flex flex-col group transition-[transform,box-shadow] duration-300 hover:shadow-floating hover:-translate-y-1 border border-stone-200/70 bg-brand-surface rounded-2xl">
                       <CardHeader className="p-0">
                         <OptimizedImage
                           src={article.imageUrl}
@@ -296,6 +298,8 @@ export function HomePage() {
                           className="w-full h-64"
                           objectFit="cover"
                           sizes="(max-width: 768px) 100vw, 50vw"
+                          width={1200}
+                          height={720}
                         />
                       </CardHeader>
                       <CardContent className="p-6 flex-grow">
@@ -365,6 +369,7 @@ export function HomePage() {
                         className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
                         objectFit="cover"
                         width={1200}
+                        height={750}
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

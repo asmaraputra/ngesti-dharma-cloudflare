@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useDeferredValue } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef, useDeferredValue } from 'react';
 import { useParams, useNavigate, Link, useBlocker } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,9 +16,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
-import { RichTextEditor } from '@/components/admin/RichTextEditor';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';
+
+const RichTextEditor = lazy(() =>
+  import('@/components/admin/RichTextEditor').then((module) => ({ default: module.RichTextEditor }))
+);
 
 // Helper to generate slug from title
 function generateSlug(title: string): string {
@@ -337,7 +340,7 @@ export function ArticleEditorPage() {
                             <Select onValueChange={field.onChange} value={field.value || ''} disabled={isLoadingCategories}>
                               <FormControl>
                                 <SelectTrigger className="flex-1">
-                                  <SelectValue placeholder={isLoadingCategories ? "Memuat..." : "Pilih kategori"} />
+                                  <SelectValue placeholder={isLoadingCategories ? "Memuat…" : "Pilih kategori"} />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -351,6 +354,7 @@ export function ArticleEditorPage() {
                               variant="outline"
                               size="icon"
                               onClick={() => setShowAddCategory(true)}
+                              aria-label="Kelola kategori"
                               title="Kelola kategori"
                               className="h-9 w-9 shrink-0"
                             >
@@ -410,7 +414,7 @@ export function ArticleEditorPage() {
                             {isGeneratingSummary ? (
                               <>
                                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                                Membuat...
+                                Membuat…
                               </>
                             ) : (
                               <>
@@ -420,7 +424,7 @@ export function ArticleEditorPage() {
                             )}
                           </Button>
                         </div>
-                        <FormControl><Textarea placeholder="Ringkasan singkat artikel..." className="h-20 resize-none" {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="Ringkasan singkat artikel…" className="h-20 resize-none" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -430,11 +434,15 @@ export function ArticleEditorPage() {
                       <FormItem>
                         <FormLabel>Konten Artikel</FormLabel>
                         <FormControl>
-                          <RichTextEditor
-                            value={field.value}
-                            onChange={field.onChange}
-                            placeholder="Tulis konten artikel di sini..."
-                          />
+                          <Suspense
+                            fallback={<div className="h-[500px] w-full rounded-md border border-stone-200 bg-stone-50 animate-pulse" />}
+                          >
+                            <RichTextEditor
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Tulis konten artikel di sini…"
+                            />
+                          </Suspense>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -449,7 +457,7 @@ export function ArticleEditorPage() {
                         className="w-full sm:w-auto"
                       >
                         {isSavingDraft ? (
-                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan...</>
+                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan…</>
                         ) : (
                           <><Save className="mr-2 h-4 w-4" /> Simpan Draft</>
                         )}
@@ -460,7 +468,7 @@ export function ArticleEditorPage() {
                         className="w-full sm:w-auto"
                       >
                         {form.formState.isSubmitting ? (
-                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Mempublikasikan...</>
+                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Mempublikasikan…</>
                         ) : (
                           <><Send className="mr-2 h-4 w-4" /> {isEditMode ? 'Publikasikan' : 'Publikasikan Artikel'}</>
                         )}
@@ -492,6 +500,7 @@ export function ArticleEditorPage() {
             <div className="flex gap-2">
               <Input
                 placeholder="Nama kategori baru"
+                aria-label="Nama kategori baru"
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 onKeyDown={(e) => {
@@ -505,6 +514,7 @@ export function ArticleEditorPage() {
               <Button 
                 type="button" 
                 onClick={handleAddCategory} 
+                aria-label="Tambah kategori baru"
                 disabled={isAddingCategory || !newCategoryName.trim()}
                 size="sm"
               >
@@ -524,6 +534,7 @@ export function ArticleEditorPage() {
                       size="icon"
                       className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       onClick={() => handleDeleteCategory(cat.id, cat.name)}
+                      aria-label={`Hapus kategori ${cat.name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

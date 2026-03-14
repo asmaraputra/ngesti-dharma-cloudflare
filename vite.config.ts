@@ -119,17 +119,28 @@ export default ({ mode }: { mode: string }) => {
           sourcemapExcludeSources: false,
           // Stable chunk splitting - avoid aggressive vendor fragmentation
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+            const normalizedId = id.split(path.sep).join('/');
+
+            if (normalizedId.includes('/node_modules/')) {
+              if (
+                normalizedId.includes('/node_modules/react/') ||
+                normalizedId.includes('/node_modules/react-dom/') ||
+                normalizedId.includes('/node_modules/react-router/') ||
+                normalizedId.includes('/node_modules/react-router-dom/') ||
+                normalizedId.includes('/node_modules/scheduler/')
+              ) {
                 return 'vendor-react';
               }
-              if (id.includes('@radix-ui')) {
+              if (normalizedId.includes('/node_modules/@radix-ui/')) {
                 return 'vendor-radix';
               }
-              if (id.includes('@tanstack')) {
+              if (normalizedId.includes('/node_modules/@tanstack/')) {
                 return 'vendor-query';
               }
-              if (id.includes('framer-motion') || id.includes('motion')) {
+              if (
+                normalizedId.includes('/node_modules/framer-motion/') ||
+                normalizedId.includes('/node_modules/motion/')
+              ) {
                 return 'vendor-motion';
               }
             }

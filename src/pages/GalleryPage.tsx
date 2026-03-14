@@ -2,9 +2,7 @@ import { lazy, Suspense, useState, useCallback, useMemo, useEffect } from 'react
 import { motion } from 'framer-motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MasonryPhotoAlbum } from 'react-photo-album';
-import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'react-photo-album/masonry.css';
-import 'yet-another-react-lightbox/styles.css';
 
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -22,7 +20,7 @@ import {
 
 import type { GalleryImage, PaginationInfo } from '@shared/types';
 
-const Lightbox = lazy(() => import('yet-another-react-lightbox'));
+const ZoomLightbox = lazy(() => import('@/components/media/ZoomLightbox'));
 
 interface GalleryListResponse {
   items: GalleryImage[];
@@ -205,7 +203,7 @@ export function GalleryPage() {
                   onClick={() => setPage((prev) => prev + 1)}
                   disabled={isFetching}
                 >
-                  {isFetching ? 'Memuat...' : 'Muat Lebih Banyak'}
+                  {isFetching ? 'Memuat…' : 'Muat Lebih Banyak'}
                 </Button>
               </div>
             ) : null}
@@ -214,24 +212,25 @@ export function GalleryPage() {
       </main>
 
       {/* Lightbox */}
-      <Suspense fallback={null}>
-        <Lightbox
-          open={lightboxIndex >= 0}
-          index={lightboxIndex}
-          close={() => setLightboxIndex(-1)}
-          slides={lightboxSlides}
-          plugins={[Zoom]}
-          zoom={{
-            maxZoomPixelRatio: 4,
-            scrollToZoom: true,
-          }}
-          carousel={{ finite: false }}
-          controller={{ closeOnBackdropClick: true }}
-          styles={{
-            container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
-          }}
-        />
-      </Suspense>
+      {lightboxIndex >= 0 ? (
+        <Suspense fallback={null}>
+          <ZoomLightbox
+            open={lightboxIndex >= 0}
+            index={lightboxIndex}
+            close={() => setLightboxIndex(-1)}
+            slides={lightboxSlides}
+            zoom={{
+              maxZoomPixelRatio: 4,
+              scrollToZoom: true,
+            }}
+            carousel={{ finite: false }}
+            controller={{ closeOnBackdropClick: true }}
+            styles={{
+              container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       <SiteFooter />
     </div>

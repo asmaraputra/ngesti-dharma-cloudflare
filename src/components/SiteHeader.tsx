@@ -67,7 +67,7 @@ function SiteHeader() {
       <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
-            <img src={SITE_ICON} alt="" className="h-7 w-7" aria-hidden="true" />
+            <img src={SITE_ICON} alt="" width="28" height="28" className="h-7 w-7" aria-hidden="true" />
             <span>Pura Ngesti Dharma</span>
           </Link>
           <div className="hidden md:flex items-center">
@@ -79,7 +79,7 @@ function SiteHeader() {
                   end={link.href === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none transition-all duration-300',
+                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none transition-[background-color,color,box-shadow] duration-300',
                       isActive ? activeLinkClass : inactiveLinkClass
                     )
                   }
@@ -112,7 +112,7 @@ function SiteHeader() {
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
                     <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
-                      <img src={SITE_ICON} alt="" className="h-6 w-6" aria-hidden="true" />
+                      <img src={SITE_ICON} alt="" width="24" height="24" className="h-6 w-6" aria-hidden="true" />
                       <span>Pura Ngesti Dharma</span>
                     </Link>
                   </div>
@@ -125,7 +125,7 @@ function SiteHeader() {
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
                           cn(
-                            'nav-link rounded-2xl px-4 py-3 text-xl font-medium transition-all duration-300',
+                              'nav-link rounded-2xl px-4 py-3 text-xl font-medium transition-colors duration-300',
                             isActive
                               ? 'bg-brand-accent/15 text-brand-text font-semibold'
                               : 'text-brand-text-muted hover:bg-brand-surface hover:text-brand-text'

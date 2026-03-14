@@ -1,11 +1,8 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import Lightbox from 'yet-another-react-lightbox';
-import Zoom from 'yet-another-react-lightbox/plugins/zoom';
-import 'yet-another-react-lightbox/styles.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
@@ -17,9 +14,15 @@ import { queryKeys } from '@/lib/query-keys';
 import { transformContentImages } from '@/lib/transform-content-images';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
-import { CommentSection } from '@/components/blog/CommentSection';
 import type { Article, ArticleListResponse } from '@shared/types';
 import DOMPurify from 'isomorphic-dompurify';
+
+const CommentSection = lazy(() =>
+  import('@/components/blog/CommentSection').then((module) => ({ default: module.CommentSection }))
+);
+
+const ZoomLightbox = lazy(() => import('@/components/media/ZoomLightbox'));
+
 const ArticlePageSkeleton = () => (
   <div>
     <Skeleton className="w-full h-96 rounded-lg mb-8" />
@@ -81,20 +84,57 @@ export function ArticlePage() {
   useEffect(() => {
     if (!proseRef.current || isArticleLoading || !article) return;
 
-    const images = proseRef.current.querySelectorAll('img');
+    const images = Array.from(proseRef.current.querySelectorAll('img')).filter(
+      (img) => !img.closest('a, button, [role="button"], [tabindex]:not([tabindex="-1"])')
+    );
+
+    const activateImage = (img: HTMLImageElement) => {
+      openLightbox(img.currentSrc || img.src, img.alt);
+    };
+
     const handleImageClick = (e: Event) => {
       const img = e.currentTarget as HTMLImageElement;
-      openLightbox(img.src, img.alt);
+      activateImage(img);
+    };
+
+    const handleImageKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+
+      e.preventDefault();
+      const img = e.currentTarget as HTMLImageElement;
+      activateImage(img);
     };
 
     images.forEach((img) => {
       img.style.cursor = 'zoom-in';
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.dataset.lightboxInteractive = 'true';
+      if (!img.getAttribute('aria-label')) {
+        img.dataset.lightboxAriaAdded = 'true';
+        img.setAttribute(
+          'aria-label',
+          img.alt ? `Buka gambar artikel: ${img.alt}` : 'Buka gambar artikel'
+        );
+      }
       img.addEventListener('click', handleImageClick);
+      img.addEventListener('keydown', handleImageKeyDown);
     });
 
     return () => {
       images.forEach((img) => {
         img.removeEventListener('click', handleImageClick);
+        img.removeEventListener('keydown', handleImageKeyDown);
+        img.style.cursor = '';
+        if (img.dataset.lightboxInteractive === 'true') {
+          img.removeAttribute('role');
+          img.removeAttribute('tabindex');
+          delete img.dataset.lightboxInteractive;
+        }
+        if (img.dataset.lightboxAriaAdded === 'true') {
+          img.removeAttribute('aria-label');
+          delete img.dataset.lightboxAriaAdded;
+        }
       });
     };
   }, [article, isArticleLoading, openLightbox]);
@@ -171,6 +211,8 @@ export function ArticlePage() {
                 src={article.imageUrl}
                 alt={article.title}
                 priority={true}
+                width={1600}
+                height={900}
                 objectFit="cover"
                 className="w-full h-full"
               />
@@ -185,7 +227,16 @@ export function ArticlePage() {
 
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
 
-            <CommentSection slug={article.slug} title={article.title} />
+            <Suspense
+              fallback={
+                <section className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700" aria-hidden="true">
+                  <Skeleton className="h-8 w-32 mb-6" />
+                  <Skeleton className="h-40 w-full rounded-lg" />
+                </section>
+              }
+            >
+              <CommentSection slug={article.slug} title={article.title} />
+            </Suspense>
           </div>
 
           <aside className="hidden lg:block lg:col-span-4" aria-label="Article sidebar">
@@ -429,21 +480,24 @@ export function ArticlePage() {
       <SiteFooter />
 
       {/* Lightbox */}
-      <Lightbox
-        open={lightboxOpen}
-        index={lightboxIndex}
-        close={() => setLightboxOpen(false)}
-        slides={lightboxSlides}
-        plugins={[Zoom]}
-        zoom={{
-          maxZoomPixelRatio: 4,
-          scrollToZoom: true,
-        }}
-        controller={{ closeOnBackdropClick: true }}
-        styles={{
-          container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
-        }}
-      />
+      {lightboxOpen ? (
+        <Suspense fallback={null}>
+          <ZoomLightbox
+            open={lightboxOpen}
+            index={lightboxIndex}
+            close={() => setLightboxOpen(false)}
+            slides={lightboxSlides}
+            zoom={{
+              maxZoomPixelRatio: 4,
+              scrollToZoom: true,
+            }}
+            controller={{ closeOnBackdropClick: true }}
+            styles={{
+              container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
+            }}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

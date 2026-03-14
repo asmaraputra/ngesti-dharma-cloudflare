@@ -14,7 +14,7 @@ function SiteFooter() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
             <div className="space-y-4 sm:col-span-2 lg:col-span-1">
               <Link to="/" className="flex items-center gap-2 text-xl sm:text-2xl font-bold font-display" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
-                <img src={SITE_ICON} alt="" className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
+                <img src={SITE_ICON} alt="" width="28" height="28" className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
                 <span>Pura Ngesti Dharma</span>
               </Link>
               <p className="max-w-sm text-sm sm:text-base text-stone-300 leading-relaxed">

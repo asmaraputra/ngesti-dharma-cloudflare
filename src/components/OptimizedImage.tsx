@@ -58,6 +58,8 @@ export function OptimizedImage({
 
   // Reset state when src changes
   useEffect(() => {
+    if (src === undefined) return;
+
     setIsLoaded(false);
     setHasError(false);
     setUseFallback(false);
@@ -235,14 +237,13 @@ export function OptimizedImage({
         width={width}
         height={height}
         loading={priority ? 'eager' : 'lazy'}
-        // @ts-expect-error - React 18 doesn't fully support fetchpriority yet
-        fetchpriority={priority ? 'high' : undefined}
+        fetchPriority={priority ? 'high' : undefined}
         decoding={priority ? 'auto' : 'async'}
         onLoad={handleLoad}
         onError={handleError}
         className={`w-full h-full ${
           isLoaded ? 'opacity-100 blur-0 scale-100' : 'opacity-0 blur-sm scale-105'
-        } transition-all duration-300 ease-out ${objectFitClass}`}
+        } transition-[opacity,filter,transform] duration-300 ease-out ${objectFitClass}`}
         {...props}
       />
     </div>

@@ -57,7 +57,9 @@ export function AdminLoginPage() {
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
+                name="password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
@@ -81,7 +83,7 @@ export function AdminLoginPage() {
           </CardContent>
           <CardFooter>
             <Button type="submit" className="w-full" disabled={isLoading || !recaptchaToken}>
-              {isLoading ? 'Logging in...' : 'Login'}
+              {isLoading ? 'Logging in…' : 'Login'}
             </Button>
           </CardFooter>
         </form>

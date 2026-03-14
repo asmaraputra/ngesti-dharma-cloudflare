@@ -68,6 +68,8 @@ export function AboutPage() {
                 src={`${R2_BASE_URL}/body/hero-image3.jpg`}
                 alt="Pura Ngesti Dharma Sumberjo"
                 priority={true}
+                width={1200}
+                height={900}
                 className="rounded-lg shadow-xl w-full h-auto"
               />
             </motion.div>

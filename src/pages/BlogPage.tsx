@@ -156,9 +156,12 @@ export function BlogPage() {
 
   return (
     <div className="bg-brand-background min-h-screen font-sans text-brand-text">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <SiteHeader />
 
-      <main>
+      <main id="main-content">
         {/* Hero Section */}
         <section className="relative bg-[#2C2420] text-brand-background overflow-hidden min-h-[240px] sm:min-h-[330px] md:min-h-[430px] flex items-center">
           {/* Background Image Layer */}
@@ -166,6 +169,8 @@ export function BlogPage() {
             <OptimizedImage
               src="https://img.ngesti-dharma.com/body/header_blog.webp"
               alt="Blog Header Background"
+              width={1920}
+              height={1080}
               className="w-full h-full"
               style={{
                 objectPosition: 'right 61%',
@@ -205,11 +210,18 @@ export function BlogPage() {
           <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between rounded-2xl border border-stone-200/70 bg-brand-surface/75 p-4 sm:p-5 shadow-soft">
             {/* Search */}
             <div className="relative w-full lg:w-80 flex-shrink-0">
+              <label htmlFor="blog-search" className="sr-only">
+                Cari artikel
+              </label>
               <div className="relative">
                 <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-brand-text-muted" />
                 <input
+                  id="blog-search"
+                  name="search"
                   type="text"
-                  placeholder="Cari artikel..."
+                  autoComplete="off"
+                  aria-label="Cari artikel"
+                  placeholder="Cari artikel…"
                   value={searchInput}
                   onChange={handleSearchChange}
                   className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 bg-brand-surface rounded-full border border-stone-200/80 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent transition-shadow shadow-soft text-sm min-h-[44px]"
@@ -225,7 +237,7 @@ export function BlogPage() {
                   type="button"
                   onClick={() => handleCategoryClick(category)}
                   className={cn(
-                    "px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 min-h-[44px] flex items-center justify-center snap-start flex-shrink-0",
+                    "px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 min-h-[44px] flex items-center justify-center snap-start flex-shrink-0",
                     selectedCategory === category
                       ? 'bg-brand-accent text-brand-text shadow-soft transform scale-[1.03]'
                       : 'bg-brand-surface-muted text-brand-text-muted hover:bg-brand-surface hover:text-brand-text'
@@ -263,6 +275,8 @@ export function BlogPage() {
                             src={featuredArticle.imageUrl}
                             alt={featuredArticle.title}
                             priority={true}
+                            width={1600}
+                            height={900}
                             objectFit="cover"
                             className="w-full h-full transition-transform duration-700 hover:scale-105"
                           />
@@ -302,7 +316,7 @@ export function BlogPage() {
                       <motion.article
                         key={article.slug}
                         variants={itemVariants}
-                        className="bg-brand-surface rounded-2xl sm:rounded-3xl overflow-hidden shadow-soft hover:shadow-elegant transition-all duration-300 border border-stone-200/70 group flex flex-col hover:-translate-y-1"
+                        className="bg-brand-surface rounded-2xl sm:rounded-3xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-stone-200/70 group flex flex-col hover:-translate-y-1"
                       >
                         <div className="relative aspect-[4/3] overflow-hidden">
                           {/* Index Badge */}
@@ -315,6 +329,8 @@ export function BlogPage() {
                               src={article.imageUrl}
                               alt={article.title}
                               priority={index < 3}
+                              width={1200}
+                              height={900}
                               objectFit="cover"
                               className="w-full h-full transition-transform duration-700 group-hover:scale-110"
                             />
@@ -364,9 +380,9 @@ export function BlogPage() {
                       size="lg"
                       onClick={() => setPage((prev) => prev + 1)}
                       disabled={isFetching}
-                      className="rounded-full px-6 sm:px-8 py-3 border-brand-accent text-brand-text hover:bg-brand-accent hover:text-brand-text transition-all font-medium text-sm sm:text-base min-h-[44px]"
+                      className="rounded-full px-6 sm:px-8 py-3 border-brand-accent text-brand-text hover:bg-brand-accent hover:text-brand-text transition-colors font-medium text-sm sm:text-base min-h-[44px]"
                     >
-                      {isFetching ? 'Memuat...' : 'Muat Lebih Banyak Artikel'}
+                      {isFetching ? 'Memuat…' : 'Muat Lebih Banyak Artikel'}
                     </Button>
                   </div>
                 ) : null}
