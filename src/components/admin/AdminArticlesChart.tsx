@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import type { Article } from '@shared/types';
 
@@ -11,24 +10,31 @@ export default function AdminArticlesChart({ articles }: AdminArticlesChartProps
   const chartData = useMemo(() => {
     const published = articles.filter((article) => (article.status || 'published') === 'published').length;
     const draft = articles.filter((article) => article.status === 'draft').length;
+    const maxTotal = Math.max(published, draft, 1);
 
     return [
-      { name: 'Published', total: published },
-      { name: 'Draft', total: draft },
+      { name: 'Published', total: published, percent: (published / maxTotal) * 100 },
+      { name: 'Draft', total: draft, percent: (draft / maxTotal) * 100 },
     ];
   }, [articles]);
 
   return (
-    <div className="h-72 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="name" />
-          <YAxis allowDecimals={false} />
-          <Tooltip />
-          <Bar dataKey="total" radius={[8, 8, 0, 0]} fill="#b88a1f" />
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="grid h-72 w-full gap-5" role="img" aria-label="Ringkasan artikel published dan draft">
+      {chartData.map((item) => (
+        <div key={item.name} className="flex flex-col justify-center gap-2">
+          <div className="flex items-center justify-between gap-4 text-sm">
+            <span className="font-medium text-stone-700">{item.name}</span>
+            <span className="font-semibold text-stone-900">{item.total}</span>
+          </div>
+          <div className="h-10 overflow-hidden rounded-full bg-stone-100">
+            <div
+              className="h-full rounded-full bg-brand-accent transition-[width] duration-500"
+              style={{ width: `${item.percent}%` }}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

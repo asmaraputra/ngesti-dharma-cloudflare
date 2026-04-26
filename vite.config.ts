@@ -92,6 +92,7 @@ export default ({ mode }: { mode: string }) => {
   return defineConfig({
     plugins: [
       react(),
+      cloudflare(),
       watchDependenciesPlugin(),
       mode !== 'lib' ? visualizer({
         filename: "dist/client/stats.html",
@@ -111,8 +112,8 @@ export default ({ mode }: { mode: string }) => {
         },
         mangle: true,
       },
-      // Performance budget (will warn if exceeded)
-      chunkSizeWarningLimit: 300, // 300 KB - align with performance budget
+      // Keep tight warnings, while allowing the lazy-loaded pdfjs reader chunk.
+      chunkSizeWarningLimit: 420,
       rollupOptions: {
         output: {
           sourcemapExcludeSources: false,

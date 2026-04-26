@@ -141,8 +141,12 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 
 ```
 ├─ src/               → React frontend (pages, components, hooks)
+│  ├─ components/books/ → PdfFlipbook, ThumbnailPanel, BookFileUploader
+│  └─ pages/            → BookReaderPage, BooksPage, AdminBooksPage
 ├─ worker/           → Hono backend (runs on Cloudflare Workers)
-├─ shared/           → Shared TypeScript types (Article, GalleryImage, PaginationInfo, etc.)
+│  ├─ routes/books.ts   → Books CRUD + PDF serving with Range support
+│  └─ book-utils.ts     → Book validation/parsing utilities
+├─ shared/           → Shared TypeScript types (Article, GalleryImage, Book, PaginationInfo, etc.)
 ├─ public/           → Static assets
 ├─ scripts/          → Deployment & utility scripts (deploy-code.ps1, etc.)
 └─ tailwind.config.js → Tailwind V3 configuration
@@ -174,6 +178,8 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Tailwind CSS v3.4 (V3 only - no V4 syntax)
 - TinyMCE for rich text editing (admin article editor)
 - React Hook Form v7 + Zod for form validation
+- react-pageflip for PDF flipbook reader
+- pdfjs-dist for PDF rendering
 - Cloudflare R2 for image storage (bucket: `ngestidharma-images`)
 
 **Image Optimization**
@@ -250,11 +256,12 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
   - Production keys in Cloudflare dashboard environment variables
   - `RECAPTCHA_ENABLED=false` in dev (optional), `true` in production
   - Uses Legacy/Standard keys (not Enterprise)
-- **Cloudflare R2:** Image storage for articles and gallery
+- **Cloudflare R2:** Image & PDF storage for articles, gallery, and books
   - Bucket name: `ngestidharma-images`
   - Binding: `R2_IMAGES` (configured in wrangler.jsonc)
   - Public URL: `https://pub-xxx.r2.dev/` or custom domain
   - TinyMCE auto-upload: Images pasted/dragged → uploaded to R2 automatically
+  - Book PDF uploads: Stored in R2, served via `/api/v1/books/:slug/pdf` with Range request support
 - **Cloudflare Workers AI:** AI summary generation
   - Binding: `AI` (configured in wrangler.jsonc)
   - Model: `@cf/meta/llama-3.1-8b-instruct`
@@ -386,3 +393,38 @@ useEffect(() => {
 - `ArticlePage.tsx` - Triggers on slug change
 - `BlogPage.tsx` - Triggers on category change
 - `HomePage.tsx` - Triggers on mount
+
+### PDF Flipbook Reader
+
+**Component:** `src/components/books/PdfFlipbook.tsx`
+
+**Key Constants:**
+- `PORTRAIT_BREAKPOINT = 900` — viewport width threshold for mobile layout
+- `RENDER_SCALE_DESKTOP = 2.0` / `RENDER_SCALE_MOBILE = 1.6` — base PDF render scale
+- `MAX_DPR = 2` — cap device pixel ratio for rendering
+- `HQ_ZOOM_THRESHOLD = 1.4` — zoom level triggering HQ re-render
+- `ZOOM_MIN = 0.6` / `ZOOM_MAX = 2.4` / `ZOOM_STEP = 0.2` — zoom controls
+- `INITIAL_BATCH = 4` / `PRELOAD_AHEAD = 4` — progressive loading config
+
+**Rendering Pipeline:**
+1. Initial render at `RENDER_SCALE × DPR` (capped at `MAX_DPR`)
+2. When zoom ≥ `HQ_ZOOM_THRESHOLD`, pages re-render at `zoom × DPR` scale for crisp text
+3. `renderQueueRef` (Set<string>) deduplicates render jobs via `pageNum:scale` keys
+4. Progressive loading: first `INITIAL_BATCH` pages render immediately, rest via `requestIdleCallback`
+
+**Mobile UX:**
+- Compact toolbar (non-essential buttons hidden on small screens)
+- Double-tap-to-zoom via `handleBookDoubleClick`
+- Orientation hint banner suggesting portrait or fullscreen (dismissed per session)
+- Auto-portrait mode for single-page PDFs
+- Layout-based scaling with `transform-origin: top-left` for proper panning when zoomed
+
+**Worker API:**
+- `GET /api/v1/books` — list books (with pagination)
+- `POST /api/v1/books` — create book (admin)
+- `GET /api/v1/books/:slug` — get book detail
+- `PUT /api/v1/books/:slug` — update book (admin)
+- `DELETE /api/v1/books/:slug` — delete book (admin)
+- `GET /api/v1/books/:slug/pdf` — serve PDF with Range request support
+
+**Database:** Migration `0008_create_books.sql` — `books` table with title, slug, author, description, cover_url, pdf_url, page_count, is_published

@@ -7,6 +7,23 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- **Digital Book Reader (Buku Digital)**: Fitur membaca buku PDF dalam format flipbook interaktif
+  - `PdfFlipbook` component dengan `react-pageflip`: animasi flip halaman, zoom (0.6x–2.4x), fullscreen, thumbnail panel, keyboard navigation (←→ Home End F), double-tap-to-zoom di mobile
+  - DPR-aware rendering dengan dynamic HQ re-render saat zoom ≥ 1.4x untuk teks tajam di semua level zoom
+  - Layout-based scaling untuk bidirectional scroll saat zoom (tidak lagi terpotong di sebelah kiri)
+  - Mobile responsive: compact toolbar, orientation hint banner (saran putar ke portrait atau fullscreen), auto-portrait untuk PDF 1 halaman
+  - Progressive loading: 4 halaman pertama langsung, sisanya via `requestIdleCallback`; preload neighbours
+  - `BookReaderPage`: layout immersive tanpa duplicate hero card
+  - `BooksPage`: halaman daftar buku dengan cover images
+  - `AdminBooksPage`: CRUD buku dengan PDF upload ke Cloudflare R2
+  - Worker routes: `GET/POST/PUT/DELETE /api/v1/books` + `GET /api/v1/books/:slug/pdf` dengan Range request support
+  - `BookFileUploader` component: upload PDF ke R2 dengan progress indicator
+  - `worker/book-utils.ts`: utility functions untuk validasi dan parsing buku
+  - Unit tests: `worker/__tests__/book-utils.test.ts`
+  - Migration `0008_create_books.sql`: tabel books dengan kolom title, slug, author, description, cover_url, pdf_url, page_count, is_published
+  - Navigation: link "Buku" di SiteHeader
+
 ### Performance
 - **TanStack Query Migration**: Migrasi semua data fetching dari raw `useState+useEffect` ke TanStack Query
   - `HomePage`, `BlogPage`, `GalleryPage`, `ArticlePage` kini pakai `useQuery` dengan `staleTime` yang sesuai

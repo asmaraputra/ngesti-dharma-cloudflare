@@ -22,6 +22,7 @@ const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7';
 const GOOGLE_MAPS_EMBED_URL =
   'https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed';
 const heroImage = `${R2_BASE_URL}/body/Sunrise-NgestiDharma.webp`;
+const HOME_ARTICLES_LIMIT = 4;
 const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
 const fadeInProps = {
   initial: { opacity: 0, y: 20 },
@@ -122,8 +123,8 @@ export function HomePage() {
     data: articlesResponse,
     isPending: isArticlesLoading,
   } = useQuery({
-    queryKey: queryKeys.articles.list({ limit: 3 }),
-    queryFn: () => api<ArticleListResponse>('/api/v1/articles?limit=3'),
+    queryKey: queryKeys.articles.list({ limit: HOME_ARTICLES_LIMIT }),
+    queryFn: () => api<ArticleListResponse>(`/api/v1/articles?limit=${HOME_ARTICLES_LIMIT}`),
     staleTime: 5 * 60 * 1000,
     enabled: contentQueriesEnabled,
   });
@@ -284,8 +285,9 @@ export function HomePage() {
             <div className="grid md:grid-cols-2 gap-8" aria-busy={isArticlesLoading} aria-live="polite">
               {!contentQueriesEnabled || isArticlesLoading ? (
                 <>
-                  <ArticleCardSkeleton />
-                  <ArticleCardSkeleton />
+                  {Array.from({ length: HOME_ARTICLES_LIMIT }, (_, index) => (
+                    <ArticleCardSkeleton key={index} />
+                  ))}
                 </>
               ) : (
                 articles.map((article, index) => (
