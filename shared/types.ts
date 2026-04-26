@@ -5,6 +5,7 @@ export interface ApiResponse<T = unknown> {
 }
 // Dharma Sanctuary Types
 export type ArticleStatus = 'draft' | 'published';
+export type BookStatus = 'published' | 'private';
 
 export interface Article {
   id: string; // Will be the same as slug for DO keying
@@ -31,6 +32,23 @@ export interface GalleryImage {
   created_at?: string;
 }
 
+export interface DigitalBook {
+  id: string;
+  slug: string;
+  title: string;
+  coverUrl: string;
+  pdfUrl: string;
+  status: BookStatus;
+  pageCount?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface DigitalBookAdmin extends DigitalBook {
+  coverKey: string;
+  pdfKey: string;
+}
+
 export interface PuraEvent {
   id: string;
   title: string;
@@ -50,5 +68,10 @@ export interface PaginationInfo {
 
 export interface ArticleListResponse {
   items: Article[];
+  pagination: PaginationInfo;
+}
+
+export interface BookListResponse {
+  items: DigitalBook[];
   pagination: PaginationInfo;
 }

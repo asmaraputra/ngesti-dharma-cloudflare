@@ -13,4 +13,10 @@ export const queryKeys = {
   categories: {
     all: ['categories'] as const,
   },
+  books: {
+    all: ['books'] as const,
+    list: (params: { page?: number; limit?: number; includePrivate?: boolean }) =>
+      ['books', 'list', params] as const,
+    detail: (slug: string) => ['books', slug] as const,
+  },
 } as const;

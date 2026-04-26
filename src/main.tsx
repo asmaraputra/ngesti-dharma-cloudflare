@@ -21,11 +21,14 @@ const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.H
 const BlogPage = lazy(() => import('@/pages/BlogPage').then(m => ({ default: m.BlogPage })));
 const ArticlePage = lazy(() => import('@/pages/ArticlePage').then(m => ({ default: m.ArticlePage })));
 const GalleryPage = lazy(() => import('@/pages/GalleryPage').then(m => ({ default: m.GalleryPage })));
+const BooksPage = lazy(() => import('@/pages/BooksPage').then(m => ({ default: m.BooksPage })));
+const BookReaderPage = lazy(() => import('@/pages/BookReaderPage').then(m => ({ default: m.BookReaderPage })));
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const ArticleEditorPage = lazy(() => import('@/pages/admin/ArticleEditorPage').then(m => ({ default: m.ArticleEditorPage })));
 const AdminGalleryPage = lazy(() => import('@/pages/admin/AdminGalleryPage').then(m => ({ default: m.AdminGalleryPage })));
+const AdminBooksPage = lazy(() => import('@/pages/admin/AdminBooksPage').then(m => ({ default: m.AdminBooksPage })));
 
 import { RootLayout } from '@/components/RootLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -51,6 +54,14 @@ const router = createBrowserRouter([
       {
         path: "/gallery",
         element: <Suspense fallback={<PageLoader />}><GalleryPage /></Suspense>,
+      },
+      {
+        path: "/buku",
+        element: <Suspense fallback={<PageLoader />}><BooksPage /></Suspense>,
+      },
+      {
+        path: "/buku/:slug",
+        element: <Suspense fallback={<PageLoader />}><BookReaderPage /></Suspense>,
       },
       {
         path: "/about",
@@ -85,6 +96,10 @@ const router = createBrowserRouter([
           {
             path: "gallery",
             element: <Suspense fallback={<PageLoader />}><AdminGalleryPage /></Suspense>,
+          },
+          {
+            path: "books",
+            element: <Suspense fallback={<PageLoader />}><AdminBooksPage /></Suspense>,
           },
         ],
       },

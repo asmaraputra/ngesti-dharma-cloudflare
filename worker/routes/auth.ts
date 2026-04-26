@@ -10,6 +10,7 @@ import {
 
 export function authRoutes(app: Hono<{ Bindings: Env }>) {
   app.post('/admin/login', async (c) => {
+    console.log('HIT /admin/login !');
     const { password, recaptchaToken } = await c.req.json<{ password?: string; recaptchaToken?: string }>();
 
     const adminPassword = c.env.ADMIN_PASSWORD;

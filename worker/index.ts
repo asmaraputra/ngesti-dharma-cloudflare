@@ -11,6 +11,7 @@ import { uploadRoutes } from './routes/upload';
 import { aiRoutes } from './routes/ai';
 import { categoryRoutes } from './routes/categories';
 import { analyticsRoutes } from './routes/analytics';
+import { bookRoutes } from './routes/books';
 // Re-export Durable Object class (required by Cloudflare Workers)
 export { GlobalDurableObject } from './migrations';
 export interface ClientErrorReport {
@@ -168,7 +169,9 @@ app.use('/api/*', async (c, next) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: blob: https://ngesti-dharma.com https://img.ngesti-dharma.com",
-    "connect-src 'self' https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh https://ngesti-dharma.com https://img.ngesti-dharma.com",
+    // blob: needed for pdfjs-dist web worker
+    "worker-src 'self' blob:",
+    "connect-src 'self' blob: https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh https://ngesti-dharma.com https://img.ngesti-dharma.com",
     "frame-ancestors 'none'", // Equivalent to X-Frame-Options: DENY
     "base-uri 'self'",
     "form-action 'self'",
@@ -204,12 +207,24 @@ uploadRoutes(v1);
 aiRoutes(v1);
 categoryRoutes(v1);
 analyticsRoutes(v1);
+bookRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
 app.route('/api/v1', v1);
 
-// For backward compatibility, also mount at /api prefix
-app.route('/api', v1);
+// For backward compatibility, create a separate router instance
+const legacyApi = new Hono<{ Bindings: Env }>();
+authRoutes(legacyApi);
+articleRoutes(legacyApi);
+galleryRoutes(legacyApi);
+uploadRoutes(legacyApi);
+aiRoutes(legacyApi);
+categoryRoutes(legacyApi);
+analyticsRoutes(legacyApi);
+bookRoutes(legacyApi);
+
+// Mount legacy routes at /api prefix
+app.route('/api', legacyApi);
 
 // Health check endpoint with short cache (5 minutes)
 app.get('/api/health',
@@ -260,5 +275,7 @@ app.post('/api/client-errors', async (c) => {
     return c.json({ success: false, error: 'Processing failed' }, 500);
   }
 });
+
+app.post('/api/admin/login2', (c) => c.text('hello from index'));
 
 export default app;

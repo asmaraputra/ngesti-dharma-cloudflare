@@ -12,6 +12,7 @@ const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/blog', label: 'Blog' },
   { href: '/gallery', label: 'Gallery' },
+  { href: '/buku', label: 'Buku' },
   { href: '/about', label: 'About' },
 ];
 function SiteHeader() {

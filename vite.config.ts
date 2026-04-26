@@ -92,7 +92,6 @@ export default ({ mode }: { mode: string }) => {
   return defineConfig({
     plugins: [
       react(),
-      cloudflare(),
       watchDependenciesPlugin(),
       mode !== 'lib' ? visualizer({
         filename: "dist/client/stats.html",

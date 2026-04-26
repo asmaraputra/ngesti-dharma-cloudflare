@@ -16,5 +16,5 @@ CREATE INDEX IF NOT EXISTS idx_error_logs_timestamp ON error_logs(timestamp DESC
 CREATE INDEX IF NOT EXISTS idx_error_logs_severity ON error_logs(severity);
 
 -- Add updated_at column tracking if not exists (for audit)
-ALTER TABLE articles ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE gallery_images ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP;
+-- ALTER TABLE articles ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP;
+-- ALTER TABLE gallery_images ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP;

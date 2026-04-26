@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react';
+import { FileText, ImageIcon, Loader2, Upload, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+
+interface BookUploadResponse {
+  key: string;
+  url: string;
+  size: number;
+  type: string;
+}
+
+interface BookFileUploaderProps {
+  label: string;
+  value: string;
+  endpoint: string;
+  accept: string;
+  kind: 'cover' | 'pdf';
+  onChange: (key: string) => void;
+}
+
+const MAX_SIZES: Record<'cover' | 'pdf', number> = {
+  cover: 5 * 1024 * 1024,  // 5 MB
+  pdf: 50 * 1024 * 1024,   // 50 MB
+};
+
+const MAX_SIZE_LABELS: Record<'cover' | 'pdf', string> = {
+  cover: '5 MB',
+  pdf: '50 MB',
+};
+
+export function BookFileUploader({
+  label,
+  value,
+  endpoint,
+  accept,
+  kind,
+  onChange,
+}: BookFileUploaderProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState(value ? `/api/v1/books/files/${value}` : '');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setPreviewUrl(value ? `/api/v1/books/files/${value}` : '');
+  }, [value]);
+
+  const uploadFile = async (file: File): Promise<BookUploadResponse> => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.data) {
+      throw new Error(result.error || 'Upload gagal');
+    }
+
+    return result.data as BookUploadResponse;
+  };
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Client-side size validation — gives instant feedback before any upload starts
+    const maxSize = MAX_SIZES[kind];
+    if (file.size > maxSize) {
+      toast.error(`Ukuran file terlalu besar. Maksimal ${MAX_SIZE_LABELS[kind]} untuk ${label}.`);
+      if (inputRef.current) {
+        inputRef.current.value = '';
+      }
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      const uploaded = await uploadFile(file);
+      onChange(uploaded.key);
+      setPreviewUrl(uploaded.url);
+      toast.success(`${label} berhasil diupload`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Upload gagal');
+    } finally {
+      setIsUploading(false);
+      if (inputRef.current) {
+        inputRef.current.value = '';
+      }
+    }
+  };
+
+  const Icon = kind === 'cover' ? ImageIcon : FileText;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Icon className="h-4 w-4 text-brand-accent" />
+          <span>{label}</span>
+        </div>
+        {value && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              onChange('');
+              setPreviewUrl('');
+            }}
+          >
+            <X className="mr-2 h-4 w-4" />
+            Hapus
+          </Button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Input value={value} readOnly placeholder="Belum ada file" className="font-mono text-xs" />
+        <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFileSelect} />
+        <Button type="button" onClick={() => inputRef.current?.click()} disabled={isUploading} className="w-28">
+          {isUploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <>
+              <Upload className="mr-2 h-4 w-4" />
+              Upload
+            </>
+          )}
+        </Button>
+      </div>
+
+      {previewUrl && kind === 'cover' && (
+        <div className="relative aspect-[4/3] w-full max-w-xs overflow-hidden rounded-lg border bg-stone-100">
+          <img src={previewUrl} alt="Preview cover buku" className="h-full w-full object-cover" />
+        </div>
+      )}
+
+      {previewUrl && kind === 'pdf' && (
+        <a
+          href={previewUrl}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(
+            'inline-flex items-center rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-brand-text-muted transition-colors',
+            'hover:border-brand-accent hover:text-brand-text'
+          )}
+        >
+          <FileText className="mr-2 h-4 w-4" />
+          Buka PDF
+        </a>
+      )}
+    </div>
+  );
+}
