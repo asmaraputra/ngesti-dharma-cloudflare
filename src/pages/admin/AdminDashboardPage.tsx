@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2, BookText, Image, Home, Library } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, BookText, Image, Home, Library, BarChart3 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
@@ -99,6 +99,13 @@ export function AdminDashboardPage() {
                   <Library className="w-8 h-8 text-brand-accent mb-3" />
                   <h3 className="font-semibold text-lg">Digital Book Management</h3>
                   <p className="text-sm text-muted-foreground">Upload PDF and manage public flipbook links.</p>
+                </div>
+              </Link>
+              <Link to="/admin/analytics" className="block">
+                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <BarChart3 className="w-8 h-8 text-brand-accent mb-3" />
+                  <h3 className="font-semibold text-lg">Analytics Dashboard</h3>
+                  <p className="text-sm text-muted-foreground">Lihat statistik konten, kategori, dan tren pengunjung.</p>
                 </div>
               </Link>
             </CardContent>

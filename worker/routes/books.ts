@@ -27,6 +27,28 @@ interface BookPayload {
   pdfKey?: string;
   status?: BookStatus;
   pageCount?: number | null;
+  author?: string | null;
+  description?: string | null;
+  category?: string | null;
+  year?: number | null;
+}
+
+function normalizeOptionalText(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== 'string') return undefined;
+  const trimmed = sanitizeString(value).trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function normalizeOptionalYear(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value), 10);
+  if (!Number.isFinite(parsed)) return null;
+  // Allow a sane historical range
+  if (parsed < 0 || parsed > 9999) return null;
+  return Math.floor(parsed);
 }
 
 function normalizeBookPayload(payload: BookPayload): BookPayload {
@@ -39,6 +61,10 @@ function normalizeBookPayload(payload: BookPayload): BookPayload {
     pageCount: typeof payload.pageCount === 'number' && Number.isFinite(payload.pageCount)
       ? Math.max(Math.floor(payload.pageCount), 0)
       : null,
+    author: normalizeOptionalText(payload.author),
+    description: normalizeOptionalText(payload.description),
+    category: normalizeOptionalText(payload.category),
+    year: normalizeOptionalYear(payload.year),
   };
 }
 
@@ -340,10 +366,22 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 
       const id = payload.slug;
       await c.env.DB.prepare(
-        `INSERT INTO books (id, slug, title, coverKey, pdfKey, status, pageCount)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO books (id, slug, title, coverKey, pdfKey, status, pageCount, author, description, category, year)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(id, payload.slug, payload.title, payload.coverKey, payload.pdfKey, payload.status, payload.pageCount)
+        .bind(
+          id,
+          payload.slug,
+          payload.title,
+          payload.coverKey,
+          payload.pdfKey,
+          payload.status,
+          payload.pageCount,
+          payload.author ?? null,
+          payload.description ?? null,
+          payload.category ?? null,
+          payload.year ?? null,
+        )
         .run();
 
       const { results } = await c.env.DB.prepare('SELECT * FROM books WHERE slug = ?')
@@ -402,6 +440,22 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
       if (payload.pageCount !== undefined) {
         updateFields.push('pageCount = ?');
         bindValues.push(payload.pageCount);
+      }
+      if (payload.author !== undefined) {
+        updateFields.push('author = ?');
+        bindValues.push(payload.author);
+      }
+      if (payload.description !== undefined) {
+        updateFields.push('description = ?');
+        bindValues.push(payload.description);
+      }
+      if (payload.category !== undefined) {
+        updateFields.push('category = ?');
+        bindValues.push(payload.category);
+      }
+      if (payload.year !== undefined) {
+        updateFields.push('year = ?');
+        bindValues.push(payload.year);
       }
 
       if (updateFields.length === 0) {

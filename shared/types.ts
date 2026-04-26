@@ -40,6 +40,10 @@ export interface DigitalBook {
   pdfUrl: string;
   status: BookStatus;
   pageCount?: number;
+  author?: string;
+  description?: string;
+  category?: string;
+  year?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -74,4 +78,60 @@ export interface ArticleListResponse {
 export interface BookListResponse {
   items: DigitalBook[];
   pagination: PaginationInfo;
+}
+
+export interface AnalyticsCategoryStat {
+  name: string;
+  count: number;
+}
+
+export interface AnalyticsRecentArticle {
+  slug: string;
+  title: string;
+  status: string | null;
+  date: string;
+  category: string | null;
+}
+
+export interface AnalyticsRecentBook {
+  slug: string;
+  title: string;
+  status: string;
+  author: string | null;
+  year: number | null;
+  category: string | null;
+  created_at: string;
+}
+
+export interface AnalyticsTrendPoint {
+  day: string;
+  articles: number;
+  books: number;
+  gallery: number;
+}
+
+export interface AnalyticsOverview {
+  articles: {
+    total: number;
+    published: number;
+    draft: number;
+    byCategory: AnalyticsCategoryStat[];
+    recent: AnalyticsRecentArticle[];
+  };
+  books: {
+    total: number;
+    published: number;
+    private: number;
+    totalPages: number;
+    byCategory: AnalyticsCategoryStat[];
+    recent: AnalyticsRecentBook[];
+  };
+  gallery: {
+    total: number;
+  };
+  visitors: {
+    total: number;
+    today: number;
+  };
+  trend: AnalyticsTrendPoint[];
 }

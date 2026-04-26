@@ -8,6 +8,53 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Book Metadata Fields**: Kolom baru di tabel `books` untuk presentasi lebih kaya
+  - `author`, `description`, `category`, `year` — opsional, bisa diisi via admin form
+  - Migration `0009_add_book_metadata.sql` + index `idx_books_category`
+  - Admin form: input Penulis, Kategori, Tahun terbit, Textarea Deskripsi
+  - BooksPage: tampilkan author (`oleh ...`), badge kategori, tahun, dan jumlah halaman di kartu
+  - BookReaderPage: header tampilkan author/year/category/pageCount + paragraf deskripsi
+- **BooksPage Search & Filter**: Pencarian dan filter di halaman koleksi buku
+  - Search bar: cari berdasarkan judul, penulis, atau deskripsi
+  - Dropdown filter kategori (auto-derived dari data buku yang ada)
+  - Empty state "Tidak ada hasil" dengan tombol Reset Filter
+- **Resume Reading**: Otomatis lanjutkan dari halaman terakhir yang dibaca
+  - Progress disimpan di `localStorage` via `src/lib/book-progress.ts`
+  - BookReaderPage auto-jump ke halaman tersimpan saat buka ulang buku
+  - Deep link `?page=N` (1-indexed) override saved progress; URL auto-sync saat flip
+- **Reading Progress Indicators**: Visual feedback kemajuan baca
+  - Progress bar di header reader (`aria-progressbar` compliant)
+  - Badge `% dibaca` dan `Selesai` di kartu buku BooksPage
+  - Garis progress tipis di bawah kartu buku
+  - CTA tombol berubah `Baca` → `Lanjutkan` jika progress 1–99%
+
+### Performance
+- **PdfFlipbook Memory Bounded Rendering**: Mencegah OOM untuk PDF 200+ halaman
+  - Ganti `canvas.toDataURL` (base64) → `canvas.toBlob` + `URL.createObjectURL` (binary, ~30% hemat memori)
+  - Blob URLs otomatis `revokeObjectURL` saat eviction & unmount
+  - Sliding render window: hanya render `[currentPage-3 .. currentPage+8]`
+  - Eviction: halaman di luar `[currentPage-8 .. currentPage+16]` di-revoke & null
+  - `renderQueueRef` di-clear di `finally` agar halaman bisa di-render ulang setelah eviction
+- **PdfFlipbook Render Loop Fix**: Hilangkan infinite re-render
+  - `renderPage` & `renderBatch` baca `pages` via `pagesRef` (ref) bukan `pages` (state)
+  - Tidak lagi rebuild pada tiap `setPages`, menghilangkan render loop
+
+### Fixed
+- **HQ Zoom Race Condition**: Low-res render yang masih in-flight bisa menimpa HQ blob yang sudah selesai → halaman buram saat zoom
+  - Guard `slot.renderedScale >= incomingScale` di `setPages` updater mencegah downgrade kualitas
+- **initialPage Out of Bounds**: Saved progress bisa menunjuk halaman yang tidak ada setelah PDF diganti
+  - Effect clamp `currentPage` ke `[0, numPages-1]` saat `numPages` loaded
+- **Vite Chunk TDZ Error**: `Uncaught ReferenceError: Cannot access 't' before initialization` di production
+  - Root cause: `react-pageflip` di-split ke chunk vendor terpisah → circular init pattern
+  - Fix: hapus `react-pageflip` dari `manualChunks`, biarkan bundle dengan `BookReaderPage` (lazy-loaded)
+- **Blank Page After Deploy**: Cache Cloudflare edge masih serve `index.html` lama yang referensi asset hash lama (404)
+  - Solusi: purge cache via Cloudflare Dashboard → Caching → Purge Everything
+
+### Changed
+- **AGENTS.md**: Updated dengan fitur baru, gotcha Vite chunk splitting, Wrangler CLI tips (DB name vs binding, cache purge, ALTER TABLE idempotency), dan schema `books` yang akurat
+- **Dev server port**: Berubah dari `localhost:3000` ke `localhost:3002`, command `bun dev:all`
+
+### Added
 - **Digital Book Reader (Buku Digital)**: Fitur membaca buku PDF dalam format flipbook interaktif
   - `PdfFlipbook` component dengan `react-pageflip`: animasi flip halaman, zoom (0.6x–2.4x), fullscreen, thumbnail panel, keyboard navigation (←→ Home End F), double-tap-to-zoom di mobile
   - DPR-aware rendering dengan dynamic HQ re-render saat zoom ≥ 1.4x untuk teks tajam di semua level zoom

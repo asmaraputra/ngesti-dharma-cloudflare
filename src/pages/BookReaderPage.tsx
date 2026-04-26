@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, BookOpen, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,10 +10,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PdfFlipbook } from '@/components/books/PdfFlipbook';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
+import { getBookProgress, setBookProgress } from '@/lib/book-progress';
 import type { DigitalBook } from '@shared/types';
 
 export function BookReaderPage() {
   const { slug = '' } = useParams<{ slug: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -25,6 +29,47 @@ export function BookReaderPage() {
     enabled: Boolean(slug),
     staleTime: 5 * 60 * 1000,
   });
+
+  // Compute initial page once per slug:
+  // 1. ?page=N from URL (1-indexed) takes priority
+  // 2. Otherwise resume from localStorage progress
+  // 3. Otherwise start from cover
+  const initialPage = useMemo(() => {
+    if (!slug) return 0;
+    const fromUrl = Number.parseInt(searchParams.get('page') ?? '', 10);
+    if (Number.isFinite(fromUrl) && fromUrl > 0) {
+      return fromUrl - 1;
+    }
+    const saved = getBookProgress(slug);
+    if (saved && saved.total > 0 && saved.page > 0) {
+      return saved.page;
+    }
+    return 0;
+    // Intentionally omit searchParams to avoid re-init on URL updates we make
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  const handlePageChange = useCallback(
+    (page: number, total: number) => {
+      setCurrentPage(page);
+      setTotalPages(total);
+      if (slug) {
+        setBookProgress(slug, page, total);
+      }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('page', String(page + 1));
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [slug, setSearchParams]
+  );
+
+  const progressPercent =
+    totalPages > 0 ? Math.round(((currentPage + 1) / totalPages) * 100) : 0;
 
   useEffect(() => {
     if (book?.title) {
@@ -60,13 +105,50 @@ export function BookReaderPage() {
               </Link>
             </Button>
             {book && (
-              <div className="flex items-center gap-2 text-sm text-brand-text-muted">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-brand-text-muted">
                 <BookOpen className="h-4 w-4 text-brand-accent" />
                 <span className="font-medium text-brand-text">{book.title}</span>
+                {book.author && <span>· oleh {book.author}</span>}
+                {book.year ? <span>· {book.year}</span> : null}
                 {book.pageCount ? <span>· {book.pageCount} halaman</span> : null}
+                {book.category && (
+                  <span className="ml-1 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
+                    {book.category}
+                  </span>
+                )}
               </div>
             )}
           </div>
+
+          {book?.description && (
+            <p className="mb-3 max-w-3xl text-sm leading-relaxed text-brand-text-muted">
+              {book.description}
+            </p>
+          )}
+
+          {book && totalPages > 0 && (
+            <div
+              className="mb-3"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progressPercent}
+              aria-label="Kemajuan baca"
+            >
+              <div className="mb-1 flex items-center justify-between text-xs text-brand-text-muted">
+                <span>
+                  Halaman {currentPage + 1} dari {totalPages}
+                </span>
+                <span>{progressPercent}% dibaca</span>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-stone-200">
+                <div
+                  className="h-full rounded-full bg-brand-accent transition-[width] duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {isPending ? (
             <Skeleton className="h-[640px] w-full rounded-2xl" />
@@ -87,6 +169,8 @@ export function BookReaderPage() {
               title={book.title}
               expectedPageCount={book.pageCount}
               onShare={handleShare}
+              initialPage={initialPage}
+              onPageChange={handlePageChange}
             />
           )}
         </section>

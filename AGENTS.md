@@ -33,7 +33,7 @@ Before writing ANY code for this project:
 
 ## Core Commands
 
-- **Dev server:** `bun dev` (starts Vite frontend + Hono worker on `http://localhost:3000`)
+- **Dev server:** `bun dev:all` (starts Vite frontend + Hono worker on `http://localhost:3002`)
 - **Build:** `bun run build` (builds frontend + worker)
 - **Lint:** `bun lint` (ESLint check)
 - **Deploy:** See deployment section below (use version-based deploy scripts)
@@ -142,11 +142,13 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 ```
 ├─ src/               → React frontend (pages, components, hooks)
 │  ├─ components/books/ → PdfFlipbook, ThumbnailPanel, BookFileUploader
+│  ├─ lib/book-progress.ts → localStorage reading-progress utility (resume + %)
 │  └─ pages/            → BookReaderPage, BooksPage, AdminBooksPage
 ├─ worker/           → Hono backend (runs on Cloudflare Workers)
 │  ├─ routes/books.ts   → Books CRUD + PDF serving with Range support
 │  └─ book-utils.ts     → Book validation/parsing utilities
-├─ shared/           → Shared TypeScript types (Article, GalleryImage, Book, PaginationInfo, etc.)
+├─ shared/           → Shared TypeScript types (Article, GalleryImage, DigitalBook, PaginationInfo, etc.)
+├─ migrations/       → D1 SQL migrations (0001..0009)
 ├─ public/           → Static assets
 ├─ scripts/          → Deployment & utility scripts (deploy-code.ps1, etc.)
 └─ tailwind.config.js → Tailwind V3 configuration
@@ -294,6 +296,15 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Bun package manager required (not npm/yarn)
 - Frontend and worker rebuild separately on changes during dev
 
+### Vite Chunk Splitting Gotcha
+**DO NOT split `react-pageflip` into its own vendor chunk** in `vite.config.ts → rollupOptions.output.manualChunks`.
+
+Doing so triggers a Rollup TDZ error at runtime: `Uncaught ReferenceError: Cannot access 't' before initialization` (in `vendor-pageflip-*.js`). This happens because react-pageflip has a circular init pattern with its consumer that breaks when extracted to a separate chunk.
+
+**Correct approach:** Let `react-pageflip` bundle naturally with `BookReaderPage` (which is already lazy-loaded via `React.lazy`). The chunk will be ~65 kB but only loaded when reader is opened.
+
+Safe to chunk: `vendor-react`, `vendor-radix`, `vendor-query`, `vendor-motion`, `vendor-pdf` (pdfjs-dist), `vendor-image-compression`.
+
 ### Wrangler CLI Issues
 - **Use version-based deploy only**
   - Use `wrangler versions upload` then `wrangler versions deploy`
@@ -304,6 +315,16 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - **Environment warning:** Wrangler may show warning about multiple environments
   - Safe to ignore, configuration is correct
   - Use `--env=""` flag to suppress warning
+- **D1 database name vs binding:**
+  - Database name (kebab-case): `ngesti-dharma` — used in `wrangler d1 execute <name>`
+  - Binding (uppercase): `DB` — used inside Worker code (`c.env.DB`)
+  - Common mistake: using `ngesti_dharma` (underscore) → "Couldn't find a D1 DB"
+- **`wrangler cache purge` does NOT exist:**
+  - For Cloudflare CDN cache purge: use Cloudflare Dashboard → Caching → Purge Everything
+  - Or curl the Cloudflare API directly
+- **`ALTER TABLE ADD COLUMN` is not idempotent in SQLite:**
+  - Re-running same migration → "duplicate column name" error (expected, not a real failure)
+  - Verify with `wrangler d1 execute <name> --remote --command="PRAGMA table_info(<table>)"`
 
 ### Security & Git
 - **DO NOT commit:**
@@ -404,13 +425,25 @@ useEffect(() => {
 - `MAX_DPR = 2` — cap device pixel ratio for rendering
 - `HQ_ZOOM_THRESHOLD = 1.4` — zoom level triggering HQ re-render
 - `ZOOM_MIN = 0.6` / `ZOOM_MAX = 2.4` / `ZOOM_STEP = 0.2` — zoom controls
-- `INITIAL_BATCH = 4` / `PRELOAD_AHEAD = 4` — progressive loading config
+- `INITIAL_BATCH = 4` / `PRELOAD_AHEAD = 8` — progressive loading config
+- `KEEP_BEHIND = 8` / `KEEP_AHEAD = 16` — bounded memory window (pages outside this range are evicted)
 
 **Rendering Pipeline:**
-1. Initial render at `RENDER_SCALE × DPR` (capped at `MAX_DPR`)
-2. When zoom ≥ `HQ_ZOOM_THRESHOLD`, pages re-render at `zoom × DPR` scale for crisp text
-3. `renderQueueRef` (Set<string>) deduplicates render jobs via `pageNum:scale` keys
-4. Progressive loading: first `INITIAL_BATCH` pages render immediately, rest via `requestIdleCallback`
+1. Pages stored as **Blob URLs** (`URL.createObjectURL`), not base64 — ~30% memory saving vs `toDataURL`
+2. Initial render at `RENDER_SCALE × DPR` (capped at `MAX_DPR`)
+3. When zoom ≥ `HQ_ZOOM_THRESHOLD`, visible pages re-render at `zoom × DPR` scale for crisp text
+4. `renderQueueRef` (Set<string>) deduplicates render jobs via `pageNum:scale` keys
+5. Progressive loading: first `INITIAL_BATCH` pages render immediately, then a sliding window `[currentPage-3 .. currentPage+8]`
+6. **Eviction**: pages outside `[currentPage-KEEP_BEHIND .. currentPage+KEEP_AHEAD]` are revoked & nulled to bound memory for 200+ page PDFs
+7. **Scale-downgrade guard**: `setPages` updater rejects writes if `slot.renderedScale >= incomingScale` (prevents low-res from overwriting HQ when zoom races preload)
+
+**Props:**
+- `pdfUrl: string` — required, PDF source URL
+- `title: string` — book title (for share)
+- `expectedPageCount?: number` — for skeleton sizing before PDF loads
+- `onShare?: () => void` — share button handler
+- `initialPage?: number` — 0-indexed start page (auto-clamped to `[0, numPages-1]` once loaded)
+- `onPageChange?: (page: number, totalPages: number) => void` — fired after PDF load and on each flip
 
 **Mobile UX:**
 - Compact toolbar (non-essential buttons hidden on small screens)
@@ -419,12 +452,25 @@ useEffect(() => {
 - Auto-portrait mode for single-page PDFs
 - Layout-based scaling with `transform-origin: top-left` for proper panning when zoomed
 
+**Reading UX (BookReaderPage):**
+- **Resume reading**: last page persisted to `localStorage` via `src/lib/book-progress.ts`
+- **Deep link**: `?page=N` URL param (1-indexed) overrides saved progress; auto-syncs on flip via `setSearchParams({ replace: true })`
+- **Progress bar**: `aria-progressbar` showing `current/total` and percentage above the reader
+- **Per-card badge**: BooksPage shows `% dibaca` or `Selesai` (≥100%); CTA flips between `Baca` and `Lanjutkan`
+
 **Worker API:**
-- `GET /api/v1/books` — list books (with pagination)
+- `GET /api/v1/books` — list books (with pagination, `?include_private=true` for admin)
 - `POST /api/v1/books` — create book (admin)
 - `GET /api/v1/books/:slug` — get book detail
 - `PUT /api/v1/books/:slug` — update book (admin)
 - `DELETE /api/v1/books/:slug` — delete book (admin)
-- `GET /api/v1/books/:slug/pdf` — serve PDF with Range request support
+- `GET /api/v1/books/:slug/pdf` — serve PDF (admin via R2; supports Cache-Control)
+- `POST /api/v1/books/upload/cover` — upload cover to R2 (admin, multipart)
+- `POST /api/v1/books/upload/pdf` — upload PDF to R2 (admin, multipart)
 
-**Database:** Migration `0008_create_books.sql` — `books` table with title, slug, author, description, cover_url, pdf_url, page_count, is_published
+**Database (`books` table):**
+Migrations: `0008_create_books.sql` (table) + `0009_add_book_metadata.sql` (metadata fields)
+
+Columns: `id`, `slug` (unique), `title`, `coverKey`, `pdfKey`, `status` (`'published' | 'private'`), `pageCount`, `author`, `description`, `category`, `year`, `created_at`, `updated_at`
+
+Index: `idx_books_slug`, `idx_books_status`, `idx_books_created`, `idx_books_category`

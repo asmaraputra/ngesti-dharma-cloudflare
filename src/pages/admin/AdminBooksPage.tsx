@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -40,6 +41,10 @@ interface BookFormState {
   pdfKey: string;
   status: BookStatus;
   pageCount: string;
+  author: string;
+  description: string;
+  category: string;
+  year: string;
 }
 
 const emptyForm: BookFormState = {
@@ -49,6 +54,10 @@ const emptyForm: BookFormState = {
   pdfKey: '',
   status: 'private',
   pageCount: '',
+  author: '',
+  description: '',
+  category: '',
+  year: '',
 };
 
 function generateSlug(title: string): string {
@@ -69,6 +78,10 @@ function toFormState(book: DigitalBookAdmin): BookFormState {
     pdfKey: book.pdfKey,
     status: book.status,
     pageCount: book.pageCount ? String(book.pageCount) : '',
+    author: book.author ?? '',
+    description: book.description ?? '',
+    category: book.category ?? '',
+    year: book.year ? String(book.year) : '',
   };
 }
 
@@ -119,6 +132,10 @@ export function AdminBooksPage() {
     pdfKey: form.pdfKey.trim(),
     status: form.status,
     pageCount: form.pageCount ? Number(form.pageCount) : null,
+    author: form.author.trim() || null,
+    description: form.description.trim() || null,
+    category: form.category.trim() || null,
+    year: form.year ? Number(form.year) : null,
   }), [form]);
 
   const saveMutation = useMutation({
@@ -345,6 +362,53 @@ export function AdminBooksPage() {
                   placeholder="Opsional"
                 />
               </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="book-author">Penulis</Label>
+                <Input
+                  id="book-author"
+                  value={form.author}
+                  onChange={(event) => setForm((current) => ({ ...current, author: event.target.value }))}
+                  placeholder="Opsional"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="book-category">Kategori</Label>
+                <Input
+                  id="book-category"
+                  value={form.category}
+                  onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
+                  placeholder="misal: Filosofi, Ritual, Mantra"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="book-year">Tahun terbit</Label>
+                <Input
+                  id="book-year"
+                  type="number"
+                  min="0"
+                  max="9999"
+                  value={form.year}
+                  onChange={(event) => setForm((current) => ({ ...current, year: event.target.value }))}
+                  placeholder="misal: 2023"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="book-description">Deskripsi</Label>
+              <Textarea
+                id="book-description"
+                value={form.description}
+                onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+                placeholder="Ringkasan singkat tentang buku ini (opsional)"
+                rows={4}
+              />
             </div>
 
             <BookFileUploader

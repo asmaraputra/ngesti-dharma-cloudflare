@@ -143,6 +143,17 @@ export default ({ mode }: { mode: string }) => {
               ) {
                 return 'vendor-motion';
               }
+              if (normalizedId.includes('/node_modules/pdfjs-dist/')) {
+                return 'vendor-pdf';
+              }
+              // NOTE: Do not split `react-pageflip` into its own chunk.
+              // It triggers a Rollup TDZ error ("Cannot access 't' before
+              // initialization") at runtime due to circular init with the
+              // page chunk. Letting it bundle with BookReaderPage (which is
+              // already lazy-loaded) avoids the issue.
+              if (normalizedId.includes('/node_modules/browser-image-compression/')) {
+                return 'vendor-image-compression';
+              }
             }
           },
         },

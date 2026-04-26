@@ -19,4 +19,7 @@ export const queryKeys = {
       ['books', 'list', params] as const,
     detail: (slug: string) => ['books', slug] as const,
   },
+  analytics: {
+    overview: ['analytics', 'overview'] as const,
+  },
 } as const;

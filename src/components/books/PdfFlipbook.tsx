@@ -33,11 +33,13 @@ interface PdfFlipbookProps {
   title: string;
   expectedPageCount?: number;
   onShare?: () => void;
+  initialPage?: number;
+  onPageChange?: (page: number, totalPages: number) => void;
 }
 
 interface PdfPageImage {
   index: number;
-  dataUrl: string | null;
+  objectUrl: string | null;
   width: number;
   height: number;
   renderedScale: number;
@@ -49,7 +51,11 @@ const THUMBNAIL_SCALE = 0.22;
 const MAX_DPR = 2; // cap device pixel ratio to limit memory
 const HQ_ZOOM_THRESHOLD = 1.4; // re-render at higher resolution above this zoom
 const INITIAL_BATCH = 4;
-const PRELOAD_AHEAD = 4;
+const PRELOAD_AHEAD = 8;
+const PRELOAD_BEHIND = 3;
+// Pages outside this window (in pages) are evicted to free memory.
+const EVICT_AHEAD = 16;
+const EVICT_BEHIND = 8;
 const ZOOM_MIN = 0.6;
 const ZOOM_MAX = 2.4;
 const ZOOM_STEP = 0.2;
@@ -65,12 +71,21 @@ interface FlipBookHandle {
   };
 }
 
-export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFlipbookProps) {
+export function PdfFlipbook({
+  pdfUrl,
+  title,
+  expectedPageCount,
+  onShare,
+  initialPage,
+  onPageChange,
+}: PdfFlipbookProps) {
   const [pdf, setPdf] = useState<import('pdfjs-dist').PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(expectedPageCount ?? 0);
   const [pages, setPages] = useState<PdfPageImage[]>([]);
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
-  const [currentPage, setCurrentPage] = useState(0);
+  const [currentPage, setCurrentPage] = useState(() =>
+    Math.max(0, Math.floor(initialPage ?? 0))
+  );
   const [error, setError] = useState<string | null>(null);
   const [loadProgress, setLoadProgress] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -94,6 +109,10 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
   const renderQueueRef = useRef<Set<string>>(new Set());
   const readerScrollRef = useRef<HTMLDivElement>(null);
   const renderingRef = useRef<Promise<void> | null>(null);
+  // Mirrors of pages/thumbs to read latest values inside callbacks without
+  // adding them to dependency arrays (which would churn effects on every render).
+  const pagesRef = useRef<PdfPageImage[]>([]);
+  const thumbsRef = useRef<Record<number, string>>({});
 
   // Track viewport for portrait/landscape mode and responsive sizing
   useEffect(() => {
@@ -110,6 +129,18 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
     const handleChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', handleChange);
     return () => document.removeEventListener('fullscreenchange', handleChange);
+  }, []);
+
+  // Revoke all object URLs on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      pagesRef.current.forEach((p) => {
+        if (p.objectUrl) URL.revokeObjectURL(p.objectUrl);
+      });
+      Object.values(thumbsRef.current).forEach((url) => URL.revokeObjectURL(url));
+      pagesRef.current = [];
+      thumbsRef.current = {};
+    };
   }, []);
 
   // Load PDF document once
@@ -129,15 +160,18 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
 
         setPdf(doc);
         setNumPages(doc.numPages);
-        setPages(
-          Array.from({ length: doc.numPages }, (_, i) => ({
+        const initialPages: PdfPageImage[] = Array.from(
+          { length: doc.numPages },
+          (_, i) => ({
             index: i,
-            dataUrl: null,
+            objectUrl: null,
             width: 0,
             height: 0,
             renderedScale: 0,
-          }))
+          })
         );
+        pagesRef.current = initialPages;
+        setPages(initialPages);
 
         // Capture intrinsic page size from page 1 to size the flipbook container
         const firstPage = await doc.getPage(1);
@@ -158,7 +192,8 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
     };
   }, [pdfUrl]);
 
-  // Render a single page to a data URL at the given target scale
+  // Render a single page to a Blob URL at the given target scale.
+  // Reads existing page state via ref to keep this callback stable.
   const renderPage = useCallback(
     async (pageIndex: number, targetScale?: number) => {
       if (!pdf || pageIndex < 0 || pageIndex >= numPages) return;
@@ -167,9 +202,8 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
       const scale = (targetScale ?? baseScale) * dpr;
       const queueKey = `${pageIndex}:${scale.toFixed(2)}`;
       if (renderQueueRef.current.has(queueKey)) return;
-      // Skip if already rendered at >= this scale
-      const existing = pages[pageIndex];
-      if (existing?.dataUrl && existing.renderedScale >= scale - 0.01) return;
+      const existing = pagesRef.current[pageIndex];
+      if (existing?.objectUrl && existing.renderedScale >= scale - 0.01) return;
 
       renderQueueRef.current.add(queueKey);
       try {
@@ -182,32 +216,49 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
         if (!ctx) return;
 
         await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        const blob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.9)
+        );
+        if (!blob) return;
+        const objectUrl = URL.createObjectURL(blob);
 
         setPages((current) => {
-          const next = [...current];
-          if (next[pageIndex]) {
-            next[pageIndex] = {
-              index: pageIndex,
-              dataUrl,
-              width: viewport.width,
-              height: viewport.height,
-              renderedScale: scale,
-            };
+          const slot = current[pageIndex];
+          if (!slot) {
+            URL.revokeObjectURL(objectUrl);
+            return current;
           }
+          // Don't downgrade quality: a higher-scale render may have completed
+          // first (e.g. HQ zoom render winning the race against base preload).
+          if (slot.objectUrl && slot.renderedScale >= scale - 0.01) {
+            URL.revokeObjectURL(objectUrl);
+            return current;
+          }
+          if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl);
+          const next = [...current];
+          next[pageIndex] = {
+            index: pageIndex,
+            objectUrl,
+            width: viewport.width,
+            height: viewport.height,
+            renderedScale: scale,
+          };
+          pagesRef.current = next;
           return next;
         });
       } catch (err) {
         console.error('[PDF] Failed to render page', pageIndex + 1, err);
+      } finally {
+        renderQueueRef.current.delete(queueKey);
       }
     },
-    [pdf, numPages, isPortrait, pages]
+    [pdf, numPages, isPortrait]
   );
 
-  // Render thumbnail for a page
+  // Render thumbnail for a page (Blob URL)
   const renderThumbnail = useCallback(
     async (pageIndex: number) => {
-      if (!pdf || thumbs[pageIndex]) return;
+      if (!pdf || thumbsRef.current[pageIndex]) return;
       try {
         const page = await pdf.getPage(pageIndex + 1);
         const viewport = page.getViewport({ scale: THUMBNAIL_SCALE });
@@ -217,19 +268,34 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-        setThumbs((prev) => ({ ...prev, [pageIndex]: dataUrl }));
+        const blob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.7)
+        );
+        if (!blob) return;
+        const objectUrl = URL.createObjectURL(blob);
+        setThumbs((prev) => {
+          if (prev[pageIndex]) {
+            URL.revokeObjectURL(objectUrl);
+            return prev;
+          }
+          const next = { ...prev, [pageIndex]: objectUrl };
+          thumbsRef.current = next;
+          return next;
+        });
       } catch (err) {
         console.error('[PDF] Failed to render thumbnail', pageIndex + 1, err);
       }
     },
-    [pdf, thumbs]
+    [pdf]
   );
 
-  // Sequentially render a list of page indexes (skip already rendered)
+  // Sequentially render a list of page indexes (skip already rendered).
+  // Reads page status via ref to avoid effect churn on every state update.
   const renderBatch = useCallback(
     (indexes: number[], targetScale?: number) => {
-      const pending = indexes.filter((i) => i >= 0 && i < numPages && !pages[i]?.dataUrl);
+      const pending = indexes.filter(
+        (i) => i >= 0 && i < numPages && !pagesRef.current[i]?.objectUrl
+      );
       if (pending.length === 0) return;
 
       const run = async () => {
@@ -241,28 +307,15 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
 
       renderingRef.current = (renderingRef.current || Promise.resolve()).then(run);
     },
-    [numPages, pages, renderPage]
+    [numPages, renderPage]
   );
 
-  // Initial render: first batch, then progressively render the rest in idle time
+  // Initial render: only the first batch. Remaining pages are rendered
+  // on-demand by the preload effect below as the user navigates.
   useEffect(() => {
     if (!pdf || numPages === 0) return;
     const initial = Array.from({ length: Math.min(INITIAL_BATCH, numPages) }, (_, i) => i);
     renderBatch(initial);
-
-    const idle = (cb: () => void) => {
-      const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
-      if (typeof w.requestIdleCallback === 'function') {
-        w.requestIdleCallback(cb);
-      } else {
-        setTimeout(cb, 200);
-      }
-    };
-
-    idle(() => {
-      const rest = Array.from({ length: numPages }, (_, i) => i).slice(INITIAL_BATCH);
-      renderBatch(rest);
-    });
   }, [pdf, numPages, renderBatch]);
 
   // Render thumbnails when panel opens
@@ -275,13 +328,31 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
     }
   }, [showThumbs, pdf, numPages, thumbs, renderThumbnail]);
 
-  // Preload neighbours of current page
+  // Preload window around current page and evict pages outside the eviction
+  // range to keep memory bounded for long PDFs.
   useEffect(() => {
-    if (!pdf) return;
+    if (!pdf || numPages === 0) return;
     const ahead = Array.from({ length: PRELOAD_AHEAD }, (_, i) => currentPage + i + 1);
-    const behind = Array.from({ length: 2 }, (_, i) => currentPage - i - 1);
+    const behind = Array.from({ length: PRELOAD_BEHIND }, (_, i) => currentPage - i - 1);
     renderBatch([...ahead, ...behind]);
-  }, [currentPage, pdf, renderBatch]);
+
+    const keepFrom = Math.max(0, currentPage - EVICT_BEHIND);
+    const keepTo = Math.min(numPages - 1, currentPage + EVICT_AHEAD);
+    setPages((current) => {
+      let mutated = false;
+      const next = current.map((p) => {
+        if (p.objectUrl && (p.index < keepFrom || p.index > keepTo)) {
+          URL.revokeObjectURL(p.objectUrl);
+          mutated = true;
+          return { ...p, objectUrl: null, renderedScale: 0 };
+        }
+        return p;
+      });
+      if (!mutated) return current;
+      pagesRef.current = next;
+      return next;
+    });
+  }, [currentPage, pdf, numPages, renderBatch]);
 
   // Re-render the visible spread at higher resolution when user zooms in
   useEffect(() => {
@@ -299,10 +370,29 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom, currentPage, pdf, numPages]);
 
+  // Clamp currentPage if it exceeds numPages (e.g. saved progress points to
+  // a page that no longer exists after the PDF was replaced with a shorter one).
+  useEffect(() => {
+    if (numPages > 0 && currentPage >= numPages) {
+      setCurrentPage(numPages - 1);
+    }
+  }, [numPages, currentPage]);
+
   // Sync input field with current page
   useEffect(() => {
     setPageInputValue(String(currentPage + 1));
   }, [currentPage]);
+
+  // Notify parent of page changes (after document is loaded so total is known)
+  const onPageChangeRef = useRef(onPageChange);
+  useEffect(() => {
+    onPageChangeRef.current = onPageChange;
+  });
+  useEffect(() => {
+    if (numPages > 0) {
+      onPageChangeRef.current?.(currentPage, numPages);
+    }
+  }, [currentPage, numPages]);
 
   // Center scroll position when zoom changes so user can pan in all directions
   useEffect(() => {
@@ -423,7 +513,7 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
     );
   }
 
-  const ready = pdf && numPages > 0 && pages.some((p) => p.dataUrl);
+  const ready = Boolean(pdf) && numPages > 0 && pages.some((p) => p.objectUrl);
   const progressPercent = Math.round(loadProgress * 100);
 
   return (
@@ -450,7 +540,7 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
               {currentPage + 1} / {numPages}
             </span>
           )}
-          {progressPercent < 100 && numPages > 0 && (
+          {!ready && progressPercent < 100 && numPages > 0 && (
             <span className="hidden items-center gap-1 text-stone-400 sm:inline-flex">
               <Loader2 className="h-3 w-3 animate-spin" />
               {progressPercent}%
@@ -553,19 +643,16 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
               className="shrink-0"
               onDoubleClick={handleBookDoubleClick}
             >
-              <div
-                className="origin-top-left transition-transform duration-200"
-                style={{ transform: `scale(${zoom})` }}
-              >
               <HTMLFlipBook
+                key={`book-${Math.round(zoom * 100)}-${effectivePortrait ? 'p' : 'l'}`}
                 ref={flipBookRef as unknown as React.RefObject<HTMLDivElement>}
-                width={bookWidth}
-                height={bookHeight}
+                width={Math.round(bookWidth * zoom)}
+                height={Math.round(bookHeight * zoom)}
                 size="fixed"
                 minWidth={280}
-                maxWidth={1400}
+                maxWidth={3000}
                 minHeight={400}
-                maxHeight={1800}
+                maxHeight={3600}
                 drawShadow
                 flippingTime={650}
                 showCover
@@ -574,7 +661,7 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
                 maxShadowOpacity={0.5}
                 className="book-flip"
                 style={{}}
-                startPage={0}
+                startPage={currentPage}
                 startZIndex={0}
                 autoSize
                 clickEventForward
@@ -588,7 +675,6 @@ export function PdfFlipbook({ pdfUrl, title, expectedPageCount, onShare }: PdfFl
                   <PageFace key={page.index} page={page} />
                 ))}
               </HTMLFlipBook>
-              </div>
             </div>
           )}
         </div>
@@ -710,9 +796,9 @@ const PageFace = forwardRef<HTMLDivElement, { page: PdfPageImage }>(({ page }, r
       ref={ref}
       className="book-page flex h-full w-full items-center justify-center overflow-hidden bg-white"
     >
-      {page.dataUrl ? (
+      {page.objectUrl ? (
         <img
-          src={page.dataUrl}
+          src={page.objectUrl}
           alt={`Halaman ${page.index + 1}`}
           draggable={false}
           className="block h-full w-full select-none object-contain"

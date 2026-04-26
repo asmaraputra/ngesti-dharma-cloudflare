@@ -8,6 +8,10 @@ export interface BookRecord {
   pdfKey: string;
   status: BookStatus;
   pageCount?: number | null;
+  author?: string | null;
+  description?: string | null;
+  category?: string | null;
+  year?: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -35,6 +39,10 @@ export function toPublicBook(book: BookRecord): DigitalBook {
     pdfUrl: buildBookAssetUrl(book, 'pdf'),
     status: book.status,
     pageCount: book.pageCount ?? undefined,
+    author: book.author ?? undefined,
+    description: book.description ?? undefined,
+    category: book.category ?? undefined,
+    year: book.year ?? undefined,
     created_at: book.created_at,
     updated_at: book.updated_at,
   };

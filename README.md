@@ -9,7 +9,9 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 - **Stunning Homepage:** Full-screen hero optimized for mobile performance
 - **Rich Text Articles:** TinyMCE editor with auto image upload to R2
 - **Immersive Gallery:** Masonry layout with lightbox viewer
-- **Admin Dashboard:** Manage articles, gallery, and content
+- **Digital Book Library (Buku Digital):** PDF flipbook reader dengan animasi flip halaman, zoom, fullscreen, thumbnail panel, keyboard navigation, resume reading, dan progress indicators
+- **Book Search & Filter:** Cari buku berdasarkan judul/penulis/deskripsi + filter kategori
+- **Admin Dashboard:** Manage articles, gallery, books, and content
 - **Image Optimization:** Client-side compression, lazy loading, responsive srcSet
 - **Responsive Design:** Mobile-first, works on all devices
 - **AI-Powered Summaries:** Cloudflare Workers AI generates article summaries
@@ -21,16 +23,18 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 
 | Category | Technologies |
 |----------|-------------|
-| **Frontend** | React 18, React Router v6, Vite, TypeScript |
-| **Backend** | Hono v4 on Cloudflare Workers |
+| **Frontend** | React 18.3, React Router v6.30, Vite 7, TypeScript (strict) |
+| **Backend** | Hono v4.8+ on Cloudflare Workers |
 | **Database** | Cloudflare D1 (SQLite) |
-| **Storage** | Cloudflare R2 (bucket: `ngestidharma-images`) |
-| **Styling** | Tailwind CSS v3, shadcn/ui, Framer Motion |
-| **Rich Text** | TinyMCE with auto R2 upload |
-| **State** | Zustand, TanStack Query v5 |
+| **Storage** | Cloudflare R2 (bucket: `ngestidharma-images`, images & PDFs) |
+| **Styling** | Tailwind CSS v3.4, shadcn/ui (Radix), Framer Motion v12 |
+| **Rich Text** | TinyMCE dengan auto R2 upload |
+| **PDF Reader** | `react-pageflip` + `pdfjs-dist` (DPR-aware, blob URL rendering) |
+| **State** | Zustand v5, TanStack Query v5 |
+| **Forms** | React Hook Form v7 + Zod |
 | **Auth** | Google reCAPTCHA v2 |
-| **AI** | Cloudflare Workers AI (Llama 3.1 8B) |
-| **Comments** | Disqus (disqus-react) |
+| **AI** | Cloudflare Workers AI (Llama 3.1 8B Instruct) |
+| **Comments** | Disqus (`disqus-react`) |
 
 ## Getting Started
 
@@ -69,10 +73,19 @@ bun install
 ### Local Development
 
 ```sh
-bun dev
+bun dev:all
 ```
 
-Server runs at `http://localhost:3000`. Frontend hot-reloads, worker rebuilds on changes.
+Server runs at `http://localhost:3002` (Vite frontend + Hono worker). Frontend hot-reloads, worker rebuilds on changes.
+
+### Database Migrations
+
+```sh
+wrangler d1 migrations apply ngesti-dharma --local    # local dev
+wrangler d1 migrations apply ngesti-dharma --remote   # production
+```
+
+Migration files are in `migrations/` (numbered `0001..0009`).
 
 ### Environment Files
 
@@ -93,17 +106,27 @@ VITE_DISQUS_SHORTNAME=your-disqus-shortname
 ## Project Structure
 
 ```
-├── src/                  # React frontend
-│   ├── components/       # UI components
-│   ├── pages/            # Route pages
-│   ├── hooks/            # Custom hooks
-│   └── lib/              # Utilities
-├── worker/               # Hono backend
-│   ├── routes/           # API routes
-│   └── index.ts          # Worker entry
-├── shared/               # Shared types
-├── migrations/           # D1 migrations
-└── public/               # Static assets
+├── src/                       # React frontend
+│   ├── components/
+│   │   ├── books/             # PdfFlipbook, ThumbnailPanel, BookFileUploader
+│   │   ├── blog/              # CommentSection, article components
+│   │   └── admin/             # Admin UI components
+│   ├── pages/
+│   │   ├── BooksPage.tsx      # Book library with search & filter
+│   │   ├── BookReaderPage.tsx # Immersive PDF reader
+│   │   └── admin/             # Admin pages
+│   ├── hooks/                 # Custom hooks (use-theme, use-mobile)
+│   └── lib/
+│       └── book-progress.ts   # localStorage reading progress utility
+├── worker/                    # Hono backend (Cloudflare Workers)
+│   ├── routes/                # ai, analytics, articles, books, ...
+│   ├── middleware/auth.ts     # Auth guard
+│   ├── book-utils.ts          # Book validation & parsing
+│   └── index.ts               # Worker entry
+├── shared/types.ts            # Shared TypeScript types
+├── migrations/                # D1 SQL migrations (0001..0009)
+├── scripts/                   # Deployment scripts (deploy-code.ps1, ...)
+└── public/                    # Static assets
 ```
 
 ## Image Upload & Optimization
@@ -140,6 +163,17 @@ Images are stored in Cloudflare R2 with the following optimizations:
 | `/api/v1/categories` | GET | List all categories |
 | `/api/v1/categories` | POST | Create new category |
 | `/api/v1/categories/:id` | DELETE | Delete category |
+
+### Book Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/books` | GET | List books (pagination, status filter) |
+| `/api/v1/books` | POST | Create book (admin) |
+| `/api/v1/books/:slug` | GET | Get book detail |
+| `/api/v1/books/:slug` | PUT | Update book (admin) |
+| `/api/v1/books/:slug` | DELETE | Delete book (admin) |
+| `/api/v1/books/:slug/pdf` | GET | Stream PDF dengan HTTP Range support |
 
 ## Deployment
 
@@ -178,13 +212,22 @@ Saat menjalankan deploy via `bun run ...`, PATH Windows bisa memilih Wrangler la
 
 | Command | Description |
 |---------|-------------|
-| `bun dev` | Start dev server |
-| `bun run build` | Build for production |
+| `bun dev:all` | Start dev server (Vite + worker) di `localhost:3002` |
+| `bun run build` | Build frontend + worker untuk production |
+| `bun preview` | Preview production build secara lokal |
 | `bun lint` | Run ESLint |
+| `bun test` | Run Vitest tests |
 | `bun run deploy:code` | Build + deploy code only (Windows) |
 | `bun run deploy:full:win` | Build + deploy + sync data (Windows) |
-| `bun run db:export` | Export local D1 to SQL |
-| `bun run db:import` | Import SQL to production D1 |
+| `bun run deploy:full` | Build + deploy + sync data (Linux/Mac) |
+| `bun run db:export` | Export local D1 to `migrations/backup.sql` |
+| `bun run db:import` | Import `backup.sql` ke production D1 |
+
+## Roadmap & Documentation
+
+- **[ROADMAP.md](./ROADMAP.md)** — Rencana fitur ke depan (bookmark reader, full-text search, PWA, kalender piodalan, dll.)
+- **[CHANGELOG.md](./CHANGELOG.md)** — Riwayat perubahan signifikan
+- **[AGENTS.md](./AGENTS.md)** — Panduan teknis untuk AI agents & contributor (development patterns, gotchas, deployment workflow)
 
 ## License
 

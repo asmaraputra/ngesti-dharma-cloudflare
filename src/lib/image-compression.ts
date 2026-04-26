@@ -1,5 +1,3 @@
-import imageCompression from 'browser-image-compression';
-
 export interface CompressionOptions {
   maxSizeMB: number;
   maxWidthOrHeight: number;
@@ -17,6 +15,7 @@ export const defaultCompressionOptions: CompressionOptions = {
 export async function compressImage(file: File, options: Partial<CompressionOptions> = {}): Promise<File> {
   try {
     const mergedOptions = { ...defaultCompressionOptions, ...options };
+    const { default: imageCompression } = await import('browser-image-compression');
     const compressedFile = await imageCompression(file, mergedOptions);
     
     // Create a new file with the correct name and type if changed
