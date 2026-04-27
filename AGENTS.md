@@ -55,7 +55,8 @@ Before writing ANY code for this project:
 #### Option 1: Code-Only Deploy (Recommended)
 Use when you only changed code, not database content:
 ```bash
-bun run deploy:code    # Windows - automated script (build + upload + deploy)
+bun run deploy:code       # Windows (PowerShell) - automated
+bun run deploy:code:sh    # Linux/Mac (bash) - automated
 ```
 
 Or manually:

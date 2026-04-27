@@ -14,6 +14,7 @@ export interface Env {
   DB: D1Database;
   R2_IMAGES: R2Bucket;
   AI: WorkersAIBinding;
+  ASSETS: Fetcher;
   // Security: Admin password should be set via Cloudflare Workers environment variable
   // Set via: wrangler secret put ADMIN_PASSWORD
   ADMIN_PASSWORD?: string;

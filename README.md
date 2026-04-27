@@ -181,10 +181,14 @@ Images are stored in Cloudflare R2 with the following optimizations:
 
 ### Code-Only Deploy
 ```sh
-bun run deploy:code    # Windows - automated (recommended)
+# Windows (PowerShell)
+bun run deploy:code
+
+# Linux/Mac (bash)
+bun run deploy:code:sh
 ```
 
-Or manually:
+Or manually (cross-platform):
 ```sh
 bun run build
 wrangler versions upload
@@ -208,6 +212,64 @@ Saat menjalankan deploy via `bun run ...`, PATH Windows bisa memilih Wrangler la
 - Di awal deploy script akan tampil baris `Using Wrangler: ...` dan output `--version`
 - Pastikan versi yang tampil sesuai versi terbaru yang terpasang di mesin kamu
 
+## Cross-Platform Development (Windows ↔ Linux)
+
+Project ini bisa dikerjakan lintas OS (Windows & Linux) menggunakan Windsurf atau editor lain. Berikut panduan setup-nya.
+
+### Line Endings
+
+File `.gitattributes` sudah dikonfigurasi untuk normalisasi line endings:
+
+- Default: **LF** untuk semua source code (`.ts`, `.tsx`, `.js`, `.json`, `.md`, `.css`, `.sh`, dll.)
+- **CRLF** dipaksa untuk script Windows-only (`.ps1`, `.cmd`, `.bat`)
+- File binary (gambar, font, PDF) di-skip dari diff/merge
+
+**Saat pertama kali setup di OS baru** (atau setelah `.gitattributes` ditambah), re-normalize working tree:
+
+```sh
+git add --renormalize .
+git commit -m "chore: normalize line endings"
+```
+
+**Git config rekomendasi:**
+```sh
+# Windows
+git config --global core.autocrlf true
+
+# Linux/Mac
+git config --global core.autocrlf input
+```
+
+### Per-Machine Setup (Wajib di setiap mesin)
+
+1. **Install dependencies:** `bun install` (jangan sync `node_modules` antar OS — native binary berbeda)
+2. **Authenticate Wrangler:** `wrangler login` (token disimpan di `~/.config/.wrangler/` di Linux, `%USERPROFILE%\.wrangler\` di Windows)
+3. **Copy `.dev.vars`** lewat secure channel (password manager, dll.) — file ini di-gitignore, tidak ikut `git pull`
+4. **Linux only:** Set executable bit untuk shell script:
+   ```sh
+   chmod +x scripts/*.sh
+   git update-index --chmod=+x scripts/deploy-code.sh
+   git update-index --chmod=+x scripts/deploy-with-data.sh
+   ```
+
+### Script Mapping per OS
+
+| Task | Windows | Linux/Mac |
+|------|---------|-----------|
+| Dev server | `bun dev:all` | `bun dev:worker` + `bun dev` (2 terminal) |
+| Build | `bun run build` | `bun run build` |
+| Lint | `bun lint` | `bun lint` |
+| Deploy code | `bun run deploy:code` | `bun run deploy:code:sh` |
+| Deploy + data | `bun run deploy:full:win` | `bun run deploy:full` |
+
+> **Catatan:** Script `dev:all` adalah Windows-only (memakai `Start-Process powershell`). Di Linux jalankan worker & frontend di dua terminal terpisah.
+
+### Workflow Pindah OS
+
+1. **Sebelum berpindah:** `git add . && git commit && git push`
+2. **Di OS lain:** `git pull && bun install`
+3. **Lanjutkan kerja** — `.dev.vars` & wrangler auth sudah ter-setup permanen per mesin
+
 ## Scripts
 
 | Command | Description |
@@ -217,7 +279,8 @@ Saat menjalankan deploy via `bun run ...`, PATH Windows bisa memilih Wrangler la
 | `bun preview` | Preview production build secara lokal |
 | `bun lint` | Run ESLint |
 | `bun test` | Run Vitest tests |
-| `bun run deploy:code` | Build + deploy code only (Windows) |
+| `bun run deploy:code` | Build + deploy code only (Windows / PowerShell) |
+| `bun run deploy:code:sh` | Build + deploy code only (Linux/Mac / bash) |
 | `bun run deploy:full:win` | Build + deploy + sync data (Windows) |
 | `bun run deploy:full` | Build + deploy + sync data (Linux/Mac) |
 | `bun run db:export` | Export local D1 to `migrations/backup.sql` |

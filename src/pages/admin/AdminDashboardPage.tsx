@@ -31,10 +31,10 @@ export function AdminDashboardPage() {
   const deleteMutation = useMutation({
     mutationFn: (slug: string) => api(`/api/articles/${slug}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('Article deleted successfully.');
+      toast.success('Artikel berhasil dihapus.');
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all });
     },
-    onError: () => toast.error('Failed to delete article.'),
+    onError: () => toast.error('Gagal menghapus artikel.'),
   });
 
   const handleLogout = () => {
@@ -46,21 +46,21 @@ export function AdminDashboardPage() {
     <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
       <div className="w-full">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-display font-bold">Admin Dashboard</h1>
+          <h1 className="text-3xl font-display font-bold">Dasbor Admin</h1>
           <div className="flex gap-2">
             <Button type="button" asChild variant="outline">
               <Link to="/">
                 <Home className="mr-2 h-4 w-4" />
-                Home
+                Beranda
               </Link>
             </Button>
-            <Button type="button" onClick={handleLogout} variant="outline">Logout</Button>
+            <Button type="button" onClick={handleLogout} variant="outline">Keluar</Button>
           </div>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-          <Card className="lg:col-span-2">
+          <Card>
             <CardHeader>
-              <CardTitle>Analytics</CardTitle>
+              <CardTitle>Analitik</CardTitle>
               <CardDescription>Ringkasan status artikel saat ini.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -70,41 +70,41 @@ export function AdminDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-2">
+          <Card>
             <CardHeader>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                  <CardTitle>Content Management</CardTitle>
-                  <CardDescription>Manage your blog articles and photo gallery.</CardDescription>
+                  <CardTitle>Manajemen Konten</CardTitle>
+                  <CardDescription>Kelola artikel blog, galeri foto, buku digital, dan analitik.</CardDescription>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <CardContent className="grid sm:grid-cols-2 gap-4">
               <div className="block">
-                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
-                  <BookText className="w-8 h-8 text-brand-accent mb-3" />
-                  <h3 className="font-semibold text-lg">Article Management</h3>
-                  <p className="text-sm text-muted-foreground">Create, edit, and delete blog posts.</p>
+                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <BookText className="w-7 h-7 text-brand-accent mb-2" />
+                  <h3 className="font-semibold">Manajemen Artikel</h3>
+                  <p className="text-sm text-muted-foreground">Buat, edit, dan hapus artikel blog.</p>
                 </div>
               </div>
               <Link to="/admin/gallery" className="block">
-                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
-                  <Image className="w-8 h-8 text-brand-accent mb-3" />
-                  <h3 className="font-semibold text-lg">Gallery Management</h3>
-                  <p className="text-sm text-muted-foreground">Upload, edit, and delete gallery photos.</p>
+                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <Image className="w-7 h-7 text-brand-accent mb-2" />
+                  <h3 className="font-semibold">Manajemen Galeri</h3>
+                  <p className="text-sm text-muted-foreground">Unggah, edit, dan hapus foto galeri.</p>
                 </div>
               </Link>
               <Link to="/admin/books" className="block">
-                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
-                  <Library className="w-8 h-8 text-brand-accent mb-3" />
-                  <h3 className="font-semibold text-lg">Digital Book Management</h3>
-                  <p className="text-sm text-muted-foreground">Upload PDF and manage public flipbook links.</p>
+                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <Library className="w-7 h-7 text-brand-accent mb-2" />
+                  <h3 className="font-semibold">Manajemen Buku Digital</h3>
+                  <p className="text-sm text-muted-foreground">Unggah PDF dan kelola tautan flipbook publik.</p>
                 </div>
               </Link>
               <Link to="/admin/analytics" className="block">
-                <div className="p-6 border rounded-lg hover:bg-stone-50 transition-colors h-full">
-                  <BarChart3 className="w-8 h-8 text-brand-accent mb-3" />
-                  <h3 className="font-semibold text-lg">Analytics Dashboard</h3>
+                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <BarChart3 className="w-7 h-7 text-brand-accent mb-2" />
+                  <h3 className="font-semibold">Dasbor Analitik</h3>
                   <p className="text-sm text-muted-foreground">Lihat statistik konten, kategori, dan tren pengunjung.</p>
                 </div>
               </Link>
@@ -115,12 +115,12 @@ export function AdminDashboardPage() {
             <CardHeader>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                  <CardTitle>Articles</CardTitle>
-                  <CardDescription>Manage your blog articles here.</CardDescription>
+                  <CardTitle>Artikel</CardTitle>
+                  <CardDescription>Kelola artikel blog Anda di sini.</CardDescription>
                 </div>
                 <Button asChild>
                   <Link to="/admin/new-article">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Create New
+                    <PlusCircle className="mr-2 h-4 w-4" /> Buat Baru
                   </Link>
                 </Button>
               </div>
@@ -130,10 +130,10 @@ export function AdminDashboardPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Title</TableHead>
-                      <TableHead className="hidden md:table-cell">Author</TableHead>
-                      <TableHead className="hidden sm:table-cell">Date</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>Judul</TableHead>
+                      <TableHead className="hidden md:table-cell">Penulis</TableHead>
+                      <TableHead className="hidden sm:table-cell">Tanggal</TableHead>
+                      <TableHead className="text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -192,7 +192,7 @@ export function AdminDashboardPage() {
                         </TableRow>
                       ))
                     ) : (
-                      <TableRow><TableCell colSpan={4} className="text-center h-24">No articles found.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">Tidak ada artikel.</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
