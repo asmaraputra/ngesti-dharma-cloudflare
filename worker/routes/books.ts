@@ -302,7 +302,7 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
     }
   });
 
-  app.get('/books/:slug/pdf', async (c) => {
+  app.on(['GET', 'HEAD'], '/books/:slug/pdf', async (c) => {
     const slug = c.req.param('slug');
     if (!isValidSlug(slug)) {
       return bad(c, 'Invalid slug format');
@@ -329,8 +329,22 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
       headers.set('Content-Disposition', `inline; filename="${book.slug}.pdf"`);
       headers.set('Cache-Control', book.status === 'published' ? 'public, max-age=3600' : 'private, no-store');
       headers.set('X-Content-Type-Options', 'nosniff');
+      // Last-Modified header lets the offline cache validate freshness (HEAD request)
+      const updatedAt = book.updated_at ?? book.created_at;
+      if (updatedAt) {
+        const date = new Date(updatedAt);
+        if (!Number.isNaN(date.getTime())) {
+          headers.set('Last-Modified', date.toUTCString());
+        }
+      }
+      // For HEAD requests, return headers without buffering the body
+      if (c.req.method === 'HEAD') {
+        headers.set('Content-Length', String(object.size));
+        return new Response(null, { headers });
+      }
       // Buffer body fully before sending — fixes streaming issues in Cloudflare Vite plugin dev mode
       const body = await object.arrayBuffer();
+      headers.set('Content-Length', String(body.byteLength));
       return new Response(body, { headers });
     } catch (error) {
       return internalError(c, 'Failed to serve book PDF', error);

@@ -30,11 +30,15 @@ import { cn } from '@/lib/utils';
 
 interface PdfFlipbookProps {
   pdfUrl: string;
+  /** Pre-loaded PDF binary (e.g. from IndexedDB offline cache). Takes precedence over `pdfUrl`. */
+  pdfData?: ArrayBuffer | Uint8Array;
   title: string;
   expectedPageCount?: number;
   onShare?: () => void;
   initialPage?: number;
   onPageChange?: (page: number, totalPages: number) => void;
+  /** Optional element rendered inside the toolbar (right of zoom controls). */
+  extraToolbarSlot?: ReactNode;
 }
 
 interface PdfPageImage {
@@ -82,11 +86,13 @@ interface FlipBookHandle {
 
 export function PdfFlipbook({
   pdfUrl,
+  pdfData,
   title,
   expectedPageCount,
   onShare,
   initialPage,
   onPageChange,
+  extraToolbarSlot,
 }: PdfFlipbookProps) {
   const [pdf, setPdf] = useState<import('pdfjs-dist').PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(expectedPageCount ?? 0);
@@ -272,7 +278,9 @@ export function PdfFlipbook({
         const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-        loadingTask = pdfjs.getDocument({ url: pdfUrl, withCredentials: true });
+        loadingTask = pdfData
+          ? pdfjs.getDocument({ data: pdfData, disableRange: true, disableStream: true })
+          : pdfjs.getDocument({ url: pdfUrl, withCredentials: true });
         const doc = await loadingTask.promise;
         if (cancelled) return;
 
@@ -308,7 +316,7 @@ export function PdfFlipbook({
       cancelled = true;
       loadingTask?.destroy();
     };
-  }, [pdfUrl]);
+  }, [pdfUrl, pdfData]);
 
   // Render a single page to a Blob URL at the given target scale.
   // Reads existing page state via ref to keep this callback stable.
@@ -911,6 +919,7 @@ export function PdfFlipbook({
           >
             <LayoutGrid className="h-4 w-4" />
           </ToolbarButton>
+          {extraToolbarSlot}
           {onShare && (
             <ToolbarButton onClick={onShare} title="Bagikan link">
               <Share2 className="h-4 w-4" />

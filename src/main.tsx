@@ -34,6 +34,9 @@ const AdminAnalyticsPage = lazy(() => import('@/pages/admin/AdminAnalyticsPage')
 import { RootLayout } from '@/components/RootLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { initWebVitals } from '@/lib/web-vitals';
+import { registerPWA } from '@/lib/pwa-register';
+
+const OfflineBooksPage = lazy(() => import('@/pages/OfflineBooksPage').then(m => ({ default: m.OfflineBooksPage })));
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -59,6 +62,10 @@ const router = createBrowserRouter([
       {
         path: "/buku",
         element: <Suspense fallback={<PageLoader />}><BooksPage /></Suspense>,
+      },
+      {
+        path: "/buku/offline",
+        element: <Suspense fallback={<PageLoader />}><OfflineBooksPage /></Suspense>,
       },
       {
         path: "/buku/:slug",
@@ -120,6 +127,11 @@ const router = createBrowserRouter([
 // Initialize Web Vitals tracking in production
 if (!import.meta.env.DEV) {
   initWebVitals().catch(console.error);
+}
+
+// Register service worker for PWA / offline support (production only)
+if (!import.meta.env.DEV) {
+  registerPWA().catch(console.error);
 }
 
 // Do not touch this code

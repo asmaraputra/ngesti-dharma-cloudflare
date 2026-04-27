@@ -1,0 +1,49 @@
+{
+  "name": "Pura Ngesti Dharma",
+  "short_name": "Ngesti Dharma",
+  "description": "Sanctuary digital Pura Ngesti Dharma — baca artikel dan buku dharma offline.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#A47148",
+  "background_color": "#FAF7F2",
+  "categories": ["books", "education", "lifestyle"],
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daftar Buku",
+      "short_name": "Buku",
+      "description": "Buka koleksi buku dharma",
+      "url": "/buku",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Buku Tersimpan Offline",
+      "short_name": "Offline",
+      "url": "/buku/offline",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}

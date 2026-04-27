@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, AlertCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen, AlertCircle, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PdfFlipbook } from '@/components/books/PdfFlipbook';
+import { SaveOfflineButton } from '@/components/books/SaveOfflineButton';
+import { OfflineFirstTimeHint } from '@/components/books/OfflineFirstTimeHint';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import { getBookProgress, setBookProgress } from '@/lib/book-progress';
+import { getBookBlob, touchLastRead } from '@/lib/offline-books';
+import { useOnline } from '@/hooks/use-online';
 import type { DigitalBook } from '@shared/types';
 
 export function BookReaderPage() {
@@ -18,6 +22,9 @@ export function BookReaderPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [currentPage, setCurrentPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
+  const [offlineChecked, setOfflineChecked] = useState(false);
+  const online = useOnline();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -29,6 +36,38 @@ export function BookReaderPage() {
     enabled: Boolean(slug),
     staleTime: 5 * 60 * 1000,
   });
+
+  // Try to load PDF binary from IndexedDB offline cache
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    setOfflineChecked(false);
+    setPdfData(null);
+    (async () => {
+      const cached = await getBookBlob(slug);
+      if (cancelled) return;
+      if (cached) {
+        try {
+          const buffer = await cached.blob.arrayBuffer();
+          if (!cancelled) {
+            // Wrap in Uint8Array — pdf.js may transfer the underlying buffer
+            // to its web worker, which detaches it. Storing a typed array
+            // gives pdf.js a fresh view on each PdfFlipbook mount/effect run.
+            setPdfData(new Uint8Array(buffer));
+            void touchLastRead(slug);
+          }
+        } catch (err) {
+          console.warn('[Offline] failed to read cached PDF', err);
+        }
+      }
+      if (!cancelled) setOfflineChecked(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const isOfflineNoCache = !online && offlineChecked && !pdfData;
 
   // Compute initial page once per slug:
   // 1. ?page=N from URL (1-indexed) takes priority
@@ -150,28 +189,47 @@ export function BookReaderPage() {
             </div>
           )}
 
-          {isPending ? (
+          {isPending || !offlineChecked ? (
             <Skeleton className="h-[640px] w-full rounded-2xl" />
           ) : isError || !book ? (
             <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-10 text-center">
               <AlertCircle className="mx-auto mb-3 h-10 w-10 text-destructive" />
               <h2 className="font-display text-2xl font-semibold">Buku tidak tersedia</h2>
               <p className="mt-2 text-brand-text-muted">
-                Buku yang Anda cari mungkin sudah dihapus atau belum dipublikasikan.
+                {isOfflineNoCache
+                  ? 'Anda sedang offline dan buku ini belum disimpan di HP.'
+                  : 'Buku yang Anda cari mungkin sudah dihapus atau belum dipublikasikan.'}
               </p>
               <Button asChild className="mt-4">
                 <Link to="/buku">Lihat Buku Lainnya</Link>
               </Button>
             </div>
+          ) : isOfflineNoCache ? (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-10 text-center">
+              <WifiOff className="mx-auto mb-3 h-10 w-10 text-amber-600" />
+              <h2 className="font-display text-2xl font-semibold">Buku belum tersedia offline</h2>
+              <p className="mt-2 text-brand-text-muted">
+                Sambungkan ke internet untuk membaca buku ini. Setelah online, Anda bisa
+                menyimpannya supaya bisa dibaca tanpa sinyal.
+              </p>
+              <Button asChild variant="outline" className="mt-4">
+                <Link to="/buku/offline">Lihat Buku Tersimpan</Link>
+              </Button>
+            </div>
           ) : (
-            <PdfFlipbook
-              pdfUrl={book.pdfUrl}
-              title={book.title}
-              expectedPageCount={book.pageCount}
-              onShare={handleShare}
-              initialPage={initialPage}
-              onPageChange={handlePageChange}
-            />
+            <div className="relative">
+              <PdfFlipbook
+                pdfUrl={book.pdfUrl}
+                pdfData={pdfData ?? undefined}
+                title={book.title}
+                expectedPageCount={book.pageCount}
+                onShare={handleShare}
+                initialPage={initialPage}
+                onPageChange={handlePageChange}
+                extraToolbarSlot={<SaveOfflineButton book={book} variant="reader" />}
+              />
+              <OfflineFirstTimeHint />
+            </div>
           )}
         </section>
       </main>

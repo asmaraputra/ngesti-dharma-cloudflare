@@ -5,6 +5,7 @@ import { exec } from "node:child_process";
 import pino from "pino";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { visualizer } from "rollup-plugin-visualizer";
+import { VitePWA } from "vite-plugin-pwa";
 
 const logger = pino();
 
@@ -93,6 +94,24 @@ export default ({ mode }: { mode: string }) => {
     plugins: [
       react(),
       cloudflare(),
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        registerType: 'autoUpdate',
+        injectRegister: false,
+        manifest: false, // Use the static public/manifest.webmanifest
+        injectManifest: {
+          // PDF and large images are NOT precached — handled by runtime caching
+          // and IndexedDB. Keep precache focused on the JS/CSS/HTML shell.
+          globPatterns: ['**/*.{js,css,html,svg,woff2,ico}'],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          globIgnores: ['**/node_modules/**', 'stats.html', 'manifest.webmanifest'],
+        },
+        devOptions: {
+          enabled: false,
+        },
+      }),
       watchDependenciesPlugin(),
       mode !== 'lib' ? visualizer({
         filename: "dist/client/stats.html",

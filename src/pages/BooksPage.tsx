@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ArrowRight, BookOpen, Check, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, BookOpen, Check, CloudOff, FolderDown, Search, X } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { OptimizedImage } from '@/components/OptimizedImage';
@@ -11,9 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { OfflineIndicator } from '@/components/books/OfflineIndicator';
+import { useCachedBookSlugs } from '@/hooks/use-cached-book-slugs';
+import { useOnline } from '@/hooks/use-online';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import { getBookProgress, getProgressPercent } from '@/lib/book-progress';
+import { cn } from '@/lib/utils';
 import type { BookListResponse } from '@shared/types';
 
 const ALL_CATEGORIES = '__all__';
@@ -21,6 +25,8 @@ const ALL_CATEGORIES = '__all__';
 export function BooksPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
+  const cachedSlugs = useCachedBookSlugs();
+  const online = useOnline();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -104,12 +110,22 @@ export function BooksPage() {
         </section>
 
         <section className="w-full px-4 py-10 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
-          <div className="mb-8">
-            <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-brand-accent">Library</p>
-            <SectionHeading>Koleksi Buku</SectionHeading>
-            <p className="max-w-2xl text-brand-text-muted">
-              Pilih buku untuk membuka reader publik dan membagikan linknya.
-            </p>
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-brand-accent">Library</p>
+              <SectionHeading>Koleksi Buku</SectionHeading>
+              <p className="max-w-2xl text-brand-text-muted">
+                Pilih buku untuk membuka reader publik dan membagikan linknya.
+              </p>
+            </div>
+            {cachedSlugs.size > 0 && (
+              <Button asChild variant="outline" className="shrink-0">
+                <Link to="/buku/offline">
+                  <FolderDown className="mr-2 h-4 w-4" />
+                  Tersimpan Offline ({cachedSlugs.size})
+                </Link>
+              </Button>
+            )}
           </div>
 
           {!isPending && booksWithProgress.length > 0 && (
@@ -161,13 +177,19 @@ export function BooksPage() {
             </div>
           ) : filteredBooks.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filteredBooks.map(({ book, progress }, index) => (
+              {filteredBooks.map(({ book, progress }, index) => {
+                const isCached = cachedSlugs.has(book.slug);
+                const dimmed = !online && !isCached;
+                return (
                 <motion.article
                   key={book.slug}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: index * 0.04 }}
-                  className="group relative overflow-hidden rounded-xl border border-stone-200/80 bg-white shadow-soft transition-transform hover:-translate-y-1"
+                  className={cn(
+                    'group relative overflow-hidden rounded-xl border border-stone-200/80 bg-white shadow-soft transition-transform hover:-translate-y-1',
+                    dimmed && 'opacity-60',
+                  )}
                 >
                   <Link to={`/buku/${book.slug}`} className="block">
                     <div className="relative aspect-[3/4] overflow-hidden bg-stone-100">
@@ -178,6 +200,14 @@ export function BooksPage() {
                         objectFit="cover"
                         priority={index < 4}
                       />
+                      <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+                        {isCached && <OfflineIndicator />}
+                        {dimmed && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-stone-900/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
+                            <CloudOff className="h-3 w-3" /> Butuh internet
+                          </span>
+                        )}
+                      </div>
                       {progress >= 100 && (
                         <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white shadow">
                           <Check className="h-3 w-3" /> Selesai
@@ -225,7 +255,8 @@ export function BooksPage() {
                     </div>
                   )}
                 </motion.article>
-              ))}
+                );
+              })}
             </div>
           ) : hasActiveFilter ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center shadow-soft">
