@@ -195,3 +195,19 @@
     display: none;  /* Chrome, Safari, Opera */
   }
 }
+
+/* Allow native browser panning inside the PDF flipbook so users can scroll
+   horizontally/vertically when zoomed in. react-pageflip sets
+   `touch-action: none` on its elements via inline style, which blocks
+   browser-level pan gestures over the book area. We disable swipe-to-flip
+   in JS (capture-phase stopPropagation) so giving the browser back pan
+   control here is safe. !important is required to override the library's
+   inline style. */
+.book-flip,
+.book-flip * {
+  touch-action: pan-x pan-y !important;
+}
+.book-flip .book-page,
+.book-flip .book-page * {
+  touch-action: pan-x pan-y !important;
+}

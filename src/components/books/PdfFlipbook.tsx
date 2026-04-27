@@ -57,9 +57,18 @@ const PRELOAD_BEHIND = 3;
 const EVICT_AHEAD = 16;
 const EVICT_BEHIND = 8;
 const ZOOM_MIN = 0.6;
-const ZOOM_MAX = 2.4;
+const ZOOM_MAX = 5.0;
 const ZOOM_STEP = 0.2;
-const PORTRAIT_BREAKPOINT = 900;
+// Below this width we always force single-page (portrait) layout regardless of orientation,
+// so very tiny screens still get a readable single-page view.
+const MIN_TWO_PAGE_WIDTH = 520;
+
+function isViewportPortrait(width: number, height: number) {
+  // Two-page (landscape) layout when the viewport is wider than tall and wide enough.
+  // Otherwise fall back to single-page (portrait) layout.
+  if (width < MIN_TWO_PAGE_WIDTH) return true;
+  return width < height;
+}
 
 interface FlipBookHandle {
   pageFlip: () => {
@@ -91,8 +100,10 @@ export function PdfFlipbook({
   const [zoom, setZoom] = useState(1);
   const [showThumbs, setShowThumbs] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isPortrait, setIsPortrait] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < PORTRAIT_BREAKPOINT
+  const [isPortrait, setIsPortrait] = useState(() =>
+    typeof window !== 'undefined'
+      ? isViewportPortrait(window.innerWidth, window.innerHeight)
+      : false
   );
   const [pageInputValue, setPageInputValue] = useState('1');
   const [pageDimensions, setPageDimensions] = useState({ width: 600, height: 800 });
@@ -103,11 +114,22 @@ export function PdfFlipbook({
   const [orientationHintDismissed, setOrientationHintDismissed] = useState(
     () => typeof window !== 'undefined' && sessionStorage.getItem('flipbook-hint-dismissed') === '1'
   );
+  // Detect once: touch devices use overlay arrow buttons instead of swipe
+  // gestures (which conflict with pinch-zoom and produce flaky page flips).
+  const [isTouchDevice] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || (navigator.maxTouchPoints ?? 0) > 0)
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const flipBookRef = useRef<FlipBookHandle>(null);
   const renderQueueRef = useRef<Set<string>>(new Set());
   const readerScrollRef = useRef<HTMLDivElement>(null);
+  // Wrappers around HTMLFlipBook used to apply zoom via CSS transform.
+  // We mutate their styles directly during pinch to avoid React re-render churn.
+  const outerWrapperRef = useRef<HTMLDivElement>(null);
+  const innerWrapperRef = useRef<HTMLDivElement>(null);
   const renderingRef = useRef<Promise<void> | null>(null);
   // Mirrors of pages/thumbs to read latest values inside callbacks without
   // adding them to dependency arrays (which would churn effects on every render).
@@ -117,11 +139,15 @@ export function PdfFlipbook({
   // Track viewport for portrait/landscape mode and responsive sizing
   useEffect(() => {
     const handleResize = () => {
-      setIsPortrait(window.innerWidth < PORTRAIT_BREAKPOINT);
+      setIsPortrait(isViewportPortrait(window.innerWidth, window.innerHeight));
       setViewport({ width: window.innerWidth, height: window.innerHeight });
     };
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
   }, []);
 
   // Track fullscreen state
@@ -129,6 +155,98 @@ export function PdfFlipbook({
     const handleChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', handleChange);
     return () => document.removeEventListener('fullscreenchange', handleChange);
+  }, []);
+
+  // Mirror current zoom for native event handlers without re-binding listeners.
+  const zoomRef = useRef(zoom);
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
+  // Touch handling: pinch-to-zoom and disabling react-pageflip's swipe gesture
+  // on touch devices. We attach native non-passive listeners in capture phase
+  // so we (a) preventDefault on pinch and (b) stop single-finger touches from
+  // bubbling into the flipbook (which otherwise misinterprets pans/taps as
+  // page-flip swipes and produces flaky behaviour). Single-finger browser
+  // scrolling still works because we never preventDefault on it.
+  //
+  // For performance, during a pinch we mutate the wrapper DOM nodes directly
+  // and only commit `setZoom` (a React re-render) once on touchend.
+  useEffect(() => {
+    const el = readerScrollRef.current;
+    if (!el) return;
+
+    let pinch:
+      | { dist: number; zoom: number; live: number; baseW: number; baseH: number }
+      | null = null;
+
+    const distance = (a: Touch, b: Touch) =>
+      Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+    const applyDuringPinch = (next: number) => {
+      const inner = innerWrapperRef.current;
+      const outer = outerWrapperRef.current;
+      if (inner) inner.style.transform = `scale(${next})`;
+      if (outer && pinch) {
+        outer.style.width = `${pinch.baseW * next}px`;
+        outer.style.height = `${pinch.baseH * next}px`;
+      }
+    };
+
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length === 2) {
+        const inner = innerWrapperRef.current;
+        const baseW = inner?.offsetWidth ?? 0;
+        const baseH = inner?.offsetHeight ?? 0;
+        pinch = {
+          dist: distance(event.touches[0], event.touches[1]),
+          zoom: zoomRef.current,
+          live: zoomRef.current,
+          baseW,
+          baseH,
+        };
+        event.stopPropagation();
+      } else if (event.touches.length === 1) {
+        // Disable flipbook's swipe-to-flip on touch devices.
+        event.stopPropagation();
+      }
+    };
+    const onMove = (event: TouchEvent) => {
+      if (event.touches.length === 2 && pinch) {
+        event.preventDefault();
+        event.stopPropagation();
+        const dist = distance(event.touches[0], event.touches[1]);
+        const ratio = dist / pinch.dist;
+        const next = Math.max(
+          ZOOM_MIN,
+          Math.min(ZOOM_MAX, pinch.zoom * ratio)
+        );
+        pinch.live = next;
+        applyDuringPinch(next);
+      } else if (event.touches.length === 1) {
+        event.stopPropagation();
+      }
+    };
+    const onEnd = (event: TouchEvent) => {
+      if (pinch && event.touches.length < 2) {
+        const committed = +pinch.live.toFixed(3);
+        pinch = null;
+        // Commit once: triggers a single React re-render that syncs all the
+        // size/transform styles we mutated directly.
+        setZoom(committed);
+      }
+    };
+
+    el.addEventListener('touchstart', onStart, { passive: true, capture: true });
+    el.addEventListener('touchmove', onMove, { passive: false, capture: true });
+    el.addEventListener('touchend', onEnd, { passive: true, capture: true });
+    el.addEventListener('touchcancel', onEnd, { passive: true, capture: true });
+    return () => {
+      el.removeEventListener('touchstart', onStart, true);
+      el.removeEventListener('touchmove', onMove, true);
+      el.removeEventListener('touchend', onEnd, true);
+      el.removeEventListener('touchcancel', onEnd, true);
+    };
   }, []);
 
   // Revoke all object URLs on unmount to prevent memory leaks
@@ -394,14 +512,22 @@ export function PdfFlipbook({
     }
   }, [currentPage, numPages]);
 
-  // Center scroll position when zoom changes so user can pan in all directions
+  // When transitioning into zoom mode for the first time (zoom: 1 -> >1),
+  // center the scroll position once so the book is in view. Subsequent zoom
+  // changes preserve the user's current pan position so the book doesn't
+  // feel "magnetic" — they're free to drag the book anywhere on screen.
+  const prevZoomRef = useRef(zoom);
   useEffect(() => {
     const el = readerScrollRef.current;
-    if (!el || zoom <= 1) return;
-    requestAnimationFrame(() => {
-      el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-      el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
-    });
+    const prev = prevZoomRef.current;
+    prevZoomRef.current = zoom;
+    if (!el) return;
+    if (prev <= 1 && zoom > 1) {
+      requestAnimationFrame(() => {
+        el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+        el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+      });
+    }
   }, [zoom]);
 
   const flipNext = useCallback(() => flipBookRef.current?.pageFlip()?.flipNext(), []);
@@ -559,9 +685,9 @@ export function PdfFlipbook({
           <div className="absolute inset-x-2 top-12 z-30 flex items-start gap-2 rounded-lg border border-brand-accent/40 bg-stone-950/95 p-3 text-xs text-stone-100 shadow-lg backdrop-blur sm:inset-x-4 sm:text-sm">
             <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" />
             <div className="flex-1">
-              <p className="font-medium">Pengalaman terbatas dalam mode landscape</p>
+              <p className="font-medium">Tampilan landscape kini menampilkan 2 halaman</p>
               <p className="mt-0.5 text-stone-300">
-                Putar perangkat ke portrait, atau aktifkan layar penuh untuk membaca dengan lebih nyaman.
+                Aktifkan layar penuh untuk pengalaman membaca yang lebih luas. Cubit dengan dua jari untuk zoom.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
@@ -615,11 +741,11 @@ export function PdfFlipbook({
 
         <div
           ref={readerScrollRef}
-          className={cn(
-            'flex flex-1 p-2 sm:p-8',
-            zoom > 1 ? 'overflow-auto' : 'items-center justify-center overflow-hidden',
-            zoom > 1 && '[&>*]:m-auto'
-          )}
+          // Always overflow-auto + m-auto on the child so the book can be panned
+          // freely at any zoom level. `m-auto` keeps the book centered when it
+          // fits inside the viewport, and lets the user scroll without being
+          // snapped back to a fixed position when it doesn't (no "magnet" feel).
+          className="flex flex-1 overflow-auto p-2 sm:p-8 [&>*]:m-auto"
         >
           {!ready ? (
             <div className="flex flex-col items-center gap-3 text-stone-300">
@@ -636,6 +762,7 @@ export function PdfFlipbook({
             </div>
           ) : (
             <div
+              ref={outerWrapperRef}
               style={{
                 width: bookWidth * (effectivePortrait ? 1 : 2) * zoom,
                 height: bookHeight * zoom,
@@ -643,11 +770,26 @@ export function PdfFlipbook({
               className="shrink-0"
               onDoubleClick={handleBookDoubleClick}
             >
+              {/*
+                Apply zoom via CSS transform on a wrapper instead of resizing
+                HTMLFlipBook. Resizing the flipbook (or changing its `key`) on
+                every zoom step caused the library to re-mount, which made
+                page-flip gestures fail intermittently on mobile.
+              */}
+              <div
+                ref={innerWrapperRef}
+                style={{
+                  width: bookWidth * (effectivePortrait ? 1 : 2),
+                  height: bookHeight,
+                  transform: `scale(${zoom})`,
+                  transformOrigin: 'top left',
+                }}
+              >
               <HTMLFlipBook
-                key={`book-${Math.round(zoom * 100)}-${effectivePortrait ? 'p' : 'l'}`}
+                key={`book-${effectivePortrait ? 'p' : 'l'}`}
                 ref={flipBookRef as unknown as React.RefObject<HTMLDivElement>}
-                width={Math.round(bookWidth * zoom)}
-                height={Math.round(bookHeight * zoom)}
+                width={bookWidth}
+                height={bookHeight}
                 size="fixed"
                 minWidth={280}
                 maxWidth={3000}
@@ -675,9 +817,38 @@ export function PdfFlipbook({
                   <PageFace key={page.index} page={page} />
                 ))}
               </HTMLFlipBook>
+              </div>
             </div>
           )}
         </div>
+
+        {/* Overlay arrow buttons for touch devices.
+            Touch swipe-to-flip is disabled on these devices (see touch
+            handlers above), so users navigate via these buttons or via the
+            bottom toolbar. Hidden when zoomed in to avoid covering the
+            text the user is reading; bottom toolbar still has prev/next. */}
+        {isTouchDevice && ready && zoom <= 1 && (
+          <>
+            <button
+              type="button"
+              onClick={flipPrev}
+              disabled={currentPage <= 0}
+              className="absolute left-1 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-stone-950/55 text-white shadow-lg backdrop-blur-sm transition hover:bg-stone-900/80 active:scale-95 disabled:opacity-30 sm:left-3 sm:h-14 sm:w-14"
+              aria-label="Halaman sebelumnya"
+            >
+              <ChevronLeft className="h-6 w-6 sm:h-7 sm:w-7" />
+            </button>
+            <button
+              type="button"
+              onClick={flipNext}
+              disabled={currentPage >= numPages - 1}
+              className="absolute right-1 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-stone-950/55 text-white shadow-lg backdrop-blur-sm transition hover:bg-stone-900/80 active:scale-95 disabled:opacity-30 sm:right-3 sm:h-14 sm:w-14"
+              aria-label="Halaman berikutnya"
+            >
+              <ChevronRight className="h-6 w-6 sm:h-7 sm:w-7" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Bottom toolbar */}
