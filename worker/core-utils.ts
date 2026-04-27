@@ -161,10 +161,10 @@ export async function checkRateLimit(
   db: D1Database,
   key: string,
   maxRequests: number,
-  windowMs: number
+  windowSeconds: number
 ): Promise<boolean> {
   const now = Date.now();
-  const resetAt = now + windowMs;
+  const resetAt = now + (windowSeconds * 1000);
 
   try {
     // Get current rate limit record

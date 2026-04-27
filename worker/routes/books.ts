@@ -83,10 +83,24 @@ function getExtension(filename: string, fallback: string): string {
 }
 
 type BookContext = Context<{ Bindings: Env }>;
+type R2RangeResult = { offset?: number; length?: number };
 
 function buildAssetUrl(c: BookContext, key: string): string {
   void c;
   return `/api/v1/books/files/${key}`;
+}
+
+function getReturnedRange(object: { range?: R2RangeResult }, totalSize: number) {
+  if (!object.range) return null;
+  const { offset, length } = object.range;
+  if (typeof offset !== 'number' || typeof length !== 'number') return null;
+  if (offset === 0 && length >= totalSize) return null;
+
+  return {
+    start: offset,
+    end: offset + length - 1,
+    length,
+  };
 }
 
 async function uploadBookAsset(
@@ -319,7 +333,10 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
         return notFound(c, 'Book not found');
       }
 
-      const object = await c.env.R2_IMAGES.get(book.pdfKey);
+      const object = await c.env.R2_IMAGES.get(
+        book.pdfKey,
+        c.req.raw.headers.has('range') ? { range: c.req.raw.headers } : undefined,
+      );
       if (!object) {
         return notFound(c, 'PDF not found');
       }
@@ -329,6 +346,7 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
       headers.set('Content-Disposition', `inline; filename="${book.slug}.pdf"`);
       headers.set('Cache-Control', book.status === 'published' ? 'public, max-age=3600' : 'private, no-store');
       headers.set('X-Content-Type-Options', 'nosniff');
+      headers.set('Accept-Ranges', 'bytes');
       // Last-Modified header lets the offline cache validate freshness (HEAD request)
       const updatedAt = book.updated_at ?? book.created_at;
       if (updatedAt) {
@@ -337,15 +355,23 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
           headers.set('Last-Modified', date.toUTCString());
         }
       }
+      const returnedRange = getReturnedRange(object, object.size);
+      if (returnedRange) {
+        headers.set('Content-Range', `bytes ${returnedRange.start}-${returnedRange.end}/${object.size}`);
+        headers.set('Content-Length', String(returnedRange.length));
+      } else {
+        headers.set('Content-Length', String(object.size));
+      }
+
       // For HEAD requests, return headers without buffering the body
       if (c.req.method === 'HEAD') {
-        headers.set('Content-Length', String(object.size));
         return new Response(null, { headers });
       }
-      // Buffer body fully before sending — fixes streaming issues in Cloudflare Vite plugin dev mode
-      const body = await object.arrayBuffer();
-      headers.set('Content-Length', String(body.byteLength));
-      return new Response(body, { headers });
+
+      return new Response(object.body, {
+        headers,
+        status: returnedRange ? 206 : 200,
+      });
     } catch (error) {
       return internalError(c, 'Failed to serve book PDF', error);
     }

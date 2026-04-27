@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../core-utils';
 import { ok, bad, notFound, internalError, sanitizeString, sanitizeHtml, isValidUrl, isValidSlug } from '../core-utils';
-import { requireAuthCompat } from '../middleware/auth';
+import { isAuthenticated, requireAuthCompat } from '../middleware/auth';
 import type { Article } from '@shared/types';
 
 const DEFAULT_PAGE = 1;
@@ -17,7 +17,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     try {
       const page = parseInt(c.req.query('page') || String(DEFAULT_PAGE));
       const limit = Math.min(parseInt(c.req.query('limit') || String(DEFAULT_LIMIT)), MAX_LIMIT);
-      const includeDrafts = c.req.query('include_drafts') === 'true';
+      const includeDrafts = c.req.query('include_drafts') === 'true' && await isAuthenticated(c);
       const search = c.req.query('search')?.trim() || '';
       const category = c.req.query('category')?.trim() || '';
 
@@ -84,9 +84,9 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
     }
 
     try {
-      const isAuthenticated = await c.get('isAuthenticated' as never);
+      const authenticated = await isAuthenticated(c);
       const { results } = await c.env.DB.prepare(
-        isAuthenticated
+        authenticated
           ? 'SELECT * FROM articles WHERE slug = ?'
           : "SELECT * FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)"
       ).bind(slug).all<Article>();
@@ -101,7 +101,6 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
       if (article.status !== 'draft') {
         response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`);
       }
-      return response;
       return response;
     } catch (error) {
       return internalError(c, 'Failed to fetch article', error);

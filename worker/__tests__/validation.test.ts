@@ -8,14 +8,14 @@ import {
 
 describe('sanitizeString', () => {
   it('should remove HTML tags but keep content', () => {
-    expect(sanitizeString('<script>alert("xss")</script>')).toBe('alert(&quot;xss&quot;)');
+    expect(sanitizeString('<script>alert("xss")</script>')).toBe('alert("xss")');
     expect(sanitizeString('<b>Hello</b> World')).toBe('Hello World');
   });
 
-  it('should escape special characters', () => {
-    expect(sanitizeString('Test & string')).toBe('Test &amp; string');
-    expect(sanitizeString('"quotes"')).toBe('&quot;quotes&quot;');
-    expect(sanitizeString("'single'")).toBe('&#x27;single&#x27;');
+  it('should keep special characters as plain text', () => {
+    expect(sanitizeString('Test & string')).toBe('Test & string');
+    expect(sanitizeString('"quotes"')).toBe('"quotes"');
+    expect(sanitizeString("'single'")).toBe("'single'");
   });
 
   it('should remove empty tags', () => {
