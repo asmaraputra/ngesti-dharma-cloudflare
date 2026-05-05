@@ -40,6 +40,8 @@ type InteractionMode = 'arrow' | 'hand';
 const RENDER_SCALE = 1.5;
 const MIN_TWO_PAGE_WIDTH = 680;
 const PAPER_FILTER_ID = 'cfr-paper-noise';
+const PAGE_RATIO = 1.41; // A4-ish height/width ratio
+const BOOK_PAD = 4; // px breathing room around the book
 
 const FlipPage = forwardRef<HTMLDivElement, { src: string | null; pageNumber: number }>(
   ({ src, pageNumber }, ref) => (
@@ -101,9 +103,24 @@ export function CleanFlipbookReader({
     return () => obs.disconnect();
   }, []);
 
-  const isTwoPage = containerSize.width >= MIN_TWO_PAGE_WIDTH;
-  const pageWidth = isTwoPage ? Math.floor(containerSize.width / 2) : containerSize.width || 400;
-  const pageHeight = containerSize.height || 600;
+  const availW = Math.max(200, (containerSize.width || 0) - BOOK_PAD * 2);
+  const availH = Math.max(300, (containerSize.height || 0) - BOOK_PAD * 2);
+  const isTwoPage = availW >= MIN_TWO_PAGE_WIDTH;
+
+  const [pageWidth, pageHeight] = (() => {
+    if (!containerSize.width) return [400, 565] as const;
+    if (isTwoPage) {
+      const halfW = Math.floor(availW / 2);
+      const hFromW = Math.floor(halfW * PAGE_RATIO);
+      return hFromW <= availH
+        ? ([halfW, hFromW] as const)
+        : ([Math.floor(availH / PAGE_RATIO), availH] as const);
+    }
+    const hFromW = Math.floor(availW * PAGE_RATIO);
+    return hFromW <= availH
+      ? ([availW, hFromW] as const)
+      : ([Math.floor(availH / PAGE_RATIO), availH] as const);
+  })();
 
   useEffect(() => {
     let cancelled = false;
@@ -261,7 +278,7 @@ export function CleanFlipbookReader({
 
       {/* Flipbook — fades in on first render */}
       <AnimatePresence>
-        {firstPageReady && (
+        {firstPageReady && containerSize.width > 0 && (
           <motion.div
             key="flipbook"
             className="absolute inset-0"
@@ -271,6 +288,7 @@ export function CleanFlipbookReader({
           >
             <TransformWrapper
               ref={transformRef}
+              className="h-full w-full"
               minScale={1}
               maxScale={4}
               initialScale={1}
@@ -296,11 +314,7 @@ export function CleanFlipbookReader({
                     ref={flipBookRef}
                     width={pageWidth}
                     height={pageHeight}
-                    size="stretch"
-                    minWidth={200}
-                    maxWidth={1200}
-                    minHeight={300}
-                    maxHeight={1800}
+                    size="fixed"
                     drawShadow
                     flippingTime={600}
                     usePortrait={!isTwoPage}
@@ -309,12 +323,11 @@ export function CleanFlipbookReader({
                     className="shadow-2xl"
                     style={{}}
                     startZIndex={0}
-                    autoSize
-                    clickEventForward
                     useMouseEvents={mode === 'arrow'}
-                    swipeDistance={mode === 'arrow' ? 50 : 99999}
+                    swipeDistance={mode === 'arrow' ? 30 : 99999}
                     showPageCorners
-                    disableFlipByClick={mode === 'hand'}
+                    disableFlipByClick={true}
+                    mobileScrollSupport={false}
                   >
                     {pageImages.map((src, idx) => (
                       <FlipPage key={idx} src={src} pageNumber={idx + 1} />
