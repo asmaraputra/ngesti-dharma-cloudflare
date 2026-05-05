@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBookAssetUrl, isBookVisibleToPublic, isValidBookStatus } from '../book-utils';
+import { buildBookAssetUrl, isBookVisibleToPublic, isValidBookStatus, toPublicBook } from '../book-utils';
 import type { BookRecord } from '../book-utils';
 
 const baseBook: BookRecord = {
@@ -30,5 +30,15 @@ describe('book-utils', () => {
   it('builds public asset URLs from the book slug and asset kind', () => {
     expect(buildBookAssetUrl(baseBook, 'cover')).toBe('/api/v1/books/sample-book/cover');
     expect(buildBookAssetUrl(baseBook, 'pdf')).toBe('/api/v1/books/sample-book/pdf');
+  });
+
+  it('exposes page image manifest URL only when generated images are ready', () => {
+    expect(toPublicBook(baseBook).pageImagesUrl).toBeUndefined();
+    expect(toPublicBook({
+      ...baseBook,
+      pageImageReady: 1,
+      pageImageManifestKey: 'books/pages/sample-book/v1/manifest.json',
+      pageImageVersion: 1,
+    }).pageImagesUrl).toBe('/api/v1/books/sample-book/pages');
   });
 });

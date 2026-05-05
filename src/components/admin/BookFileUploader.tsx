@@ -19,6 +19,7 @@ interface BookFileUploaderProps {
   accept: string;
   kind: 'cover' | 'pdf';
   onChange: (key: string) => void;
+  onUploadSuccess?: (file: File, uploaded: BookUploadResponse) => Promise<void> | void;
 }
 
 const MAX_SIZES: Record<'cover' | 'pdf', number> = {
@@ -38,6 +39,7 @@ export function BookFileUploader({
   accept,
   kind,
   onChange,
+  onUploadSuccess,
 }: BookFileUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(value ? `/api/v1/books/files/${value}` : '');
@@ -84,6 +86,7 @@ export function BookFileUploader({
       const uploaded = await uploadFile(file);
       onChange(uploaded.key);
       setPreviewUrl(uploaded.url);
+      await onUploadSuccess?.(file, uploaded);
       toast.success(`${label} berhasil diupload`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Upload gagal');

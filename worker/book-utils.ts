@@ -8,6 +8,9 @@ export interface BookRecord {
   pdfKey: string;
   status: BookStatus;
   pageCount?: number | null;
+  pageImageManifestKey?: string | null;
+  pageImageReady?: number | boolean | null;
+  pageImageVersion?: number | null;
   author?: string | null;
   description?: string | null;
   category?: string | null;
@@ -39,6 +42,8 @@ export function toPublicBook(book: BookRecord): DigitalBook {
     pdfUrl: buildBookAssetUrl(book, 'pdf'),
     status: book.status,
     pageCount: book.pageCount ?? undefined,
+    pageImagesReady: Boolean(book.pageImageReady),
+    pageImagesUrl: book.pageImageReady ? `/api/v1/books/${book.slug}/pages` : undefined,
     author: book.author ?? undefined,
     description: book.description ?? undefined,
     category: book.category ?? undefined,
@@ -53,5 +58,7 @@ export function toAdminBook(book: BookRecord): DigitalBookAdmin {
     ...toPublicBook(book),
     coverKey: book.coverKey,
     pdfKey: book.pdfKey,
+    pageImageManifestKey: book.pageImageManifestKey ?? undefined,
+    pageImageVersion: book.pageImageVersion ?? undefined,
   };
 }

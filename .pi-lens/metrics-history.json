@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "files": {
+    "src\\components\\books\\PdfFlipbook.tsx": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:48:44.454Z",
+        "mi": 8.8,
+        "cognitive": 407,
+        "nesting": 8,
+        "lines": 1010,
+        "maxCyclomatic": 377,
+        "entropy": 7.55
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:48:44.454Z",
+          "mi": 8.8,
+          "cognitive": 407,
+          "nesting": 8,
+          "lines": 1010,
+          "maxCyclomatic": 377,
+          "entropy": 7.55
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\pages\\BookReaderPage.tsx": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:48:44.598Z",
+        "mi": 22.1,
+        "cognitive": 87,
+        "nesting": 6,
+        "lines": 260,
+        "maxCyclomatic": 80,
+        "entropy": 6.73
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:48:44.598Z",
+          "mi": 22.1,
+          "cognitive": 87,
+          "nesting": 6,
+          "lines": 260,
+          "maxCyclomatic": 80,
+          "entropy": 6.73
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\components\\books\\SaveOfflineButton.tsx": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:48:53.499Z",
+        "mi": 26.1,
+        "cognitive": 67,
+        "nesting": 4,
+        "lines": 199,
+        "maxCyclomatic": 59,
+        "entropy": 6.22
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:48:53.499Z",
+          "mi": 26.1,
+          "cognitive": 67,
+          "nesting": 4,
+          "lines": 199,
+          "maxCyclomatic": 59,
+          "entropy": 6.22
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\hooks\\use-offline-book.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:48:53.636Z",
+        "mi": 26.5,
+        "cognitive": 98,
+        "nesting": 5,
+        "lines": 173,
+        "maxCyclomatic": 55,
+        "entropy": 6.51
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:48:53.636Z",
+          "mi": 26.5,
+          "cognitive": 98,
+          "nesting": 5,
+          "lines": 173,
+          "maxCyclomatic": 55,
+          "entropy": 6.51
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\lib\\offline-books.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:48:53.745Z",
+        "mi": 27.7,
+        "cognitive": 61,
+        "nesting": 4,
+        "lines": 181,
+        "maxCyclomatic": 17,
+        "entropy": 6.24
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:48:53.745Z",
+          "mi": 27.7,
+          "cognitive": 61,
+          "nesting": 4,
+          "lines": 181,
+          "maxCyclomatic": 17,
+          "entropy": 6.24
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\lib\\book-progress.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:48:53.840Z",
+        "mi": 47.7,
+        "cognitive": 21,
+        "nesting": 3,
+        "lines": 36,
+        "maxCyclomatic": 11,
+        "entropy": 5.09
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:48:53.840Z",
+          "mi": 47.7,
+          "cognitive": 21,
+          "nesting": 3,
+          "lines": 36,
+          "maxCyclomatic": 11,
+          "entropy": 5.09
+        }
+      ],
+      "trend": "stable"
+    },
+    "worker\\routes\\books.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:49:00.765Z",
+        "mi": 5.5,
+        "cognitive": 516,
+        "nesting": 7,
+        "lines": 781,
+        "maxCyclomatic": 192,
+        "entropy": 6.74
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:49:00.765Z",
+          "mi": 5.5,
+          "cognitive": 516,
+          "nesting": 7,
+          "lines": 781,
+          "maxCyclomatic": 192,
+          "entropy": 6.74
+        }
+      ],
+      "trend": "stable"
+    },
+    "vite.config.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:49:00.878Z",
+        "mi": 34.1,
+        "cognitive": 50,
+        "nesting": 6,
+        "lines": 188,
+        "maxCyclomatic": 23,
+        "entropy": 5.97
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:49:00.878Z",
+          "mi": 34.1,
+          "cognitive": 50,
+          "nesting": 6,
+          "lines": 188,
+          "maxCyclomatic": 23,
+          "entropy": 5.97
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\sw.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:49:01.022Z",
+        "mi": 40.7,
+        "cognitive": 23,
+        "nesting": 2,
+        "lines": 125,
+        "maxCyclomatic": 6,
+        "entropy": 5.22
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:49:01.022Z",
+          "mi": 40.7,
+          "cognitive": 23,
+          "nesting": 2,
+          "lines": 125,
+          "maxCyclomatic": 6,
+          "entropy": 5.22
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\lib\\book-page-images.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:49:10.925Z",
+        "mi": 49,
+        "cognitive": 11,
+        "nesting": 2,
+        "lines": 33,
+        "maxCyclomatic": 8,
+        "entropy": 4.61
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:49:10.925Z",
+          "mi": 49,
+          "cognitive": 11,
+          "nesting": 2,
+          "lines": 33,
+          "maxCyclomatic": 8,
+          "entropy": 4.61
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\lib\\pdf-page-image-converter.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:49:11.039Z",
+        "mi": 25.7,
+        "cognitive": 20,
+        "nesting": 4,
+        "lines": 184,
+        "maxCyclomatic": 7,
+        "entropy": 6.51
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:49:11.039Z",
+          "mi": 25.7,
+          "cognitive": 20,
+          "nesting": 4,
+          "lines": 184,
+          "maxCyclomatic": 7,
+          "entropy": 6.51
+        }
+      ],
+      "trend": "stable"
+    },
+    "src\\components\\books\\ImageFlipbook.tsx": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:49:13.245Z",
+        "mi": 18.1,
+        "cognitive": 68,
+        "nesting": 4,
+        "lines": 313,
+        "maxCyclomatic": 60,
+        "entropy": 6.73
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:49:13.245Z",
+          "mi": 18.1,
+          "cognitive": 68,
+          "nesting": 4,
+          "lines": 313,
+          "maxCyclomatic": 60,
+          "entropy": 6.73
+        }
+      ],
+      "trend": "stable"
+    },
+    "shared\\types.ts": {
+      "latest": {
+        "commit": "7cd634d",
+        "timestamp": "2026-04-29T18:50:27.995Z",
+        "mi": 33.6,
+        "cognitive": 0,
+        "nesting": 0,
+        "lines": 141,
+        "maxCyclomatic": 1,
+        "entropy": 5.25
+      },
+      "history": [
+        {
+          "commit": "7cd634d",
+          "timestamp": "2026-04-29T18:50:27.995Z",
+          "mi": 33.6,
+          "cognitive": 0,
+          "nesting": 0,
+          "lines": 141,
+          "maxCyclomatic": 1,
+          "entropy": 5.25
+        }
+      ],
+      "trend": "stable"
+    }
+  },
+  "capturedAt": "2026-04-29T18:50:33.007Z"
+}

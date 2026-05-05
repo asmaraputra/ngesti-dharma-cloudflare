@@ -70,19 +70,29 @@ echo -e "${GREEN}Build successful!${NC}"
 echo ""
 
 echo -e "${CYAN}[Step 2/3] Uploading to Cloudflare...${NC}"
-UPLOAD_OUTPUT=$("$WRANGLER_CMD" versions upload --env="" 2>&1) || {
-    echo -e "${RED}ERROR: Upload failed!${NC}"
-    echo "$UPLOAD_OUTPUT"
-    exit 1
-}
+# Stream wrangler output to user (so they see progress) AND tee to a temp file
+# for parsing the Worker Version ID afterwards. PIPESTATUS captures wrangler's
+# real exit code without being masked by tee.
+UPLOAD_LOG="$(mktemp)"
+trap 'rm -f "$UPLOAD_LOG"' EXIT
 
-VERSION_ID=$(echo "$UPLOAD_OUTPUT" | grep -oE 'Worker Version ID:[[:space:]]*[a-f0-9-]+' | grep -oE '[a-f0-9-]{36}' | head -n1 || true)
+set +o pipefail
+"$WRANGLER_CMD" versions upload --env="" 2>&1 | tee "$UPLOAD_LOG"
+UPLOAD_EXIT=${PIPESTATUS[0]}
+set -o pipefail
+
+if [ "$UPLOAD_EXIT" -ne 0 ]; then
+    echo -e "${RED}ERROR: Upload failed!${NC}"
+    exit 1
+fi
+
+# Extract Worker Version ID from streamed output
+VERSION_ID=$(grep -oE '(Worker )?Version ID:[[:space:]]*[a-f0-9-]{36}' "$UPLOAD_LOG" \
+    | grep -oE '[a-f0-9-]{36}' \
+    | head -n1 || true)
 
 if [ -z "$VERSION_ID" ]; then
-    echo -e "${RED}ERROR: Could not extract version ID from upload output${NC}"
-    echo -e "${YELLOW}Output was:${NC}"
-    echo "$UPLOAD_OUTPUT"
-    echo ""
+    echo -e "${RED}ERROR: Could not determine version ID${NC}"
     echo -e "${YELLOW}Please deploy manually:${NC}"
     echo -e "${GRAY}  wrangler versions list${NC}"
     echo -e "${GRAY}  wrangler versions deploy [version-id]@100 --yes${NC}"

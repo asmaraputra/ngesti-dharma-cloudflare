@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Copy, Edit, Home, PlusCircle, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
+import { validateBookImagePublishState } from '@/lib/book-page-images';
+import {
+  convertPdfToPageImages,
+  type ConvertProgressState,
+} from '@/lib/pdf-page-image-converter';
 import { queryKeys } from '@/lib/query-keys';
 import type { BookStatus, DigitalBookAdmin, PaginationInfo } from '@shared/types';
 import { BookFileUploader } from '@/components/admin/BookFileUploader';
+import { BookConversionProgress } from '@/components/admin/BookConversionProgress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,6 +47,10 @@ interface BookFormState {
   pdfKey: string;
   status: BookStatus;
   pageCount: string;
+  pageImageManifestKey: string;
+  pageImageReady: boolean;
+  pageImageVersion: number;
+  allowPdfFallback: boolean;
   author: string;
   description: string;
   category: string;
@@ -54,6 +64,10 @@ const emptyForm: BookFormState = {
   pdfKey: '',
   status: 'private',
   pageCount: '',
+  pageImageManifestKey: '',
+  pageImageReady: false,
+  pageImageVersion: 0,
+  allowPdfFallback: false,
   author: '',
   description: '',
   category: '',
@@ -78,6 +92,10 @@ function toFormState(book: DigitalBookAdmin): BookFormState {
     pdfKey: book.pdfKey,
     status: book.status,
     pageCount: book.pageCount ? String(book.pageCount) : '',
+    pageImageManifestKey: book.pageImageManifestKey ?? '',
+    pageImageReady: Boolean(book.pageImagesReady),
+    pageImageVersion: book.pageImageVersion ?? 0,
+    allowPdfFallback: false,
     author: book.author ?? '',
     description: book.description ?? '',
     category: book.category ?? '',
@@ -90,6 +108,9 @@ export function AdminBooksPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<DigitalBookAdmin | null>(null);
   const [form, setForm] = useState<BookFormState>(emptyForm);
+  const [conversionState, setConversionState] = useState<ConvertProgressState | null>(null);
+  const [conversionError, setConversionError] = useState<string | null>(null);
+  const conversionAbortRef = useRef<AbortController | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.books.list({ includePrivate: true, limit: 50 }),
@@ -108,9 +129,13 @@ export function AdminBooksPage() {
   }, [form.title, isEditing]);
 
   const closeDialog = () => {
+    conversionAbortRef.current?.abort();
+    conversionAbortRef.current = null;
     setDialogOpen(false);
     setEditingBook(null);
     setForm(emptyForm);
+    setConversionState(null);
+    setConversionError(null);
   };
 
   const openCreateDialog = () => {
@@ -132,6 +157,9 @@ export function AdminBooksPage() {
     pdfKey: form.pdfKey.trim(),
     status: form.status,
     pageCount: form.pageCount ? Number(form.pageCount) : null,
+    pageImageManifestKey: form.pageImageManifestKey || null,
+    pageImageReady: form.pageImageReady,
+    pageImageVersion: form.pageImageVersion,
     author: form.author.trim() || null,
     description: form.description.trim() || null,
     category: form.category.trim() || null,
@@ -145,6 +173,15 @@ export function AdminBooksPage() {
       }
       if (!payload.slug) {
         throw new Error('Slug tidak boleh kosong. Pastikan judul mengandung huruf atau angka latin.');
+      }
+      const pageImageError = validateBookImagePublishState({
+        status: payload.status,
+        pdfKey: payload.pdfKey,
+        pageImageReady: payload.pageImageReady,
+        allowPdfFallback: form.allowPdfFallback,
+      });
+      if (pageImageError) {
+        throw new Error(pageImageError);
       }
 
       return editingBook
@@ -173,6 +210,66 @@ export function AdminBooksPage() {
     },
     onError: () => toast.error('Gagal menghapus buku'),
   });
+
+  const convertUploadedPdf = async (file: File) => {
+    const slug = form.slug.trim() || generateSlug(form.title);
+    if (!slug) {
+      throw new Error('Isi judul atau slug sebelum upload PDF agar halaman bisa dikonversi.');
+    }
+
+    const version = Date.now();
+    const abortController = new AbortController();
+    conversionAbortRef.current?.abort();
+    conversionAbortRef.current = abortController;
+    setConversionError(null);
+    setConversionState({
+      total: 0,
+      rendered: 0,
+      uploaded: 0,
+      uploadTotal: 0,
+      phase: 'rendering',
+    });
+
+    try {
+      const converted = await convertPdfToPageImages({
+        file,
+        slug,
+        version,
+        signal: abortController.signal,
+        onProgress: (state) => setConversionState({ ...state }),
+      });
+
+      setForm((current) => ({
+        ...current,
+        slug,
+        pageCount: String(converted.pageCount),
+        pageImageManifestKey: converted.manifestKey,
+        pageImageReady: true,
+        pageImageVersion: converted.version,
+        allowPdfFallback: false,
+      }));
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        setConversionError('Konversi dibatalkan');
+      } else {
+        setConversionError(error instanceof Error ? error.message : 'Konversi gagal');
+      }
+      throw error;
+    } finally {
+      if (conversionAbortRef.current === abortController) {
+        conversionAbortRef.current = null;
+      }
+    }
+  };
+
+  const cancelConversion = () => {
+    conversionAbortRef.current?.abort();
+    conversionAbortRef.current = null;
+    setConversionError('Konversi dibatalkan');
+  };
+
+  const isConversionActive =
+    conversionState !== null && conversionState.phase !== 'done' && !conversionError;
 
   const copyPublicLink = async (slug: string) => {
     const url = `${window.location.origin}/buku/${slug}`;
@@ -238,6 +335,9 @@ export function AdminBooksPage() {
                             <div>
                               <div className="font-medium">{book.title}</div>
                               <div className="text-xs text-muted-foreground">/buku/{book.slug}</div>
+                              <div className="mt-1 text-xs text-muted-foreground">
+                                {book.pageImagesReady ? 'WebP ready' : 'Fallback PDF.js'}
+                              </div>
                             </div>
                           </div>
                         </TableCell>
@@ -267,7 +367,7 @@ export function AdminBooksPage() {
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Hapus buku?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Buku, cover, dan PDF akan dihapus permanen.
+                                    Buku, cover, PDF, dan gambar halaman akan dihapus permanen.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -426,14 +526,43 @@ export function AdminBooksPage() {
               endpoint="/api/v1/books/upload/pdf"
               accept="application/pdf"
               kind="pdf"
-              onChange={(pdfKey) => setForm((current) => ({ ...current, pdfKey }))}
+              onChange={(pdfKey) => setForm((current) => ({
+                ...current,
+                pdfKey,
+                pageImageManifestKey: '',
+                pageImageReady: false,
+                pageImageVersion: 0,
+              }))}
+              onUploadSuccess={(file) => convertUploadedPdf(file)}
             />
+
+            {conversionState && (
+              <BookConversionProgress
+                state={conversionState}
+                error={conversionError}
+                onCancel={cancelConversion}
+              />
+            )}
+
+            <label className="flex items-start gap-2 rounded-md border border-stone-200 bg-white p-3 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={form.allowPdfFallback}
+                onChange={(event) => setForm((current) => ({ ...current, allowPdfFallback: event.target.checked }))}
+              />
+              <span>Izinkan publish dengan fallback PDF.js jika konversi WebP belum tersedia.</span>
+            </label>
 
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={closeDialog}>
                 Batal
               </Button>
-              <Button type="button" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+              <Button
+                type="button"
+                disabled={saveMutation.isPending || isConversionActive}
+                onClick={() => saveMutation.mutate()}
+              >
                 {saveMutation.isPending ? 'Menyimpan...' : 'Simpan Buku'}
               </Button>
             </div>

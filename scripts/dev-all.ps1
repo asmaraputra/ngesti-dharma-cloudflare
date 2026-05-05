@@ -1,0 +1,45 @@
+# dev-all.ps1 — Start both Vite frontend and Wrangler worker dev servers.
+#
+# Root cause of EADDRINUSE on port 9229/9230:
+#   Bun automatically opens a Node.js inspector WebSocket server on port 9229
+#   for every `bun run` invocation. When `dev:all` starts the worker and vite
+#   nearly simultaneously, both try to claim 9229 → the second one crashes.
+#
+# Fix:
+#   1. Kill stale wrangler processes from previous runs (orphaned PowerShell
+#      windows keep the inspector port occupied).
+#   2. Start the worker in a new window.
+#   3. Wait a few seconds for the worker to claim its inspector port.
+#   4. Start vite — it will get the next available port (9230).
+
+$ErrorActionPreference = 'Continue'
+
+# Kill stale wrangler dev processes from previous runs.
+$stale = Get-CimInstance Win32_Process -Filter "CommandLine LIKE '%wrangler dev%'" -ErrorAction SilentlyContinue
+if ($stale) {
+    Write-Host "[dev-all] Killing stale wrangler processes..." -ForegroundColor Yellow
+    foreach ($p in $stale) {
+        try {
+            Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop
+            Write-Host "  Stopped PID $($p.ProcessId)" -ForegroundColor DarkGray
+        } catch {
+            # Process may have already exited; safe to ignore.
+        }
+    }
+}
+
+# Start worker in a separate PowerShell window.
+Write-Host "[dev-all] Starting wrangler worker in a new window..." -ForegroundColor Cyan
+Start-Process powershell -ArgumentList @(
+    '-NoExit',
+    '-Command',
+    'Write-Host "=== Wrangler Worker Dev Server ===" -ForegroundColor Cyan; bun run dev:worker'
+) -WindowStyle Normal
+
+# Give the worker time to claim its inspector port (9229).
+Write-Host "[dev-all] Waiting 4 seconds for worker inspector port..." -ForegroundColor DarkGray
+Start-Sleep -Seconds 4
+
+# Start Vite frontend dev server in the current terminal.
+Write-Host "[dev-all] Starting Vite frontend..." -ForegroundColor Cyan
+bun run dev

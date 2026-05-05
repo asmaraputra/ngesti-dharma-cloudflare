@@ -142,9 +142,15 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 
 ```
 ├─ src/               → React frontend (pages, components, hooks)
-│  ├─ components/books/ → PdfFlipbook, ThumbnailPanel, BookFileUploader
+│  ├─ components/books/ → PdfFlipbook, ThumbnailPanel, BookFileUploader, SaveOfflineButton, OfflineIndicator
 │  ├─ lib/book-progress.ts → localStorage reading-progress utility (resume + %)
-│  └─ pages/            → BookReaderPage, BooksPage, AdminBooksPage
+│  ├─ lib/offline-books.ts → IndexedDB layer for offline PDF caching + BroadcastChannel sync
+│  ├─ lib/pwa-register.ts → Service Worker registration with auto-update
+│  ├─ hooks/use-online.ts → navigator.onLine tracker
+│  ├─ hooks/use-cached-book-slugs.ts → cached book slug list from IndexedDB
+│  ├─ hooks/use-offline-book.ts → save/remove/cancel offline book with progress
+│  ├─ sw.ts             → Custom service worker (Workbox injectManifest)
+│  └─ pages/            → BookReaderPage, BooksPage, AdminBooksPage, OfflineBooksPage
 ├─ worker/           → Hono backend (runs on Cloudflare Workers)
 │  ├─ routes/books.ts   → Books CRUD + PDF serving with Range support
 │  └─ book-utils.ts     → Book validation/parsing utilities
@@ -183,6 +189,8 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - React Hook Form v7 + Zod for form validation
 - react-pageflip for PDF flipbook reader
 - pdfjs-dist for PDF rendering
+- Workbox (injectManifest) for service worker & offline caching
+- vite-plugin-pwa for SW build integration
 - Cloudflare R2 for image storage (bucket: `ngestidharma-images`)
 
 **Image Optimization**
@@ -296,6 +304,14 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Tailwind CSS V3 only—V4 syntax not compatible
 - Bun package manager required (not npm/yarn)
 - Frontend and worker rebuild separately on changes during dev
+
+### Offline & PWA Gotchas
+- **PDF ArrayBuffer detach**: pdf.js worker transfers ArrayBuffer via `postMessage` → buffer detached in main thread. Always clone as `Uint8Array` before passing to pdf.js
+- **SW privacy guard**: Service worker bypasses `/admin`, `/api/admin`, `/auth` routes and `?include_private` query params — never caches private data
+- **OfflineBanner non-sticky**: Banner must NOT be `sticky top-0` — conflicts with SiteHeader's `sticky top-0 z-50`
+- **PWA dev mode disabled**: `vite-plugin-pwa` has `devOptions.enabled: false` — SW only active in production/preview builds
+- **BroadcastChannel sync**: Offline book state changes broadcast via `BroadcastChannel('offline-books')` for multi-tab consistency
+- **IndexedDB store**: `books` store in `pwa-offline-books` DB — stores PDF blob, cover blob, and metadata per book
 
 ### Vite Chunk Splitting Gotcha
 **DO NOT split `react-pageflip` into its own vendor chunk** in `vite.config.ts → rollupOptions.output.manualChunks`.
@@ -416,7 +432,36 @@ useEffect(() => {
 - `BlogPage.tsx` - Triggers on category change
 - `HomePage.tsx` - Triggers on mount
 
-### PDF Flipbook Reader
+### Flipbook Reader (Three-Tier Engine)
+
+**Engine selection (in `BookReaderPage.tsx`):**
+1. **Primary — `WebGLFlipbook`** (`src/components/books/webgl/WebGLFlipbook.tsx`): WebGL2 + Three.js + react-three-fiber. Used when `pageImagesReady=true` AND browser supports WebGL. Lazy-loaded as `vendor-three` chunk (~400KB gzip).
+2. **Fallback — `ImageFlipbook`** (`src/components/books/ImageFlipbook.tsx`): CSS 2D via react-pageflip, reads same WebP manifest. Used when WebGL is unavailable.
+3. **Last resort — `PdfFlipbook`** (`src/components/books/PdfFlipbook.tsx`): client-side PDF.js rendering. Used when manifest is missing (offline cached or `pageImagesReady=false`).
+
+**WebGL engine architecture:**
+- Custom GLSL vertex shader (`webgl/shaders/pageVertex.glsl`) deforms a `PlaneGeometry(W, H, 32, 8)` along a cubic Bezier curve in the (X, Z) plane, simulating paper curl. Mobile uses `(20, 6)` segments.
+- Fragment shader applies Lambert lighting + curl-driven shadow gradient.
+- **OrthographicCamera** (NOT perspective) for flat FlipHTML5-like aesthetics. Zoom via `camera.zoom` + `updateProjectionMatrix()`.
+- **Dual-mesh per leaf** (front + back, NOT `DoubleSide`) — different uniforms per side; back UV.x is mirrored so text reads correctly.
+- **MVP scope (intentional, NOT a bug):**
+  - Forward flips: full animated curl with Bezier deformation + lighting shadow.
+  - Backward navigation: **instant page change, no animation** — avoids dual-direction shader complexity. The controller's `flipPrev` simply commits the new page without setting `flipState.active`. To add backward animation later: introduce a mirrored leaf mesh (geometry x∈[0,W], `scaleX=-1`, swap front/back UV mirror semantics) and reuse the same shader.
+  - Drag-to-flip from page corner: **WIRED** (forward direction only). `FlipbookScene` renders an invisible interaction plane at `z=0.5` covering the spread; R3F pointer events drive `controller.startDrag/updateDrag/endDrag`. Threshold to start drag = 2% of `pageWorldWidth` (avoids spurious flips from jitter); commit threshold on release = 40%. Pointer capture on `pointerdown` so move/up still fire if cursor leaves the canvas. Backward drag (left page → right) reuses MVP's instant-jump behavior — to enable backward drag animation, mirror the leaf mesh as described above.
+  - **Raycasting correctness at zoom > 1 / pan ≠ 0**: handled by R3F's event system (uses `gl.domElement.getBoundingClientRect()` directly + the projection/world matrices that `CameraSync` refreshes in `useFrame`). Do NOT replace with a hand-rolled `Raycaster` + manual NDC math — that's the path that breaks when container scrolls or matrices lag. Pick targets must be static (non-deforming) meshes for stable `event.point.x` during a drag — picking the curling leaf itself would yield jittery progress.
+  - Pinch-to-zoom on touch: only Ctrl+wheel zoom on desktop is wired. Multi-touch pinch handler can reuse the pattern from `PdfFlipbook.tsx` and call `setZoom`/`setPan` in `WebGLFlipbook.tsx`.
+  - WebGL thumbnail strip panel: not implemented (DOM-based, can be added easily — reuse `ThumbnailPanel.tsx` from PdfFlipbook).
+- **Progressive textures** (`hooks/usePageTextures.ts`): load `thumb` (371px) eagerly for all pages → `page` (1699px) for current ± window → `hq` (2400px) when zoom > 1.4. Disposal chain releases lower tier after `onLoad` of higher tier (no triple-VRAM).
+- **LRU eviction** (`utils/textureCache.ts`): max 32 textures cached, pinned ones never evicted, evict-window outside `[currentPage-8, currentPage+16]`.
+
+**Three-tier image pipeline (admin → R2):**
+- `convertPdfToPageImages` (`src/lib/pdf-page-image-converter.ts`) renders PDF in admin browser via PDF.js, producing `thumb` + `page` + `hq` WebP tiles per page.
+- Render is serial (single canvas thread); uploads pipelined via Semaphore (concurrency = `clamp(hardwareConcurrency/2, 2, 6)`).
+- Progress callback: `{ rendered, uploaded, total, uploadTotal, phase }`. Cancellable via `AbortController`. UI in `BookConversionProgress.tsx` shows dual progress bars + "jangan tutup tab" banner.
+- R2 path: `books/pages/{slug}/v{version}/{thumb|page|hq}-{n}.webp` + `manifest.json`.
+- Worker route `/api/v1/books/:slug/pages/:n` accepts `?thumb=true` or `?variant=hq` to serve specific tier.
+
+### Legacy PDF Flipbook Reader (fallback)
 
 **Component:** `src/components/books/PdfFlipbook.tsx`
 
@@ -440,11 +485,13 @@ useEffect(() => {
 
 **Props:**
 - `pdfUrl: string` — required, PDF source URL
+- `pdfData?: ArrayBuffer | Uint8Array` — pre-loaded PDF binary (from IndexedDB offline cache). Takes precedence over `pdfUrl`
 - `title: string` — book title (for share)
 - `expectedPageCount?: number` — for skeleton sizing before PDF loads
 - `onShare?: () => void` — share button handler
 - `initialPage?: number` — 0-indexed start page (auto-clamped to `[0, numPages-1]` once loaded)
 - `onPageChange?: (page: number, totalPages: number) => void` — fired after PDF load and on each flip
+- `extraToolbarSlot?: ReactNode` — optional element rendered inside toolbar (right of zoom controls), used for SaveOfflineButton
 
 **Mobile UX:**
 - Compact toolbar (non-essential buttons hidden on small screens)
@@ -459,13 +506,27 @@ useEffect(() => {
 - **Progress bar**: `aria-progressbar` showing `current/total` and percentage above the reader
 - **Per-card badge**: BooksPage shows `% dibaca` or `Selesai` (≥100%); CTA flips between `Baca` and `Lanjutkan`
 
+**Offline Reading & PWA:**
+- **IndexedDB** (`pwa-offline-books` DB, `books` store): stores PDF blob, cover blob, title, slug, savedAt
+- **`useOfflineBook` hook**: save/remove/cancel with progress tracking via streaming fetch + AbortController
+- **`SaveOfflineButton`**: in reader toolbar (via `extraToolbarSlot`), shows progress bar during caching, dialog for save/remove confirmation
+- **`OfflineBooksPage`** (`/buku/offline`): list cached books with cover preview, total storage size, delete single/all
+- **`OfflineBanner`**: non-sticky banner shown when `navigator.onLine === false`
+- **`OfflineIndicator`**: badge on BooksPage cards showing "Tersedia offline"
+- **Service Worker** (`src/sw.ts`): Workbox `injectManifest`, precaches app shell, runtime caches metadata/covers/images/fonts
+- **Privacy guard**: SW bypasses `/admin`, `/api/admin`, `/auth`, `?include_private` — never caches private data
+- **SPA navigation fallback**: offline navigation returns precached `index.html`
+- **PWA manifest** (`public/manifest.webmanifest`): `display: standalone`, theme `#A47148`, shortcuts to `/buku` and `/buku/offline`
+- **`pwa-register.ts`**: auto-update + hourly update check via `registerPWA()`
+
 **Worker API:**
 - `GET /api/v1/books` — list books (with pagination, `?include_private=true` for admin)
 - `POST /api/v1/books` — create book (admin)
 - `GET /api/v1/books/:slug` — get book detail
 - `PUT /api/v1/books/:slug` — update book (admin)
 - `DELETE /api/v1/books/:slug` — delete book (admin)
-- `GET /api/v1/books/:slug/pdf` — serve PDF (admin via R2; supports Cache-Control)
+- `GET /api/v1/books/:slug/pdf` — serve PDF (supports Range requests, Cache-Control, Last-Modified, Content-Length)
+- `HEAD /api/v1/books/:slug/pdf` — probe PDF size/last-modified for offline cache validation
 - `POST /api/v1/books/upload/cover` — upload cover to R2 (admin, multipart)
 - `POST /api/v1/books/upload/pdf` — upload PDF to R2 (admin, multipart)
 

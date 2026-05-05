@@ -6,6 +6,7 @@ import pino from "pino";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { visualizer } from "rollup-plugin-visualizer";
 import { VitePWA } from "vite-plugin-pwa";
+import glsl from "vite-plugin-glsl";
 
 const logger = pino();
 
@@ -94,6 +95,11 @@ export default ({ mode }: { mode: string }) => {
     plugins: [
       react(),
       cloudflare(),
+      glsl({
+        // Inline .glsl/.vert/.frag/.comp imports as raw strings.
+        // Required for the WebGL flipbook custom shaders.
+        include: ['**/*.glsl', '**/*.vert', '**/*.frag'],
+      }),
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',
@@ -104,7 +110,7 @@ export default ({ mode }: { mode: string }) => {
         injectManifest: {
           // PDF and large images are NOT precached — handled by runtime caching
           // and IndexedDB. Keep precache focused on the JS/CSS/HTML shell.
-          globPatterns: ['**/*.{js,css,html,svg,woff2,ico}'],
+          globPatterns: ['**/*.{js,mjs,css,html,svg,woff2,ico}'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globIgnores: ['**/node_modules/**', 'stats.html', 'manifest.webmanifest'],
         },
@@ -165,11 +171,15 @@ export default ({ mode }: { mode: string }) => {
               if (normalizedId.includes('/node_modules/pdfjs-dist/')) {
                 return 'vendor-pdf';
               }
-              // NOTE: Do not split `react-pageflip` into its own chunk.
-              // It triggers a Rollup TDZ error ("Cannot access 't' before
-              // initialization") at runtime due to circular init with the
-              // page chunk. Letting it bundle with BookReaderPage (which is
-              // already lazy-loaded) avoids the issue.
+              // Three.js + react-three-fiber + drei powering the WebGL
+              // flipbook engine. Lazy-loaded with the reader so it does
+              // not impact initial page load.
+              if (
+                normalizedId.includes('/node_modules/three/') ||
+                normalizedId.includes('/node_modules/@react-three/')
+              ) {
+                return 'vendor-three';
+              }
               if (normalizedId.includes('/node_modules/browser-image-compression/')) {
                 return 'vendor-image-compression';
               }

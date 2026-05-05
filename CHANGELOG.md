@@ -8,6 +8,28 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Offline Reading Mode & PWA Shell**: Baca buku tanpa koneksi internet
+  - IndexedDB layer (`src/lib/offline-books.ts`): simpan PDF blob + metadata ke `books` store, BroadcastChannel untuk multi-tab sync
+  - `useOnline` hook: track `navigator.onLine` status real-time
+  - `useCachedBookSlugs` hook: daftar slug buku yang sudah tersimpan offline
+  - `useOfflineBook` hook: save/remove/cancel dengan progress tracking & AbortController
+  - `SaveOfflineButton` component: tombol simpan/hapus offline di reader toolbar dengan dialog konfirmasi & peringatan ukuran
+  - `OfflineBanner` component: banner status offline (non-sticky, muncul saat `navigator.onLine === false`)
+  - `OfflineIndicator` badge: indikator "Tersedia offline" di kartu buku BooksPage
+  - `OfflineFirstTimeHint` tooltip: hint sekali tampil yang mengarahkan ke tombol Simpan Offline
+  - `OfflineBooksPage` (`/buku/offline`): halaman manajemen buku offline — cover preview, total storage, hapus per-buku atau semua
+  - PdfFlipbook menerima `pdfData` (ArrayBuffer/Uint8Array) untuk load dari cache, plus `extraToolbarSlot` untuk inject SaveOfflineButton
+  - BookReaderPage: load PDF dari IndexedDB saat offline, tampilkan empty state context-aware
+  - BooksPage: badge offline di kartu, dim cards saat offline & belum tersimpan, link ke `/buku/offline` dengan jumlah buku tersimpan
+  - Worker `HEAD /api/v1/books/:slug/pdf` dengan header `Last-Modified` & `Content-Length` untuk cache validation
+- **PWA (Progressive Web App)**: Installable sebagai app di mobile/desktop
+  - Service Worker (`src/sw.ts`) dengan Workbox `injectManifest`: precache app shell, runtime cache untuk metadata, covers, images, fonts
+  - Privacy guard: SW bypass admin/auth routes dan private query params (tidak cache data pribadi)
+  - Navigation route: SPA offline fallback ke precached `index.html`
+  - `public/manifest.webmanifest`: name, icons (192+512), shortcuts ke `/buku` dan `/buku/offline`, `display: standalone`, theme color `#A47148`
+  - Meta tags: `theme-color`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `mobile-web-app-capable`
+  - `vite-plugin-pwa` configured dengan `injectManifest` strategy
+  - `src/lib/pwa-register.ts`: SW registration dengan auto-update & hourly update check
 - **Book Metadata Fields**: Kolom baru di tabel `books` untuk presentasi lebih kaya
   - `author`, `description`, `category`, `year` — opsional, bisa diisi via admin form
   - Migration `0009_add_book_metadata.sql` + index `idx_books_category`
@@ -29,6 +51,10 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - CTA tombol berubah `Baca` → `Lanjutkan` jika progress 1–99%
 
 ### Performance
+- **PdfFlipbook Fullscreen Jitter Fix**: Hilangkan scrollbar jitter saat flip halaman di fullscreen
+  - `PageFace` di-memo dengan custom comparator (hanya re-render saat objectUrl/scale berubah)
+  - Fullscreen zoom <= 1: lock overflow-hidden & padding-0 agar page-corner peel tidak trigger scrollbar
+  - Horizontal chrome budget dikurangi di fullscreen (280 -> 16) agar book lebih lebar
 - **PdfFlipbook Memory Bounded Rendering**: Mencegah OOM untuk PDF 200+ halaman
   - Ganti `canvas.toDataURL` (base64) → `canvas.toBlob` + `URL.createObjectURL` (binary, ~30% hemat memori)
   - Blob URLs otomatis `revokeObjectURL` saat eviction & unmount
@@ -40,6 +66,10 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - Tidak lagi rebuild pada tiap `setPages`, menghilangkan render loop
 
 ### Fixed
+- **PDF ArrayBuffer Detach Bug**: pdf.js worker mentransfer ArrayBuffer via `postMessage` -> buffer detached di main thread -> crash saat akses ulang
+  - Fix: clone buffer sebagai `Uint8Array` sebelum diberikan ke pdf.js
+- **OfflineBanner Layout Conflict**: Banner sticky `top-0 z-50` bertabrakan dengan SiteHeader yang juga sticky -> overlap
+  - Fix: hapus sticky positioning dari banner, biar banner muncul di atas header tanpa konflik
 - **HQ Zoom Race Condition**: Low-res render yang masih in-flight bisa menimpa HQ blob yang sudah selesai → halaman buram saat zoom
   - Guard `slot.renderedScale >= incomingScale` di `setPages` updater mencegah downgrade kualitas
 - **initialPage Out of Bounds**: Saved progress bisa menunjuk halaman yang tidak ada setelah PDF diganti
