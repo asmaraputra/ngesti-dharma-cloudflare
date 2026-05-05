@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, AlertCircle, Loader2, WifiOff, BookOpenCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, AlertCircle, Loader2, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CleanFlipbookReader } from '@/components/books/CleanFlipbookReader';
 import { SaveOfflineButton } from '@/components/books/SaveOfflineButton';
 import { OfflineFirstTimeHint } from '@/components/books/OfflineFirstTimeHint';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
+import { getBookProgress, setBookProgress } from '@/lib/book-progress';
 import { getBookBlob, touchLastRead, type CachedBook } from '@/lib/offline-books';
 import { useOnline } from '@/hooks/use-online';
 import type { DigitalBook } from '@shared/types';
@@ -75,6 +77,29 @@ export function BookReaderPage() {
 
   const isOfflineNoCache = !online && offlineChecked && !pdfData;
   const activeBook = book ?? cachedBook;
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialPage = useMemo(() => {
+    if (!slug) return 0;
+    const fromUrl = Number.parseInt(searchParams.get('page') ?? '', 10);
+    if (Number.isFinite(fromUrl) && fromUrl > 0) return fromUrl - 1;
+    const saved = getBookProgress(slug);
+    if (saved && saved.total > 0 && saved.page > 0) return saved.page;
+    return 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  const handlePageChange = useCallback(
+    (page: number, total: number) => {
+      if (slug) setBookProgress(slug, page, total);
+      setSearchParams(
+        (prev) => { const next = new URLSearchParams(prev); next.set('page', String(page + 1)); return next; },
+        { replace: true },
+      );
+    },
+    [slug, setSearchParams],
+  );
 
   useEffect(() => {
     if (activeBook?.title) {
@@ -149,10 +174,15 @@ export function BookReaderPage() {
             </div>
           </div>
         ) : (
-          <div className="relative flex h-full flex-col items-center justify-center gap-4">
-            <BookOpenCheck className="h-16 w-16 text-stone-600" />
-            <p className="text-lg font-medium text-stone-300">{activeBook.title}</p>
-            <p className="text-sm text-stone-500">Reader sedang dalam pengembangan</p>
+          <div className="relative h-full">
+            <CleanFlipbookReader
+              pdfUrl={activeBook.pdfUrl}
+              pdfData={pdfData ?? undefined}
+              title={activeBook.title}
+              initialPage={initialPage}
+              onPageChange={handlePageChange}
+              extraToolbarSlot={<SaveOfflineButton book={activeBook} variant="reader" />}
+            />
             <OfflineFirstTimeHint />
           </div>
         )}
