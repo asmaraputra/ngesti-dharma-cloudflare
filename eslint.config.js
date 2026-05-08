@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import importPlugin from 'eslint-plugin-import'
 
 export default tseslint.config(
-  { ignores: ['dist'] },
+  { ignores: ['dist', '.wrangler', 'node_modules', 'build', '.eslintcache'] },
   {
     extends: [
       js.configs.recommended,

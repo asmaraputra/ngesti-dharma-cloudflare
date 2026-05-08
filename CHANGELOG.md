@@ -7,6 +7,18 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+- **Flipbook Reader Redesign**: Rewrite CleanFlipbookReader untuk UX stabil & smooth seperti FlipHTML5
+  - Split architecture: `CleanFlipbookReader` (orchestrator) + `FlipbookNormalView` (normal mode) + `FlipbookZoomView` (zoom overlay)
+  - Normal mode: `showCover=true` (halaman cover sendirian), `useMouseEvents=true` permanen, drag corner native react-pageflip
+  - Hapus mode toggle arrow/hand — interaksi tunggal & intuitif
+  - Ghost side chevrons (fade out di batas), interactive bottom scrubber dengan pointer capture
+  - Zoom mode: floating top-center toolbar (+ − % ◀ page ▶ ⟲ ✕), `limitToBounds=true`, auto-reset saat flip
+  - Keyboard shortcuts: `←/→` flip (normal mode), `Esc` exit zoom
+  - Visual: background `#6e6e6e` (match FlipHTML5), hapus paper-noise filter, `maxShadowOpacity=0.5`
+  - Performa: Blob URL pipeline (~30% hemat memori), progressive render (4 eager + rest via `requestIdleCallback`)
+  - ResizeObserver untuk responsive layout, fullscreen toggle + listener
+
 ### Added
 - **Offline Reading Mode & PWA Shell**: Baca buku tanpa koneksi internet
   - IndexedDB layer (`src/lib/offline-books.ts`): simpan PDF blob + metadata ke `books` store, BroadcastChannel untuk multi-tab sync
