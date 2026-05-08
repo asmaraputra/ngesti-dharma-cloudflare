@@ -7,7 +7,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
-## [Unreleased]
+## [0.7.0] - 2026-05-09
 
 ### Changed
 - **Flipbook Reader Redesign**: Rewrite CleanFlipbookReader untuk UX stabil & smooth seperti FlipHTML5
