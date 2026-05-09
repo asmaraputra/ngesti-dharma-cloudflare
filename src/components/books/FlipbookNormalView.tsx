@@ -2,6 +2,7 @@ import {
   forwardRef,
   memo,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,15 +23,33 @@ export interface FlipBookHandle {
   };
 }
 
+/**
+ * Subscription contract between the reader and each FlipPage.
+ *
+ * The reader pushes page-image URLs imperatively via this registry so that
+ * HTMLFlipBook's children reference stays STABLE across progressive loads.
+ * Any churn in children causes react-pageflip to call `updateFromHtml`, which
+ * mid-flip triggers page-flip's bounds recalculation — the root cause of the
+ * visible jitter and elements drifting outside the frame.
+ */
+export type PageSrcSubscriber = (src: string | null) => void;
+export interface PageImageRegistry {
+  /** Reader subscribes a page; returns a teardown fn. */
+  subscribe: (pageNumber: number, setSrc: PageSrcSubscriber) => () => void;
+  /** Snapshot read for initial mount / remount scenarios. */
+  getInitialSrc: (pageNumber: number) => string | null;
+}
+
 interface FlipbookNormalViewProps {
-  pageImages: Array<string | null>;
   numPages: number;
   initialPage: number;
   currentPage: number;
   pageWidth: number;
   pageHeight: number;
   isTwoPage: boolean;
+  registry: PageImageRegistry;
   onFlip: (page: number) => void;
+  onChangeState?: (state: string) => void;
   onEnterZoom: () => void;
   onFlipNext: () => void;
   onFlipPrev: () => void;
@@ -41,46 +60,61 @@ interface FlipbookNormalViewProps {
 }
 
 interface FlipPageProps {
-  src: string | null;
   pageNumber: number;
+  registry: PageImageRegistry;
 }
 
-// Memoized so a single page's src update does NOT re-render every other page.
-// react-pageflip is sensitive to children churn — cascading re-renders during
-// a flip animation are a primary cause of jitter and choppy transitions.
+/**
+ * FlipPage owns its own src state and subscribes to the parent's registry.
+ * A single page's image arriving NEVER causes a parent/HTMLFlipBook re-render —
+ * only this leaf updates its <img> node.
+ */
 const FlipPage = memo(
-  forwardRef<HTMLDivElement, FlipPageProps>(({ src, pageNumber }, ref) => (
-    <div ref={ref} className="relative overflow-hidden bg-white">
-      {src ? (
-        <img
-          src={src}
-          alt={`Halaman ${pageNumber}`}
-          className="h-full w-full object-contain select-none"
-          draggable={false}
-          loading="eager"
-          decoding="async"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-white">
-          <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
-        </div>
-      )}
-    </div>
-  )),
+  forwardRef<HTMLDivElement, FlipPageProps>(function FlipPage({ pageNumber, registry }, ref) {
+    const [src, setSrc] = useState<string | null>(() => registry.getInitialSrc(pageNumber));
+
+    useEffect(() => {
+      // Immediate read in case a URL arrived between render and effect.
+      const snap = registry.getInitialSrc(pageNumber);
+      if (snap && snap !== src) setSrc(snap);
+      return registry.subscribe(pageNumber, setSrc);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pageNumber, registry]);
+
+    return (
+      <div ref={ref} className="relative overflow-hidden bg-white">
+        {src ? (
+          <img
+            src={src}
+            alt={`Halaman ${pageNumber}`}
+            className="block h-full w-full object-contain select-none"
+            draggable={false}
+            loading="eager"
+            decoding="async"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-white">
+            <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+          </div>
+        )}
+      </div>
+    );
+  }),
 );
 FlipPage.displayName = 'FlipPage';
 
 export const FlipbookNormalView = memo(
   forwardRef<FlipBookHandle, FlipbookNormalViewProps>(function FlipbookNormalView(
     {
-      pageImages,
       numPages,
       initialPage,
       currentPage,
       pageWidth,
       pageHeight,
       isTwoPage,
+      registry,
       onFlip,
+      onChangeState,
       onEnterZoom,
       onFlipNext,
       onFlipPrev,
@@ -101,7 +135,13 @@ export const FlipbookNormalView = memo(
       [onFlip],
     );
 
-    // Progress bar logic: map currentPage → 0..1 based on total pages
+    const handleChangeStateEvent = useCallback(
+      (e: { data: string }) => {
+        onChangeState?.(e.data);
+      },
+      [onChangeState],
+    );
+
     const progressRatio = numPages > 0 ? currentPage / Math.max(1, numPages - 1) : 0;
 
     const jumpFromClientX = useCallback(
@@ -139,7 +179,6 @@ export const FlipbookNormalView = memo(
       setIsScrubbing(false);
     }, []);
 
-    // Label showing current spread (e.g. "1" for cover, "2-3" for spread)
     const pageLabel = useMemo(() => {
       if (numPages === 0) return '—';
       if (!isTwoPage) return `${currentPage + 1} / ${numPages}`;
@@ -149,13 +188,16 @@ export const FlipbookNormalView = memo(
       return `${currentPage + 1}–${Math.min(currentPage + 2, numPages)} / ${numPages}`;
     }, [currentPage, numPages, isTwoPage]);
 
-    // Memoize the page elements array so that unchanged slots return the same
-    // React element reference across renders. Combined with FlipPage's memo,
-    // this prevents react-pageflip from rebuilding every page node when a
-    // single slot finishes loading — the root cause of visible jitter mid-flip.
+    // Stable across progressive page-image loads. Depends ONLY on the total
+    // page count + the registry reference; not on individual page URLs.
+    // This is what makes HTMLFlipBook's `children` prop reference stable and
+    // prevents updateFromHtml() from being called mid-flip (fixes jitter).
     const pageElements = useMemo(
-      () => pageImages.map((src, idx) => <FlipPage key={idx} src={src} pageNumber={idx + 1} />),
-      [pageImages],
+      () =>
+        Array.from({ length: numPages }, (_, idx) => (
+          <FlipPage key={idx} pageNumber={idx + 1} registry={registry} />
+        )),
+      [numPages, registry],
     );
 
     const atStart = currentPage <= 0;
@@ -181,8 +223,13 @@ export const FlipbookNormalView = memo(
             <ChevronLeft className="h-10 w-10 drop-shadow" strokeWidth={1.5} />
           </button>
 
-          {/* The flipbook itself */}
-          <div style={{ width: pageWidth * (isTwoPage ? 2 : 1), height: pageHeight }}>
+          {/* The flipbook itself. White bg on the stage fills any sub-pixel
+              transition gap during a flip so the dark reader background never
+              flashes through between frames. */}
+          <div
+            className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)]"
+            style={{ width: pageWidth * (isTwoPage ? 2 : 1), height: pageHeight }}
+          >
             {/* @ts-expect-error react-pageflip exports lack proper ref types */}
             <HTMLFlipBook
               ref={ref}
@@ -194,20 +241,21 @@ export const FlipbookNormalView = memo(
               minHeight={280}
               maxHeight={3200}
               drawShadow
-              maxShadowOpacity={0.5}
-              flippingTime={650}
+              maxShadowOpacity={0.18}
+              flippingTime={500}
               usePortrait
-              showCover
               startPage={initialPage}
               startZIndex={0}
               autoSize={false}
               useMouseEvents
-              swipeDistance={24}
+              swipeDistance={30}
               showPageCorners
               disableFlipByClick
               clickEventForward={false}
               mobileScrollSupport={false}
+              renderOnlyPageLengthChange
               onFlip={handleFlipEvent}
+              onChangeState={handleChangeStateEvent}
               className=""
               style={{}}
             >

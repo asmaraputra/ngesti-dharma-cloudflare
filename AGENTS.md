@@ -317,6 +317,14 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - **BroadcastChannel sync**: Offline book state changes broadcast via `BroadcastChannel('offline-books')` for multi-tab consistency
 - **IndexedDB store**: `books` store in `pwa-offline-books` DB — stores PDF blob, cover blob, and metadata per book
 
+### CleanFlipbookReader / react-pageflip Gotchas
+
+- **`pageImages` state → children churn → mid-flip jitter**: Setiap `setPageImages` menyebabkan `pageElements` useMemo recompute → children `HTMLFlipBook` berubah → react-pageflip panggil `updateFromHtml()` → page-flip recalculate bounds mid-flip → layout shift. **Fix**: gunakan subscription pattern (`PageImageRegistry`) — `FlipPage` self-manage state `src`, parent notify via `Map`. `pageElements` deps hanya `[numPages, registry]` (stabil). Selalu pakai `renderOnlyPageLengthChange={true}`.
+- **pdfjs render mencuri frame budget saat flip**: `page.render()` + `canvas.toBlob()` berjalan di main thread 50–300 ms. Jika berjalan saat animasi flip aktif → stutter + post-flip jitter. **Fix**: listen `onChangeState` dari page-flip, pause render loop saat state ≠ `'read'`, dan `cancel()` task yang sedang in-flight saat flip mulai.
+- **Post-flip jitter burst**: Flush queued subscriber notifications setelah flip settle dalam batch kecil (4/frame via rAF) — bukan sekaligus. Flush sekaligus menyebabkan burst image decode yang terlihat sebagai jitter tepat setelah flip selesai.
+- **`maxShadowOpacity` default terlalu tinggi**: Default page-flip adalah `1.0`. Nilai `0.5` sudah menghasilkan pita 50% hitam yang terlihat sebagai "black blink". Gunakan `0.18` untuk shadow yang natural.
+- **`showCover={true}` + dark background = flash**: Cover jadi HARD page dengan `backface-visibility: hidden`. Saat rotasi ≥90°, parent background (gelap) terlihat sebentar. Hindari `showCover` jika background reader gelap.
+
 ### Vite Chunk Splitting Gotcha
 **DO NOT split `react-pageflip` into its own vendor chunk** in `vite.config.ts → rollupOptions.output.manualChunks`.
 

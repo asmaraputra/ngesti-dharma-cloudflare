@@ -7,7 +7,27 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
-## [0.7.1] - 2026-05-09
+## [0.7.2] - 2026-05-10
+
+### Fixed
+- **Flipbook black blink saat flip halaman**: `maxShadowOpacity` diturunkan `0.5 → 0.18` — peak shadow opacity saat flip turun dari 50% ke 15% hitam. Hapus `showCover` (default false) agar cover tidak jadi hard-page dengan `backface-visibility: hidden` yang menyebabkan background gelap terlihat saat rotasi ≥90°. Tambah `bg-white` pada stage wrapper sebagai fallback gap sub-pixel.
+- **Flipbook jitter & elemen keluar bingkai (root cause baru)**: Setiap halaman PDF selesai render → `pageImages` state berubah → `pageElements` useMemo recompute → children `HTMLFlipBook` berubah → react-pageflip panggil `updateFromHtml()` → page-flip recalculate bounds **saat animasi flip sedang jalan** → layout shift mid-flip. Fix: refactor ke **subscription pattern** — `FlipPage` self-manage state `src` lokal, parent notify via `Map<pageNumber, subscriber>`. `pageElements` sekarang deps `[numPages, registry]` (stabil setelah PDF load) → `HTMLFlipBook` tidak pernah re-render setelah mount. Tambah `renderOnlyPageLengthChange={true}` sebagai pengaman.
+- **Flipbook stutter & post-flip jitter (root cause baru)**: pdfjs `page.render()` + `canvas.toBlob()` berjalan di main thread saat animasi flip aktif, mencuri 50–300 ms frame budget. Fix:
+  - Listen `onChangeState` dari page-flip (`flipping`/`fold_corner`/`user_fold` → pause; `read` → resume).
+  - Guard `while (isFlipping) await nextFrame()` di kedua render loop (eager 4 halaman + rest).
+  - `activeRenderTaskRef` menyimpan handle `page.render()` — saat flip mulai, task langsung `cancel()` untuk reclaim main thread instan.
+  - Loop re-run iterasi untuk halaman yang ter-cancel (`RenderingCancelledException`).
+  - Queued subscriber notifications di-flush ke beberapa frame (batch 4/frame via rAF) setelah flip settle — mencegah burst image decode spike.
+- **Flip tidak nyaman**: `flippingTime` `650 → 500` ms, `swipeDistance` `24 → 30` px.
+- **`extraToolbarSlot` churn**: Memoize `<SaveOfflineButton>` di `BookReaderPage` via `useMemo` — mencegah memo check churn di `FlipbookNormalView` saat `setSearchParams` re-render tiap flip.
+
+### Changed
+- `FlipbookNormalView`: ekspor tipe baru `PageImageRegistry` & `PageSrcSubscriber` untuk subscription pattern.
+- `CleanFlipbookReader`: `pageImagesRef` sebagai sumber kebenaran untuk flipbook; `pageImages` state hanya dipakai `FlipbookZoomView` + gating first-page/progress.
+
+---
+
+
 
 ### Fixed
 - **`bun run dev:all` port 9229 conflict**: `@cloudflare/vite-plugin` dan `wrangler dev` keduanya mencoba buka Node inspector di port 9229. Fix: `cloudflare({ inspectorPort: false })` di `vite.config.ts`. Script `dev-all.ps1` juga membunuh proses yang menempati port 9229 sebelum start.

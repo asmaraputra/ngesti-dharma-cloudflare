@@ -107,6 +107,13 @@ export function BookReaderPage() {
     }
   }, [activeBook?.title]);
 
+  // Memoize the toolbar slot so that `setSearchParams` re-renders on every
+  // flip do not churn CleanFlipbookReader / FlipbookNormalView memo checks.
+  const readerToolbarSlot = useMemo(
+    () => (activeBook ? <SaveOfflineButton book={activeBook} variant="reader" /> : null),
+    [activeBook],
+  );
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stone-950 text-white">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-stone-950/90 px-3 backdrop-blur-sm sm:px-4">
@@ -181,7 +188,7 @@ export function BookReaderPage() {
               title={activeBook.title}
               initialPage={initialPage}
               onPageChange={handlePageChange}
-              extraToolbarSlot={<SaveOfflineButton book={activeBook} variant="reader" />}
+              extraToolbarSlot={readerToolbarSlot}
             />
             <OfflineFirstTimeHint />
           </div>
