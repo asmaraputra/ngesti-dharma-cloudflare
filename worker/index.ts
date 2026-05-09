@@ -278,4 +278,12 @@ app.post('/api/client-errors', async (c) => {
 
 app.post('/api/admin/login2', (c) => c.text('hello from index'));
 
+// SPA fallback: serve static assets or index.html for client-side routes
+app.all('*', async (c) => {
+  if (!c.env.ASSETS) {
+    return new Response('Not found', { status: 404 });
+  }
+  return c.env.ASSETS.fetch(c.req.raw);
+});
+
 export default app;

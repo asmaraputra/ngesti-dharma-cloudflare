@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { FlipbookNormalView, type FlipBookHandle } from './FlipbookNormalView';
 import { FlipbookZoomView } from './FlipbookZoomView';
@@ -22,10 +30,26 @@ const INITIAL_EAGER_PAGES = 4;
 
 function scheduleIdle(fn: () => void) {
   if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => fn(), { timeout: 500 });
+    // Shorter deadline prevents long idle starvation under sustained load.
+    window.requestIdleCallback(() => fn(), { timeout: 120 });
   } else {
     window.setTimeout(fn, 16);
   }
+}
+
+/**
+ * Yield to the browser's compositor for one animation frame. Used between
+ * page renders so flip transitions can paint without contention from the
+ * render pipeline.
+ */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => resolve());
+    } else {
+      window.setTimeout(resolve, 16);
+    }
+  });
 }
 
 interface Layout {
@@ -72,15 +96,33 @@ export function CleanFlipbookReader({
   const containerRef = useRef<HTMLDivElement>(null);
   const blobUrlsRef = useRef<string[]>([]);
 
-  // Observe container size for responsive layout
+  // Observe container size for responsive layout.
+  // Debounced via rAF batching so rapid resize events don't cascade re-renders
+  // into the flipbook during a flip animation (primary jitter source).
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let rafId = 0;
+    let pending: { width: number; height: number } | null = null;
     const obs = new ResizeObserver(([entry]) => {
-      setContainerSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+      pending = { width: entry.contentRect.width, height: entry.contentRect.height };
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (pending) {
+          const next = pending;
+          pending = null;
+          setContainerSize((prev) =>
+            prev.width === next.width && prev.height === next.height ? prev : next,
+          );
+        }
+      });
     });
     obs.observe(el);
-    return () => obs.disconnect();
+    return () => {
+      obs.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Observe fullscreen state
@@ -95,7 +137,17 @@ export function CleanFlipbookReader({
     [containerSize.width, containerSize.height],
   );
 
-  // Load + progressively render the PDF
+  // Load + progressively render the PDF.
+  //
+  // Jitter-reduction strategy:
+  //   1. Canvas rendering + JPEG encoding happen off the flip path. Every state
+  //      update during rendering is wrapped in startTransition so React can
+  //      interrupt rendering work to keep flip animations responsive.
+  //   2. `setRenderProgress` is throttled to at most ~1% steps (max ~100
+  //      updates per book) instead of firing on every page.
+  //   3. Between pages we yield to the browser via rAF + microtask, not
+  //      requestIdleCallback alone — the latter can starve for minutes under
+  //      load. This keeps compositor frames available for flip animations.
   useEffect(() => {
     let cancelled = false;
 
@@ -129,6 +181,14 @@ export function CleanFlipbookReader({
         setNumPages(total);
         setPageImages(Array<string | null>(total).fill(null));
 
+        let lastProgressPercent = 0;
+        const updateProgress = (current: number) => {
+          const percent = Math.round((current / total) * 100);
+          if (percent === lastProgressPercent) return;
+          lastProgressPercent = percent;
+          startTransition(() => setRenderProgress(percent));
+        };
+
         const renderPage = async (pageNum: number) => {
           if (cancelled) return;
           const page = await pdf.getPage(pageNum);
@@ -153,28 +213,35 @@ export function CleanFlipbookReader({
 
           const url = URL.createObjectURL(blob);
           blobUrlsRef.current.push(url);
-          setPageImages((prev) => {
-            const next = prev.slice();
-            next[pageNum - 1] = url;
-            return next;
+
+          // Low priority — do not block flip animations or user interaction.
+          startTransition(() => {
+            setPageImages((prev) => {
+              const next = prev.slice();
+              next[pageNum - 1] = url;
+              return next;
+            });
           });
         };
 
-        // Eagerly render first few pages (for immediate cover visibility)
+        // Eagerly render first few pages (for immediate cover visibility).
+        // Yield after each one so the layout/loading overlay can paint.
         const eagerCount = Math.min(INITIAL_EAGER_PAGES, total);
         for (let i = 1; i <= eagerCount; i++) {
           if (cancelled) break;
           await renderPage(i);
-          setRenderProgress(Math.round((i / total) * 100));
+          updateProgress(i);
+          await nextFrame();
         }
 
-        // Render the rest yielding to the browser between pages
+        // Render the rest yielding to the browser between pages.
         for (let i = eagerCount + 1; i <= total; i++) {
           if (cancelled) break;
           await new Promise<void>((resolve) => scheduleIdle(resolve));
           if (cancelled) break;
           await renderPage(i);
-          setRenderProgress(Math.round((i / total) * 100));
+          updateProgress(i);
+          await nextFrame();
         }
       } catch (err) {
         if (!cancelled) {

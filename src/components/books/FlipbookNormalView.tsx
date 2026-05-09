@@ -45,22 +45,29 @@ interface FlipPageProps {
   pageNumber: number;
 }
 
-const FlipPage = forwardRef<HTMLDivElement, FlipPageProps>(({ src, pageNumber }, ref) => (
-  <div ref={ref} className="relative overflow-hidden bg-white">
-    {src ? (
-      <img
-        src={src}
-        alt={`Halaman ${pageNumber}`}
-        className="h-full w-full object-contain select-none"
-        draggable={false}
-      />
-    ) : (
-      <div className="flex h-full w-full items-center justify-center bg-white">
-        <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
-      </div>
-    )}
-  </div>
-));
+// Memoized so a single page's src update does NOT re-render every other page.
+// react-pageflip is sensitive to children churn — cascading re-renders during
+// a flip animation are a primary cause of jitter and choppy transitions.
+const FlipPage = memo(
+  forwardRef<HTMLDivElement, FlipPageProps>(({ src, pageNumber }, ref) => (
+    <div ref={ref} className="relative overflow-hidden bg-white">
+      {src ? (
+        <img
+          src={src}
+          alt={`Halaman ${pageNumber}`}
+          className="h-full w-full object-contain select-none"
+          draggable={false}
+          loading="eager"
+          decoding="async"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-white">
+          <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+        </div>
+      )}
+    </div>
+  )),
+);
 FlipPage.displayName = 'FlipPage';
 
 export const FlipbookNormalView = memo(
@@ -142,6 +149,15 @@ export const FlipbookNormalView = memo(
       return `${currentPage + 1}–${Math.min(currentPage + 2, numPages)} / ${numPages}`;
     }, [currentPage, numPages, isTwoPage]);
 
+    // Memoize the page elements array so that unchanged slots return the same
+    // React element reference across renders. Combined with FlipPage's memo,
+    // this prevents react-pageflip from rebuilding every page node when a
+    // single slot finishes loading — the root cause of visible jitter mid-flip.
+    const pageElements = useMemo(
+      () => pageImages.map((src, idx) => <FlipPage key={idx} src={src} pageNumber={idx + 1} />),
+      [pageImages],
+    );
+
     const atStart = currentPage <= 0;
     const atEnd = currentPage >= numPages - 1;
 
@@ -195,9 +211,7 @@ export const FlipbookNormalView = memo(
               className=""
               style={{}}
             >
-              {pageImages.map((src, idx) => (
-                <FlipPage key={idx} src={src} pageNumber={idx + 1} />
-              ))}
+              {pageElements}
             </HTMLFlipBook>
           </div>
 

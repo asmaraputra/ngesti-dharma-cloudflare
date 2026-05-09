@@ -94,7 +94,7 @@ export default ({ mode }: { mode: string }) => {
   return defineConfig({
     plugins: [
       react(),
-      cloudflare(),
+      cloudflare({ inspectorPort: false }),
       glsl({
         // Inline .glsl/.vert/.frag/.comp imports as raw strings.
         // Required for the WebGL flipbook custom shaders.

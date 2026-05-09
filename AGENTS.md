@@ -304,6 +304,10 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Tailwind CSS V3 only—V4 syntax not compatible
 - Bun package manager required (not npm/yarn)
 - Frontend and worker rebuild separately on changes during dev
+- **`bun run dev:all` port 9229 conflict**: `@cloudflare/vite-plugin` dan `wrangler dev` keduanya mencoba buka Node inspector di port 9229. Fix: `cloudflare({ inspectorPort: false })` di `vite.config.ts` (sudah diterapkan). Script `dev-all.ps1` juga membunuh proses yang menempati port 9229 sebelum start.
+- **Halaman `/admin` 404**: Worker perlu `assets` config di `wrangler.jsonc` dengan `not_found_handling: "single-page-application"` agar SPA routing bekerja. Catch-all `app.all('*')` di `worker/index.ts` meneruskan ke `c.env.ASSETS` (sudah diterapkan).
+- **Login admin 500**: Pastikan `SESSION_SECRET` ada di `.dev.vars` (minimal 32 karakter). Tanpa ini `createSession` throw error → 500.
+- **Migration `0010` wajib diapply**: Kolom `pageImageManifestKey`, `pageImageReady`, `pageImageVersion` di tabel `books` ditambahkan oleh `0010_add_book_page_images.sql`. Tanpa ini POST `/api/v1/books` akan 500. Jangan gunakan `wrangler d1 migrations apply` — jalankan file schema satu per satu (lihat README Setup langkah 5).
 
 ### Offline & PWA Gotchas
 - **PDF ArrayBuffer detach**: pdf.js worker transfers ArrayBuffer via `postMessage` → buffer detached in main thread. Always clone as `Uint8Array` before passing to pdf.js

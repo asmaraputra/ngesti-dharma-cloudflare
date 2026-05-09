@@ -7,6 +7,27 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## [0.7.1] - 2026-05-09
+
+### Fixed
+- **`bun run dev:all` port 9229 conflict**: `@cloudflare/vite-plugin` dan `wrangler dev` keduanya mencoba buka Node inspector di port 9229. Fix: `cloudflare({ inspectorPort: false })` di `vite.config.ts`. Script `dev-all.ps1` juga membunuh proses yang menempati port 9229 sebelum start.
+- **Halaman `/admin` 404**: Tambah `assets` config di `wrangler.jsonc` dengan `not_found_handling: "single-page-application"` dan catch-all `app.all('*')` di `worker/index.ts` yang meneruskan ke `c.env.ASSETS`.
+- **Login admin 500**: `SESSION_SECRET` wajib ada di `.dev.vars` — tanpa ini `createSession` throw error.
+- **POST `/api/v1/books` 500**: Migration `0010_add_book_page_images.sql` belum diapply di PC baru — kolom `pageImageManifestKey`, `pageImageReady`, `pageImageVersion` tidak ada.
+- **Flipbook jitter & gerakan patah-patah**:
+  - `FlipPage` dibungkus `React.memo` — saat 1 page selesai render, hanya page itu yang re-render (bukan semua)
+  - Children `HTMLFlipBook` di-memoize dengan `useMemo` — array reference stabil, mencegah react-pageflip internal rebuild
+  - `setPageImages` & `setRenderProgress` dibungkus `startTransition` — React bisa interrupt rendering saat user flip
+  - `setRenderProgress` throttled — hanya update saat persentase bulat berubah
+  - `ResizeObserver` debounced via `requestAnimationFrame` — resize tidak trigger state update beruntun
+  - Antar render page `await nextFrame()` (rAF) — browser compositor dapat frame window untuk flip animation
+
+### Changed
+- **README.md**: Update "Getting Started" dengan panduan setup PC baru yang lengkap (6 langkah berurutan, test keys placeholder, cara apply migrations satu per satu)
+- **AGENTS.md**: Tambah 4 poin Known Gotchas baru dari temuan hari ini
+
+---
+
 ## [0.7.0] - 2026-05-09
 
 ### Changed
