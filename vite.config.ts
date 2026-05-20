@@ -74,7 +74,7 @@ function watchDependenciesPlugin() {
           // Run the cache-clearing command
           exec(
             "rm -f .eslintcache tsconfig.tsbuildinfo",
-            (err, stdout, stderr) => {
+            (err, _stdout, stderr) => {
               if (err) {
                 console.error("Failed to clear caches:", stderr);
                 return;
@@ -190,7 +190,6 @@ export default ({ mode }: { mode: string }) => {
         treeshake: {
           moduleSideEffects: false,
           propertyReadSideEffects: false,
-          tryCatchDeoptimization: false,
         },
       },
     },
