@@ -28,6 +28,22 @@ if ($stale) {
     }
 }
 
+# Kill any process occupying inspector port 9229 (stale node/bun/vite).
+$portInfo = netstat -ano | Select-String ':9229\s' | Select-String 'LISTENING'
+if ($portInfo) {
+    Write-Host "[dev-all] Freeing port 9229..." -ForegroundColor Yellow
+    $portInfo | ForEach-Object {
+        $pid = ($_ -split '\s+')[-1]
+        if ($pid -and $pid -ne '0') {
+            try {
+                Stop-Process -Id $pid -Force -ErrorAction Stop
+                Write-Host "  Killed PID $pid on port 9229" -ForegroundColor DarkGray
+            } catch {}
+        }
+    }
+    Start-Sleep -Seconds 1
+}
+
 # Start worker in a separate PowerShell window.
 Write-Host "[dev-all] Starting wrangler worker in a new window..." -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(

@@ -304,6 +304,10 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Tailwind CSS V3 only—V4 syntax not compatible
 - Bun package manager required (not npm/yarn)
 - Frontend and worker rebuild separately on changes during dev
+- **`bun run dev:all` port 9229 conflict**: `@cloudflare/vite-plugin` dan `wrangler dev` keduanya mencoba buka Node inspector di port 9229. Fix: `cloudflare({ inspectorPort: false })` di `vite.config.ts` (sudah diterapkan). Script `dev-all.ps1` juga membunuh proses yang menempati port 9229 sebelum start.
+- **Halaman `/admin` 404**: Worker perlu `assets` config di `wrangler.jsonc` dengan `not_found_handling: "single-page-application"` agar SPA routing bekerja. Catch-all `app.all('*')` di `worker/index.ts` meneruskan ke `c.env.ASSETS` (sudah diterapkan).
+- **Login admin 500**: Pastikan `SESSION_SECRET` ada di `.dev.vars` (minimal 32 karakter). Tanpa ini `createSession` throw error → 500.
+- **Migration `0010` wajib diapply**: Kolom `pageImageManifestKey`, `pageImageReady`, `pageImageVersion` di tabel `books` ditambahkan oleh `0010_add_book_page_images.sql`. Tanpa ini POST `/api/v1/books` akan 500. Jangan gunakan `wrangler d1 migrations apply` — jalankan file schema satu per satu (lihat README Setup langkah 5).
 
 ### Offline & PWA Gotchas
 - **PDF ArrayBuffer detach**: pdf.js worker transfers ArrayBuffer via `postMessage` → buffer detached in main thread. Always clone as `Uint8Array` before passing to pdf.js
@@ -312,6 +316,14 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - **PWA dev mode disabled**: `vite-plugin-pwa` has `devOptions.enabled: false` — SW only active in production/preview builds
 - **BroadcastChannel sync**: Offline book state changes broadcast via `BroadcastChannel('offline-books')` for multi-tab consistency
 - **IndexedDB store**: `books` store in `pwa-offline-books` DB — stores PDF blob, cover blob, and metadata per book
+
+### CleanFlipbookReader / react-pageflip Gotchas
+
+- **`pageImages` state → children churn → mid-flip jitter**: Setiap `setPageImages` menyebabkan `pageElements` useMemo recompute → children `HTMLFlipBook` berubah → react-pageflip panggil `updateFromHtml()` → page-flip recalculate bounds mid-flip → layout shift. **Fix**: gunakan subscription pattern (`PageImageRegistry`) — `FlipPage` self-manage state `src`, parent notify via `Map`. `pageElements` deps hanya `[numPages, registry]` (stabil). Selalu pakai `renderOnlyPageLengthChange={true}`.
+- **pdfjs render mencuri frame budget saat flip**: `page.render()` + `canvas.toBlob()` berjalan di main thread 50–300 ms. Jika berjalan saat animasi flip aktif → stutter + post-flip jitter. **Fix**: listen `onChangeState` dari page-flip, pause render loop saat state ≠ `'read'`, dan `cancel()` task yang sedang in-flight saat flip mulai.
+- **Post-flip jitter burst**: Flush queued subscriber notifications setelah flip settle dalam batch kecil (4/frame via rAF) — bukan sekaligus. Flush sekaligus menyebabkan burst image decode yang terlihat sebagai jitter tepat setelah flip selesai.
+- **`maxShadowOpacity` default terlalu tinggi**: Default page-flip adalah `1.0`. Nilai `0.5` sudah menghasilkan pita 50% hitam yang terlihat sebagai "black blink". Gunakan `0.18` untuk shadow yang natural.
+- **`showCover={true}` + dark background = flash**: Cover jadi HARD page dengan `backface-visibility: hidden`. Saat rotasi ≥90°, parent background (gelap) terlihat sebentar. Hindari `showCover` jika background reader gelap.
 
 ### Vite Chunk Splitting Gotcha
 **DO NOT split `react-pageflip` into its own vendor chunk** in `vite.config.ts → rollupOptions.output.manualChunks`.

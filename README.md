@@ -43,9 +43,85 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 - [Bun](https://bun.sh/) package manager
 - [Node.js](https://nodejs.org/) v20.19+ or v22.12+ (Required for Vite 7)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up)
-- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated
+- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated (`wrangler login`)
 
-### Cloudflare Setup
+### Setup di PC Baru (Lengkap)
+
+Ikuti langkah-langkah ini secara berurutan setiap kali setup di device baru.
+
+#### 1. Clone & Install
+
+```sh
+git clone https://github.com/asmaraputra/ngesti-dharma-cloudflare.git
+cd ngesti-dharma-cloudflare
+bun install
+```
+
+#### 2. Buat file `.dev.vars` (backend secrets)
+
+File ini tidak di-commit. Buat manual di root project:
+
+```env
+ADMIN_PASSWORD=password-dev-kamu
+RECAPTCHA_SECRET_KEY=<google-recaptcha-test-secret-key>
+RECAPTCHA_ENABLED=false
+SESSION_SECRET=dev-secret-key-ngesti-dharma-minimal-32chars
+```
+
+> `RECAPTCHA_SECRET_KEY` di atas adalah Google test key — aman untuk dev.
+> `SESSION_SECRET` wajib ada, minimal 32 karakter, boleh string apapun untuk dev.
+
+#### 3. Buat file `.env.local` (frontend env)
+
+```env
+VITE_RECAPTCHA_SITE_KEY=<google-recaptcha-test-site-key>
+VITE_TINYMCE_API_KEY=<your-tinymce-api-key>
+VITE_DISQUS_SHORTNAME=<your-disqus-shortname>
+```
+
+> `VITE_RECAPTCHA_SITE_KEY` di atas adalah Google test key — selalu valid untuk dev.
+
+#### 4. Salin `wrangler.jsonc`
+
+File ini di-gitignore karena berisi account ID dan secret keys. Salin dari PC lain via secure channel (password manager, dll.), atau minta dari anggota tim.
+
+#### 5. Apply semua database migrations
+
+```sh
+# Apply semua migration schema ke local D1
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0001_init_schema.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0002_seed_data.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0003_add_rate_limits_and_error_logs.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0004_add_indexes_and_constraints.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0005_add_article_category.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0006_add_article_status.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0007_add_visitor_counter.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0008_create_books.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0009_add_book_metadata.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0010_add_book_page_images.sql
+```
+
+> **Penting:** Jangan gunakan `wrangler d1 migrations apply` — command itu akan mencoba apply file non-schema di folder `migrations/` (backup.sql, dll.) yang akan error. Jalankan file schema satu per satu seperti di atas.
+
+Verifikasi semua kolom `books` sudah ada:
+```sh
+wrangler d1 execute ngesti-dharma --local --command="PRAGMA table_info(books)"
+```
+Harus ada kolom: `pageImageManifestKey`, `pageImageReady`, `pageImageVersion`.
+
+#### 6. Jalankan dev server
+
+```sh
+bun run dev:all
+```
+
+Buka `http://localhost:3002`. Admin panel di `http://localhost:3002/admin`.
+
+---
+
+### Cloudflare Setup (Pertama Kali / Project Baru)
+
+Hanya perlu dilakukan sekali saat membuat project dari nol:
 
 1. **Create D1 Database:**
    ```sh
@@ -57,51 +133,25 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
    wrangler r2 bucket create ngestidharma-images
    ```
 
-3. **Set Environment Variables** in Cloudflare Dashboard:
-   - `ADMIN_PASSWORD` - Admin login password
-   - `RECAPTCHA_SECRET_KEY` - Google reCAPTCHA secret key
-   - `RECAPTCHA_ENABLED` - Set to `true` in production
+3. **Set Environment Variables** di Cloudflare Dashboard (Workers → Settings → Variables):
+   - `ADMIN_PASSWORD` - Password login admin
+   - `RECAPTCHA_SECRET_KEY` - Google reCAPTCHA secret key (production)
+   - `RECAPTCHA_ENABLED` - Set `true`
+   - `SESSION_SECRET` - Random string panjang untuk signing session token
 
-### Installation
+### Menambah Migration Baru
 
-```sh
-git clone https://github.com/asmaraputra/ngesti-dharma-cloudflare.git
-cd ngesti-dharma-cloudflare
-bun install
-```
-
-### Local Development
+Saat menambah kolom/tabel baru, buat file di `migrations/schema/` dengan nomor urut berikutnya, lalu:
 
 ```sh
-bun dev:all
+# Apply ke local
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/XXXX_nama_migration.sql
+
+# Apply ke production
+wrangler d1 execute ngesti-dharma --remote --file migrations/schema/XXXX_nama_migration.sql
 ```
 
-Server runs at `http://localhost:3002` (Vite frontend + Hono worker). Frontend hot-reloads, worker rebuilds on changes.
-
-### Database Migrations
-
-```sh
-wrangler d1 migrations apply ngesti-dharma --local    # local dev
-wrangler d1 migrations apply ngesti-dharma --remote   # production
-```
-
-Migration files are in `migrations/` (numbered `0001..0009`).
-
-### Environment Files
-
-Create `.dev.vars` for local development:
-```env
-ADMIN_PASSWORD=your-dev-password
-RECAPTCHA_SECRET_KEY=your-test-key
-RECAPTCHA_ENABLED=false
-```
-
-Create `.env.local` for frontend:
-```env
-VITE_TINYMCE_API_KEY=your-tinymce-key
-VITE_RECAPTCHA_SITE_KEY=your-site-key
-VITE_DISQUS_SHORTNAME=your-disqus-shortname
-```
+Update juga langkah 5 di atas dengan file migration baru.
 
 ## Project Structure
 

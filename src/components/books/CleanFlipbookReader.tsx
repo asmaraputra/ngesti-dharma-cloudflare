@@ -1,20 +1,20 @@
-import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import HTMLFlipBook from 'react-pageflip';
-import { TransformWrapper, TransformComponent, type ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Hand,
-  Loader2,
-  MousePointer2,
-  RotateCcw,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import {
+  FlipbookNormalView,
+  type FlipBookHandle,
+  type PageImageRegistry,
+  type PageSrcSubscriber,
+} from './FlipbookNormalView';
+import { FlipbookZoomView } from './FlipbookZoomView';
 
 interface CleanFlipbookReaderProps {
   pdfUrl: string;
@@ -25,53 +25,61 @@ interface CleanFlipbookReaderProps {
   extraToolbarSlot?: ReactNode;
 }
 
-interface FlipBookHandle {
-  pageFlip: () => {
-    flipNext: () => void;
-    flipPrev: () => void;
-    turnToPage: (page: number) => void;
-    getCurrentPageIndex: () => number;
-    getPageCount: () => number;
-  };
+const RENDER_SCALE = 1.8;
+const MAX_PIXEL_WIDTH = 2000;
+const MIN_TWO_PAGE_WIDTH = 680;
+const PAGE_RATIO = 1.41; // A4-ish height/width
+const BOOK_PAD = 16; // breathing space around the book
+const BOTTOM_TOOLBAR_HEIGHT = 44;
+const INITIAL_EAGER_PAGES = 4;
+
+function scheduleIdle(fn: () => void) {
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    // Shorter deadline prevents long idle starvation under sustained load.
+    window.requestIdleCallback(() => fn(), { timeout: 120 });
+  } else {
+    window.setTimeout(fn, 16);
+  }
 }
 
-type InteractionMode = 'arrow' | 'hand';
+/**
+ * Yield to the browser's compositor for one animation frame. Used between
+ * page renders so flip transitions can paint without contention from the
+ * render pipeline.
+ */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => resolve());
+    } else {
+      window.setTimeout(resolve, 16);
+    }
+  });
+}
 
-const RENDER_SCALE = 1.5;
-const MIN_TWO_PAGE_WIDTH = 680;
-const PAPER_FILTER_ID = 'cfr-paper-noise';
-const PAGE_RATIO = 1.41; // A4-ish height/width ratio
-const BOOK_PAD = 4; // px breathing room around the book
+interface Layout {
+  isTwoPage: boolean;
+  pageWidth: number;
+  pageHeight: number;
+}
 
-const FlipPage = forwardRef<HTMLDivElement, { src: string | null; pageNumber: number }>(
-  ({ src, pageNumber }, ref) => (
-    <div ref={ref} className="relative overflow-hidden bg-[#fdf8f0]">
-      {src ? (
-        <img
-          src={src}
-          alt={`Halaman ${pageNumber}`}
-          className="h-full w-full object-contain select-none"
-          draggable={false}
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-stone-100">
-          <Loader2 className="h-6 w-6 animate-spin text-stone-400" />
-        </div>
-      )}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ filter: `url(#${PAPER_FILTER_ID})`, opacity: 0.06, mixBlendMode: 'multiply' }}
-      />
-      <span
-        className="pointer-events-none absolute bottom-2 right-3 select-none font-serif text-stone-500/60"
-        style={{ fontSize: 'calc(10px / var(--czoom, 1))' }}
-      >
-        {pageNumber}
-      </span>
-    </div>
-  ),
-);
-FlipPage.displayName = 'FlipPage';
+function computeLayout(containerW: number, containerH: number): Layout {
+  if (!containerW) return { isTwoPage: false, pageWidth: 360, pageHeight: 508 };
+  const availW = Math.max(300, containerW - BOOK_PAD * 2);
+  const availH = Math.max(400, containerH - BOTTOM_TOOLBAR_HEIGHT - BOOK_PAD * 2);
+  const isTwoPage = availW >= MIN_TWO_PAGE_WIDTH;
+
+  if (isTwoPage) {
+    const halfW = Math.floor(availW / 2);
+    const hFromW = Math.floor(halfW * PAGE_RATIO);
+    if (hFromW <= availH) return { isTwoPage, pageWidth: halfW, pageHeight: hFromW };
+    return { isTwoPage, pageWidth: Math.floor(availH / PAGE_RATIO), pageHeight: availH };
+  }
+
+  const hFromW = Math.floor(availW * PAGE_RATIO);
+  if (hFromW <= availH) return { isTwoPage, pageWidth: availW, pageHeight: hFromW };
+  return { isTwoPage, pageWidth: Math.floor(availH / PAGE_RATIO), pageHeight: availH };
+}
 
 export function CleanFlipbookReader({
   pdfUrl,
@@ -85,49 +93,208 @@ export function CleanFlipbookReader({
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [renderProgress, setRenderProgress] = useState(0);
-  const [mode, setMode] = useState<InteractionMode>('arrow');
-  const [zoom, setZoom] = useState(1);
+  const [isZoomed, setIsZoomed] = useState(false);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const flipBookRef = useRef<FlipBookHandle>(null);
-  const transformRef = useRef<ReactZoomPanPinchContentRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const blobUrlsRef = useRef<string[]>([]);
 
+  // Imperative page-image registry.
+  //
+  // `pageImagesRef` is the SOURCE OF TRUTH for page URLs consumed by the
+  // flipbook. `pageImages` state still exists but is used ONLY by the zoom
+  // overlay and for first-page / progress gating — it never flows into the
+  // flipbook's children tree, so new page loads do not re-render HTMLFlipBook.
+  const pageImagesRef = useRef<Array<string | null>>([]);
+  const pageSubscribersRef = useRef<Map<number, PageSrcSubscriber>>(new Map());
+
+  // Flip-activity gate.
+  //
+  // page-flip fires `onChangeState` with 'user_fold' | 'fold_corner' |
+  // 'flipping' | 'read'. Any non-'read' state means the user is interacting
+  // with the book (flipping, dragging a corner, etc.). We PAUSE background
+  // work (PDF rendering + React notifies) while that is true, so the flip
+  // animation gets undivided main-thread attention. Without this gate,
+  // pdfjs canvas.render() + toBlob() land in the middle of the 500ms flip and
+  // steal frames, producing visible stutter and a jitter kick right after
+  // the flip settles (all queued React work flushes at once).
+  const isFlippingRef = useRef(false);
+  const pendingNotifiesRef = useRef<Array<[number, string]>>([]);
+
+  // Handle to the pdfjs render task currently in flight. When a flip starts
+  // while a render is mid-execution, cancelling here reclaims the main thread
+  // immediately — otherwise a 50–150 ms canvas draw lands inside the flip
+  // window and produces the most visible stutter spike.
+  const activeRenderTaskRef = useRef<{ cancel: () => void } | null>(null);
+
+  const flushPendingNotifies = useCallback(() => {
+    const queued = pendingNotifiesRef.current;
+    if (queued.length === 0) return;
+    pendingNotifiesRef.current = [];
+
+    // Write into the imperative registry synchronously (cheap, just map writes
+    // and ref assignments).
+    for (const [n, url] of queued) {
+      pageImagesRef.current[n - 1] = url;
+    }
+
+    // Spread subscriber notifications + state mirror over animation frames.
+    // A burst of N setSrc calls at once can decode N images in the same frame
+    // which produces a single large paint spike right after a flip settles —
+    // exactly the post-flip jitter symptom.
+    let idx = 0;
+    const BATCH = 4;
+    const step = () => {
+      const slice = queued.slice(idx, idx + BATCH);
+      for (const [n, url] of slice) {
+        const sub = pageSubscribersRef.current.get(n);
+        if (sub) sub(url);
+      }
+      idx += BATCH;
+      if (idx < queued.length) {
+        window.requestAnimationFrame(step);
+      }
+    };
+    step();
+
+    startTransition(() => {
+      setPageImages((prev) => {
+        const next = prev.slice();
+        for (const [n, url] of queued) next[n - 1] = url;
+        return next;
+      });
+    });
+  }, []);
+
+  const notifyPage = useCallback(
+    (pageNumber: number, url: string | null) => {
+      if (isFlippingRef.current && url !== null) {
+        // Defer: the flipbook is animating. Hold the update until settled.
+        pendingNotifiesRef.current.push([pageNumber, url]);
+        return;
+      }
+      pageImagesRef.current[pageNumber - 1] = url;
+      const sub = pageSubscribersRef.current.get(pageNumber);
+      if (sub) sub(url);
+      // Mirror state for the zoom view. Wrapped in startTransition so React
+      // can interrupt this update if a higher-priority event arrives.
+      if (url !== null) {
+        startTransition(() => {
+          setPageImages((prev) => {
+            if (prev[pageNumber - 1] === url) return prev;
+            const next = prev.slice();
+            next[pageNumber - 1] = url;
+            return next;
+          });
+        });
+      }
+    },
+    [],
+  );
+
+  const handleChangeState = useCallback(
+    (state: string) => {
+      const wasFlipping = isFlippingRef.current;
+      const nowFlipping = state !== 'read';
+      isFlippingRef.current = nowFlipping;
+      if (!wasFlipping && nowFlipping) {
+        // Abort any pdfjs render that was mid-flight when the flip started.
+        // The cancel is idempotent and safe — the render loop catches the
+        // 'RenderingCancelledException' and reschedules that page once we
+        // transition back to 'read'.
+        activeRenderTaskRef.current?.cancel();
+      }
+      if (wasFlipping && !nowFlipping) {
+        // Settle: wait one idle tick so page-flip can finish its cleanup
+        // before we push a React re-render through the subscribers.
+        scheduleIdle(flushPendingNotifies);
+      }
+    },
+    [flushPendingNotifies],
+  );
+
+  const pageRegistry = useMemo<PageImageRegistry>(
+    () => ({
+      subscribe: (pageNumber, setSrc) => {
+        pageSubscribersRef.current.set(pageNumber, setSrc);
+        return () => {
+          const current = pageSubscribersRef.current.get(pageNumber);
+          if (current === setSrc) pageSubscribersRef.current.delete(pageNumber);
+        };
+      },
+      getInitialSrc: (pageNumber) => pageImagesRef.current[pageNumber - 1] ?? null,
+    }),
+    [],
+  );
+
+  // Observe container size for responsive layout.
+  // Debounced via rAF batching so rapid resize events don't cascade re-renders
+  // into the flipbook during a flip animation (primary jitter source).
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let rafId = 0;
+    let pending: { width: number; height: number } | null = null;
     const obs = new ResizeObserver(([entry]) => {
-      setContainerSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+      pending = { width: entry.contentRect.width, height: entry.contentRect.height };
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (pending) {
+          const next = pending;
+          pending = null;
+          setContainerSize((prev) =>
+            prev.width === next.width && prev.height === next.height ? prev : next,
+          );
+        }
+      });
     });
     obs.observe(el);
-    return () => obs.disconnect();
+    return () => {
+      obs.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
-  const availW = Math.max(200, (containerSize.width || 0) - BOOK_PAD * 2);
-  const availH = Math.max(300, (containerSize.height || 0) - BOOK_PAD * 2);
-  const isTwoPage = availW >= MIN_TWO_PAGE_WIDTH;
+  // Observe fullscreen state
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
 
-  const [pageWidth, pageHeight] = (() => {
-    if (!containerSize.width) return [400, 565] as const;
-    if (isTwoPage) {
-      const halfW = Math.floor(availW / 2);
-      const hFromW = Math.floor(halfW * PAGE_RATIO);
-      return hFromW <= availH
-        ? ([halfW, hFromW] as const)
-        : ([Math.floor(availH / PAGE_RATIO), availH] as const);
-    }
-    const hFromW = Math.floor(availW * PAGE_RATIO);
-    return hFromW <= availH
-      ? ([availW, hFromW] as const)
-      : ([Math.floor(availH / PAGE_RATIO), availH] as const);
-  })();
+  const { isTwoPage, pageWidth, pageHeight } = useMemo(
+    () => computeLayout(containerSize.width, containerSize.height),
+    [containerSize.width, containerSize.height],
+  );
 
+  // Load + progressively render the PDF.
+  //
+  // Jitter-reduction strategy:
+  //   1. Canvas rendering + JPEG encoding happen off the flip path. Every state
+  //      update during rendering is wrapped in startTransition so React can
+  //      interrupt rendering work to keep flip animations responsive.
+  //   2. `setRenderProgress` is throttled to at most ~1% steps (max ~100
+  //      updates per book) instead of firing on every page.
+  //   3. Between pages we yield to the browser via rAF + microtask, not
+  //      requestIdleCallback alone — the latter can starve for minutes under
+  //      load. This keeps compositor frames available for flip animations.
   useEffect(() => {
     let cancelled = false;
+
     setLoadError(null);
     setPageImages([]);
     setNumPages(0);
     setRenderProgress(0);
+
+    // Reset the imperative page registry alongside state.
+    pageImagesRef.current = [];
+
+    // Revoke any leftover URLs from previous load
+    blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    blobUrlsRef.current = [];
 
     (async () => {
       try {
@@ -135,44 +302,128 @@ export function CleanFlipbookReader({
         const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-        const sourceData: Uint8Array | undefined = pdfData instanceof Uint8Array
-          ? pdfData
-          : pdfData ? new Uint8Array(pdfData) : undefined;
+        const sourceData: Uint8Array | undefined =
+          pdfData instanceof Uint8Array
+            ? pdfData
+            : pdfData
+              ? new Uint8Array(pdfData)
+              : undefined;
 
-        const loadingTask = pdfjs.getDocument(
-          sourceData ? { data: sourceData } : { url: pdfUrl },
-        );
-        const pdf = await loadingTask.promise;
+        const task = pdfjs.getDocument(sourceData ? { data: sourceData } : { url: pdfUrl });
+        const pdf = await task.promise;
         if (cancelled) return;
 
         const total = pdf.numPages;
         setNumPages(total);
-        setPageImages(Array<null>(total).fill(null));
+        setPageImages(Array<string | null>(total).fill(null));
+        pageImagesRef.current = Array<string | null>(total).fill(null);
 
-        for (let i = 1; i <= total; i++) {
-          if (cancelled) break;
-          const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: 1 });
-          const scale = Math.min(RENDER_SCALE, 1800 / viewport.width);
-          const scaled = page.getViewport({ scale });
+        let lastProgressPercent = 0;
+        const updateProgress = (current: number) => {
+          const percent = Math.round((current / total) * 100);
+          if (percent === lastProgressPercent) return;
+          lastProgressPercent = percent;
+          startTransition(() => setRenderProgress(percent));
+        };
+
+        const renderPage = async (pageNum: number): Promise<boolean> => {
+          if (cancelled) return false;
+          const page = await pdf.getPage(pageNum);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const scale = Math.min(RENDER_SCALE, MAX_PIXEL_WIDTH / baseViewport.width);
+          const viewport = page.getViewport({ scale });
 
           const canvas = document.createElement('canvas');
-          canvas.width = Math.floor(scaled.width);
-          canvas.height = Math.floor(scaled.height);
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
           const ctx = canvas.getContext('2d');
-          if (!ctx) continue;
+          if (!ctx) return false;
 
-          await page.render({ canvasContext: ctx, viewport: scaled, canvas, background: '#ffffff' }).promise;
-
-          if (!cancelled) {
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-            setRenderProgress(Math.round((i / total) * 100));
-            setPageImages((prev) => {
-              const next = [...prev];
-              next[i - 1] = dataUrl;
-              return next;
-            });
+          const renderTask = page.render({
+            canvasContext: ctx,
+            viewport,
+            canvas,
+            background: '#ffffff',
+          });
+          activeRenderTaskRef.current = renderTask;
+          try {
+            await renderTask.promise;
+          } catch (err) {
+            // pdfjs throws 'RenderingCancelledException' when cancel() runs.
+            // Bail out quietly; the outer loop will re-render this page once
+            // the flip settles.
+            const name = (err as { name?: string } | null)?.name;
+            if (name === 'RenderingCancelledException') return false;
+            throw err;
+          } finally {
+            if (activeRenderTaskRef.current === renderTask) {
+              activeRenderTaskRef.current = null;
+            }
           }
+          if (cancelled) return false;
+
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/jpeg', 0.88),
+          );
+          if (!blob || cancelled) return false;
+
+          const url = URL.createObjectURL(blob);
+          blobUrlsRef.current.push(url);
+
+          // Single write path: updates the imperative registry + mirrors
+          // state for the zoom view. When a flip is active, this call queues
+          // the update until onChangeState reports 'read' again — no React
+          // work competes with the flip animation for main-thread frames.
+          notifyPage(pageNum, url);
+          return true;
+        };
+
+        // Eagerly render first few pages (for immediate cover visibility).
+        // Yield after each one so the layout/loading overlay can paint.
+        // Same flip-aware pause as the main loop: if the user starts flipping
+        // while eager rendering is still catching up, yield the main thread.
+        const eagerCount = Math.min(INITIAL_EAGER_PAGES, total);
+        for (let i = 1; i <= eagerCount; i++) {
+          if (cancelled) break;
+          while (isFlippingRef.current && !cancelled) {
+            await nextFrame();
+          }
+          if (cancelled) break;
+          const ok = await renderPage(i);
+          if (!ok && !cancelled) {
+            // Cancelled by an in-flight flip; retry this page on the next pass.
+            i--;
+            continue;
+          }
+          updateProgress(i);
+          await nextFrame();
+        }
+
+        // Render the rest yielding to the browser between pages.
+        //
+        // Pause the loop while the user is actively flipping. pdfjs's
+        // page.render() runs on the main canvas thread; letting it fire
+        // mid-flip burns 50–300 ms of main-thread time and visibly drops
+        // frames from the 500 ms flip animation.
+        for (let i = eagerCount + 1; i <= total; i++) {
+          if (cancelled) break;
+          while (isFlippingRef.current && !cancelled) {
+            await nextFrame();
+          }
+          await new Promise<void>((resolve) => scheduleIdle(resolve));
+          if (cancelled) break;
+          if (isFlippingRef.current) {
+            // A flip started while we were idle-waiting — back off one iteration.
+            i--;
+            continue;
+          }
+          const ok = await renderPage(i);
+          if (!ok && !cancelled) {
+            i--;
+            continue;
+          }
+          updateProgress(i);
+          await nextFrame();
         }
       } catch (err) {
         if (!cancelled) {
@@ -182,263 +433,177 @@ export function CleanFlipbookReader({
       }
     })();
 
-    return () => { cancelled = true; };
-  }, [pdfUrl, pdfData]);
+    return () => {
+      cancelled = true;
+      activeRenderTaskRef.current?.cancel();
+      activeRenderTaskRef.current = null;
+    };
+  }, [pdfUrl, pdfData, notifyPage]);
+
+  // Revoke blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      blobUrlsRef.current = [];
+    };
+  }, []);
 
   const handleFlip = useCallback(
-    (e: { data: number }) => {
-      setCurrentPage(e.data);
-      onPageChange?.(e.data, numPages);
+    (page: number) => {
+      setCurrentPage(page);
+      onPageChange?.(page, numPages);
     },
     [numPages, onPageChange],
   );
 
-  const flipNext = useCallback(() => flipBookRef.current?.pageFlip().flipNext(), []);
-  const flipPrev = useCallback(() => flipBookRef.current?.pageFlip().flipPrev(), []);
-  const zoomIn = useCallback(() => transformRef.current?.zoomIn(0.5), []);
-  const zoomOut = useCallback(() => transformRef.current?.zoomOut(0.5), []);
-  const resetZoom = useCallback(() => transformRef.current?.resetTransform(), []);
+  const flipNext = useCallback(() => {
+    flipBookRef.current?.pageFlip().flipNext();
+  }, []);
+
+  const flipPrev = useCallback(() => {
+    flipBookRef.current?.pageFlip().flipPrev();
+  }, []);
+
+  const jumpToPage = useCallback(
+    (page: number) => {
+      const clamped = Math.max(0, Math.min(Math.max(0, numPages - 1), page));
+      flipBookRef.current?.pageFlip().turnToPage(clamped);
+    },
+    [numPages],
+  );
+
+  const enterZoom = useCallback(() => setIsZoomed(true), []);
+  const exitZoom = useCallback(() => setIsZoomed(false), []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await containerRef.current?.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      console.warn('[CleanFlipbookReader] fullscreen toggle failed', err);
+    }
+  }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === 'Escape' && isZoomed) {
+        e.preventDefault();
+        exitZoom();
+        return;
+      }
+      if (isZoomed) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        flipPrev();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        flipNext();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isZoomed, flipNext, flipPrev, exitZoom]);
+
+  const firstPageReady = pageImages.length > 0 && pageImages[0] !== null;
+  const isRendering = pageImages.length > 0 && renderProgress < 100;
+  const layoutReady = containerSize.width > 0;
 
   if (loadError) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3">
-        <AlertCircle className="h-10 w-10 text-red-400" />
-        <p className="text-sm text-stone-400">{loadError}</p>
+      <div className="flex h-full items-center justify-center bg-[#6e6e6e]">
+        <div className="flex flex-col items-center gap-3 text-white">
+          <AlertCircle className="h-10 w-10 text-red-400" />
+          <p className="text-sm">{loadError}</p>
+        </div>
       </div>
     );
   }
 
-  const firstPageReady = pageImages.length > 0 && pageImages[0] !== null;
-  const isRendering = pageImages.length > 0 && renderProgress < 100;
-
-  const bindingOpacity = Math.max(0, 1 - (zoom - 1) * 1.5);
-  const isHandPanning = mode === 'hand' && zoom > 1;
-
   return (
-    <div
-      ref={containerRef}
-      style={{ '--czoom': zoom } as React.CSSProperties}
-      className="relative flex h-full flex-col overflow-hidden bg-stone-900"
-    >
-      {/* SVG paper-texture filter — defined once, referenced by all FlipPage overlays */}
-      <svg width="0" height="0" className="absolute overflow-hidden" aria-hidden="true">
-        <defs>
-          <filter id={PAPER_FILTER_ID} x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" result="noise" />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
-        </defs>
-      </svg>
-
-      {/* Full-screen loading + progressive render overlay */}
-      <AnimatePresence>
-        {!firstPageReady && (
-          <motion.div
-            key="loading-overlay"
-            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-stone-900"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <Loader2 className="h-10 w-10 animate-spin text-amber-400" />
-            <div className="flex flex-col items-center gap-3">
-              <span className="text-sm text-stone-300">
-                {numPages > 0 ? 'Merender halaman…' : 'Memuat PDF…'}
-              </span>
-              {numPages > 0 && (
-                <div className="w-52">
-                  <div className="mb-1.5 flex justify-between text-xs text-stone-500">
-                    <span>{renderProgress}%</span>
-                    <span>
-                      {Math.min(Math.round((numPages * renderProgress) / 100), numPages)} / {numPages}
-                    </span>
-                  </div>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-stone-800">
-                    <div
-                      className="h-full rounded-full bg-amber-400 transition-[width] duration-300"
-                      style={{ width: `${renderProgress}%` }}
-                    />
-                  </div>
+    <div ref={containerRef} className="relative h-full overflow-hidden bg-[#6e6e6e]">
+      {/* Initial loading overlay */}
+      {!firstPageReady && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-[#6e6e6e]">
+          <Loader2 className="h-10 w-10 animate-spin text-white" />
+          <div className="flex flex-col items-center gap-3">
+            <span className="text-sm text-white/80">
+              {numPages > 0 ? 'Merender halaman…' : 'Memuat PDF…'}
+            </span>
+            {numPages > 0 && (
+              <div className="w-56">
+                <div className="mb-1.5 flex justify-between text-xs text-white/60">
+                  <span>{renderProgress}%</span>
+                  <span>
+                    {Math.min(Math.round((numPages * renderProgress) / 100), numPages)} / {numPages}
+                  </span>
                 </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-white/80 transition-[width] duration-300"
+                    style={{ width: `${renderProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
-      {/* Slim progress bar (remaining pages after first is visible) */}
+      {/* Slim top progress bar while remaining pages render */}
       {isRendering && firstPageReady && (
-        <div className="absolute inset-x-0 top-0 z-30 h-0.5 bg-stone-800">
+        <div className="absolute inset-x-0 top-0 z-30 h-0.5 bg-black/10">
           <div
-            className="h-full bg-amber-400/70 transition-[width] duration-300"
+            className="h-full bg-amber-400/80 transition-[width] duration-300"
             style={{ width: `${renderProgress}%` }}
           />
         </div>
       )}
 
-      {/* Flipbook — fades in on first render */}
-      <AnimatePresence>
-        {firstPageReady && containerSize.width > 0 && (
-          <motion.div
-            key="flipbook"
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5 }}
-          >
-            <TransformWrapper
-              ref={transformRef}
-              className="h-full w-full"
-              minScale={1}
-              maxScale={4}
-              initialScale={1}
-              limitToBounds={false}
-              panning={{ disabled: mode === 'arrow' || zoom <= 1 }}
-              wheel={{ step: 0.08 }}
-              doubleClick={{ disabled: true }}
-              onTransform={(_ref, state) => setZoom(state.scale)}
-              centerOnInit
-            >
-              <TransformComponent
-                wrapperClass="!h-full !w-full"
-                contentClass="flex items-center justify-center"
-              >
-                <div
-                  className={cn(
-                    'relative',
-                    isHandPanning ? 'cursor-grab active:cursor-grabbing' : '',
-                  )}
-                >
-                  {/* @ts-expect-error react-pageflip missing forwardRef types */}
-                  <HTMLFlipBook
-                    ref={flipBookRef}
-                    width={pageWidth}
-                    height={pageHeight}
-                    size="fixed"
-                    drawShadow
-                    flippingTime={600}
-                    usePortrait={!isTwoPage}
-                    startPage={initialPage}
-                    onFlip={handleFlip}
-                    className="shadow-2xl"
-                    style={{}}
-                    startZIndex={0}
-                    useMouseEvents={mode === 'arrow'}
-                    swipeDistance={mode === 'arrow' ? 30 : 99999}
-                    showPageCorners
-                    disableFlipByClick={true}
-                    mobileScrollSupport={false}
-                  >
-                    {pageImages.map((src, idx) => (
-                      <FlipPage key={idx} src={src} pageNumber={idx + 1} />
-                    ))}
-                  </HTMLFlipBook>
+      {/* Normal flipbook view — always mounted so HTMLFlipBook preserves its state */}
+      {firstPageReady && layoutReady && (
+        <FlipbookNormalView
+          ref={flipBookRef}
+          registry={pageRegistry}
+          numPages={numPages}
+          initialPage={initialPage}
+          currentPage={currentPage}
+          pageWidth={pageWidth}
+          pageHeight={pageHeight}
+          isTwoPage={isTwoPage}
+          onFlip={handleFlip}
+          onChangeState={handleChangeState}
+          onEnterZoom={enterZoom}
+          onFlipNext={flipNext}
+          onFlipPrev={flipPrev}
+          onJumpToPage={jumpToPage}
+          onToggleFullscreen={toggleFullscreen}
+          isFullscreen={isFullscreen}
+          extraToolbarSlot={extraToolbarSlot}
+        />
+      )}
 
-                  {/* Centre binding shadow — fades out when zoomed in */}
-                  {isTwoPage && bindingOpacity > 0 && (
-                    <div
-                      className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-16 -translate-x-1/2"
-                      style={{
-                        opacity: bindingOpacity,
-                        background:
-                          'linear-gradient(to right, transparent, rgba(0,0,0,0.12) 35%, rgba(0,0,0,0.20) 50%, rgba(0,0,0,0.12) 65%, transparent)',
-                      }}
-                    />
-                  )}
-                </div>
-              </TransformComponent>
-            </TransformWrapper>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Control overlay — appears only when zoomed in */}
-      <AnimatePresence>
-        {zoom > 1.05 && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.18 }}
-            className={cn(
-              'absolute bottom-4 left-1/2 z-20 -translate-x-1/2',
-              'flex items-center gap-1 rounded-full border border-white/10',
-              'bg-stone-950/85 px-2 py-1.5 shadow-xl backdrop-blur-md',
-            )}
-          >
-            <Button
-              variant="ghost" size="icon"
-              className="h-8 w-8 rounded-full text-stone-300 hover:bg-white/10 hover:text-white"
-              onClick={flipPrev} disabled={currentPage <= 0} title="Halaman sebelumnya"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-
-            <span className="min-w-[56px] text-center text-xs tabular-nums text-stone-400">
-              {numPages > 0 ? `${currentPage + 1} / ${numPages}` : '—'}
-            </span>
-
-            <Button
-              variant="ghost" size="icon"
-              className="h-8 w-8 rounded-full text-stone-300 hover:bg-white/10 hover:text-white"
-              onClick={flipNext} disabled={currentPage >= numPages - 1} title="Halaman berikutnya"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-
-            <div className="mx-1 h-4 w-px bg-white/20" />
-
-            <Button
-              variant="ghost" size="icon"
-              className="h-8 w-8 rounded-full text-stone-300 hover:bg-white/10 hover:text-white"
-              onClick={zoomOut} disabled={zoom <= 1} title="Perkecil"
-            >
-              <ZoomOut className="h-4 w-4" />
-            </Button>
-
-            <span className="min-w-[40px] text-center text-xs tabular-nums text-stone-400">
-              {Math.round(zoom * 100)}%
-            </span>
-
-            <Button
-              variant="ghost" size="icon"
-              className="h-8 w-8 rounded-full text-stone-300 hover:bg-white/10 hover:text-white"
-              onClick={zoomIn} disabled={zoom >= 4} title="Perbesar"
-            >
-              <ZoomIn className="h-4 w-4" />
-            </Button>
-
-            <Button
-              variant="ghost" size="icon"
-              className="h-8 w-8 rounded-full text-amber-400 hover:bg-white/10"
-              onClick={resetZoom} title="Reset zoom"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </Button>
-
-            <div className="mx-1 h-4 w-px bg-white/20" />
-
-            <Button
-              variant="ghost" size="icon"
-              className={cn(
-                'h-8 w-8 rounded-full hover:bg-white/10',
-                mode === 'arrow' ? 'text-stone-300 hover:text-white' : 'text-amber-400',
-              )}
-              onClick={() => setMode((m) => (m === 'arrow' ? 'hand' : 'arrow'))}
-              title={mode === 'arrow' ? 'Aktifkan mode geser (Hand)' : 'Aktifkan mode balik (Arrow)'}
-            >
-              {mode === 'arrow' ? <MousePointer2 className="h-4 w-4" /> : <Hand className="h-4 w-4" />}
-            </Button>
-
-            {extraToolbarSlot && (
-              <>
-                <div className="mx-1 h-4 w-px bg-white/20" />
-                {extraToolbarSlot}
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Zoom overlay */}
+      {isZoomed && firstPageReady && layoutReady && (
+        <FlipbookZoomView
+          pageImages={pageImages}
+          currentPage={currentPage}
+          numPages={numPages}
+          pageWidth={pageWidth}
+          pageHeight={pageHeight}
+          isTwoPage={isTwoPage}
+          onExitZoom={exitZoom}
+          onFlipNext={flipNext}
+          onFlipPrev={flipPrev}
+          extraToolbarSlot={extraToolbarSlot}
+        />
+      )}
     </div>
   );
 }
