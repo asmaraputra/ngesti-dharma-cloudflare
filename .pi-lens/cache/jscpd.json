@@ -1,0 +1,208 @@
+{
+  "success": true,
+  "clones": [
+    {
+      "fileA": "src\\pages\\admin\\AdminDashboardPage.tsx",
+      "startA": 165,
+      "fileB": "src\\pages\\admin\\AdminGalleryPage.tsx",
+      "startB": 95,
+      "lines": 10,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\pages\\admin\\AdminBooksPage.tsx",
+      "startA": 286,
+      "fileB": "src\\pages\\admin\\AdminGalleryPage.tsx",
+      "startB": 60,
+      "lines": 12,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\pages\\admin\\AdminBooksPage.tsx",
+      "startA": 357,
+      "fileB": "src\\pages\\admin\\AdminGalleryPage.tsx",
+      "startB": 93,
+      "lines": 12,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\pages\\admin\\AdminAnalyticsPage.tsx",
+      "startA": 290,
+      "fileB": "src\\pages\\admin\\AdminAnalyticsPage.tsx",
+      "startB": 248,
+      "lines": 10,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\components\\ui\\context-menu.tsx",
+      "startA": 65,
+      "fileB": "src\\components\\ui\\menubar.tsx",
+      "startB": 122,
+      "lines": 81,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\components\\admin\\CompactImageUploader.tsx",
+      "startA": 29,
+      "fileB": "src\\components\\admin\\ImageUploader.tsx",
+      "startB": 30,
+      "lines": 22,
+      "tokens": 0
+    },
+    {
+      "fileA": ".wrangler\\tmp\\bundle-EEYAcx\\middleware-loader.entry.ts",
+      "startA": 11,
+      "fileB": ".wrangler\\tmp\\bundle-YxZlyW\\middleware-loader.entry.ts",
+      "startB": 11,
+      "lines": 124,
+      "tokens": 0
+    },
+    {
+      "fileA": ".wrangler\\tmp\\bundle-CsOxuD\\middleware-loader.entry.ts",
+      "startA": 11,
+      "fileB": ".wrangler\\tmp\\bundle-YxZlyW\\middleware-loader.entry.ts",
+      "startB": 11,
+      "lines": 124,
+      "tokens": 0
+    },
+    {
+      "fileA": "worker\\routes\\upload.ts",
+      "startA": 153,
+      "fileB": "worker\\routes\\upload.ts",
+      "startB": 89,
+      "lines": 9,
+      "tokens": 0
+    },
+    {
+      "fileA": "worker\\middleware\\auth.ts",
+      "startA": 143,
+      "fileB": "worker\\middleware\\auth.ts",
+      "startB": 128,
+      "lines": 9,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\pages\\ArticlePage.tsx",
+      "startA": 151,
+      "fileB": "src\\pages\\ArticlePage.tsx",
+      "startB": 143,
+      "lines": 7,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\pages\\ArticlePage.tsx",
+      "startA": 275,
+      "fileB": "src\\pages\\ArticlePage.tsx",
+      "startB": 251,
+      "lines": 18,
+      "tokens": 0
+    },
+    {
+      "fileA": "worker\\index.ts",
+      "startA": 94,
+      "fileB": "worker\\index.ts",
+      "startB": 69,
+      "lines": 8,
+      "tokens": 0
+    },
+    {
+      "fileA": "worker\\index.ts",
+      "startA": 102,
+      "fileB": "worker\\index.ts",
+      "startB": 77,
+      "lines": 8,
+      "tokens": 0
+    },
+    {
+      "fileA": "worker\\api-docs.ts",
+      "startA": 270,
+      "fileB": "worker\\api-docs.ts",
+      "startB": 262,
+      "lines": 6,
+      "tokens": 0
+    },
+    {
+      "fileA": "src\\main.tsx",
+      "startA": 52,
+      "fileB": "src\\main.tsx",
+      "startB": 48,
+      "lines": 100,
+      "tokens": 0
+    },
+    {
+      "fileA": "scripts\\deploy-with-data.ps1",
+      "startA": 172,
+      "fileB": "scripts\\deploy-with-data.ps1",
+      "startB": 119,
+      "lines": 19,
+      "tokens": 0
+    },
+    {
+      "fileA": "scripts\\deploy-with-data.ps1",
+      "startA": 190,
+      "fileB": "scripts\\deploy-with-data.ps1",
+      "startB": 147,
+      "lines": 17,
+      "tokens": 0
+    },
+    {
+      "fileA": "scripts\\deploy-code.ps1",
+      "startA": 5,
+      "fileB": "scripts\\deploy-with-data.ps1",
+      "startB": 2,
+      "lines": 21,
+      "tokens": 0
+    },
+    {
+      "fileA": "scripts\\deploy-code.ps1",
+      "startA": 37,
+      "fileB": "scripts\\deploy-with-data.ps1",
+      "startB": 32,
+      "lines": 16,
+      "tokens": 0
+    },
+    {
+      "fileA": "migrations\\temp-export.sql",
+      "startA": 10,
+      "fileB": "migrations\\schema\\0001_init_schema.sql",
+      "startB": 2,
+      "lines": 13,
+      "tokens": 0
+    },
+    {
+      "fileA": "migrations\\sync-dev-data.sql",
+      "startA": 5,
+      "fileB": "migrations\\temp-export.sql",
+      "startB": 31,
+      "lines": 12,
+      "tokens": 0
+    },
+    {
+      "fileA": "migrations\\backup.sql",
+      "startA": 8,
+      "fileB": "migrations\\temp-export.sql",
+      "startB": 9,
+      "lines": 14,
+      "tokens": 0
+    },
+    {
+      "fileA": "migrations\\backup.sql",
+      "startA": 30,
+      "fileB": "migrations\\gallery-sync.sql",
+      "startB": 1,
+      "lines": 6,
+      "tokens": 0
+    },
+    {
+      "fileA": "migrations\\backup.sql",
+      "startA": 67,
+      "fileB": "migrations\\temp-export.sql",
+      "startB": 75,
+      "lines": 7,
+      "tokens": 0
+    }
+  ],
+  "duplicatedLines": 660,
+  "totalLines": 31832,
+  "percentage": 2.07
+}
