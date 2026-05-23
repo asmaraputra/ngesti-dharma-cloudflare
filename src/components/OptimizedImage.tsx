@@ -1,251 +1,278 @@
-import { useState, useEffect, useRef, ImgHTMLAttributes, useMemo } from 'react';
+import { useState, useEffect, useRef, ImgHTMLAttributes, useMemo } from "react";
 import {
-  getTransformUrl,
-  generateSrcSet,
-  normalizeImageUrl,
-  isTransformableUrl,
-  isTransformEnabled,
-  type TransformOptions
-} from '@/lib/image-transform';
+	getTransformUrl,
+	generateSrcSet,
+	normalizeImageUrl,
+	isTransformableUrl,
+	isTransformEnabled,
+	type TransformOptions,
+} from "@/lib/image-transform";
 
-export interface OptimizedImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'sizes'> {
-  src: string;
-  alt: string;
-  width?: number;
-  height?: number;
-  priority?: boolean;
-  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down';
-  showPlaceholder?: boolean;
-  onLoad?: () => void;
-  onError?: () => void;
-  /** Responsive sizes attribute for browser native responsive loading */
-  sizes?: string;
-  /** Image quality (1-100), default 80 */
-  quality?: number;
-  /** Output format, default 'auto' */
-  format?: TransformOptions['format'];
-  /** Enable Cloudflare Image Transformations, default true */
-  enableTransform?: boolean;
+export interface OptimizedImageProps
+	extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "sizes"> {
+	src: string;
+	alt: string;
+	width?: number;
+	height?: number;
+	priority?: boolean;
+	objectFit?: "cover" | "contain" | "fill" | "none" | "scale-down";
+	showPlaceholder?: boolean;
+	onLoad?: () => void;
+	onError?: () => void;
+	/** Responsive sizes attribute for browser native responsive loading */
+	sizes?: string;
+	/** Image quality (1-100), default 80 */
+	quality?: number;
+	/** Output format, default 'auto' */
+	format?: TransformOptions["format"];
+	/** Enable Cloudflare Image Transformations, default true */
+	enableTransform?: boolean;
 }
 
 export function OptimizedImage({
-  src,
-  alt,
-  width,
-  height,
-  priority = false,
-  objectFit = 'cover',
-  showPlaceholder = true,
-  className = '',
-  onLoad,
-  onError,
-  sizes,
-  quality = 80,
-  format = 'auto',
-  enableTransform = true,
-  ...props
+	src,
+	alt,
+	width,
+	height,
+	priority = false,
+	objectFit = "cover",
+	showPlaceholder = true,
+	className = "",
+	onLoad,
+	onError,
+	sizes,
+	quality = 80,
+	format = "auto",
+	enableTransform = true,
+	...props
 }: OptimizedImageProps) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const [useFallback, setUseFallback] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
-  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const loadTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const imgRef = useRef<HTMLImageElement | null>(null);
+	const [isLoaded, setIsLoaded] = useState(false);
+	const [hasError, setHasError] = useState(false);
+	const [useFallback, setUseFallback] = useState(false);
+	const [retryCount, setRetryCount] = useState(0);
+	const retryTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+	const loadTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+	const imgRef = useRef<HTMLImageElement | null>(null);
 
-  const MAX_RETRIES = 2; // Reduced from 3 for faster fallback
-  const LOAD_TIMEOUT = priority ? 3000 : 5000; // Priority: 3s, Lazy: 5s
+	const MAX_RETRIES = 2; // Reduced from 3 for faster fallback
+	const LOAD_TIMEOUT = priority ? 3000 : 5000; // Priority: 3s, Lazy: 5s
 
-  // Reset state when src changes
-  useEffect(() => {
-    if (src === undefined) return;
+	// Reset state when src changes
+	useEffect(() => {
+		if (src === undefined) return;
 
-    setIsLoaded(false);
-    setHasError(false);
-    setUseFallback(false);
-    setRetryCount(0);
-    
-    // Check if image is already cached and complete
-    if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
-      setIsLoaded(true);
-    }
-  }, [src]);
+		setIsLoaded(false);
+		setHasError(false);
+		setUseFallback(false);
+		setRetryCount(0);
 
-  // Fallback timeout: force show image if loading stuck (fixes mobile/slow network issues)
-  useEffect(() => {
-    if (!isLoaded && !hasError) {
-      loadTimeoutRef.current = setTimeout(() => {
-        console.warn('[Image Timeout] Force showing image after timeout:', src);
-        setIsLoaded(true);
-      }, LOAD_TIMEOUT);
-    }
+		// Check if image is already cached and complete
+		if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
+			setIsLoaded(true);
+		}
+	}, [src]);
 
-    return () => {
-      if (loadTimeoutRef.current) {
-        clearTimeout(loadTimeoutRef.current);
-      }
-    };
-  }, [isLoaded, hasError, src, LOAD_TIMEOUT]);
+	// Fallback timeout: force show image if loading stuck (fixes mobile/slow network issues)
+	useEffect(() => {
+		if (!isLoaded && !hasError) {
+			loadTimeoutRef.current = setTimeout(() => {
+				console.warn("[Image Timeout] Force showing image after timeout:", src);
+				setIsLoaded(true);
+			}, LOAD_TIMEOUT);
+		}
 
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (retryTimeoutRef.current) {
-        clearTimeout(retryTimeoutRef.current);
-      }
-      if (loadTimeoutRef.current) {
-        clearTimeout(loadTimeoutRef.current);
-      }
-    };
-  }, []);
+		return () => {
+			if (loadTimeoutRef.current) {
+				clearTimeout(loadTimeoutRef.current);
+			}
+		};
+	}, [isLoaded, hasError, src, LOAD_TIMEOUT]);
 
-  // Memoize transform options
-  const transformOptions: TransformOptions = useMemo(() => ({
-    quality,
-    format,
-    fit: objectFit === 'cover' ? 'cover' : objectFit === 'contain' ? 'contain' : 'scale-down',
-  }), [quality, format, objectFit]);
+	// Cleanup timeout on unmount
+	useEffect(() => {
+		return () => {
+			if (retryTimeoutRef.current) {
+				clearTimeout(retryTimeoutRef.current);
+			}
+			if (loadTimeoutRef.current) {
+				clearTimeout(loadTimeoutRef.current);
+			}
+		};
+	}, []);
 
-  // Determine if we should use image transformations
-  const shouldTransform = enableTransform &&
-    isTransformEnabled() &&
-    isTransformableUrl(src) &&
-    !useFallback;
+	// Memoize transform options
+	const transformOptions: TransformOptions = useMemo(
+		() => ({
+			quality,
+			format,
+			fit:
+				objectFit === "cover"
+					? "cover"
+					: objectFit === "contain"
+						? "contain"
+						: "scale-down",
+		}),
+		[quality, format, objectFit],
+	);
 
-  // Generate image URLs (memoized to prevent recalculation)
-  const { imageSrc, imageSrcSet } = useMemo(() => {
-    if (shouldTransform) {
-      // Use Cloudflare Image Transformations
-      const defaultWidth = width || 800;
-      return {
-        imageSrc: getTransformUrl(src, { ...transformOptions, width: defaultWidth }),
-        imageSrcSet: generateSrcSet(src, transformOptions),
-      };
-    }
-    // Fallback to original URL (normalized)
-    return {
-      imageSrc: normalizeImageUrl(src),
-      imageSrcSet: '',
-    };
-  }, [src, shouldTransform, transformOptions, width]);
+	// Determine if we should use image transformations
+	const shouldTransform =
+		enableTransform &&
+		isTransformEnabled() &&
+		isTransformableUrl(src) &&
+		!useFallback;
 
-  // Default sizes for responsive images
-  const responsiveSizes = sizes || '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw';
+	// Generate image URLs (memoized to prevent recalculation)
+	const { imageSrc, imageSrcSet } = useMemo(() => {
+		if (shouldTransform) {
+			// Use Cloudflare Image Transformations
+			const defaultWidth = width || 800;
+			return {
+				imageSrc: getTransformUrl(src, {
+					...transformOptions,
+					width: defaultWidth,
+				}),
+				imageSrcSet: generateSrcSet(src, transformOptions),
+			};
+		}
+		// Fallback to original URL (normalized)
+		return {
+			imageSrc: normalizeImageUrl(src),
+			imageSrcSet: "",
+		};
+	}, [src, shouldTransform, transformOptions, width]);
 
-  const handleLoad = () => {
-    setIsLoaded(true);
-    // Clear fallback timeout if image loaded successfully
-    if (loadTimeoutRef.current) {
-      clearTimeout(loadTimeoutRef.current);
-      loadTimeoutRef.current = undefined;
-    }
-    onLoad?.();
-  };
+	// Default sizes for responsive images
+	const responsiveSizes =
+		sizes || "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
 
-  const handleError = () => {
-    console.error('[Image Error]', { src, retryCount, useFallback });
-    
-    // If transformation failed and not using fallback yet, try original URL immediately
-    if (shouldTransform && !useFallback) {
-      console.warn('[Image Fallback] Transformation failed, switching to original URL');
-      setUseFallback(true);
-      setRetryCount(0);
-      return;
-    }
+	const handleLoad = () => {
+		setIsLoaded(true);
+		// Clear fallback timeout if image loaded successfully
+		if (loadTimeoutRef.current) {
+			clearTimeout(loadTimeoutRef.current);
+			loadTimeoutRef.current = undefined;
+		}
+		onLoad?.();
+	};
 
-    // If we haven't exhausted retries with fallback, try once more
-    if (retryCount < MAX_RETRIES) {
-      const delay = 500 + (retryCount * 300); // Progressive delay: 500ms, 800ms, 1100ms
-      console.log(`[Image Retry] Retrying in ${delay}ms (Attempt ${retryCount + 1}/${MAX_RETRIES})`);
+	const handleError = () => {
+		console.error("[Image Error]", { src, retryCount, useFallback });
 
-      if (retryTimeoutRef.current) {
-        clearTimeout(retryTimeoutRef.current);
-      }
+		// If transformation failed and not using fallback yet, try original URL immediately
+		if (shouldTransform && !useFallback) {
+			console.warn(
+				"[Image Fallback] Transformation failed, switching to original URL",
+			);
+			setUseFallback(true);
+			setRetryCount(0);
+			return;
+		}
 
-      retryTimeoutRef.current = setTimeout(() => {
-        setRetryCount(prev => prev + 1);
-        // Force reload using imgRef (avoid fragile document.querySelector)
-        const img = imgRef.current;
-        if (img) {
-          const currentSrc = img.src;
-          img.src = '';
-          setTimeout(() => { img.src = currentSrc; }, 10);
-        }
-      }, delay);
-      return;
-    }
+		// If we haven't exhausted retries with fallback, try once more
+		if (retryCount < MAX_RETRIES) {
+			const delay = 500 + retryCount * 300; // Progressive delay: 500ms, 800ms, 1100ms
+			console.log(
+				`[Image Retry] Retrying in ${delay}ms (Attempt ${retryCount + 1}/${MAX_RETRIES})`,
+			);
 
-    // All attempts failed, show error state
-    console.error('[Image Error] All attempts exhausted');
-    setHasError(true);
-    onError?.();
-  };
+			if (retryTimeoutRef.current) {
+				clearTimeout(retryTimeoutRef.current);
+			}
 
-  // Object fit classes
-  const objectFitClass = {
-    cover: 'object-cover',
-    contain: 'object-contain',
-    fill: 'object-fill',
-    none: 'object-none',
-    'scale-down': 'object-scale-down',
-  }[objectFit];
+			retryTimeoutRef.current = setTimeout(() => {
+				setRetryCount((prev) => prev + 1);
+				// Force reload using imgRef (avoid fragile document.querySelector)
+				const img = imgRef.current;
+				if (img) {
+					const currentSrc = img.src;
+					img.src = "";
+					setTimeout(() => {
+						img.src = currentSrc;
+					}, 10);
+				}
+			}, delay);
+			return;
+		}
 
-  // Error state
-  if (hasError) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-gray-200 text-gray-500 ${className}`}
-        style={{ width, height }}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <title>Image unavailable</title>
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-          <circle cx="8.5" cy="8.5" r="1.5" />
-          <polyline points="21 15 16 10 5 21" />
-        </svg>
-      </div>
-    );
-  }
+		// All attempts failed, show error state
+		console.error("[Image Error] All attempts exhausted");
+		setHasError(true);
+		onError?.();
+	};
 
-  return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {/* Blur placeholder - shows while loading with smooth transition */}
-      {showPlaceholder && !isLoaded && !priority && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full animate-pulse bg-gradient-to-br from-gray-100 via-gray-200 to-gray-100"
-        />
-      )}
+	// Object fit classes
+	const objectFitClass = {
+		cover: "object-cover",
+		contain: "object-contain",
+		fill: "object-fill",
+		none: "object-none",
+		"scale-down": "object-scale-down",
+	}[objectFit];
 
-      <img
-        ref={imgRef}
-        key={`${src}-${useFallback ? 'fallback' : 'optimized'}`}
-        src={imageSrc}
-        srcSet={imageSrcSet || undefined}
-        sizes={imageSrcSet ? responsiveSizes : undefined}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : undefined}
-        decoding={priority ? 'auto' : 'async'}
-        onLoad={handleLoad}
-        onError={handleError}
-        className={`w-full h-full ${
-          isLoaded ? 'opacity-100 blur-0 scale-100' : 'opacity-0 blur-sm scale-105'
-        } transition-[opacity,filter,transform] duration-300 ease-out ${objectFitClass}`}
-        {...props}
-      />
-    </div>
-  );
+	// Error state
+	if (hasError) {
+		return (
+			<div
+				className={`flex items-center justify-center bg-gray-200 text-gray-500 ${className}`}
+				style={{ width, height }}
+			>
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="2"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				>
+					<title>Image unavailable</title>
+					<rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+					<circle cx="8.5" cy="8.5" r="1.5" />
+					<polyline points="21 15 16 10 5 21" />
+				</svg>
+			</div>
+		);
+	}
+
+	return (
+		<div className={`relative overflow-hidden ${className}`}>
+			{/* Blur placeholder - shows while loading with smooth transition */}
+			{showPlaceholder && !isLoaded && !priority && (
+				<div
+					aria-hidden="true"
+					className="absolute inset-0 w-full h-full animate-pulse bg-gradient-to-br from-gray-100 via-gray-200 to-gray-100"
+				/>
+			)}
+
+			<img
+				ref={imgRef}
+				key={`${src}-${useFallback ? "fallback" : "optimized"}`}
+				src={imageSrc}
+				srcSet={imageSrcSet || undefined}
+				sizes={imageSrcSet ? responsiveSizes : undefined}
+				alt={alt}
+				width={width}
+				height={height}
+				loading={priority ? "eager" : "lazy"}
+				// React 18 doesn't recognize the camelCase `fetchPriority` prop and
+				// logs a "React does not recognize the prop" warning when it is
+				// forwarded to the DOM. Use the lowercase HTML attribute via spread
+				// so React passes it through unchanged. (React 19 supports the
+				// camelCase form natively — swap back when we upgrade.)
+				{...(priority ? { fetchpriority: "high" } : {})}
+				decoding={priority ? "auto" : "async"}
+				onLoad={handleLoad}
+				onError={handleError}
+				className={`w-full h-full ${
+					isLoaded
+						? "opacity-100 blur-0 scale-100"
+						: "opacity-0 blur-sm scale-105"
+				} transition-[opacity,filter,transform] duration-300 ease-out ${objectFitClass}`}
+				{...props}
+			/>
+		</div>
+	);
 }

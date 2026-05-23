@@ -15,6 +15,7 @@ import {
 	Loader2,
 	Maximize2,
 	ZoomIn,
+	ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -63,12 +64,17 @@ interface FlipbookNormalViewProps {
 	registry: PageImageRegistry;
 	onFlip: (page: number) => void;
 	onChangeState?: (state: string) => void;
+	/** Open the immersive zoom overlay (used by the "Layar Penuh" button). */
 	onEnterZoom: () => void;
 	onFlipNext: () => void;
 	onFlipPrev: () => void;
 	onJumpToPage: (page: number) => void;
-	onToggleFullscreen: () => void;
-	isFullscreen: boolean;
+	/** Inline (in-place) zoom controls. The book is scaled via CSS transform. */
+	inlineScale: number;
+	canInlineZoomIn: boolean;
+	canInlineZoomOut: boolean;
+	onInlineZoomIn: () => void;
+	onInlineZoomOut: () => void;
 	extraToolbarSlot?: ReactNode;
 }
 
@@ -137,8 +143,11 @@ export const FlipbookNormalView = memo(
 				onFlipNext,
 				onFlipPrev,
 				onJumpToPage,
-				onToggleFullscreen,
-				isFullscreen,
+				inlineScale,
+				canInlineZoomIn,
+				canInlineZoomOut,
+				onInlineZoomIn,
+				onInlineZoomOut,
 				extraToolbarSlot,
 			},
 			ref,
@@ -200,6 +209,46 @@ export const FlipbookNormalView = memo(
 				(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
 				setIsScrubbing(false);
 			}, []);
+
+			// Keyboard a11y for the scrubber. role="slider" + tabIndex={0} promises
+			// keyboard control — these handlers deliver on that promise so users
+			// who navigate by keyboard alone can jump pages without touching the
+			// chevrons. ArrowLeft/Right step one page; PageUp/Down step ~10%; Home
+			// and End jump to the first/last page.
+			const handleScrubberKeyDown = useCallback(
+				(e: React.KeyboardEvent) => {
+					if (numPages === 0) return;
+					const lastIndex = numPages - 1;
+					let target: number;
+					switch (e.key) {
+						case "ArrowLeft":
+						case "ArrowDown":
+							target = currentPage - 1;
+							break;
+						case "ArrowRight":
+						case "ArrowUp":
+							target = currentPage + 1;
+							break;
+						case "PageDown":
+							target = currentPage + Math.max(1, Math.round(numPages / 10));
+							break;
+						case "PageUp":
+							target = currentPage - Math.max(1, Math.round(numPages / 10));
+							break;
+						case "Home":
+							target = 0;
+							break;
+						case "End":
+							target = lastIndex;
+							break;
+						default:
+							return;
+					}
+					e.preventDefault();
+					onJumpToPage(Math.min(lastIndex, Math.max(0, target)));
+				},
+				[currentPage, numPages, onJumpToPage],
+			);
 
 			const pageLabel = useMemo(() => {
 				if (numPages === 0) return "—";
@@ -265,10 +314,13 @@ export const FlipbookNormalView = memo(
               effective page dimensions change. `startPage={currentPage}` keeps
               the user on the same page across the remount. */}
 						<div
-							className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)]"
+							className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)] transition-transform duration-200 ease-out"
 							style={{
 								width: pageWidth * (isTwoPage ? 2 : 1),
 								height: pageHeight,
+								transform:
+									inlineScale === 1 ? undefined : `scale(${inlineScale})`,
+								transformOrigin: "center center",
 							}}
 						>
 							{/* @ts-expect-error react-pageflip exports lack proper ref types */}
@@ -344,7 +396,8 @@ export const FlipbookNormalView = memo(
 							onPointerMove={handleScrubberPointerMove}
 							onPointerUp={handleScrubberPointerUp}
 							onPointerCancel={handleScrubberPointerUp}
-							className="group relative flex h-6 min-w-0 flex-1 cursor-pointer items-center touch-none"
+							onKeyDown={handleScrubberKeyDown}
+							className="group relative flex h-6 min-w-0 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 rounded-full"
 						>
 							<div className="pointer-events-none h-[3px] w-full rounded-full bg-white/15" />
 							<div
@@ -366,25 +419,50 @@ export const FlipbookNormalView = memo(
 						</span>
 
 						<div className="flex shrink-0 items-center gap-1">
+							{/* Inline zoom controls. "Perbesar" / "Perkecil" scale the
+                  book in place via CSS transform on the wrapper. The book's
+                  internal page-flip coordinates stay untouched, so corner
+                  drag and the chevrons keep working at any zoom level. */}
 							<Button
 								type="button"
 								variant="ghost"
 								size="icon"
-								onClick={onEnterZoom}
-								title="Perbesar"
-								aria-label="Perbesar"
-								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+								onClick={onInlineZoomOut}
+								disabled={!canInlineZoomOut}
+								title="Perkecil"
+								aria-label="Perkecil"
+								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 							>
-								<ZoomIn className="h-4 w-4" />
+								<ZoomOut className="h-4 w-4" />
 							</Button>
 
 							<Button
 								type="button"
 								variant="ghost"
 								size="icon"
-								onClick={onToggleFullscreen}
-								title={isFullscreen ? "Keluar layar penuh" : "Layar penuh"}
-								aria-label={isFullscreen ? "Keluar layar penuh" : "Layar penuh"}
+								onClick={onInlineZoomIn}
+								disabled={!canInlineZoomIn}
+								title="Perbesar"
+								aria-label="Perbesar"
+								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+							>
+								<ZoomIn className="h-4 w-4" />
+							</Button>
+
+							<span className="hidden min-w-[36px] text-center text-xs tabular-nums text-white/60 sm:inline">
+								{Math.round(inlineScale * 100)}%
+							</span>
+
+							<div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+
+							{/* "Layar Penuh" — opens the immersive zoom overlay. */}
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								onClick={onEnterZoom}
+								title="Layar penuh"
+								aria-label="Layar penuh"
 								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
 							>
 								<Maximize2 className="h-4 w-4" />

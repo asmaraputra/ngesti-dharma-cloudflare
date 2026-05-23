@@ -11,6 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { CleanFlipbookReader } from "@/components/books/CleanFlipbookReader";
 import { SaveOfflineButton } from "@/components/books/SaveOfflineButton";
+
+// Hard cap on the PDF fetch. Without this, a stalled connection leaves the
+// reader in an indefinite "Memuat buku…" state with no recovery path.
+const PDF_FETCH_TIMEOUT_MS = 60_000;
 import { OfflineFirstTimeHint } from "@/components/books/OfflineFirstTimeHint";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -97,6 +101,12 @@ export function BookReaderPage() {
 	useEffect(() => {
 		if (!book?.pdfUrl || pdfData) return;
 		let cancelled = false;
+		let timedOut = false;
+		const controller = new AbortController();
+		const timeoutId = window.setTimeout(() => {
+			timedOut = true;
+			controller.abort();
+		}, PDF_FETCH_TIMEOUT_MS);
 		(async () => {
 			try {
 				const res = await fetch(book.pdfUrl, {
@@ -106,6 +116,7 @@ export function BookReaderPage() {
 					},
 					credentials: "same-origin",
 					cache: "no-store",
+					signal: controller.signal,
 				});
 				if (!res.ok) throw new Error(`HTTP ${res.status}`);
 				const contentLength = res.headers.get("Content-Length");
@@ -127,12 +138,23 @@ export function BookReaderPage() {
 				}
 				setPdfData(new Uint8Array(buffer));
 			} catch (err) {
-				console.warn("[BookReader] failed to fetch PDF", err);
+				// Cleanup-triggered aborts (component unmount, dependency change,
+				// React StrictMode double-mount) are normal flow — not failures.
+				// Only surface aborts that came from our own timeout, or genuine
+				// errors that fired before cleanup.
+				if (cancelled && !timedOut) return;
+				if (timedOut) {
+					console.warn("[BookReader] PDF fetch timed out");
+				} else {
+					console.warn("[BookReader] failed to fetch PDF", err);
+				}
 				if (!cancelled) setPdfFetchError(true);
 			}
 		})();
 		return () => {
 			cancelled = true;
+			window.clearTimeout(timeoutId);
+			controller.abort();
 		};
 	}, [book?.pdfUrl, pdfData]);
 
@@ -166,10 +188,16 @@ export function BookReaderPage() {
 		[slug, setSearchParams],
 	);
 
+	// Set the document title to match the book; restore the previous title
+	// when the reader unmounts so other pages don't keep the book name in
+	// their browser tab.
 	useEffect(() => {
-		if (activeBook?.title) {
-			document.title = `${activeBook.title} — Pura Ngesti Dharma`;
-		}
+		if (!activeBook?.title) return;
+		const previousTitle = document.title;
+		document.title = `${activeBook.title} — Pura Ngesti Dharma`;
+		return () => {
+			document.title = previousTitle;
+		};
 	}, [activeBook?.title]);
 
 	// Memoize the toolbar slot so that `setSearchParams` re-renders on every
@@ -210,7 +238,6 @@ export function BookReaderPage() {
 								</span>
 							)}
 						</div>
-						<SaveOfflineButton book={activeBook} variant="reader" />
 					</>
 				)}
 			</div>

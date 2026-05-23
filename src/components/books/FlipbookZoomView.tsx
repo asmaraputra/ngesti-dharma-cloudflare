@@ -1,281 +1,499 @@
-import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  TransformComponent,
-  TransformWrapper,
-  type ReactZoomPanPinchContentRef,
-} from 'react-zoom-pan-pinch';
+	forwardRef,
+	memo,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
+import HTMLFlipBook from "react-pageflip";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  RotateCcw,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+	ChevronLeft,
+	ChevronRight,
+	Loader2,
+	RotateCcw,
+	X,
+	ZoomIn,
+	ZoomOut,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface FlipbookZoomViewProps {
-  pageImages: Array<string | null>;
-  currentPage: number;
-  numPages: number;
-  pageWidth: number;
-  pageHeight: number;
-  isTwoPage: boolean;
-  onExitZoom: () => void;
-  onFlipNext: () => void;
-  onFlipPrev: () => void;
-  extraToolbarSlot?: ReactNode;
+	pageImages: Array<string | null>;
+	currentPage: number;
+	numPages: number;
+	/**
+	 * Size of the reader's outer container. ZoomView computes its own layout
+	 * from this — distinct from the normal view because we don't reserve the
+	 * 44px bottom toolbar (zoom toolbar floats over the book) and we use a
+	 * larger two-page-mode threshold so portrait monitors don't squeeze.
+	 */
+	containerSize: { width: number; height: number };
+	onFlip: (page: number) => void;
+	onChangeState?: (state: string) => void;
+	onExitZoom: () => void;
+	extraToolbarSlot?: ReactNode;
 }
 
-const MIN_SCALE = 1;
-const MAX_SCALE = 4;
-const ZOOM_STEP = 0.5;
-
-function ZoomPage({ src, pageNumber }: { src: string | null; pageNumber: number }) {
-  return (
-    <div
-      className="relative overflow-hidden bg-white shadow-2xl"
-      style={{ width: '50%', aspectRatio: 'auto' }}
-    >
-      {src ? (
-        <img
-          src={src}
-          alt={`Halaman ${pageNumber}`}
-          className="block h-full w-full object-contain select-none"
-          draggable={false}
-        />
-      ) : (
-        <div className="flex aspect-[1/1.41] w-full items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
-        </div>
-      )}
-    </div>
-  );
+interface FlipBookHandle {
+	pageFlip: () => {
+		flipNext: () => void;
+		flipPrev: () => void;
+		turnToPage: (page: number) => void;
+		getCurrentPageIndex: () => number;
+		getPageCount: () => number;
+	};
 }
+
+const PAGE_RATIO = 1.41; // A4-ish height/width
+const ZOOM_PAD = 32;
+const TWO_PAGE_THRESHOLD = 800;
+// Zoom levels for the in-place "Perbesar/Perkecil" controls inside the
+// fullscreen overlay. We allow more headroom (up to 3×) than the inline
+// zoom in the normal view because the overlay has the entire reader
+// surface to itself — plenty of room for an oversize book.
+const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3] as const;
+
+interface Layout {
+	isTwoPage: boolean;
+	pageWidth: number;
+	pageHeight: number;
+}
+
+function computeZoomLayout(W: number, H: number): Layout {
+	if (!W) return { isTwoPage: false, pageWidth: 480, pageHeight: 677 };
+	const availW = Math.max(400, W - ZOOM_PAD * 2);
+	const availH = Math.max(500, H - ZOOM_PAD * 2);
+	const isTwoPage = availW >= TWO_PAGE_THRESHOLD;
+
+	if (isTwoPage) {
+		const halfW = Math.floor(availW / 2);
+		const hFromW = Math.floor(halfW * PAGE_RATIO);
+		if (hFromW <= availH)
+			return { isTwoPage, pageWidth: halfW, pageHeight: hFromW };
+		return {
+			isTwoPage,
+			pageWidth: Math.floor(availH / PAGE_RATIO),
+			pageHeight: availH,
+		};
+	}
+
+	const hFromW = Math.floor(availW * PAGE_RATIO);
+	if (hFromW <= availH)
+		return { isTwoPage, pageWidth: availW, pageHeight: hFromW };
+	return {
+		isTwoPage,
+		pageWidth: Math.floor(availH / PAGE_RATIO),
+		pageHeight: availH,
+	};
+}
+
+interface ZoomFlipPageProps {
+	pageNumber: number;
+	src: string | null;
+}
+
+/**
+ * Per-page leaf. Reads its image source directly from a prop — when a
+ * sibling page renders, only that leaf re-renders (memoized on src). The
+ * parent's `pageElements` array is built fresh each render, but with
+ * `renderOnlyPageLengthChange={true}` on HTMLFlipBook, page-flip ignores
+ * child updates so the visible animation never stutters.
+ */
+const ZoomFlipPage = memo(
+	forwardRef<HTMLDivElement, ZoomFlipPageProps>(function ZoomFlipPage(
+		{ pageNumber, src },
+		ref,
+	) {
+		return (
+			<div ref={ref} className="relative overflow-hidden bg-white">
+				{src ? (
+					<img
+						src={src}
+						alt={`Halaman ${pageNumber}`}
+						className="block h-full w-full object-contain select-none"
+						draggable={false}
+						loading="eager"
+						decoding="async"
+					/>
+				) : (
+					<div className="flex h-full w-full items-center justify-center bg-white">
+						<Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+					</div>
+				)}
+			</div>
+		);
+	}),
+);
+ZoomFlipPage.displayName = "ZoomFlipPage";
 
 export const FlipbookZoomView = memo(function FlipbookZoomView({
-  pageImages,
-  currentPage,
-  numPages,
-  pageWidth,
-  pageHeight,
-  isTwoPage,
-  onExitZoom,
-  onFlipNext,
-  onFlipPrev,
-  extraToolbarSlot,
+	pageImages,
+	currentPage,
+	numPages,
+	containerSize,
+	onFlip,
+	onChangeState,
+	onExitZoom,
+	extraToolbarSlot,
 }: FlipbookZoomViewProps) {
-  const transformRef = useRef<ReactZoomPanPinchContentRef>(null);
-  const [scale, setScale] = useState(1);
+	const flipBookRef = useRef<FlipBookHandle>(null);
+	const scrollContainerRef = useRef<HTMLDivElement>(null);
+	const [zoomStepIdx, setZoomStepIdx] = useState(0);
+	// Track active drag-to-pan so we can show the right cursor and preserve
+	// pointer capture for moves that leave the container while dragging.
+	const panStateRef = useRef<{
+		active: boolean;
+		pointerId: number;
+		startX: number;
+		startY: number;
+		startScrollLeft: number;
+		startScrollTop: number;
+	} | null>(null);
+	const [isPanning, setIsPanning] = useState(false);
 
-  const atStart = currentPage <= 0;
-  const atEnd = currentPage >= numPages - 1;
+	const zoomScale = ZOOM_LEVELS[zoomStepIdx];
+	const canZoomIn = zoomStepIdx < ZOOM_LEVELS.length - 1;
+	const canZoomOut = zoomStepIdx > 0;
 
-  const isCover = currentPage === 0;
-  const isLast = currentPage === numPages - 1;
-  const showSpread = isTwoPage && !isCover && !isLast && currentPage + 1 < numPages;
+	const handleZoomIn = useCallback(() => {
+		setZoomStepIdx((i) => Math.min(i + 1, ZOOM_LEVELS.length - 1));
+	}, []);
+	const handleZoomOut = useCallback(() => {
+		setZoomStepIdx((i) => Math.max(i - 1, 0));
+	}, []);
+	const handleZoomReset = useCallback(() => setZoomStepIdx(0), []);
 
-  const zoomIn = useCallback(() => transformRef.current?.zoomIn(ZOOM_STEP), []);
-  const zoomOut = useCallback(() => transformRef.current?.zoomOut(ZOOM_STEP), []);
-  const reset = useCallback(() => transformRef.current?.resetTransform(), []);
+	// Re-center the scroll position when zoom changes so the book stays
+	// visually anchored. Without this, the scroll resets to top-left of the
+	// inflated bounding box — jarring because the user expects the page they
+	// were reading to stay roughly where it was.
+	useEffect(() => {
+		const el = scrollContainerRef.current;
+		if (!el) return;
+		requestAnimationFrame(() => {
+			el.scrollTo({
+				left: (el.scrollWidth - el.clientWidth) / 2,
+				top: (el.scrollHeight - el.clientHeight) / 2,
+			});
+		});
+	}, [zoomStepIdx]);
 
-  // Reset zoom whenever the user flips a page
-  const handleFlipPrev = useCallback(() => {
-    transformRef.current?.resetTransform();
-    onFlipPrev();
-  }, [onFlipPrev]);
+	// Mouse drag = pan (move the view). The user requested this explicitly:
+	// in fullscreen the mouse should slide the book around, NOT flip pages.
+	// Page flips are reachable via the toolbar chevrons, keyboard arrows, or
+	// touch swipe on mobile. We pair this with `useMouseEvents={false}` on
+	// HTMLFlipBook so corner drag never hijacks the pointer.
+	const handlePanPointerDown = useCallback((e: React.PointerEvent) => {
+		// Only primary mouse / touch / pen — ignore right-click, middle-click,
+		// and clicks landing on a real interactive control inside the stage.
+		if (e.button !== 0 && e.pointerType === "mouse") return;
+		const target = e.target as HTMLElement | null;
+		if (target?.closest("button, a, input, select, textarea")) return;
+		const el = scrollContainerRef.current;
+		if (!el) return;
+		el.setPointerCapture(e.pointerId);
+		panStateRef.current = {
+			active: true,
+			pointerId: e.pointerId,
+			startX: e.clientX,
+			startY: e.clientY,
+			startScrollLeft: el.scrollLeft,
+			startScrollTop: el.scrollTop,
+		};
+		setIsPanning(true);
+	}, []);
 
-  const handleFlipNext = useCallback(() => {
-    transformRef.current?.resetTransform();
-    onFlipNext();
-  }, [onFlipNext]);
+	const handlePanPointerMove = useCallback((e: React.PointerEvent) => {
+		const state = panStateRef.current;
+		if (!state?.active || state.pointerId !== e.pointerId) return;
+		const el = scrollContainerRef.current;
+		if (!el) return;
+		el.scrollLeft = state.startScrollLeft - (e.clientX - state.startX);
+		el.scrollTop = state.startScrollTop - (e.clientY - state.startY);
+	}, []);
 
-  const pageLabel = useMemo(() => {
-    if (numPages === 0) return '—';
-    if (!showSpread) return `${currentPage + 1} / ${numPages}`;
-    return `${currentPage + 1}–${currentPage + 2} / ${numPages}`;
-  }, [currentPage, numPages, showSpread]);
+	const handlePanPointerUp = useCallback((e: React.PointerEvent) => {
+		const state = panStateRef.current;
+		if (!state?.active || state.pointerId !== e.pointerId) return;
+		const el = scrollContainerRef.current;
+		el?.releasePointerCapture(e.pointerId);
+		panStateRef.current = null;
+		setIsPanning(false);
+	}, []);
 
-  const spreadWidth = showSpread ? pageWidth * 2 : pageWidth;
+	const { isTwoPage, pageWidth, pageHeight } = useMemo(
+		() => computeZoomLayout(containerSize.width, containerSize.height),
+		[containerSize.width, containerSize.height],
+	);
 
-  return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-[#444] select-none">
-      {/* Zoomable canvas */}
-      <div className="relative min-h-0 flex-1">
-        <TransformWrapper
-          ref={transformRef}
-          minScale={MIN_SCALE}
-          maxScale={MAX_SCALE}
-          initialScale={1}
-          centerOnInit
-          centerZoomedOut
-          limitToBounds
-          doubleClick={{ mode: 'toggle', step: 1, animationTime: 220 }}
-          wheel={{ step: 0.15, smoothStep: 0.008 }}
-          panning={{ velocityDisabled: true }}
-          onTransformed={(_ref, state) => setScale(state.scale)}
-        >
-          <TransformComponent
-            wrapperStyle={{ width: '100%', height: '100%' }}
-            contentStyle={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              className="relative flex items-stretch justify-center shadow-2xl"
-              style={{ width: spreadWidth, height: pageHeight }}
-            >
-              {showSpread ? (
-                <>
-                  <ZoomPage src={pageImages[currentPage]} pageNumber={currentPage + 1} />
-                  <ZoomPage src={pageImages[currentPage + 1]} pageNumber={currentPage + 2} />
-                  {/* Soft binding shadow down the middle */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-1/2 w-12 -translate-x-1/2"
-                    style={{
-                      background:
-                        'linear-gradient(to right, transparent, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.25) 50%, rgba(0,0,0,0.18) 55%, transparent)',
-                    }}
-                  />
-                </>
-              ) : (
-                <div className="relative h-full w-full overflow-hidden bg-white shadow-2xl">
-                  {pageImages[currentPage] ? (
-                    <img
-                      src={pageImages[currentPage] ?? undefined}
-                      alt={`Halaman ${currentPage + 1}`}
-                      className="block h-full w-full object-contain select-none"
-                      draggable={false}
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </TransformComponent>
-        </TransformWrapper>
-      </div>
+	const handleFlipEvent = useCallback(
+		(e: { data: number }) => onFlip(e.data),
+		[onFlip],
+	);
 
-      {/* Floating top toolbar (FlipHTML5 style) */}
-      <div
-        className={cn(
-          'pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2',
-          'flex items-center gap-1 rounded-full border border-white/10',
-          'bg-stone-950/85 px-2 py-1.5 shadow-2xl backdrop-blur-md',
-        )}
-      >
-        <div className="pointer-events-auto flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={zoomIn}
-            disabled={scale >= MAX_SCALE}
-            title="Perbesar"
-            aria-label="Perbesar"
-            className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
-          >
-            <ZoomIn className="h-4 w-4" />
-          </Button>
+	const handleChangeStateEvent = useCallback(
+		(e: { data: string }) => onChangeState?.(e.data),
+		[onChangeState],
+	);
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={zoomOut}
-            disabled={scale <= MIN_SCALE}
-            title="Perkecil"
-            aria-label="Perkecil"
-            className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
-          >
-            <ZoomOut className="h-4 w-4" />
-          </Button>
+	const flipNext = useCallback(() => {
+		flipBookRef.current?.pageFlip().flipNext();
+	}, []);
 
-          <span className="min-w-[42px] text-center text-xs tabular-nums text-white/70">
-            {Math.round(scale * 100)}%
-          </span>
+	const flipPrev = useCallback(() => {
+		flipBookRef.current?.pageFlip().flipPrev();
+	}, []);
 
-          <div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+	// Keyboard shortcuts inside the zoom overlay.
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			const tag = (e.target as HTMLElement | null)?.tagName;
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={handleFlipPrev}
-            disabled={atStart}
-            title="Halaman sebelumnya"
-            aria-label="Halaman sebelumnya"
-            className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
+			if (e.key === "Escape") {
+				e.preventDefault();
+				onExitZoom();
+				return;
+			}
+			if (e.key === "ArrowLeft") {
+				e.preventDefault();
+				flipPrev();
+			} else if (e.key === "ArrowRight") {
+				e.preventDefault();
+				flipNext();
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onExitZoom, flipNext, flipPrev]);
 
-          <span className="min-w-[74px] text-center text-xs tabular-nums text-white/70">
-            {pageLabel}
-          </span>
+	const atStart = currentPage <= 0;
+	const atEnd = currentPage >= numPages - 1;
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={handleFlipNext}
-            disabled={atEnd}
-            title="Halaman berikutnya"
-            aria-label="Halaman berikutnya"
-            className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+	const pageLabel = useMemo(() => {
+		if (numPages === 0) return "—";
+		if (!isTwoPage) return `${currentPage + 1} / ${numPages}`;
+		if (currentPage === 0 || currentPage === numPages - 1)
+			return `${currentPage + 1} / ${numPages}`;
+		return `${currentPage + 1}–${Math.min(currentPage + 2, numPages)} / ${numPages}`;
+	}, [currentPage, numPages, isTwoPage]);
 
-          <div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+	const pageElements = useMemo(
+		() =>
+			Array.from({ length: numPages }, (_, idx) => (
+				<ZoomFlipPage
+					key={idx}
+					pageNumber={idx + 1}
+					src={pageImages[idx] ?? null}
+				/>
+			)),
+		[numPages, pageImages],
+	);
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={reset}
-            disabled={scale === 1}
-            title="Reset zoom"
-            aria-label="Reset zoom"
-            className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
+	const layoutReady = containerSize.width > 0;
 
-          {extraToolbarSlot ? (
-            <>
-              <div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
-              {extraToolbarSlot}
-            </>
-          ) : null}
+	return (
+		<div className="absolute inset-0 z-30 flex select-none flex-col bg-[#444]">
+			{/* Scrollable stage — when the book is scaled past 1× it overflows
+          the viewport; this container provides natural scroll-to-pan on
+          desktop and built-in touch panning on mobile. The flipbook is
+          centered via min-h/min-w + flex centering so a 1× book sits in
+          the middle of the screen. */}
+			<div
+				ref={scrollContainerRef}
+				onPointerDown={handlePanPointerDown}
+				onPointerMove={handlePanPointerMove}
+				onPointerUp={handlePanPointerUp}
+				onPointerCancel={handlePanPointerUp}
+				style={{
+					// `safe center` falls back to `start` when the content is
+					// taller/wider than the container. Without this, the
+					// classic flexbox+overflow bug clips the top/left of a
+					// zoomed page and the scroll bar can never reach the
+					// beginning of the content.
+					alignItems: "safe center",
+					justifyContent: "safe center",
+				}}
+				className={cn(
+					"relative flex min-h-full min-w-full flex-1 overflow-auto",
+					isPanning ? "cursor-grabbing" : "cursor-grab",
+				)}
+			>
+				{layoutReady && (
+					<div
+						className="bg-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] transition-transform duration-200 ease-out"
+						style={{
+							width: pageWidth * (isTwoPage ? 2 : 1),
+							height: pageHeight,
+							transform: zoomScale === 1 ? undefined : `scale(${zoomScale})`,
+							transformOrigin: "center center",
+							// Reserve the post-scale footprint so the scroll container
+							// sees the inflated bounding box. Without this, scaling only
+							// affects paint, and overflow stays at 1× — scroll is dead.
+							margin:
+								zoomScale === 1
+									? undefined
+									: `${(pageHeight * (zoomScale - 1)) / 2}px ${(pageWidth * (isTwoPage ? 2 : 1) * (zoomScale - 1)) / 2}px`,
+						}}
+					>
+						{/* @ts-expect-error react-pageflip exports lack proper ref types */}
+						<HTMLFlipBook
+							key={`${pageWidth}x${pageHeight}`}
+							ref={flipBookRef}
+							width={pageWidth}
+							height={pageHeight}
+							size="fixed"
+							minWidth={200}
+							maxWidth={3200}
+							minHeight={280}
+							maxHeight={4000}
+							drawShadow
+							maxShadowOpacity={0.18}
+							flippingTime={500}
+							usePortrait
+							startPage={currentPage}
+							startZIndex={0}
+							autoSize={false}
+							// Mouse drag is owned by the surrounding scroll container
+							// (it pans the view). Without this flag, page-flip would
+							// hijack mousedown for corner-flip and the pan gesture
+							// would never start. Touch events stay on by default —
+							// mobile users can still swipe to flip.
+							useMouseEvents={false}
+							swipeDistance={30}
+							showPageCorners={false}
+							disableFlipByClick
+							clickEventForward={false}
+							mobileScrollSupport={false}
+							renderOnlyPageLengthChange
+							onFlip={handleFlipEvent}
+							onChangeState={handleChangeStateEvent}
+							className=""
+							style={{}}
+						>
+							{pageElements}
+						</HTMLFlipBook>
+					</div>
+				)}
+			</div>
 
-          <div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+			{/* Floating top toolbar (FlipHTML5 style). pointer-events-none on the
+          shell + pointer-events-auto on the inner row so the user can still
+          grab page corners under the toolbar's gap. */}
+			<div
+				className={cn(
+					"pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2",
+					"flex items-center gap-1 rounded-full border border-white/10",
+					"bg-stone-950/85 px-2 py-1.5 shadow-2xl backdrop-blur-md",
+				)}
+			>
+				<div className="pointer-events-auto flex items-center gap-1">
+					{/* Zoom controls. Scaling is applied to the book wrapper via CSS
+              transform; the surrounding container becomes scrollable so the
+              user can pan to any portion of the enlarged page. */}
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={handleZoomOut}
+						disabled={!canZoomOut}
+						title="Perkecil"
+						aria-label="Perkecil"
+						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ZoomOut className="h-4 w-4" />
+					</Button>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={onExitZoom}
-            title="Keluar mode zoom"
-            aria-label="Keluar mode zoom"
-            className="h-8 w-8 rounded-full text-amber-300 hover:bg-white/10 hover:text-amber-200"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={handleZoomIn}
+						disabled={!canZoomIn}
+						title="Perbesar"
+						aria-label="Perbesar"
+						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ZoomIn className="h-4 w-4" />
+					</Button>
+
+					<span className="min-w-[42px] text-center text-xs tabular-nums text-white/70">
+						{Math.round(zoomScale * 100)}%
+					</span>
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={handleZoomReset}
+						disabled={zoomScale === 1}
+						title="Reset zoom"
+						aria-label="Reset zoom"
+						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<RotateCcw className="h-3.5 w-3.5" />
+					</Button>
+
+					<div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={flipPrev}
+						disabled={atStart}
+						title="Halaman sebelumnya"
+						aria-label="Halaman sebelumnya"
+						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ChevronLeft className="h-4 w-4" />
+					</Button>
+
+					<span className="min-w-[88px] text-center text-xs tabular-nums text-white/70">
+						{pageLabel}
+					</span>
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={flipNext}
+						disabled={atEnd}
+						title="Halaman berikutnya"
+						aria-label="Halaman berikutnya"
+						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ChevronRight className="h-4 w-4" />
+					</Button>
+
+					{extraToolbarSlot ? (
+						<>
+							<div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+							{extraToolbarSlot}
+						</>
+					) : null}
+
+					<div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={onExitZoom}
+						title="Keluar layar penuh"
+						aria-label="Keluar layar penuh"
+						className="h-8 w-8 rounded-full text-amber-300 hover:bg-white/10 hover:text-amber-200"
+					>
+						<X className="h-4 w-4" />
+					</Button>
+				</div>
+			</div>
+		</div>
+	);
 });
 
 export default FlipbookZoomView;

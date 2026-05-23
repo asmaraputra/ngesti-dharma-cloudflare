@@ -32,6 +32,11 @@ const PAGE_RATIO = 1.41; // A4-ish height/width
 const BOOK_PAD = 16; // breathing space around the book
 const BOTTOM_TOOLBAR_HEIGHT = 44;
 const INITIAL_EAGER_PAGES = 4;
+// Inline zoom level steps applied via CSS transform scale on the book
+// wrapper. 1× is the natural fit; we cap at 2× because beyond that the
+// book overflows the stage hard. Users who want pinch/pan should use the
+// "Layar Penuh" overlay instead.
+const INLINE_ZOOM_STEPS = [1, 1.25, 1.5, 1.75, 2] as const;
 
 function scheduleIdle(fn: () => void) {
 	if (
@@ -114,7 +119,10 @@ export function CleanFlipbookReader({
 	const [renderProgress, setRenderProgress] = useState(0);
 	const [isZoomed, setIsZoomed] = useState(false);
 	const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
-	const [isFullscreen, setIsFullscreen] = useState(false);
+	// Inline zoom level for the in-page "Perbesar / Perkecil" controls.
+	// Index into INLINE_ZOOM_STEPS so we get fixed, predictable steps and
+	// straightforward disable logic at the boundaries.
+	const [zoomStepIdx, setZoomStepIdx] = useState(0);
 
 	const flipBookRef = useRef<FlipBookHandle>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -280,12 +288,11 @@ export function CleanFlipbookReader({
 		};
 	}, []);
 
-	// Observe fullscreen state
-	useEffect(() => {
-		const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-		document.addEventListener("fullscreenchange", onChange);
-		return () => document.removeEventListener("fullscreenchange", onChange);
-	}, []);
+	// Browser fullscreen toggle is no longer wired to a UI button (the old
+	// Maximize2 control now opens the zoom overlay instead). The container
+	// dimensions still adapt automatically via the ResizeObserver above and
+	// the key={WxH} remount on HTMLFlipBook, so F11 / OS-level fullscreen
+	// continues to work without a dedicated state flag.
 
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
 		() => computeLayout(containerSize.width, containerSize.height),
@@ -493,18 +500,9 @@ export function CleanFlipbookReader({
 		flipBookRef.current?.pageFlip().flipPrev();
 	}, []);
 
-	// Instant (no animation) variants used by the zoom overlay.
-	// page-flip's flipNext/flipPrev run a 500 ms animation on the hidden
-	// HTMLFlipBook — in fullscreen the animation may not fire onFlip reliably
-	// and the 500 ms delay feels broken. turnToNextPage/turnToPrevPage commit
-	// the page change immediately and still fire the onFlip event.
-	const flipNextInstant = useCallback(() => {
-		flipBookRef.current?.pageFlip().turnToNextPage();
-	}, []);
-
-	const flipPrevInstant = useCallback(() => {
-		flipBookRef.current?.pageFlip().turnToPrevPage();
-	}, []);
+	// (The previous overlay rendered static images and needed instant page
+	// jumps to feel responsive. The new overlay renders its own HTMLFlipBook,
+	// so it animates flips natively — no instant variants needed here.)
 
 	const jumpToPage = useCallback(
 		(page: number) => {
@@ -514,19 +512,25 @@ export function CleanFlipbookReader({
 		[numPages],
 	);
 
-	const enterZoom = useCallback(() => setIsZoomed(true), []);
+	const enterZoom = useCallback(() => {
+		// Reset any inline zoom — the overlay has its own pan/pinch zoom and
+		// stacking the two would double-scale the page on entry.
+		setZoomStepIdx(0);
+		setIsZoomed(true);
+	}, []);
 	const exitZoom = useCallback(() => setIsZoomed(false), []);
 
-	const toggleFullscreen = useCallback(async () => {
-		try {
-			if (!document.fullscreenElement) {
-				await containerRef.current?.requestFullscreen();
-			} else {
-				await document.exitFullscreen();
-			}
-		} catch (err) {
-			console.warn("[CleanFlipbookReader] fullscreen toggle failed", err);
-		}
+	// Inline (in-place) zoom for the bottom toolbar. Applied to the book
+	// wrapper via CSS transform; we keep page-flip's internal coordinates
+	// untouched (a real width/height change would force-remount the book).
+	const inlineScale = INLINE_ZOOM_STEPS[zoomStepIdx];
+	const canInlineZoomIn = zoomStepIdx < INLINE_ZOOM_STEPS.length - 1;
+	const canInlineZoomOut = zoomStepIdx > 0;
+	const inlineZoomIn = useCallback(() => {
+		setZoomStepIdx((i) => Math.min(i + 1, INLINE_ZOOM_STEPS.length - 1));
+	}, []);
+	const inlineZoomOut = useCallback(() => {
+		setZoomStepIdx((i) => Math.max(i - 1, 0));
 	}, []);
 
 	// Keyboard shortcuts
@@ -634,24 +638,28 @@ export function CleanFlipbookReader({
 					onFlipNext={flipNext}
 					onFlipPrev={flipPrev}
 					onJumpToPage={jumpToPage}
-					onToggleFullscreen={toggleFullscreen}
-					isFullscreen={isFullscreen}
+					inlineScale={inlineScale}
+					canInlineZoomIn={canInlineZoomIn}
+					canInlineZoomOut={canInlineZoomOut}
+					onInlineZoomIn={inlineZoomIn}
+					onInlineZoomOut={inlineZoomOut}
 					extraToolbarSlot={extraToolbarSlot}
 				/>
 			)}
 
-			{/* Zoom overlay */}
+			{/* Zoom overlay — mounted on top of the normal view, but renders
+          its own HTMLFlipBook so the user gets a real flip animation in the
+          immersive layout (the previous implementation showed static images
+          via react-zoom-pan-pinch). */}
 			{isZoomed && firstPageReady && layoutReady && (
 				<FlipbookZoomView
 					pageImages={pageImages}
 					currentPage={currentPage}
 					numPages={numPages}
-					pageWidth={pageWidth}
-					pageHeight={pageHeight}
-					isTwoPage={isTwoPage}
+					containerSize={containerSize}
+					onFlip={handleFlip}
+					onChangeState={handleChangeState}
 					onExitZoom={exitZoom}
-					onFlipNext={flipNextInstant}
-					onFlipPrev={flipPrevInstant}
 					extraToolbarSlot={extraToolbarSlot}
 				/>
 			)}

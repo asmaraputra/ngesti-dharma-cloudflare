@@ -142,7 +142,7 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 
 ```
 ├─ src/               → React frontend (pages, components, hooks)
-│  ├─ components/books/ → PdfFlipbook, ThumbnailPanel, BookFileUploader, SaveOfflineButton, OfflineIndicator
+│  ├─ components/books/ → CleanFlipbookReader, FlipbookNormalView, FlipbookZoomView, PdfFlipbook, SaveOfflineButton, OfflineIndicator, OfflineFirstTimeHint
 │  ├─ lib/book-progress.ts → localStorage reading-progress utility (resume + %)
 │  ├─ lib/offline-books.ts → IndexedDB layer for offline PDF caching + BroadcastChannel sync
 │  ├─ lib/pwa-register.ts → Service Worker registration with auto-update
@@ -198,7 +198,7 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - Auto-detect image sources (Unsplash vs R2) for CDN optimization
 - Client-side compression: max 1MB, 1920px, WebP format (browser-image-compression)
 - Cloudflare R2 bucket: `ngestidharma-images` (binding: `R2_IMAGES`)
-- Priority images (hero) preloaded with fetchpriority="high"
+- Priority images (hero) preloaded with fetchpriority="high" (lowercase HTML attribute via spread — React 18 doesn't recognize the camelCase prop name; revert to `fetchPriority="high"` when upgrading to React 19)
 - Skeleton loader for non-priority images
 - Format auto-detection: AVIF → WebP → JPG based on browser support
 
@@ -323,7 +323,21 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 - **pdfjs render mencuri frame budget saat flip**: `page.render()` + `canvas.toBlob()` berjalan di main thread 50–300 ms. Jika berjalan saat animasi flip aktif → stutter + post-flip jitter. **Fix**: listen `onChangeState` dari page-flip, pause render loop saat state ≠ `'read'`, dan `cancel()` task yang sedang in-flight saat flip mulai.
 - **Post-flip jitter burst**: Flush queued subscriber notifications setelah flip settle dalam batch kecil (4/frame via rAF) — bukan sekaligus. Flush sekaligus menyebabkan burst image decode yang terlihat sebagai jitter tepat setelah flip selesai.
 - **`maxShadowOpacity` default terlalu tinggi**: Default page-flip adalah `1.0`. Nilai `0.5` sudah menghasilkan pita 50% hitam yang terlihat sebagai "black blink". Gunakan `0.18` untuk shadow yang natural.
-- **`showCover={true}` + dark background = flash**: Cover jadi HARD page dengan `backface-visibility: hidden`. Saat rotasi ≥90°, parent background (gelap) terlihat sebentar. Hindari `showCover` jika background reader gelap.
+- **`showCover={true}` + dark background = flash**: Cover jadi HARD page dengan `backface-visibility: hidden`. Saat rotasi ≥0°, parent background (gelap) terlihat sebentar. Hindari `showCover` jika background reader gelap.
+- **Bottom toolbar buttons mapping (per v0.7.3)**:
+  - `Perkecil` (ZoomOut) + `Perbesar` (ZoomIn) = inline CSS-transform zoom pada book wrapper. Steps `[1, 1.25, 1.5, 1.75, 2]×`. Internal page-flip coordinates tidak berubah — corner drag tetap responsive di any scale.
+  - `Layar Penuh` (Maximize2) = membuka `FlipbookZoomView` overlay (BUKAN browser fullscreen API). Tombol fullscreen browser/F11 tidak terhubung ke UI lagi — kalau perlu native fullscreen, user pakai keyboard shortcut F11 sendiri.
+- **Force-remount on dimension change**: react-pageflip lock `width`/`height` ke instance saat construct. Container resize tanpa remount → boundsRect stale, halaman render di pojok kiri-atas. Selalu pakai `key={`${pageWidth}x${pageHeight}`}` di `<HTMLFlipBook>` + `startPage={currentPage}` (BUKAN `initialPage`) supaya posisi user tetap saat remount.
+
+### FlipbookZoomView (Layar Penuh) Gotchas (v0.7.3)
+
+- **Mouse drag = pan, BUKAN flip**: Set `useMouseEvents={false}` + `showPageCorners={false}` di `<HTMLFlipBook>` overlay. Page flip via tombol chevron toolbar, keyboard arrow, atau touch swipe (touch events tetap aktif). Mouse drag handler kustom adjust `scrollLeft`/`scrollTop` di scroll container.
+- **Pointer capture wajib**: `el.setPointerCapture(e.pointerId)` di `pointerdown` — kalau cursor keluar viewport saat drag, gerakan masih ditangkap sampai `pointerup`. Tanpa ini, drag putus saat cursor di luar overlay.
+- **Tombol di stage area**: Filter `e.target.closest("button, a, input, select, textarea")` di pan handler supaya klik tombol tidak ke-trigger pan.
+- **Flexbox + overflow clips top/left saat zoom besar**: Bug klasik. `display: flex; align-items: center` + child overflow parent → flexbox sentralkan dengan margin negatif → scroll container baca content dimulai dari tengah child → user nggak pernah bisa scroll ke atas. **Fix**: `align-items: safe center` + `justify-content: safe center` (CSS Box Alignment Module Level 3). Browser fallback ke `start` saat content overflow parent.
+- **Margin kompensasi saat scaled**: `transform: scale(N)` cuma affect paint — layout/overflow tetap di 1×. Tambah `margin: ${(H * (N-1)) / 2}px ${(W * (N-1)) / 2}px` supaya scroll container baca bounding box yang inflated. Tanpa ini, scroll mati.
+- **Auto re-center saat zoom change**: `requestAnimationFrame` + `el.scrollTo({ left: (scrollWidth-clientWidth)/2, top: ... })` di `useEffect([zoomStepIdx])`. Tanpa ini, scroll reset ke top-left dari inflated box — jarring karena halaman yang user baca terlempar ke pojok.
+- **Drop `react-zoom-pan-pinch`**: Lib ini punya 2 masalah dengan React 18: (1) `_this.props.ref` warning karena lib ditulis untuk React 19, (2) prop `onTransformed` (typo dari user code) tidak ada di types — callback dead. Sekarang Zoom view render `<HTMLFlipBook>` sendiri + drag-to-pan kustom. Bundle precache turun ~33KB.
 
 ### Vite Chunk Splitting Gotcha
 **DO NOT split `react-pageflip` into its own vendor chunk** in `vite.config.ts → rollupOptions.output.manualChunks`.

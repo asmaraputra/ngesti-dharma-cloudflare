@@ -7,6 +7,48 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## [0.7.3] - 2026-05-23
+
+### Added
+- **Tombol Perkecil di reader toolbar**: Pasangan **Perkecil / Perbesar** di toolbar bawah `FlipbookNormalView`. Inline zoom via CSS transform pada book wrapper dengan steps `[1, 1.25, 1.5, 1.75, 2]×`. Indikator persen tampil di samping tombol (hidden di mobile). Disabled state saat di batas bawah/atas. Internal page-flip coordinates tidak berubah—corner drag tetap berfungsi.
+- **Layar Penuh = overlay flipbook penuh dengan zoom + drag pan**: Tombol Maximize2 di toolbar bawah sekarang membuka `FlipbookZoomView` overlay (sebelumnya fungsi tombol Perbesar). Overlay punya:
+  - HTMLFlipBook sendiri — animasi flip 500ms tetap jalan (sebelumnya statis via `react-zoom-pan-pinch`)
+  - Zoom controls: Perkecil/Perbesar/Reset/persen, steps `[1, 1.25, 1.5, 2, 2.5, 3]×`
+  - **Drag-to-pan dengan mouse**: klik+tarik di mana saja di stage untuk geser tampilan buku ke segala arah. Pointer capture untuk gesture yang keluar viewport. Cursor `grab`/`grabbing`.
+  - Auto re-center scroll saat ganti zoom level (rAF + scrollTo)
+  - Margin kompensasi untuk overflow yang akurat saat scaled (scroll container baca bounding box yang inflated)
+  - `align-items: safe center` + `justify-content: safe center` — fix flexbox+overflow bug yang clip bagian atas/kiri buku saat zoom besar
+  - Layout dihitung ulang lebih besar (no toolbar reservation, threshold 800px untuk two-page mode)
+- **Keyboard navigation di scrubber**: Scrubber halaman sekarang punya keyboard handler lengkap. ArrowLeft/Right/Up/Down step 1 halaman, PageUp/Down step ~10%, Home/End ke awal/akhir. Plus focus-visible ring untuk keyboard users.
+- **PDF fetch timeout**: 60 detik AbortController di `BookReaderPage`. Cleanup-triggered abort tidak log warning (sebelumnya noisy di hot-reload dev).
+- **Document title restore**: `BookReaderPage` simpan title sebelumnya, restore saat unmount—halaman lain tidak lagi terpengaruh nama buku di tab browser.
+
+### Changed
+- **`FlipbookZoomView` rewrite**: Drop dependency `react-zoom-pan-pinch` sepenuhnya. Render `HTMLFlipBook` langsung supaya animasi flip terlihat di mode immersive. Bundle precache turun ~33KB.
+- **Mouse di Layar Penuh = pan, bukan flip**: `useMouseEvents={false}` + `showPageCorners={false}` di HTMLFlipBook overlay. Page flip via tombol chevron toolbar, keyboard arrow, atau touch swipe. Mouse drag selalu = geser tampilan.
+- **`FlipbookNormalView` props refactor**: `onToggleFullscreen`+`isFullscreen` dihapus, ganti `inlineScale`+`canInlineZoomIn/Out`+`onInlineZoomIn/Out`. Logic browser fullscreen API (`requestFullscreen`/`exitFullscreen`) dihapus dari UI — tombolnya sekarang membuka overlay zoom view, bukan native fullscreen browser.
+- **OptimizedImage `fetchPriority`**: Ganti dari camelCase prop (React 19 only) ke spread `{...{ fetchpriority: 'high' }}` (lowercase HTML attribute) supaya React 18 nggak warn "React does not recognize the prop".
+- **`OfflineBooksPage` cover URL**: Diff/reuse pattern — keep URL untuk slug yang masih ada, create hanya untuk slug baru, revoke hanya yang hilang. Fix leak + flicker saat list update.
+- **`useOfflineBook.save()` IDM bypass**: Kirim `X-Requested-With: XMLHttpRequest` + `Accept: application/octet-stream` waktu fetch PDF — download manager extensions tidak intercept (konsisten dengan fix di `BookReaderPage` v0.7.2).
+- **Search/filter cover seluruh library**: `BooksPage` bump query limit `24 → 50` (= worker `MAX_LIMIT`) supaya search/filter client-side cover seluruh koleksi pura. Untuk library lebih besar, promote ke debounced server-side `?search=` (pattern sudah ada di `articles.ts`).
+
+### Fixed
+- **Duplikat tombol Save Offline di reader**: Tampil 2x — di top header DAN di bottom flipbook toolbar (via `extraToolbarSlot`). Hapus dari top header, sekarang hanya di toolbar bawah.
+- **Wheel zoom tanpa modifier**: Sebelumnya scroll mouse langsung zoom in/out di zoom view (annoying), sekarang scroll = pan. Zoom dikontrol via tombol dedicated di toolbar.
+- **Reset zoom paksa di setiap flip**: Hapus auto `resetTransform()` di prev/next handler `FlipbookZoomView` (tidak relevan setelah drop react-zoom-pan-pinch).
+- **Spread mismatch di zoom view two-page mode**: Logic `showSpread = !isCover && !isLast && ...` salah karena `FlipbookNormalView` tidak set `showCover` di HTMLFlipBook — setiap posisi adalah left page dari spread. Sederhanakan ke `isTwoPage && currentPage + 1 < numPages`.
+- **`fetchPriority` warning di OptimizedImage**: React 18 tidak kenali camelCase prop, log warning di console saat reload home page. Spread lowercase HTML attribute jadi solusi.
+- **`ref is not a prop` warning di react-zoom-pan-pinch v4**: Lib v4.0.3 ditulis untuk React 19 di mana `ref` adalah prop biasa. Di React 18, internal `_this.props.ref` undefined dan trigger warning saat masuk zoom mode. Resolved dengan akhirnya drop dependency.
+- **Flexbox + overflow clip top/left**: Saat zoom 150-200% di Layar Penuh, bagian atas/kiri halaman tidak bisa di-scroll. Bug klasik `align-items: center` + child overflow parent. Fix: `align-items: safe center` + `justify-content: safe center` (browser fallback ke `start` saat overflow).
+- **`onTransformed` typo di react-zoom-pan-pinch**: Prop salah eja (camelCase past tense vs `onTransform`) jadi callback nggak pernah fire — scale state stuck di 1, tombol disable check broken. Fix sebelum drop dependency.
+- **Test `book-utils` build path**: Update assertion `/api/v1/books/sample-book/pdf` → `/read` (sebelumnya stale dari fix IDM bypass di v0.7.2).
+- **ESLint ignore template skill files**: Tambah `.agents`, `.kiro`, `.pi-lens` ke ignores di `eslint.config.js` — lint sebelumnya gagal karena template `tailwind-v4-shadcn` di skill directories.
+
+### Removed
+- **`react-zoom-pan-pinch`**: Drop dari `package.json` dan dependency tree. Bundle precache turun ~33KB. Fungsi yang sebelumnya pakai lib (pan/zoom overlay) sekarang native via HTMLFlipBook + CSS transform + drag-to-pan handler kustom.
+
+---
+
 ## [0.7.2] - 2026-05-10
 
 ### Fixed
