@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
+import { StorageUsageBar } from "@/components/books/StorageUsageBar";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -19,6 +20,7 @@ import {
 import {
 	deleteAllBooks,
 	deleteBook,
+	deleteOldestBooks,
 	formatBytes,
 	getStorageStats,
 	listCachedBooks,
@@ -32,6 +34,7 @@ export function OfflineBooksPage() {
 	const [stats, setStats] = useState<StorageStats | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [confirmClear, setConfirmClear] = useState(false);
+	const [confirmEvictOldest, setConfirmEvictOldest] = useState(false);
 	const [pendingDelete, setPendingDelete] = useState<CachedBookMeta | null>(
 		null,
 	);
@@ -113,6 +116,15 @@ export function OfflineBooksPage() {
 		toast.success("Semua buku offline dihapus");
 	};
 
+	const handleEvictOldest = async () => {
+		const evictCount = Math.max(1, Math.ceil(books.length / 3));
+		const removed = await deleteOldestBooks(evictCount);
+		setConfirmEvictOldest(false);
+		if (removed.length > 0) {
+			toast.success(`${removed.length} buku terlama dihapus dari HP`);
+		}
+	};
+
 	const totalLabel = useMemo(() => {
 		if (!stats) return "";
 		const used = formatBytes(stats.totalBytes);
@@ -122,6 +134,13 @@ export function OfflineBooksPage() {
 				: null;
 		return free ? `${used} digunakan · ${free} tersedia` : `${used} digunakan`;
 	}, [stats]);
+
+	const evictCandidateCount = useMemo(
+		() => Math.max(1, Math.ceil(books.length / 3)),
+		[books.length],
+	);
+	const nearQuota =
+		stats !== null && stats.quota > 0 && stats.usage / stats.quota > 0.9;
 
 	return (
 		<div className="flex min-h-screen flex-col bg-brand-background text-brand-text">
@@ -143,12 +162,32 @@ export function OfflineBooksPage() {
 						<p className="max-w-2xl text-brand-text-muted">
 							Buku-buku ini tersimpan di HP Anda dan bisa dibuka tanpa koneksi
 							internet.
-							{stats && stats.count > 0 && (
-								<span className="ml-1 font-medium text-brand-text">
-									{totalLabel}
-								</span>
-							)}
 						</p>
+						{stats && stats.count > 0 && (
+							<div className="mt-5 max-w-2xl rounded-xl border border-stone-200 bg-white p-4 shadow-soft">
+								<StorageUsageBar stats={stats} />
+								{books.length >= 3 && (
+									<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
+										<span className="text-xs text-brand-text-muted">
+											Butuh ruang? Hapus buku terlama dulu.
+										</span>
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={() => setConfirmEvictOldest(true)}
+											className={
+												nearQuota
+													? "border-red-200 text-red-700 hover:bg-red-50"
+													: undefined
+											}
+										>
+											<Trash2 className="mr-2 h-3.5 w-3.5" />
+											Hapus {evictCandidateCount} terlama
+										</Button>
+									</div>
+								)}
+							</div>
+						)}
 					</div>
 
 					{loading ? (
@@ -283,6 +322,48 @@ export function OfflineBooksPage() {
 							className="bg-red-600 hover:bg-red-700"
 						>
 							Hapus Semua
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+
+			<AlertDialog
+				open={confirmEvictOldest}
+				onOpenChange={setConfirmEvictOldest}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>
+							Hapus {evictCandidateCount} buku terlama?
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							Buku berikut paling lama tidak dibaca dan akan dihapus dari HP
+							Anda. Anda tetap bisa menyimpan ulang ketika online.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<ul className="max-h-48 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm">
+						{[...books]
+							.sort((a, b) => a.lastReadAt - b.lastReadAt)
+							.slice(0, evictCandidateCount)
+							.map((book) => (
+								<li
+									key={book.slug}
+									className="flex items-center justify-between gap-2 py-1"
+								>
+									<span className="truncate text-brand-text">{book.title}</span>
+									<span className="shrink-0 text-xs text-brand-text-muted">
+										{formatBytes(book.size)}
+									</span>
+								</li>
+							))}
+					</ul>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Batal</AlertDialogCancel>
+						<AlertDialogAction
+							onClick={handleEvictOldest}
+							className="bg-red-600 hover:bg-red-700"
+						>
+							Hapus Terlama
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
