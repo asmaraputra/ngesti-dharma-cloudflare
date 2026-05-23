@@ -7,6 +7,19 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## [0.8.0] - 2026-05-23
+
+### Added
+- **Tombol Simpan Offline langsung di kartu BooksPage**: User tidak perlu lagi buka reader untuk menyimpan buku. Tombol compact muncul di pojok kanan-bawah cover setiap kartu. Klik buka dialog konfirmasi (probe ukuran via HEAD) tanpa navigasi ke reader. Reuse `SaveOfflineButton` dengan prop baru `hideWhenCached` supaya tidak duplikasi UI saat sudah cached (badge `OfflineIndicator` sudah cukup).
+- **Notifikasi versi baru untuk buku yang sudah cached**: Saat user buka buku offline, freshness check otomatis bandingkan cached `Last-Modified` vs server. Kalau server lebih baru (toleransi drift 5 detik), banner amber `role="status"` muncul di atas reader: "Versi baru tersedia. Perbarui untuk mendapatkan revisi terbaru." Tap **Perbarui** trigger re-download — IDB record di-overwrite, banner unmount via BroadcastChannel `'saved'`. Tombol dismiss "Tutup notifikasi" untuk hide selama session.
+- **Visualisasi penggunaan storage di OfflineBooksPage**: Ganti label teks dengan progress bar visual (`role="progressbar"` + `aria-valuenow` + `aria-label`). Warna shift hijau → kuning → merah saat user mendekati quota browser (threshold 70% / 90%). Card storage tampilkan: total used vs quota, persen terpakai, sisa ruang, jumlah buku, dan ukuran buku-buku ini. Fallback ke teks plain saat `navigator.storage.estimate()` tidak tersedia (Firefox private mode, browser lama).
+- **Tombol "Hapus N terlama"**: Saat user punya ≥3 buku tersimpan, muncul tombol di card storage untuk hapus N buku paling lama tidak dibaca (N = ⌈books / 3⌉, sorted by `lastReadAt` ascending). AlertDialog konfirmasi tampilkan judul-judul yang akan kena evict + ukuran masing-masing supaya user tahu persis yang dihapus. Helper `deleteOldestBooks(n)` di `lib/offline-books.ts` execute single transaction + broadcast per slug.
+
+### Changed
+- **Untrack agent tooling artifacts dari git**: Folder `.pi/`, `.pi-lens/`, `.kiro/` (skill packs, lens caches, orchestrator config) di-untrack dari index dan ditambah ke `.gitignore`. Sebelumnya churn diff tiap session + bloat repo dengan ~953 file dokumentasi internal yang bukan kode produk. File tetap di disk untuk tooling.
+
+---
+
 ## [0.7.3] - 2026-05-23
 
 ### Added

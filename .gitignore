@@ -53,3 +53,7 @@ migrations/backup.sql
 .pi-lens/
 .kiro/
 
+# Playwright MCP testing artifacts (logs, snapshots, screenshots)
+.playwright-mcp/
+prod-*.png
+

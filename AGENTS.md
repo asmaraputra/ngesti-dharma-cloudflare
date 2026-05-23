@@ -142,13 +142,14 @@ Domain `ngesti-dharma.com` dibeli dari Spaceship.com dan dikonfigurasi dengan Cl
 
 ```
 ├─ src/               → React frontend (pages, components, hooks)
-│  ├─ components/books/ → CleanFlipbookReader, FlipbookNormalView, FlipbookZoomView, PdfFlipbook, SaveOfflineButton, OfflineIndicator, OfflineFirstTimeHint
+│  ├─ components/books/ → CleanFlipbookReader, FlipbookNormalView, FlipbookZoomView, PdfFlipbook, SaveOfflineButton, OfflineIndicator, OfflineFirstTimeHint, StaleBookBanner, StorageUsageBar
 │  ├─ lib/book-progress.ts → localStorage reading-progress utility (resume + %)
-│  ├─ lib/offline-books.ts → IndexedDB layer for offline PDF caching + BroadcastChannel sync
+│  ├─ lib/offline-books.ts → IndexedDB layer for offline PDF caching + BroadcastChannel sync (CRUD, deleteOldestBooks, getStorageStats, requestPersistentStorage)
 │  ├─ lib/pwa-register.ts → Service Worker registration with auto-update
 │  ├─ hooks/use-online.ts → navigator.onLine tracker
 │  ├─ hooks/use-cached-book-slugs.ts → cached book slug list from IndexedDB
 │  ├─ hooks/use-offline-book.ts → save/remove/cancel offline book with progress
+│  ├─ hooks/use-offline-book-freshness.ts → HEAD-based stale check vs cached Last-Modified
 │  ├─ sw.ts             → Custom service worker (Workbox injectManifest)
 │  └─ pages/            → BookReaderPage, BooksPage, AdminBooksPage, OfflineBooksPage
 ├─ worker/           → Hono backend (runs on Cloudflare Workers)
@@ -533,10 +534,14 @@ useEffect(() => {
 - **Per-card badge**: BooksPage shows `% dibaca` or `Selesai` (≥100%); CTA flips between `Baca` and `Lanjutkan`
 
 **Offline Reading & PWA:**
-- **IndexedDB** (`pwa-offline-books` DB, `books` store): stores PDF blob, cover blob, title, slug, savedAt
+- **IndexedDB** (`ngesti-dharma-offline` DB, `books` store): stores PDF blob, cover blob, title, slug, size, updatedAt (= server's Last-Modified at save time), cachedAt, lastReadAt
 - **`useOfflineBook` hook**: save/remove/cancel with progress tracking via streaming fetch + AbortController
-- **`SaveOfflineButton`**: in reader toolbar (via `extraToolbarSlot`), shows progress bar during caching, dialog for save/remove confirmation
-- **`OfflineBooksPage`** (`/buku/offline`): list cached books with cover preview, total storage size, delete single/all
+- **`useOfflineBookFreshness` hook**: HEAD `/api/v1/books/:slug/read`, compare server `Last-Modified` vs cached `updatedAt` with 5s drift tolerance. Returns `unknown | checking | fresh | stale`. Only fires when `online && cached`. Auto-rechecks via BroadcastChannel `'saved'` event after refresh.
+- **`SaveOfflineButton`**: dual placement — in reader toolbar (via `extraToolbarSlot`) AND in BooksPage cards (via `variant="compact"` + `hideWhenCached`). Shows progress bar during caching, dialog for save/remove confirmation. Card placement uses `e.preventDefault()` + `e.stopPropagation()` wrapper so clicking the save button doesn't navigate to the reader.
+- **`StaleBookBanner`**: amber `role="status"` banner above reader when freshness state = `stale`. "Perbarui" button triggers `useOfflineBook.save()` which overwrites the IDB record (idb.put = upsert). Dismiss button hides for the session.
+- **`StorageUsageBar`**: visual progress bar at top of OfflineBooksPage. Tone shifts green/amber/red based on `usage / quota` ratio (thresholds 70% / 90%). `role="progressbar"` + `aria-valuenow` + `aria-label` accessible. Falls back to plain text when `navigator.storage.estimate()` unavailable (Firefox private mode).
+- **`deleteOldestBooks(n)`**: helper in `lib/offline-books.ts` — sort by `lastReadAt` ascending, batch delete via single transaction, broadcast `'removed'` per slug. Wired to "Hapus N terlama" button on OfflineBooksPage (gated `books.length >= 3`, N = `⌈books.length / 3⌉`).
+- **`OfflineBooksPage`** (`/buku/offline`): list cached books with cover preview, StorageUsageBar, evict-oldest action, delete single/all
 - **`OfflineBanner`**: non-sticky banner shown when `navigator.onLine === false`
 - **`OfflineIndicator`**: badge on BooksPage cards showing "Tersedia offline"
 - **Service Worker** (`src/sw.ts`): Workbox `injectManifest`, precaches app shell, runtime caches metadata/covers/images/fonts
