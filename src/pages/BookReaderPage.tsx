@@ -11,11 +11,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { CleanFlipbookReader } from "@/components/books/CleanFlipbookReader";
 import { SaveOfflineButton } from "@/components/books/SaveOfflineButton";
+import { StaleBookBanner } from "@/components/books/StaleBookBanner";
 
 // Hard cap on the PDF fetch. Without this, a stalled connection leaves the
 // reader in an indefinite "Memuat buku…" state with no recovery path.
 const PDF_FETCH_TIMEOUT_MS = 60_000;
 import { OfflineFirstTimeHint } from "@/components/books/OfflineFirstTimeHint";
+import { useOfflineBook } from "@/hooks/use-offline-book";
+import { useOfflineBookFreshness } from "@/hooks/use-offline-book-freshness";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { getBookProgress, setBookProgress } from "@/lib/book-progress";
@@ -210,6 +213,15 @@ export function BookReaderPage() {
 		[activeBook],
 	);
 
+	// Offline freshness check: when the user opens a cached book while online,
+	// quietly compare the cached Last-Modified against the server. If a newer
+	// version exists, surface a non-intrusive "Perbarui" banner above the reader.
+	const freshness = useOfflineBookFreshness(slug);
+	const { save: refreshOfflineCopy, isCaching: isRefreshingOffline } =
+		useOfflineBook(activeBook);
+	const showStaleBanner =
+		freshness.state === "stale" && Boolean(activeBook) && online;
+
 	return (
 		<div className="flex h-dvh flex-col overflow-hidden bg-stone-950 text-white">
 			<div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-stone-950/90 px-3 backdrop-blur-sm sm:px-4">
@@ -316,15 +328,23 @@ export function BookReaderPage() {
 						</div>
 					</div>
 				) : (
-					<div className="relative h-full">
-						<CleanFlipbookReader
-							pdfUrl={activeBook.pdfUrl}
-							pdfData={pdfData ?? undefined}
-							title={activeBook.title}
-							initialPage={initialPage}
-							onPageChange={handlePageChange}
-							extraToolbarSlot={readerToolbarSlot}
-						/>
+					<div className="relative flex h-full flex-col">
+						{showStaleBanner && (
+							<StaleBookBanner
+								isRefreshing={isRefreshingOffline}
+								onRefresh={() => void refreshOfflineCopy()}
+							/>
+						)}
+						<div className="min-h-0 flex-1">
+							<CleanFlipbookReader
+								pdfUrl={activeBook.pdfUrl}
+								pdfData={pdfData ?? undefined}
+								title={activeBook.title}
+								initialPage={initialPage}
+								onPageChange={handlePageChange}
+								extraToolbarSlot={readerToolbarSlot}
+							/>
+						</div>
 						<OfflineFirstTimeHint />
 					</div>
 				)}
