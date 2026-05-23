@@ -1,4 +1,0 @@
-{
-  "signature": "src/components/books/CleanFlipbookReader.tsx::Unresolved from this turn — src/components/books/CleanFlipbookReader.tsx:\n🔴 STOP — 2 issue(s) must be fixed:\n  L501: 'flipNextInstant' is declared but its value is never read.\n    💡 Fix: Remove the unused declaration or rename with '_' prefix if intentionally unused.\n  L505: 'flipPrevInstant' is declared but its value is never read.\n    💡 Fix: Remove the unused declaration or rename with '_' prefix if intentionally unused.\n\nℹ️ Advisory — no action required this turn:\n⚠️ Newly unused exports in modified files — check if callers need updating (Knip):\n  src/components/books/CleanFlipbookReader.tsx:662 — default\n",
-  "sessionId": "lens-mpgubio3-4540f6a6"
-}
