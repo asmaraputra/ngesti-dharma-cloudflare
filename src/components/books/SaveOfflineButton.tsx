@@ -1,222 +1,262 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CloudCheck, CloudOff, Download, Loader2, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CloudCheck, CloudOff, Download, Loader2, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { useOfflineBook } from '@/hooks/use-offline-book';
-import { useOnline } from '@/hooks/use-online';
-import { formatBytes, getStorageStats } from '@/lib/offline-books';
-import { cn } from '@/lib/utils';
-import type { DigitalBook } from '@shared/types';
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { useOfflineBook } from "@/hooks/use-offline-book";
+import { useOnline } from "@/hooks/use-online";
+import { formatBytes, getStorageStats } from "@/lib/offline-books";
+import { cn } from "@/lib/utils";
+import type { DigitalBook } from "@shared/types";
 
 interface SaveOfflineButtonProps {
-  book: DigitalBook | null;
-  className?: string;
-  variant?: 'reader' | 'compact';
+	book: DigitalBook | null;
+	className?: string;
+	variant?: "reader" | "compact";
+	/**
+	 * When true, render nothing if the book is already cached.
+	 * Used in card placements where the OfflineIndicator badge already
+	 * communicates the cached state — a second affordance would crowd
+	 * the card and risk accidental taps on the remove dialog.
+	 */
+	hideWhenCached?: boolean;
 }
 
 const LARGE_PDF_THRESHOLD = 40 * 1024 * 1024; // 40 MB
 const SOFT_BOOK_LIMIT = 30;
 
-export function SaveOfflineButton({ book, className, variant = 'reader' }: SaveOfflineButtonProps) {
-  const online = useOnline();
-  const { isCached, isCaching, progress, error, save, remove, cancel } = useOfflineBook(book);
-  const [showSaveDialog, setShowSaveDialog] = useState(false);
-  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
-  const [estimatedSize, setEstimatedSize] = useState<number | null>(null);
-  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+export function SaveOfflineButton({
+	book,
+	className,
+	variant = "reader",
+	hideWhenCached = false,
+}: SaveOfflineButtonProps) {
+	const online = useOnline();
+	const { isCached, isCaching, progress, error, save, remove, cancel } =
+		useOfflineBook(book);
+	const [showSaveDialog, setShowSaveDialog] = useState(false);
+	const [showRemoveDialog, setShowRemoveDialog] = useState(false);
+	const [estimatedSize, setEstimatedSize] = useState<number | null>(null);
+	const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
-  const handleOpenSave = async () => {
-    if (!book || !online) return;
-    setEstimatedSize(null);
-    setStorageWarning(null);
+	const handleOpenSave = async () => {
+		if (!book || !online) return;
+		setEstimatedSize(null);
+		setStorageWarning(null);
 
-    // Probe size + storage stats in parallel
-    const [head, stats] = await Promise.all([
-      fetch(book.pdfUrl, { method: 'HEAD', credentials: 'include' }).catch(() => null),
-      getStorageStats(),
-    ]);
-    if (head?.ok) {
-      const lengthHeader = head.headers.get('Content-Length');
-      const length = lengthHeader ? Number(lengthHeader) : 0;
-      if (length > 0) setEstimatedSize(length);
-    }
-    if (stats.quota > 0 && stats.usage / stats.quota > 0.9) {
-      setStorageWarning(
-        'Memori HP hampir penuh. Hapus beberapa buku tersimpan dulu sebelum menambah baru.',
-      );
-    } else if (stats.count >= SOFT_BOOK_LIMIT) {
-      setStorageWarning(
-        `Anda sudah menyimpan ${stats.count} buku. Pertimbangkan menghapus beberapa supaya HP tidak penuh.`,
-      );
-    }
-    setShowSaveDialog(true);
-  };
+		// Probe size + storage stats in parallel
+		const [head, stats] = await Promise.all([
+			fetch(book.pdfUrl, { method: "HEAD", credentials: "include" }).catch(
+				() => null,
+			),
+			getStorageStats(),
+		]);
+		if (head?.ok) {
+			const lengthHeader = head.headers.get("Content-Length");
+			const length = lengthHeader ? Number(lengthHeader) : 0;
+			if (length > 0) setEstimatedSize(length);
+		}
+		if (stats.quota > 0 && stats.usage / stats.quota > 0.9) {
+			setStorageWarning(
+				"Memori HP hampir penuh. Hapus beberapa buku tersimpan dulu sebelum menambah baru.",
+			);
+		} else if (stats.count >= SOFT_BOOK_LIMIT) {
+			setStorageWarning(
+				`Anda sudah menyimpan ${stats.count} buku. Pertimbangkan menghapus beberapa supaya HP tidak penuh.`,
+			);
+		}
+		setShowSaveDialog(true);
+	};
 
-  const handleConfirmSave = async () => {
-    setShowSaveDialog(false);
-    if (!book) return;
-    await save(estimatedSize ?? undefined);
-  };
+	const handleConfirmSave = async () => {
+		setShowSaveDialog(false);
+		if (!book) return;
+		await save(estimatedSize ?? undefined);
+	};
 
-  const handleConfirmRemove = async () => {
-    setShowRemoveDialog(false);
-    await remove();
-    toast.success('Buku dihapus dari penyimpanan offline');
-  };
+	const handleConfirmRemove = async () => {
+		setShowRemoveDialog(false);
+		await remove();
+		toast.success("Buku dihapus dari penyimpanan offline");
+	};
 
-  // Show error toasts
-  useEffect(() => {
-    if (error) toast.error(error);
-  }, [error]);
+	// Show error toasts
+	useEffect(() => {
+		if (error) toast.error(error);
+	}, [error]);
 
-  // Show success toast when caching transitions from active → cached
-  const wasCachingRef = useRef(false);
-  useEffect(() => {
-    if (wasCachingRef.current && !isCaching && isCached && !error) {
-      toast.success('Buku tersimpan. Sekarang bisa dibaca tanpa internet.');
-    }
-    wasCachingRef.current = isCaching;
-  }, [isCaching, isCached, error]);
+	// Show success toast when caching transitions from active → cached
+	const wasCachingRef = useRef(false);
+	useEffect(() => {
+		if (wasCachingRef.current && !isCaching && isCached && !error) {
+			toast.success("Buku tersimpan. Sekarang bisa dibaca tanpa internet.");
+		}
+		wasCachingRef.current = isCaching;
+	}, [isCaching, isCached, error]);
 
-  const sizeLabel = useMemo(() => {
-    if (estimatedSize && estimatedSize > 0) return formatBytes(estimatedSize);
-    if (book?.pageCount) return `kira-kira ${formatBytes(book.pageCount * 50 * 1024)}`;
-    return 'beberapa MB';
-  }, [estimatedSize, book?.pageCount]);
+	const sizeLabel = useMemo(() => {
+		if (estimatedSize && estimatedSize > 0) return formatBytes(estimatedSize);
+		if (book?.pageCount)
+			return `kira-kira ${formatBytes(book.pageCount * 50 * 1024)}`;
+		return "beberapa MB";
+	}, [estimatedSize, book?.pageCount]);
 
-  const isLarge = estimatedSize !== null && estimatedSize > LARGE_PDF_THRESHOLD;
+	const isLarge = estimatedSize !== null && estimatedSize > LARGE_PDF_THRESHOLD;
 
-  // ---- Render states ----
-  const buttonClasses = cn(
-    'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 disabled:opacity-50',
-    variant === 'reader'
-      ? 'text-stone-200 hover:bg-white/10 hover:text-white'
-      : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50',
-    className,
-  );
+	// ---- Render states ----
+	const buttonClasses = cn(
+		"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 disabled:opacity-50",
+		variant === "reader"
+			? "text-stone-200 hover:bg-white/10 hover:text-white"
+			: "border border-stone-200 bg-white text-stone-700 hover:bg-stone-50",
+		className,
+	);
 
-  if (!book) return null;
+	if (!book) return null;
 
-  // Caching state
-  if (isCaching) {
-    return (
-      <div className={cn('inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm', variant === 'reader' ? 'text-stone-200' : 'text-stone-700', className)}>
-        <Loader2 className="h-4 w-4 animate-spin text-brand-accent" />
-        <span className="tabular-nums">
-          {progress.mode === 'percent' && progress.total > 0
-            ? `${progress.percent}%`
-            : `${formatBytes(progress.loaded)}`}
-        </span>
-        <button
-          type="button"
-          onClick={cancel}
-          aria-label="Batal menyimpan"
-          className="rounded p-1 hover:bg-white/10"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
-    );
-  }
+	// Caching state
+	if (isCaching) {
+		return (
+			<div
+				className={cn(
+					"inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm",
+					variant === "reader" ? "text-stone-200" : "text-stone-700",
+					className,
+				)}
+			>
+				<Loader2 className="h-4 w-4 animate-spin text-brand-accent" />
+				<span className="tabular-nums">
+					{progress.mode === "percent" && progress.total > 0
+						? `${progress.percent}%`
+						: `${formatBytes(progress.loaded)}`}
+				</span>
+				<button
+					type="button"
+					onClick={cancel}
+					aria-label="Batal menyimpan"
+					className="rounded p-1 hover:bg-white/10"
+				>
+					<X className="h-3.5 w-3.5" />
+				</button>
+			</div>
+		);
+	}
 
-  // Cached state — clicking opens remove dialog
-  if (isCached) {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={() => setShowRemoveDialog(true)}
-          className={cn(buttonClasses, variant === 'reader' && 'text-emerald-300 hover:text-emerald-200')}
-          title="Buku tersimpan offline. Klik untuk hapus."
-        >
-          <CloudCheck className="h-4 w-4" />
-          <span className="hidden sm:inline">Tersimpan</span>
-        </button>
-        <Dialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Hapus dari HP?</DialogTitle>
-              <DialogDescription>
-                Buku <span className="font-semibold">{book.title}</span> akan dihapus dari
-                penyimpanan offline. Anda tetap bisa membaca buku ini secara online.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="gap-2 sm:gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setShowRemoveDialog(false)}
-                className="min-w-24"
-              >
-                Batal
-              </Button>
-              <Button variant="destructive" onClick={handleConfirmRemove} className="min-w-24">
-                Hapus
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </>
-    );
-  }
+	// Cached state — clicking opens remove dialog
+	if (isCached) {
+		if (hideWhenCached) return null;
+		return (
+			<>
+				<button
+					type="button"
+					onClick={() => setShowRemoveDialog(true)}
+					className={cn(
+						buttonClasses,
+						variant === "reader" && "text-emerald-300 hover:text-emerald-200",
+					)}
+					title="Buku tersimpan offline. Klik untuk hapus."
+				>
+					<CloudCheck className="h-4 w-4" />
+					<span className="hidden sm:inline">Tersimpan</span>
+				</button>
+				<Dialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
+					<DialogContent>
+						<DialogHeader>
+							<DialogTitle>Hapus dari HP?</DialogTitle>
+							<DialogDescription>
+								Buku <span className="font-semibold">{book.title}</span> akan
+								dihapus dari penyimpanan offline. Anda tetap bisa membaca buku
+								ini secara online.
+							</DialogDescription>
+						</DialogHeader>
+						<DialogFooter className="gap-2 sm:gap-2">
+							<Button
+								variant="outline"
+								onClick={() => setShowRemoveDialog(false)}
+								className="min-w-24"
+							>
+								Batal
+							</Button>
+							<Button
+								variant="destructive"
+								onClick={handleConfirmRemove}
+								className="min-w-24"
+							>
+								Hapus
+							</Button>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
+			</>
+		);
+	}
 
-  // Idle state
-  return (
-    <>
-      <button
-        type="button"
-        onClick={handleOpenSave}
-        disabled={!online}
-        className={buttonClasses}
-        title={online ? 'Simpan buku ini ke HP' : 'Butuh internet untuk menyimpan'}
-        data-offline-save-trigger
-      >
-        {online ? <Download className="h-4 w-4" /> : <CloudOff className="h-4 w-4" />}
-        <span className="hidden sm:inline">{online ? 'Simpan offline' : 'Offline'}</span>
-      </button>
-      <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Simpan ke HP?</DialogTitle>
-            <DialogDescription className="space-y-2">
-              <span className="block">
-                Buku <span className="font-semibold">{book.title}</span> akan disimpan di HP
-                Anda — ukuran <span className="font-semibold">{sizeLabel}</span>. Setelah
-                tersimpan, Anda bisa membacanya tanpa internet.
-              </span>
-              {isLarge && (
-                <span className="block rounded-md bg-amber-50 px-3 py-2 text-amber-800">
-                  Buku ini cukup besar. Pastikan memori HP Anda cukup.
-                </span>
-              )}
-              {storageWarning && (
-                <span className="block rounded-md bg-amber-50 px-3 py-2 text-amber-800">
-                  {storageWarning}
-                </span>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowSaveDialog(false)}
-              className="min-w-24"
-            >
-              Batal
-            </Button>
-            <Button onClick={handleConfirmSave} className="min-w-24">
-              Simpan ke HP
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+	// Idle state
+	return (
+		<>
+			<button
+				type="button"
+				onClick={handleOpenSave}
+				disabled={!online}
+				className={buttonClasses}
+				title={
+					online ? "Simpan buku ini ke HP" : "Butuh internet untuk menyimpan"
+				}
+				data-offline-save-trigger
+			>
+				{online ? (
+					<Download className="h-4 w-4" />
+				) : (
+					<CloudOff className="h-4 w-4" />
+				)}
+				<span className="hidden sm:inline">
+					{online ? "Simpan offline" : "Offline"}
+				</span>
+			</button>
+			<Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Simpan ke HP?</DialogTitle>
+						<DialogDescription className="space-y-2">
+							<span className="block">
+								Buku <span className="font-semibold">{book.title}</span> akan
+								disimpan di HP Anda — ukuran{" "}
+								<span className="font-semibold">{sizeLabel}</span>. Setelah
+								tersimpan, Anda bisa membacanya tanpa internet.
+							</span>
+							{isLarge && (
+								<span className="block rounded-md bg-amber-50 px-3 py-2 text-amber-800">
+									Buku ini cukup besar. Pastikan memori HP Anda cukup.
+								</span>
+							)}
+							{storageWarning && (
+								<span className="block rounded-md bg-amber-50 px-3 py-2 text-amber-800">
+									{storageWarning}
+								</span>
+							)}
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter className="gap-2 sm:gap-2">
+						<Button
+							variant="outline"
+							onClick={() => setShowSaveDialog(false)}
+							className="min-w-24"
+						>
+							Batal
+						</Button>
+						<Button onClick={handleConfirmSave} className="min-w-24">
+							Simpan ke HP
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
 }

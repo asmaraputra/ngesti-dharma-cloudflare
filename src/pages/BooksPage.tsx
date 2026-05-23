@@ -27,6 +27,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { OfflineIndicator } from "@/components/books/OfflineIndicator";
+import { SaveOfflineButton } from "@/components/books/SaveOfflineButton";
 import { useCachedBookSlugs } from "@/hooks/use-cached-book-slugs";
 import { useOnline } from "@/hooks/use-online";
 import { api } from "@/lib/api-client";
@@ -251,6 +252,22 @@ export function BooksPage() {
 													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-stone-900/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
 														{progress}% dibaca
 													</span>
+												)}
+												{online && !isCached && (
+													<div
+														className="absolute right-2 bottom-2"
+														onClick={(e) => {
+															e.preventDefault();
+															e.stopPropagation();
+														}}
+													>
+														<SaveOfflineButton
+															book={book}
+															variant="compact"
+															hideWhenCached
+															className="shadow-md"
+														/>
+													</div>
 												)}
 											</div>
 											<div className="space-y-2 p-4">
