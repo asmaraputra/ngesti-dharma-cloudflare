@@ -1,276 +1,336 @@
-import { Hono } from 'hono';
-import type { Env } from '../core-utils';
-import { ok, bad, notFound, internalError, sanitizeString, sanitizeHtml, isValidUrl, isValidSlug } from '../core-utils';
-import { isAuthenticated, requireAuthCompat } from '../middleware/auth';
-import type { Article } from '@shared/types';
+import { Hono } from "hono";
+import type { Env } from "../core-utils";
+import {
+	ok,
+	bad,
+	notFound,
+	internalError,
+	sanitizeString,
+	sanitizeHtml,
+	isValidUrl,
+	isValidSlug,
+} from "../core-utils";
+import { isAuthenticated, requireAuthCompat } from "../middleware/auth";
+import type { Article } from "@shared/types";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
 // Cache TTL constants (seconds)
-const CACHE_TTL_LIST = 60;      // 1 min for article list (can change with new posts)
-const CACHE_TTL_DETAIL = 300;   // 5 min for article detail (rarely changes)
+const CACHE_TTL_LIST = 60; // 1 min for article list (can change with new posts)
+const CACHE_TTL_DETAIL = 300; // 5 min for article detail (rarely changes)
 
 export function articleRoutes(app: Hono<{ Bindings: Env }>) {
-  app.get('/articles', async (c) => {
-    try {
-      const page = parseInt(c.req.query('page') || String(DEFAULT_PAGE));
-      const limit = Math.min(parseInt(c.req.query('limit') || String(DEFAULT_LIMIT)), MAX_LIMIT);
-      const includeDrafts = c.req.query('include_drafts') === 'true' && await isAuthenticated(c);
-      const search = c.req.query('search')?.trim() || '';
-      const category = c.req.query('category')?.trim() || '';
+	app.get("/articles", async (c) => {
+		try {
+			const page = parseInt(c.req.query("page") || String(DEFAULT_PAGE));
+			const limit = Math.min(
+				parseInt(c.req.query("limit") || String(DEFAULT_LIMIT)),
+				MAX_LIMIT,
+			);
+			const includeDrafts =
+				c.req.query("include_drafts") === "true" && (await isAuthenticated(c));
+			const search = c.req.query("search")?.trim() || "";
+			const category = c.req.query("category")?.trim() || "";
 
-      const offset = (page - 1) * limit;
+			const offset = (page - 1) * limit;
 
-      // Build WHERE conditions
-      const conditions: string[] = [];
-      const bindValues: (string | number)[] = [];
+			// Build WHERE conditions
+			const conditions: string[] = [];
+			const bindValues: (string | number)[] = [];
 
-      if (!includeDrafts) {
-        conditions.push("(status = 'published' OR status IS NULL)");
-      }
+			if (!includeDrafts) {
+				conditions.push("(status = 'published' OR status IS NULL)");
+			}
 
-      if (search) {
-        // Prefer prefix-match on title/excerpt (can use index), content LIKE is last resort
-        conditions.push("(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)");
-        const searchPattern = `%${search}%`;
-        bindValues.push(searchPattern, searchPattern, searchPattern);
-      }
+			if (search) {
+				// Prefer prefix-match on title/excerpt (can use index), content LIKE is last resort
+				conditions.push("(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)");
+				const searchPattern = `%${search}%`;
+				bindValues.push(searchPattern, searchPattern, searchPattern);
+			}
 
-      if (category) {
-        conditions.push("category = ?");
-        bindValues.push(category);
-      }
+			if (category) {
+				conditions.push("category = ?");
+				bindValues.push(category);
+			}
 
-      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+			const whereClause =
+				conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-      // Single query using COUNT(*) OVER() window function to avoid second round-trip
-      const queryBindValues = [...bindValues, limit, offset];
-      const { results } = await c.env.DB.prepare(
-        `SELECT *, COUNT(*) OVER() as _total FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`
-      ).bind(...queryBindValues).all<Article & { _total: number }>();
+			// Single query using COUNT(*) OVER() window function to avoid second round-trip
+			const queryBindValues = [...bindValues, limit, offset];
+			const { results } = await c.env.DB.prepare(
+				`SELECT *, COUNT(*) OVER() as _total FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`,
+			)
+				.bind(...queryBindValues)
+				.all<Article & { _total: number }>();
 
-      const total = results?.[0]?._total ?? 0;
-      // Strip _total from result objects before returning
-      const articles = results?.map(({ _total: _, ...rest }) => rest) ?? [];
+			const total = results?.[0]?._total ?? 0;
+			// Strip _total from result objects before returning
+			const articles = results?.map(({ _total: _, ...rest }) => rest) ?? [];
 
-      const response = ok(c, {
-        items: articles,
-        pagination: {
-          page,
-          limit,
-          total,
-          pages: Math.ceil(total / limit),
-        },
-      });
+			const response = ok(c, {
+				items: articles,
+				pagination: {
+					page,
+					limit,
+					total,
+					pages: Math.ceil(total / limit),
+				},
+			});
 
-      // Cache public article list (skip if drafts included or filtered — more dynamic)
-      if (!includeDrafts && !search) {
-        response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_LIST}, stale-while-revalidate=120`);
-      }
+			// Cache public article list (skip if drafts included or filtered — more dynamic)
+			if (!includeDrafts && !search) {
+				response.headers.set(
+					"Cache-Control",
+					`public, max-age=${CACHE_TTL_LIST}, stale-while-revalidate=120`,
+				);
+			}
 
-      return response;
-    } catch (error) {
-      return internalError(c, 'Failed to fetch articles', error);
-    }
-  });
+			return response;
+		} catch (error) {
+			return internalError(c, "Failed to fetch articles", error);
+		}
+	});
 
-  app.get('/articles/:slug', async (c) => {
-    const slug = c.req.param('slug');
+	app.get("/articles/:slug", async (c) => {
+		const slug = c.req.param("slug");
 
-    if (!isValidSlug(slug)) {
-      return bad(c, 'Invalid slug format. Use lowercase alphanumeric with hyphens only.');
-    }
+		if (!isValidSlug(slug)) {
+			return bad(
+				c,
+				"Invalid slug format. Use lowercase alphanumeric with hyphens only.",
+			);
+		}
 
-    try {
-      const authenticated = await isAuthenticated(c);
-      const { results } = await c.env.DB.prepare(
-        authenticated
-          ? 'SELECT * FROM articles WHERE slug = ?'
-          : "SELECT * FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)"
-      ).bind(slug).all<Article>();
+		try {
+			const authenticated = await isAuthenticated(c);
+			const { results } = await c.env.DB.prepare(
+				authenticated
+					? "SELECT * FROM articles WHERE slug = ?"
+					: "SELECT * FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
+			)
+				.bind(slug)
+				.all<Article>();
 
-      if (!results || results.length === 0) {
-        return notFound(c, 'Article not found');
-      }
+			if (!results || results.length === 0) {
+				return notFound(c, "Article not found");
+			}
 
-      const article = results[0];
-      const response = ok(c, article);
-      // Only cache published articles — drafts must not be served from cache
-      if (article.status !== 'draft') {
-        response.headers.set('Cache-Control', `public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`);
-      }
-      return response;
-    } catch (error) {
-      return internalError(c, 'Failed to fetch article', error);
-    }
-  });
+			const article = results[0];
+			const response = ok(c, article);
+			// Only cache published articles — drafts must not be served from cache
+			if (article.status !== "draft") {
+				response.headers.set(
+					"Cache-Control",
+					`public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`,
+				);
+			}
+			return response;
+		} catch (error) {
+			return internalError(c, "Failed to fetch article", error);
+		}
+	});
 
-  app.post('/articles', requireAuthCompat, async (c) => {
-    const articleData = await c.req.json<Article>();
+	app.post("/articles", requireAuthCompat, async (c) => {
+		const articleData = await c.req.json<Article>();
 
-    if (!articleData.slug || !articleData.title) {
-      return bad(c, 'Slug and title are required');
-    }
+		if (!articleData.slug || !articleData.title) {
+			return bad(c, "Slug and title are required");
+		}
 
-    if (!isValidSlug(articleData.slug)) {
-      return bad(c, 'Invalid slug format. Use lowercase alphanumeric with hyphens only.');
-    }
+		if (!isValidSlug(articleData.slug)) {
+			return bad(
+				c,
+				"Invalid slug format. Use lowercase alphanumeric with hyphens only.",
+			);
+		}
 
-    articleData.title = sanitizeString(articleData.title);
-    articleData.author = sanitizeString(articleData.author || '');
-    articleData.excerpt = sanitizeString(articleData.excerpt || '');
-    // Sanitize content to prevent XSS (using DOMPurify via sanitizeHtml)
-    articleData.content = sanitizeHtml(articleData.content || '');
+		articleData.title = sanitizeString(articleData.title);
+		articleData.author = sanitizeString(articleData.author || "");
+		articleData.excerpt = sanitizeString(articleData.excerpt || "");
+		// Sanitize content to prevent XSS (using DOMPurify via sanitizeHtml)
+		articleData.content = sanitizeHtml(articleData.content || "");
 
-    if (articleData.imageUrl && !isValidUrl(articleData.imageUrl)) {
-      return bad(c, 'Invalid or untrusted image URL');
-    }
+		if (
+			articleData.imageUrl &&
+			!isValidUrl(articleData.imageUrl, c.req.header("Host"))
+		) {
+			return bad(c, "Invalid or untrusted image URL");
+		}
 
-    try {
-      const { results: existing } = await c.env.DB.prepare(
-        'SELECT id FROM articles WHERE slug = ?'
-      ).bind(articleData.slug).all();
+		if (articleData.category) {
+			articleData.category = sanitizeString(articleData.category);
+		}
 
-      if (existing && existing.length > 0) {
-        return bad(c, 'Article with this slug already exists');
-      }
+		try {
+			const { results: existing } = await c.env.DB.prepare(
+				"SELECT id FROM articles WHERE slug = ?",
+			)
+				.bind(articleData.slug)
+				.all();
 
-      articleData.id = articleData.slug;
-      const status = articleData.status || 'published';
-      await c.env.DB.prepare(
-        `INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(
-        articleData.id,
-        articleData.slug,
-        articleData.title,
-        articleData.author,
-        articleData.date,
-        articleData.imageUrl,
-        articleData.excerpt,
-        articleData.content,
-        status
-      ).run();
+			if (existing && existing.length > 0) {
+				return bad(c, "Article with this slug already exists");
+			}
 
-      return ok(c, articleData);
-    } catch (error) {
-      return internalError(c, 'Failed to create article', error);
-    }
-  });
+			articleData.id = articleData.slug;
+			const status = articleData.status || "published";
+			await c.env.DB.prepare(
+				`INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content, status, category)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+				.bind(
+					articleData.id,
+					articleData.slug,
+					articleData.title,
+					articleData.author,
+					articleData.date,
+					articleData.imageUrl,
+					articleData.excerpt,
+					articleData.content,
+					status,
+					articleData.category ?? null,
+				)
+				.run();
 
-  app.put('/articles/:slug', requireAuthCompat, async (c) => {
-    const slug = c.req.param('slug');
+			return ok(c, articleData);
+		} catch (error) {
+			return internalError(c, "Failed to create article", error);
+		}
+	});
 
-    if (!isValidSlug(slug)) {
-      return bad(c, 'Invalid slug format');
-    }
+	app.put("/articles/:slug", requireAuthCompat, async (c) => {
+		const slug = c.req.param("slug");
 
-    const articleData = await c.req.json<Partial<Article>>();
+		if (!isValidSlug(slug)) {
+			return bad(c, "Invalid slug format");
+		}
 
-    if (articleData.title) {
-      articleData.title = sanitizeString(articleData.title);
-    }
-    if (articleData.author) {
-      articleData.author = sanitizeString(articleData.author);
-    }
-    if (articleData.excerpt) {
-      articleData.excerpt = sanitizeString(articleData.excerpt);
-    }
-    if (articleData.imageUrl && !isValidUrl(articleData.imageUrl)) {
-      return bad(c, 'Invalid or untrusted image URL');
-    }
+		const articleData = await c.req.json<Partial<Article>>();
 
-    try {
-      const updateFields: string[] = [];
-      const bindValues: (string | number | boolean | null)[] = [];
+		if (articleData.title) {
+			articleData.title = sanitizeString(articleData.title);
+		}
+		if (articleData.author) {
+			articleData.author = sanitizeString(articleData.author);
+		}
+		if (articleData.excerpt) {
+			articleData.excerpt = sanitizeString(articleData.excerpt);
+		}
+		if (
+			articleData.imageUrl &&
+			!isValidUrl(articleData.imageUrl, c.req.header("Host"))
+		) {
+			return bad(c, "Invalid or untrusted image URL");
+		}
+		if (articleData.category !== undefined && articleData.category !== null) {
+			articleData.category = sanitizeString(articleData.category);
+		}
 
-      if (articleData.title !== undefined) {
-        updateFields.push('title = ?');
-        bindValues.push(articleData.title);
-      }
-      if (articleData.author !== undefined) {
-        updateFields.push('author = ?');
-        bindValues.push(articleData.author);
-      }
-      if (articleData.date !== undefined) {
-        updateFields.push('date = ?');
-        bindValues.push(articleData.date);
-      }
-      if (articleData.imageUrl !== undefined) {
-        updateFields.push('imageUrl = ?');
-        bindValues.push(articleData.imageUrl);
-      }
-      if (articleData.excerpt !== undefined) {
-        updateFields.push('excerpt = ?');
-        bindValues.push(articleData.excerpt);
-      }
-      if (articleData.content !== undefined) {
-        updateFields.push('content = ?');
-        // Sanitize content updates
-        bindValues.push(sanitizeHtml(articleData.content));
-      }
-      if (articleData.status !== undefined) {
-        updateFields.push('status = ?');
-        bindValues.push(articleData.status);
-      }
+		try {
+			const updateFields: string[] = [];
+			const bindValues: (string | number | boolean | null)[] = [];
 
-      if (updateFields.length === 0) {
-        // Nothing to update — fetch and return current state
-        const { results: current } = await c.env.DB.prepare(
-          'SELECT * FROM articles WHERE slug = ?'
-        ).bind(slug).all<Article>();
+			if (articleData.title !== undefined) {
+				updateFields.push("title = ?");
+				bindValues.push(articleData.title);
+			}
+			if (articleData.author !== undefined) {
+				updateFields.push("author = ?");
+				bindValues.push(articleData.author);
+			}
+			if (articleData.date !== undefined) {
+				updateFields.push("date = ?");
+				bindValues.push(articleData.date);
+			}
+			if (articleData.imageUrl !== undefined) {
+				updateFields.push("imageUrl = ?");
+				bindValues.push(articleData.imageUrl);
+			}
+			if (articleData.excerpt !== undefined) {
+				updateFields.push("excerpt = ?");
+				bindValues.push(articleData.excerpt);
+			}
+			if (articleData.content !== undefined) {
+				updateFields.push("content = ?");
+				// Sanitize content updates
+				bindValues.push(sanitizeHtml(articleData.content));
+			}
+			if (articleData.status !== undefined) {
+				updateFields.push("status = ?");
+				bindValues.push(articleData.status);
+			}
+			if (articleData.category !== undefined) {
+				updateFields.push("category = ?");
+				bindValues.push(articleData.category ?? null);
+			}
 
-        if (!current || current.length === 0) {
-          return notFound(c, 'Article not found');
-        }
-        return ok(c, current[0]);
-      }
+			if (updateFields.length === 0) {
+				// Nothing to update — fetch and return current state
+				const { results: current } = await c.env.DB.prepare(
+					"SELECT * FROM articles WHERE slug = ?",
+				)
+					.bind(slug)
+					.all<Article>();
 
-      updateFields.push('updated_at = CURRENT_TIMESTAMP');
-      bindValues.push(slug);
+				if (!current || current.length === 0) {
+					return notFound(c, "Article not found");
+				}
+				return ok(c, current[0]);
+			}
 
-      // Single UPDATE — check affected rows instead of pre-SELECT
-      const result = await c.env.DB.prepare(
-        `UPDATE articles SET ${updateFields.join(', ')} WHERE slug = ?`
-      ).bind(...bindValues).run();
+			updateFields.push("updated_at = CURRENT_TIMESTAMP");
+			bindValues.push(slug);
 
-      const changes = result.meta?.changes ?? 0;
-      if (changes === 0) {
-        return notFound(c, 'Article not found');
-      }
+			// Single UPDATE — check affected rows instead of pre-SELECT
+			const result = await c.env.DB.prepare(
+				`UPDATE articles SET ${updateFields.join(", ")} WHERE slug = ?`,
+			)
+				.bind(...bindValues)
+				.run();
 
-      // Re-fetch to return updated record (one query instead of two)
-      const { results: updated } = await c.env.DB.prepare(
-        'SELECT * FROM articles WHERE slug = ?'
-      ).bind(slug).all<Article>();
+			const changes = result.meta?.changes ?? 0;
+			if (changes === 0) {
+				return notFound(c, "Article not found");
+			}
 
-      return ok(c, updated?.[0]);
-    } catch (error) {
-      return internalError(c, 'Failed to update article', error);
-    }
-  });
+			// Re-fetch to return updated record (one query instead of two)
+			const { results: updated } = await c.env.DB.prepare(
+				"SELECT * FROM articles WHERE slug = ?",
+			)
+				.bind(slug)
+				.all<Article>();
 
-  app.delete('/articles/:slug', requireAuthCompat, async (c) => {
-    const slug = c.req.param('slug');
+			return ok(c, updated?.[0]);
+		} catch (error) {
+			return internalError(c, "Failed to update article", error);
+		}
+	});
 
-    if (!isValidSlug(slug)) {
-      return bad(c, 'Invalid slug format');
-    }
+	app.delete("/articles/:slug", requireAuthCompat, async (c) => {
+		const slug = c.req.param("slug");
 
-    try {
-      const result = await c.env.DB.prepare(
-        'DELETE FROM articles WHERE slug = ?'
-      ).bind(slug).run();
+		if (!isValidSlug(slug)) {
+			return bad(c, "Invalid slug format");
+		}
 
-      const changes = result.meta?.changes ?? 0;
-      if (!changes || changes === 0) {
-        return notFound(c, 'Article not found');
-      }
-      return ok(c, { slug, deleted: true });
-    } catch (error) {
-      return internalError(c, 'Failed to delete article', error);
-    }
-  });
+		try {
+			const result = await c.env.DB.prepare(
+				"DELETE FROM articles WHERE slug = ?",
+			)
+				.bind(slug)
+				.run();
+
+			const changes = result.meta?.changes ?? 0;
+			if (!changes || changes === 0) {
+				return notFound(c, "Article not found");
+			}
+			return ok(c, { slug, deleted: true });
+		} catch (error) {
+			return internalError(c, "Failed to delete article", error);
+		}
+	});
 }

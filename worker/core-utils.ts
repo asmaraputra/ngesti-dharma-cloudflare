@@ -82,9 +82,14 @@ export function sanitizeString(input: string): string {
 
 /**
  * Validate URL format (for image sources)
- * Only allows HTTPS URLs from trusted domains
+ * Only allows HTTPS URLs from trusted domains.
+ *
+ * Localhost / 127.0.0.1 are allowed only when running locally (Host header
+ * indicates dev). In production, requests using those hostnames are denied so
+ * admin actions can't accidentally store URLs that resolve to internal/dev
+ * addresses (defense-in-depth against SSRF if the URL is later refetched).
  */
-export function isValidUrl(url: string): boolean {
+export function isValidUrl(url: string, host?: string): boolean {
 	if (typeof url !== "string" || url.length === 0) return false;
 
 	// Allow images served through the worker proxy without needing absolute URLs
@@ -102,7 +107,15 @@ export function isValidUrl(url: string): boolean {
 			return false;
 		}
 
-		// Whitelist trusted image domains
+		// Determine if request is running on a local/dev host. Use exact equality
+		// on hostname rather than substring — avoids matching hostile names like
+		// `evil-localhost.com`.
+		const hostHeader = host?.toLowerCase() ?? "";
+		const hostName = hostHeader.split(":")[0];
+		const isDevHost = hostName === "localhost" || hostName === "127.0.0.1";
+
+		// Whitelist trusted image domains. Localhost entries are gated by isDevHost
+		// so production never accepts them.
 		const trustedDomains = [
 			"images.unsplash.com",
 			"unsplash.com",
@@ -111,9 +124,10 @@ export function isValidUrl(url: string): boolean {
 			"utfs.io", // UploadThing storage
 			"ufs.sh", // UploadThing short URL
 			"uploadthing.com", // UploadThing main domain
-			"localhost", // Dev only
-			"127.0.0.1", // Dev only
 		];
+		if (isDevHost) {
+			trustedDomains.push("localhost", "127.0.0.1");
+		}
 
 		// Also allow relative paths for R2 images served via /api/images/
 		if (parsed.pathname.startsWith("/api/images/")) {
@@ -171,13 +185,22 @@ export function isValidImageExtension(url: string): boolean {
 
 /**
  * Rate limiting helper using D1 database
- * Persistent across worker instances
+ * Persistent across worker instances.
+ *
+ * @param failMode  Behaviour when the D1 query throws.
+ *   - 'closed' (default): deny the request. Use for security-critical paths
+ *     such as login — if the limiter is broken we'd rather block than allow
+ *     unbounded brute force.
+ *   - 'open': allow the request. Use for non-security-critical paths (visitor
+ *     analytics, AI summary) where a transient D1 outage shouldn't take down
+ *     the user-facing feature.
  */
 export async function checkRateLimit(
 	db: D1Database,
 	key: string,
 	maxRequests: number,
 	windowSeconds: number,
+	failMode: "closed" | "open" = "closed",
 ): Promise<boolean> {
 	const now = Date.now();
 	const resetAt = now + windowSeconds * 1000;
@@ -215,8 +238,7 @@ export async function checkRateLimit(
 		return true;
 	} catch (error) {
 		console.error("Rate limit check failed:", error);
-		// Fail closed - deny request if rate limit check fails (security-critical)
-		return false;
+		return failMode === "open";
 	}
 }
 
