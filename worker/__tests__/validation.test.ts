@@ -4,6 +4,8 @@ import {
 	isValidUrl,
 	isValidSlug,
 	isValidImageExtension,
+	detectMimeFromBytes,
+	verifyImageMagicBytes,
 } from "../core-utils";
 
 describe("sanitizeString", () => {
@@ -122,5 +124,154 @@ describe("isValidImageExtension", () => {
 		expect(isValidImageExtension("https://example.com/file.pdf")).toBe(false);
 		expect(isValidImageExtension("https://example.com/script.js")).toBe(false);
 		expect(isValidImageExtension("https://example.com/doc.txt")).toBe(false);
+	});
+});
+
+describe("detectMimeFromBytes", () => {
+	const make = (bytes: number[]): Uint8Array => {
+		const arr = new Uint8Array(16);
+		bytes.forEach((b, i) => {
+			arr[i] = b;
+		});
+		return arr;
+	};
+
+	it("detects PDF", () => {
+		expect(detectMimeFromBytes(make([0x25, 0x50, 0x44, 0x46, 0x2d]))).toBe(
+			"application/pdf",
+		);
+	});
+
+	it("detects JPEG", () => {
+		expect(
+			detectMimeFromBytes(
+				make([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]),
+			),
+		).toBe("image/jpeg");
+	});
+
+	it("detects PNG", () => {
+		expect(
+			detectMimeFromBytes(
+				make([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]),
+			),
+		).toBe("image/png");
+	});
+
+	it("detects WebP (RIFF…WEBP)", () => {
+		expect(
+			detectMimeFromBytes(
+				make([
+					0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
+				]),
+			),
+		).toBe("image/webp");
+	});
+
+	it("detects GIF89a", () => {
+		expect(
+			detectMimeFromBytes(
+				make([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0]),
+			),
+		).toBe("image/gif");
+	});
+
+	it("detects AVIF (ftyp/avif brand)", () => {
+		expect(
+			detectMimeFromBytes(
+				make([
+					0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66,
+				]),
+			),
+		).toBe("image/avif");
+	});
+
+	it("rejects HEIC (ftyp/heic) — HEIF family is not accepted", () => {
+		expect(
+			detectMimeFromBytes(
+				make([
+					0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63,
+				]),
+			),
+		).toBeNull();
+	});
+
+	it("rejects unknown bytes", () => {
+		expect(
+			detectMimeFromBytes(
+				make([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09]),
+			),
+		).toBeNull();
+		// PE/MZ executable header (truncated under the 5-byte minimum)
+		expect(detectMimeFromBytes(make([0x4d, 0x5a]))).toBeNull();
+	});
+});
+
+describe("verifyImageMagicBytes", () => {
+	const makeFile = (bytes: number[], type: string): File => {
+		return new File([new Uint8Array(bytes)], "upload.bin", { type });
+	};
+
+	it("accepts a valid PNG with matching Content-Type", async () => {
+		const file = makeFile(
+			[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0],
+			"image/png",
+		);
+		const result = await verifyImageMagicBytes(file, [
+			"image/png",
+			"image/jpeg",
+		]);
+		expect("buffer" in result).toBe(true);
+	});
+
+	it("rejects a JPEG payload claiming to be PNG (Content-Type spoofing)", async () => {
+		const file = makeFile(
+			[0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0],
+			"image/png",
+		);
+		const result = await verifyImageMagicBytes(file, [
+			"image/png",
+			"image/jpeg",
+		]);
+		expect("error" in result).toBe(true);
+		if ("error" in result) {
+			expect(result.error).toContain("mismatch");
+		}
+	});
+
+	it("rejects a non-image payload (e.g. ZIP) claiming image/jpeg", async () => {
+		const file = makeFile(
+			[0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0, 0, 0, 0, 0], // ZIP signature
+			"image/jpeg",
+		);
+		const result = await verifyImageMagicBytes(file, [
+			"image/jpeg",
+			"image/png",
+		]);
+		expect("error" in result).toBe(true);
+	});
+
+	it("rejects a detected type not in allowedTypes (PDF when only images allowed)", async () => {
+		const file = makeFile(
+			[0x25, 0x50, 0x44, 0x46, 0x2d, 0, 0, 0, 0, 0, 0, 0],
+			"application/pdf",
+		);
+		const result = await verifyImageMagicBytes(file, [
+			"image/jpeg",
+			"image/png",
+		]);
+		expect("error" in result).toBe(true);
+		if ("error" in result) {
+			expect(result.error).toContain("not allowed");
+		}
+	});
+
+	it("accepts a PDF when included in allowedTypes", async () => {
+		const file = makeFile(
+			[0x25, 0x50, 0x44, 0x46, 0x2d, 0, 0, 0, 0, 0, 0, 0],
+			"application/pdf",
+		);
+		const result = await verifyImageMagicBytes(file, ["application/pdf"]);
+		expect("buffer" in result).toBe(true);
 	});
 });

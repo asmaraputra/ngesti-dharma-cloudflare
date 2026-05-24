@@ -182,20 +182,19 @@ app.use("/api/*", async (c, next) => {
 	// Prevent clickjacking attacks
 	c.res.headers.set("X-Frame-Options", "DENY");
 
-	// Content Security Policy (CSP)
-	// Restricts sources from which content can be loaded
+	// Content Security Policy (CSP) for /api/* responses.
+	// API responses are JSON, never executed by the browser as a document, so the
+	// strict policy below is mostly defense-in-depth.
 	const csp = [
-		"default-src 'self'",
-		"script-src 'self' 'unsafe-inline'", // Allow inline scripts for Vite/React (removed unsafe-eval)
-		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-		"font-src 'self' https://fonts.gstatic.com",
-		"img-src 'self' data: https: blob: https://ngesti-dharma.com https://img.ngesti-dharma.com",
-		// blob: needed for pdfjs-dist web worker
-		"worker-src 'self' blob:",
-		"connect-src 'self' blob: https://images.unsplash.com https://uploadthing.com https://*.uploadthing.com https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh https://ngesti-dharma.com https://img.ngesti-dharma.com",
-		"frame-ancestors 'none'", // Equivalent to X-Frame-Options: DENY
-		"base-uri 'self'",
-		"form-action 'self'",
+		"default-src 'none'",
+		"script-src 'none'",
+		"style-src 'none'",
+		"img-src 'none'",
+		"connect-src 'self'",
+		"frame-ancestors 'none'",
+		"base-uri 'none'",
+		"form-action 'none'",
+		"object-src 'none'",
 	].join("; ");
 	c.res.headers.set("Content-Security-Policy", csp);
 
@@ -321,12 +320,100 @@ app.post("/api/client-errors", async (c) => {
 	}
 });
 
+// ---------------------------------------------------------------------------
+// HTML CSP for SPA pages (index.html and any HTML response from ASSETS)
+//
+// Two distinct CSPs run in this worker:
+//   1. Strict CSP on /api/* JSON responses (above) — enforce mode.
+//   2. HTML CSP on SPA pages (below) — starts in REPORT-ONLY mode so we can
+//      observe Disqus / TinyMCE / reCAPTCHA / Google Fonts violations in the
+//      console without actually breaking the page. After QA, switch the
+//      header name from 'Content-Security-Policy-Report-Only' to
+//      'Content-Security-Policy' to enforce.
+//
+// Inline-script hashes:
+//   - The error-reporter beacon in index.html is hashed.
+//   - The font-stylesheet `onload="this.media='all'"` event handler is
+//     hashed and 'unsafe-hashes' is set so the browser accepts it without
+//     'unsafe-inline'. CSP3 requires 'unsafe-hashes' for inline event
+//     handlers / style attrs even when an exact hash is provided.
+// ---------------------------------------------------------------------------
+const SPA_CSP = [
+	"default-src 'self'",
+	// Inline beacon hash + reCAPTCHA + Disqus + TinyMCE
+	"script-src 'self' " +
+		"'sha256-r5zd7dKjpw3Y7V0K0l0FjIdmhxKFKjXXcDEMjQl+6hs=' " +
+		"https://www.google.com https://www.gstatic.com " +
+		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+		"https://cdn.tiny.cloud https://*.tiny.cloud",
+	// Allow inline style attribute used by React/Radix + the link onload hash
+	"style-src 'self' 'unsafe-inline' 'unsafe-hashes' " +
+		"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' " +
+		"https://fonts.googleapis.com https://*.disquscdn.com",
+	// Same hash needs to live in script-src-attr too for the inline onload handler
+	"script-src-attr 'unsafe-hashes' " +
+		"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
+	"font-src 'self' https://fonts.gstatic.com",
+	"img-src 'self' data: blob: https: https://ngesti-dharma.com https://img.ngesti-dharma.com",
+	"worker-src 'self' blob:",
+	// Disqus + reCAPTCHA need to call out; uploadthing kept for legacy uploads
+	"connect-src 'self' blob: " +
+		"https://images.unsplash.com " +
+		"https://uploadthing.com https://*.uploadthing.com " +
+		"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
+		"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
+		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+		"https://www.google.com",
+	// Disqus comments + reCAPTCHA challenge are iframes
+	"frame-src 'self' https://disqus.com https://*.disqus.com " +
+		"https://www.google.com https://recaptcha.google.com",
+	"frame-ancestors 'none'",
+	"base-uri 'self'",
+	"form-action 'self'",
+	"object-src 'none'",
+	"upgrade-insecure-requests",
+].join("; ");
+
+function applyHtmlSecurityHeaders(response: Response): Response {
+	// Only mutate HTML responses; static assets keep their existing headers.
+	const contentType = response.headers.get("Content-Type") || "";
+	if (!contentType.includes("text/html")) {
+		return response;
+	}
+
+	// Clone headers because Cloudflare ASSETS responses can be immutable.
+	const headers = new Headers(response.headers);
+	headers.set("X-Content-Type-Options", "nosniff");
+	headers.set("X-Frame-Options", "DENY");
+	headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+	headers.set(
+		"Permissions-Policy",
+		"geolocation=(), microphone=(), camera=()",
+	);
+	headers.set(
+		"Strict-Transport-Security",
+		"max-age=31536000; includeSubDomains; preload",
+	);
+	// REPORT-ONLY: violations are logged in the browser console but not blocked.
+	// After running through admin (TinyMCE) + article page (Disqus) + login
+	// (reCAPTCHA) and confirming there are no violations, swap the header name
+	// to "Content-Security-Policy" to enforce.
+	headers.set("Content-Security-Policy-Report-Only", SPA_CSP);
+
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers,
+	});
+}
+
 // SPA fallback: serve static assets or index.html for client-side routes
 app.all("*", async (c) => {
 	if (!c.env.ASSETS) {
 		return new Response("Not found", { status: 404 });
 	}
-	return c.env.ASSETS.fetch(c.req.raw);
+	const response = await c.env.ASSETS.fetch(c.req.raw);
+	return applyHtmlSecurityHeaders(response);
 });
 
 export default app;

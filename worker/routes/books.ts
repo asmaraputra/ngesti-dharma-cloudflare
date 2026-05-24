@@ -8,6 +8,7 @@ import {
 	notFound,
 	ok,
 	sanitizeString,
+	verifyImageMagicBytes,
 } from "../core-utils";
 import { isAuthenticated, requireAuthCompat } from "../middleware/auth";
 import {
@@ -211,10 +212,18 @@ async function uploadBookAsset(
 		return bad(c, "Ukuran file terlalu besar");
 	}
 
+	// Verify magic bytes match the claimed Content-Type. Defends against
+	// uploads that lie about their MIME type (e.g. an executable relabelled
+	// as image/webp). The buffer is consumed once here and re-used in R2.put.
+	const verified = await verifyImageMagicBytes(file, options.allowedTypes);
+	if ("error" in verified) {
+		return bad(c, verified.error);
+	}
+
 	const ext = getExtension(file.name, options.fallbackExtension);
 	const filename = `${options.folder}/${Date.now()}-${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}.${ext}`;
 
-	await c.env.R2_IMAGES.put(filename, file.stream(), {
+	await c.env.R2_IMAGES.put(filename, verified.buffer, {
 		httpMetadata: {
 			contentType: file.type,
 			cacheControl: "private, max-age=0, no-store",
@@ -261,10 +270,17 @@ async function uploadBookPageImage(c: BookContext) {
 		return bad(c, "Ukuran gambar halaman terlalu besar");
 	}
 
+	// Verify magic bytes — page images are always one of webp / jpeg / png.
+	const allowedTypes = ["image/webp", "image/jpeg", "image/png"] as const;
+	const verified = await verifyImageMagicBytes(file, allowedTypes);
+	if ("error" in verified) {
+		return bad(c, verified.error);
+	}
+
 	const ext =
 		file.type === "image/webp" ? "webp" : getExtension(file.name, "webp");
 	const filename = `books/pages/${slug}/v${version}/${kind}-${page}.${ext}`;
-	await c.env.R2_IMAGES.put(filename, file.stream(), {
+	await c.env.R2_IMAGES.put(filename, verified.buffer, {
 		httpMetadata: {
 			contentType: file.type,
 			cacheControl: "private, max-age=0, no-store",
