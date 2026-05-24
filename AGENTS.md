@@ -381,6 +381,69 @@ Safe to chunk: `vendor-react`, `vendor-radix`, `vendor-query`, `vendor-motion`, 
 - **reCAPTCHA keys:**
   - Site key (public) safe in client code
   - Secret key MUST stay server-side only
+  - **NEVER prefix secret keys with `VITE_`** — Vite bundles `VITE_*` env vars into the browser JavaScript at build time. Frontend `.env.local` only stores `VITE_RECAPTCHA_SITE_KEY`. The secret lives in `.dev.vars` (worker dev) and Cloudflare Workers Secrets (production) without `VITE_` prefix.
+
+### Security Patterns (Worker)
+
+Follow these patterns when adding new routes or middleware. They were established during the v0.8.1 security audit — deviating from them re-introduces classes of bugs the audit fixed.
+
+**Auth on mutating routes**
+- All POST/PUT/PATCH/DELETE under `/api/v1/*` must be wrapped with `requireAuthCompat` from `worker/middleware/auth.ts`. The middleware enforces both session validation AND CSRF Origin/Referer check (mutating method + missing/wrong Origin → 403).
+- Public read endpoints (`GET /articles`, `GET /books`, etc.) stay open. Use `await isAuthenticated(c)` only to gate `?include_drafts=true` / `?include_private=true` query params.
+
+**Rate-limit IP key**
+- Always use **only** `c.req.header('CF-Connecting-IP')`. **Do not fall back to `X-Forwarded-For`** — it's user-controllable at the edge and lets attackers bypass per-IP limits by rotating header values.
+  ```ts
+  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  ```
+- Pick `failMode` deliberately: `'closed'` (default) for auth/security paths so a D1 hiccup blocks brute-force, `'open'` for non-security flows so transient outage doesn't take down user-facing features.
+  ```ts
+  await checkRateLimit(c.env.DB, `key:${ip}`, max, windowSec, 'open');
+  ```
+
+**URL validation (`isValidUrl`)**
+- New signature: `isValidUrl(url, host?)`. Always pass `c.req.header('Host')` so localhost / 127.0.0.1 are accepted only in dev. Production rejects URLs to those hostnames as defense-in-depth vs SSRF.
+- Hostname matching is exact equality on parsed `URL.hostname`, never `String.includes()` (which would match `evil-localhost.com`).
+
+**File uploads**
+- Validate **magic bytes**, not just `file.type` — the latter is browser-supplied and trivially spoofed.
+  ```ts
+  import { verifyImageMagicBytes } from '../core-utils';
+  const verified = await verifyImageMagicBytes(file, allowedTypes);
+  if ('error' in verified) return bad(c, verified.error);
+  await c.env.R2_IMAGES.put(filename, verified.buffer, { ... });
+  ```
+- `verifyImageMagicBytes` consumes the buffer once and returns it for re-use — never call `file.arrayBuffer()` again afterwards (single-use stream).
+- Accepts JPEG / PNG / GIF / WebP / AVIF / PDF. HEIC and HEIF intentionally rejected.
+- Helper covers `/upload/image`, `/books/upload/cover`, `/books/upload/pdf`, `/books/upload/page-image`. Apply the same pattern to any new upload route.
+
+**CORS allow-origin callback**
+- Return `undefined` (not `null`) when denying. Returning `null` makes Hono emit `Access-Control-Allow-Origin: null`, which sandboxed iframe / `file://` origins can match — a known CORS misconfiguration class.
+
+**Cookie `Secure` flag check**
+- Determine localhost via `new URL(c.req.url).hostname === 'localhost'` (or `'127.0.0.1'`). Never `Host?.includes('localhost')` — substring match accepts `evil-localhost.com`.
+
+**Inline CSP hashes for `index.html`**
+- HTML CSP is delivered by `applyHtmlSecurityHeaders()` in `worker/index.ts` (currently `Content-Security-Policy-Report-Only` until QA confirms 0 violations).
+- Two inline scripts are hashed:
+  - Error-reporter beacon → `sha256-r5zd7dKjpw3Y7V0K0l0FjIdmhxKFKjXXcDEMjQl+6hs=`
+  - `onload="this.media='all'"` font-swap → `sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=` (delivered with `'unsafe-hashes'` since CSP3 requires that flag for inline event handlers).
+- **If you change `index.html` inline scripts, recompute the hash**:
+  ```bash
+  node -e "const h=require('crypto').createHash('sha256').update(require('fs').readFileSync('index.html','utf8').match(/<script>([^]+?)<\/script>/)[1]).digest('base64');console.log('sha256-'+h)"
+  ```
+  Then update the constant in `worker/index.ts` (`SPA_CSP`).
+- Whitelisted CDNs: `disquscdn.com` + `disqus.com` (comments), `google.com` + `gstatic.com` + `recaptcha.google.com` (reCAPTCHA), `cdn.tiny.cloud` + `*.tiny.cloud` (TinyMCE), `fonts.googleapis.com` + `fonts.gstatic.com` (Google Fonts). Add new third-party widgets to the relevant `*-src` directive.
+- **Promoting CSP from report-only to enforce**: in `worker/index.ts`, change the header name `Content-Security-Policy-Report-Only` → `Content-Security-Policy`. Verify on staging first by:
+  1. Open `/admin` editor (TinyMCE) → console should be 0 CSP errors.
+  2. Open any article page (Disqus widget) → console should be 0 CSP errors.
+  3. Open `/admin/login` (reCAPTCHA challenge) → console should be 0 CSP errors.
+
+**HTML sanitization**
+- Worker `sanitizeHtml()` is regex-based and intentionally weak — the real defense is **DOMPurify on the frontend** at render time (see `src/pages/ArticlePage.tsx`, `src/components/admin/MobilePreview.tsx`). Don't rely on worker-side sanitizer for security; treat it as a tripwire.
+
+**SQL parameterization**
+- All D1 queries use `prepare(...).bind(...)` — never template-literal interpolation of user input. The audit verified zero violations of this. Keep it that way: if you find yourself needing to interpolate (e.g. dynamic ORDER BY column), validate against a hard-coded allowlist first.
 
 ### Image Optimization
 - Priority images (hero): No skeleton, instant display, preloaded

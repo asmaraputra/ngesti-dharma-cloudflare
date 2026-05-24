@@ -7,6 +7,50 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## [0.8.1] - 2026-05-24
+
+### Security
+
+Audit keamanan menyeluruh + remediasi 13 temuan (lihat git log untuk dua commit `fix(security):` di tag ini).
+
+#### Critical & High
+- **`.env.local` cleanup**: Hapus `VITE_RECAPTCHA_SECRET_KEY` — prefix `VITE_*` membuat Vite membundle nilai ke browser. Belum bocor di build aktif (tidak diakses dari kode), tapi jadi landmine untuk edit berikutnya. Verifikasi: hash secret tidak ada di `dist/`. **Operator wajib rotasi keypair reCAPTCHA** karena key pernah berada di file dengan prefix bundle-able.
+- **Hapus endpoint debug `/api/admin/login2`**: Sisa endpoint test (`c.text('hello from index')`) di `worker/index.ts` yang publik tanpa auth.
+- **Hapus `console.log('HIT /admin/login !')`**: Log production noise pada setiap percobaan login.
+- **CORS `null` → `undefined`**: Hono `cors()` callback mengembalikan `null` untuk origin yang ditolak akan memancarkan header `Access-Control-Allow-Origin: null` — sandboxed iframe / `file://` origin bisa match. Diganti `undefined` (tidak set header).
+- **CSRF defense-in-depth di `requireAuth`**: Selain `SameSite=Strict` cookie, mutating requests (POST/PUT/PATCH/DELETE) sekarang harus membawa `Origin` atau `Referer` yang hostname-nya cocok dengan allowlist (`ngesti-dharma.com`, `localhost`, `127.0.0.1`).
+- **Drop `X-Forwarded-For` fallback di rate-limit IP key** (`auth.ts`, `analytics.ts`, `ai.ts`): header itu user-controllable di Cloudflare edge, attacker bisa bypass per-IP rate-limit dengan rotasi value. Hanya `CF-Connecting-IP` yang dipakai.
+- **`checkRateLimit` parameterkan `failMode`**: `'closed'` (default) untuk login (gagal D1 = block, anti brute-force), `'open'` untuk AI summary & analytics (gagal D1 ≠ outage user-facing).
+- **`isValidUrl(url, host?)`**: localhost / 127.0.0.1 trusted hanya saat Host header juga localhost — production menolak URL ke alamat dev (defense-in-depth vs SSRF). Hostname matching exact (anti substring spoof seperti `evil-localhost.com`).
+- **Cookie `isLocal` exact-match hostname**: ganti `Host?.includes('localhost')` (substring, bisa cocok `evil-localhost.com`) jadi parse URL + hostname `===` check.
+- **Rate-limit + size cap pada `POST /api/client-errors`**: 30 reports / menit / IP, field di-truncate ke 4000 char. Mencegah log-flood DoS pada endpoint publik tanpa auth.
+- **Magic-byte verification pada upload**: `detectMimeFromBytes()` + `verifyImageMagicBytes()` di `worker/core-utils.ts` baca 16 byte pertama, verifikasi format (JPEG/PNG/GIF/WebP/AVIF/PDF) dan bandingkan exact dengan claim `file.type`. HEIC/HEIF intentional rejected. Diterapkan ke `/upload/image`, `/books/upload/cover`, `/books/upload/pdf`, `/books/upload/page-image`. Defends terhadap Content-Type spoofing dalam multipart upload.
+- **CSP tightening**:
+  - `/api/*` JSON responses: drop `'unsafe-inline'`, sekarang `default-src 'none'` + per-directive `'none'` (defense-in-depth, JSON tidak dieksekusi).
+  - HTML pages (SPA fallback): CSP baru di-deliver via wrapper `applyHtmlSecurityHeaders()`. **Mode REPORT-ONLY** — violation log di console browser tanpa block. Whitelist Disqus, reCAPTCHA, TinyMCE, Google Fonts. Inline `<script>` di `index.html` di-hash (`sha256-r5zd7d…` untuk error beacon, `sha256-MhtPZ…` untuk `onload="this.media='all'"` font-swap), pakai `'unsafe-hashes'` supaya inline event handler diterima tanpa `'unsafe-inline'`. **Setelah QA admin (TinyMCE) + article page (Disqus) + login (reCAPTCHA)**, swap header name `Content-Security-Policy-Report-Only` → `Content-Security-Policy` untuk enforce.
+
+#### Medium / Low
+- **`wrangler.jsonc` updates** (gitignored, perlu apply manual saat deploy):
+  - `compatibility_date: "2026-05-20"` (sebelumnya `2024-11-12`).
+  - `compatibility_flags: ["nodejs_compat"]`.
+  - `observability: { enabled: true, head_sampling_rate: 1 }`.
+- **Article `category` column bug**: `INSERT INTO articles` sebelumnya tidak menyertakan kolom `category` — semua artikel baru `category = NULL`. Sekarang INSERT 10 kolom (slug, title, author, date, imageUrl, excerpt, content, status, category) + sanitize via `sanitizeString`. PUT juga mendukung `category` field.
+- **`categories.ts` delete-guard logic fix**: Query `SELECT FROM articles WHERE category = ?` membandingkan ID UUID vs nilai `category` yang sebenarnya nama (string). Guard tidak pernah trigger. Sekarang resolve nama dari ID dulu, lalu cek pemakaian by name.
+
+#### Tests
+- 13 test baru untuk `detectMimeFromBytes` + `verifyImageMagicBytes` (PDF, JPEG, PNG, WebP, GIF, AVIF accept; HEIC, ZIP, content-type spoofing, type-not-allowed reject).
+- 2 test `isValidUrl` di-update untuk new `(url, host?)` signature: localhost rejected without dev host, hostile lookalike (`evil-localhost.com`) rejected.
+- 1 test book DELETE Origin header (CSRF guard).
+- Total: 50 passed (sebelumnya 37), 2 skipped.
+
+#### Action items operator
+1. Rotasi reCAPTCHA keypair di Google Admin Console (key lama pernah berada di `.env.local` dengan prefix `VITE_*`).
+2. Apply `wrangler.jsonc` updates manual saat deploy (file gitignored).
+3. Set Cloudflare Worker secrets production: `wrangler secret put SESSION_SECRET ADMIN_PASSWORD RECAPTCHA_SECRET_KEY`.
+4. Pasca-deploy: monitor browser console untuk CSP violation. Setelah confirm 0 violation di admin/article/login flows, switch CSP HTML dari report-only ke enforce.
+
+---
+
 ## [0.8.0] - 2026-05-23
 
 ### Added
