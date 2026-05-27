@@ -422,7 +422,10 @@ export const FlipbookNormalView = memo(
 							{/* Inline zoom controls. "Perbesar" / "Perkecil" scale the
                   book in place via CSS transform on the wrapper. The book's
                   internal page-flip coordinates stay untouched, so corner
-                  drag and the chevrons keep working at any zoom level. */}
+                  drag and the chevrons keep working at any zoom level.
+                  Hidden on mobile (<sm) — mobile users have less screen
+                  real estate and the immersive overlay (Layar Penuh) gives
+                  them pinch-zoom/pan that's better suited to touch. */}
 							<Button
 								type="button"
 								variant="ghost"
@@ -431,7 +434,7 @@ export const FlipbookNormalView = memo(
 								disabled={!canInlineZoomOut}
 								title="Perkecil"
 								aria-label="Perkecil"
-								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+								className="hidden sm:inline-flex h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 							>
 								<ZoomOut className="h-4 w-4" />
 							</Button>
@@ -444,7 +447,7 @@ export const FlipbookNormalView = memo(
 								disabled={!canInlineZoomIn}
 								title="Perbesar"
 								aria-label="Perbesar"
-								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+								className="hidden sm:inline-flex h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 							>
 								<ZoomIn className="h-4 w-4" />
 							</Button>
@@ -453,7 +456,10 @@ export const FlipbookNormalView = memo(
 								{Math.round(inlineScale * 100)}%
 							</span>
 
-							<div className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+							<div
+								className="hidden sm:block mx-1 h-4 w-px bg-white/15"
+								aria-hidden="true"
+							/>
 
 							{/* "Layar Penuh" — opens the immersive zoom overlay. */}
 							<Button

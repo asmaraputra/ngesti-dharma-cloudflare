@@ -55,7 +55,10 @@ export function OptimizedImage({
 	const imgRef = useRef<HTMLImageElement | null>(null);
 
 	const MAX_RETRIES = 2; // Reduced from 3 for faster fallback
-	const LOAD_TIMEOUT = priority ? 3000 : 5000; // Priority: 3s, Lazy: 5s
+	// Priority images need fast feedback (3s). Lazy images get a longer
+	// budget (8s) so 3G mobile users don't see fallback images appearing
+	// before the real image has had a chance to download.
+	const LOAD_TIMEOUT = priority ? 3000 : 8000;
 
 	// Reset state when src changes
 	useEffect(() => {

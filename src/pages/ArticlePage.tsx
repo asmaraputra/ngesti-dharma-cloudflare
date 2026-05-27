@@ -14,7 +14,6 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -22,6 +21,7 @@ import { transformContentImages } from "@/lib/transform-content-images";
 import { AuthorCard } from "@/components/blog/AuthorCard";
 import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
 import RelatedArticles from "@/components/blog/RelatedArticles";
+import ArticleSidebar from "@/components/blog/ArticleSidebar";
 import type { Article, ArticleListResponse } from "@shared/types";
 import DOMPurify from "isomorphic-dompurify";
 
@@ -273,6 +273,16 @@ export function ArticlePage() {
 							nextArticle={adjacentArticles.next}
 						/>
 
+						{/* Mobile/tablet sidebar — same content as the desktop
+						    aside, rendered inline before RelatedArticles so users
+						    on small screens still see What's New / Trending / About. */}
+						<div className="lg:hidden mt-12">
+							<ArticleSidebar
+								latestArticles={latestArticles}
+								trendingArticles={trendingArticles}
+							/>
+						</div>
+
 						<RelatedArticles slug={article.slug} />
 
 						<Suspense
@@ -294,92 +304,11 @@ export function ArticlePage() {
 						className="hidden lg:block lg:col-span-4"
 						aria-label="Article sidebar"
 					>
-						<div className="space-y-6 sticky top-24">
-							{/* What's New */}
-							{latestArticles.length > 0 && (
-								<Card className="border border-stone-200/80 shadow-soft bg-brand-surface">
-									<CardHeader>
-										<CardTitle className="text-lg font-display">
-											What's New
-										</CardTitle>
-									</CardHeader>
-									<CardContent className="space-y-4">
-										{latestArticles.map((article, index) => (
-											<Link
-												key={article.slug}
-												to={`/blog/${article.slug}`}
-												className="block group"
-											>
-												<div className="flex gap-3">
-													<span className="text-2xl font-bold text-brand-accent flex-shrink-0 w-8">
-														{index + 1}
-													</span>
-													<div className="flex-1 min-w-0">
-														<h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
-															{article.title}
-														</h4>
-														<p className="text-xs text-brand-text-muted/80">
-															{article.author}
-														</p>
-													</div>
-												</div>
-											</Link>
-										))}
-									</CardContent>
-								</Card>
-							)}
-
-							{/* Trending */}
-							{trendingArticles.length > 0 && (
-								<Card className="border border-stone-200/80 shadow-soft bg-brand-surface">
-									<CardHeader>
-										<CardTitle className="text-lg font-display">
-											Trending
-										</CardTitle>
-									</CardHeader>
-									<CardContent className="space-y-4">
-										{trendingArticles.map((article, index) => (
-											<Link
-												key={article.slug}
-												to={`/blog/${article.slug}`}
-												className="block group"
-											>
-												<div className="flex gap-3">
-													<span className="text-2xl font-bold text-brand-accent flex-shrink-0 w-8">
-														{index + 1}
-													</span>
-													<div className="flex-1 min-w-0">
-														<h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
-															{article.title}
-														</h4>
-														<p className="text-xs text-brand-text-muted/80">
-															{article.author}
-														</p>
-													</div>
-												</div>
-											</Link>
-										))}
-									</CardContent>
-								</Card>
-							)}
-
-							{/* Tentang Pura */}
-							<Card className="border border-stone-200/80 bg-gradient-to-br from-brand-accent/12 to-brand-surface-muted shadow-soft">
-								<CardHeader>
-									<CardTitle className="text-lg font-display">
-										Tentang Pura
-									</CardTitle>
-								</CardHeader>
-								<CardContent>
-									<p className="text-sm text-brand-text-muted mb-4">
-										Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary
-										spiritual bagi community kami.
-									</p>
-									<Button asChild variant="outline" className="w-full">
-										<Link to="/about">Selengkapnya</Link>
-									</Button>
-								</CardContent>
-							</Card>
+						<div className="sticky top-24">
+							<ArticleSidebar
+								latestArticles={latestArticles}
+								trendingArticles={trendingArticles}
+							/>
 						</div>
 					</aside>
 				</div>

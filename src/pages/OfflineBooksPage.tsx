@@ -217,14 +217,14 @@ export function OfflineBooksPage() {
 								{books.map((book) => (
 									<li
 										key={book.slug}
-										className="group flex gap-3 overflow-hidden rounded-xl border border-stone-200 bg-white p-3 shadow-soft transition hover:-translate-y-0.5"
+										className="group flex gap-3 sm:gap-3 overflow-hidden rounded-xl border border-stone-200 bg-white p-3 shadow-soft transition hover:-translate-y-0.5"
 									>
 										<Link
 											to={`/buku/${book.slug}`}
-											className="flex flex-1 gap-3"
+											className="flex flex-1 gap-3 min-w-0"
 											aria-label={`Baca ${book.title}`}
 										>
-											<div className="aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-md bg-stone-100">
+											<div className="aspect-[3/4] w-14 sm:w-20 shrink-0 overflow-hidden rounded-md bg-stone-100">
 												{coverUrls[book.slug] ? (
 													<img
 														src={coverUrls[book.slug]}

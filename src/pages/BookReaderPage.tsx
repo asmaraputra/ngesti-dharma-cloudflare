@@ -245,7 +245,7 @@ export function BookReaderPage() {
 								{activeBook.title}
 							</span>
 							{activeBook.pageCount && (
-								<span className="hidden shrink-0 text-stone-400 sm:inline">
+								<span className="hidden shrink-0 text-stone-400 md:inline">
 									· {activeBook.pageCount} hlm
 								</span>
 							)}

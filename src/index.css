@@ -5,195 +5,212 @@
 /* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind directive */
 @tailwind utilities;
 @layer base {
-  :root {
-    /* Core Colors */
-    --background: 60 33% 96%; /* beige */
-    --foreground: 0 0% 13%; /* charcoal */
-    --primary: 45 68% 52%; /* gold */
-    --primary-foreground: 0 0% 13%; /* charcoal */
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --border: 0 0% 89.8%;
-    --ring: 45 68% 52%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --input: 0 0% 89.8%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    /* Dark theme can be defined later if needed */
-    --background: 0 0% 13%;
-    --foreground: 60 33% 96%;
-    --primary: 45 68% 52%;
-    --primary-foreground: 0 0% 13%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --border: 0 0% 14.9%;
-    --ring: 45 68% 52%;
-    --card: 0 0% 13%;
-    --card-foreground: 60 33% 96%;
-    --popover: 0 0% 13%;
-    --popover-foreground: 60 33% 96%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --input: 0 0% 14.9%;
-  }
-  * {
-    border-color: hsl(var(--border));
-  }
-  html {
-    scroll-behavior: smooth;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  body {
-    background-color: #f9f5ee;
-    color: #231c15;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    text-rendering: optimizeLegibility;
-    line-height: 1.6;
-    background-image:
-      radial-gradient(circle at 12% -8%, rgba(184, 138, 31, 0.14), transparent 40%),
-      radial-gradient(circle at 92% 0%, rgba(120, 0, 0, 0.06), transparent 34%),
-      linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
-    background-attachment: fixed;
-  }
+	:root {
+		/* Core Colors */
+		--background: 60 33% 96%; /* beige */
+		--foreground: 0 0% 13%; /* charcoal */
+		--primary: 45 68% 52%; /* gold */
+		--primary-foreground: 0 0% 13%; /* charcoal */
+		--muted: 0 0% 96.1%;
+		--muted-foreground: 0 0% 45.1%;
+		--border: 0 0% 89.8%;
+		--ring: 45 68% 52%;
+		--card: 0 0% 100%;
+		--card-foreground: 0 0% 3.9%;
+		--popover: 0 0% 100%;
+		--popover-foreground: 0 0% 3.9%;
+		--secondary: 0 0% 96.1%;
+		--secondary-foreground: 0 0% 9%;
+		--accent: 0 0% 96.1%;
+		--accent-foreground: 0 0% 9%;
+		--destructive: 0 84.2% 60.2%;
+		--destructive-foreground: 0 0% 98%;
+		--input: 0 0% 89.8%;
+		--chart-1: 12 76% 61%;
+		--chart-2: 173 58% 39%;
+		--chart-3: 197 37% 24%;
+		--chart-4: 43 74% 66%;
+		--chart-5: 27 87% 67%;
+		--radius: 0.5rem;
+	}
+	.dark {
+		/* Dark theme can be defined later if needed */
+		--background: 0 0% 13%;
+		--foreground: 60 33% 96%;
+		--primary: 45 68% 52%;
+		--primary-foreground: 0 0% 13%;
+		--muted: 0 0% 14.9%;
+		--muted-foreground: 0 0% 63.9%;
+		--border: 0 0% 14.9%;
+		--ring: 45 68% 52%;
+		--card: 0 0% 13%;
+		--card-foreground: 60 33% 96%;
+		--popover: 0 0% 13%;
+		--popover-foreground: 60 33% 96%;
+		--secondary: 0 0% 14.9%;
+		--secondary-foreground: 0 0% 98%;
+		--accent: 0 0% 14.9%;
+		--accent-foreground: 0 0% 98%;
+		--destructive: 0 62.8% 30.6%;
+		--destructive-foreground: 0 0% 98%;
+		--input: 0 0% 14.9%;
+	}
+	* {
+		border-color: hsl(var(--border));
+	}
+	html {
+		scroll-behavior: smooth;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+	body {
+		background-color: #f9f5ee;
+		color: #231c15;
+		font-family:
+			"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+			sans-serif;
+		font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+		text-rendering: optimizeLegibility;
+		line-height: 1.6;
+		background-image:
+			radial-gradient(
+				circle at 12% -8%,
+				rgba(184, 138, 31, 0.14),
+				transparent 40%
+			),
+			radial-gradient(circle at 92% 0%, rgba(120, 0, 0, 0.06), transparent 34%),
+			linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
+		background-attachment: fixed;
+	}
 
-  @media (max-width: 1024px) {
-    body {
-      background-attachment: scroll;
-    }
-  }
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
-    text-wrap: balance;
-  }
+	@media (max-width: 1024px) {
+		body {
+			background-attachment: scroll;
+		}
+	}
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: "Playfair Display", "Georgia", "Times New Roman", serif;
+		text-wrap: balance;
+	}
 
-  /* Universal focus indicator for accessibility (WCAG 2.1 AA) */
-  *:focus-visible {
-    outline: 3px solid hsl(var(--ring));
-    box-shadow: 0 0 0 2px hsl(0 0% 100%);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
+	/* Universal focus indicator for accessibility (WCAG 2.1 AA) */
+	*:focus-visible {
+		outline: 3px solid hsl(var(--ring));
+		box-shadow: 0 0 0 2px hsl(0 0% 100%);
+		outline-offset: 2px;
+		border-radius: 4px;
+	}
 
-  ::selection {
-    background: hsl(var(--primary) / 0.26);
-    color: hsl(var(--foreground));
-  }
+	::selection {
+		background: hsl(var(--primary) / 0.26);
+		color: hsl(var(--foreground));
+	}
 
-  a {
-    transition: color 220ms ease, opacity 220ms ease, transform 220ms ease;
-  }
+	a {
+		transition:
+			color 220ms ease,
+			opacity 220ms ease,
+			transform 220ms ease;
+	}
 
-  /* Skip to content link for keyboard navigation */
-  .skip-to-content {
-    position: absolute;
-    left: -9999px;
-    z-index: 999;
-    padding: 1em;
-    background-color: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    text-decoration: none;
-    border-radius: 0 0 0.5rem 0;
-  }
+	/* Skip to content link for keyboard navigation */
+	.skip-to-content {
+		position: absolute;
+		left: -9999px;
+		z-index: 999;
+		padding: 1em;
+		background-color: hsl(var(--primary));
+		color: hsl(var(--primary-foreground));
+		text-decoration: none;
+		border-radius: 0 0 0.5rem 0;
+	}
 
-  .skip-to-content:focus {
-    left: 0;
-    top: 0;
-  }
+	.skip-to-content:focus {
+		left: 0;
+		top: 0;
+	}
 
-  /* Ensure minimum touch target size (44x44px) for mobile */
-  /* Exception: .dot-indicator for carousel/pagination dots, .nav-link for header navigation */
-  @media (pointer: coarse) {
-    button:not(.dot-indicator),
-    a:not(.nav-link),
-    input,
-    select,
-    textarea,
-    [role="button"]:not(.dot-indicator) {
-      min-height: 44px;
-      min-width: 44px;
-    }
-  }
+	/* Ensure minimum touch target HEIGHT (44px) for mobile.
+     Width is intentionally NOT enforced — forcing min-width on icon-only
+     buttons (e.g., 32x32 ghost buttons in toolbars) stretches them visually
+     while a 44x44 hit area can be supplied via padding/margin where needed.
+     Exception: .dot-indicator for carousel/pagination dots, .nav-link for
+     header navigation. */
+	@media (pointer: coarse) {
+		button:not(.dot-indicator),
+		a:not(.nav-link),
+		input,
+		select,
+		textarea,
+		[role="button"]:not(.dot-indicator) {
+			min-height: 44px;
+		}
+	}
 
-  /* Respect user preferences for reduced motion */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
+	/* Respect user preferences for reduced motion */
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+			scroll-behavior: auto !important;
+		}
+	}
 
-  /* High contrast mode support */
-  @media (forced-colors: active) {
-    .skip-to-content {
-      background: Canvas;
-      color: CanvasText;
-      border: 2px solid CanvasText;
-    }
-  }
+	/* High contrast mode support */
+	@media (forced-colors: active) {
+		.skip-to-content {
+			background: Canvas;
+			color: CanvasText;
+			border: 2px solid CanvasText;
+		}
+	}
 
-  /* Force light color-scheme for Disqus iframes to fix input visibility */
-  .disqus-container,
-  .disqus-container iframe,
-  iframe[src*="disqus.com"] {
-    color-scheme: light !important;
-  }
+	/* Force light color-scheme for Disqus iframes to fix input visibility */
+	.disqus-container,
+	.disqus-container iframe,
+	iframe[src*="disqus.com"] {
+		color-scheme: light !important;
+	}
 
-  /* Prose content images - prevent CLS with aspect-ratio fallback */
-  /* Note: These styles only apply to images INSIDE .prose container (article content) */
-  /* Images outside .prose (like OptimizedImage in cover) are NOT affected */
-  .prose img {
-    /* Reserve space before image loads */
-    aspect-ratio: 16/9;
-    object-fit: cover;
-    background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%);
-    max-width: 100%;
-    height: auto !important; /* Force auto height for content images to maintain aspect ratio */
-    border-radius: 0.5rem;
-    /* Smooth fade-in when loaded */
-    transition: opacity 0.3s ease;
-  }
+	/* Prose content images - prevent CLS with aspect-ratio fallback */
+	/* Note: These styles only apply to images INSIDE .prose container (article content) */
+	/* Images outside .prose (like OptimizedImage in cover) are NOT affected */
+	.prose img {
+		/* Reserve space before image loads */
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%);
+		max-width: 100%;
+		height: auto !important; /* Force auto height for content images to maintain aspect ratio */
+		border-radius: 0.5rem;
+		/* Smooth fade-in when loaded */
+		transition: opacity 0.3s ease;
+	}
 
-  /* Override aspect-ratio when image is loaded and has natural dimensions */
-  .prose img[width][height] {
-    aspect-ratio: auto;
-  }
+	/* Override aspect-ratio when image is loaded and has natural dimensions */
+	.prose img[width][height] {
+		aspect-ratio: auto;
+	}
 }
 
 @layer utilities {
-  /* Hide scrollbar but keep functionality */
-  .scrollbar-hide {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
-  }
-  
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;  /* Chrome, Safari, Opera */
-  }
+	/* Hide scrollbar but keep functionality */
+	.scrollbar-hide {
+		-ms-overflow-style: none; /* IE and Edge */
+		scrollbar-width: none; /* Firefox */
+	}
+
+	.scrollbar-hide::-webkit-scrollbar {
+		display: none; /* Chrome, Safari, Opera */
+	}
 }
 
 /* Allow native browser panning inside the PDF flipbook so users can scroll
@@ -205,9 +222,9 @@
    inline style. */
 .book-flip,
 .book-flip * {
-  touch-action: pan-x pan-y !important;
+	touch-action: pan-x pan-y !important;
 }
 .book-flip .book-page,
 .book-flip .book-page * {
-  touch-action: pan-x pan-y !important;
+	touch-action: pan-x pan-y !important;
 }
