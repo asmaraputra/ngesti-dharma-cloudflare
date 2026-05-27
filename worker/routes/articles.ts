@@ -16,6 +16,7 @@ import type { Article } from "@shared/types";
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
+const MAX_RELATED_LIMIT = 12;
 
 // Cache TTL constants (seconds)
 const CACHE_TTL_LIST = 60; // 1 min for article list (can change with new posts)
@@ -92,6 +93,56 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 			return response;
 		} catch (error) {
 			return internalError(c, "Failed to fetch articles", error);
+		}
+	});
+
+	app.get("/articles/:slug/related", async (c) => {
+		const slug = c.req.param("slug");
+
+		if (!isValidSlug(slug)) {
+			return bad(c, "Invalid slug format");
+		}
+
+		const limit = Math.min(
+			Math.max(parseInt(c.req.query("limit") || "4", 10) || 4, 1),
+			MAX_RELATED_LIMIT,
+		);
+
+		try {
+			const { results: sourceRows } = await c.env.DB.prepare(
+				"SELECT category FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
+			)
+				.bind(slug)
+				.all<{ category: string | null }>();
+
+			if (!sourceRows || sourceRows.length === 0) {
+				return notFound(c, "Article not found");
+			}
+
+			const category = sourceRows[0].category ?? null;
+
+			// Single query: rank category matches first, then most recent.
+			// When source has no category, the CASE collapses to one bucket and returns latest published.
+			const { results } = await c.env.DB.prepare(
+				`SELECT * FROM articles
+				 WHERE slug != ?
+				   AND (status = 'published' OR status IS NULL)
+				 ORDER BY
+				   CASE WHEN ? IS NOT NULL AND category = ? THEN 0 ELSE 1 END,
+				   date DESC
+				 LIMIT ?`,
+			)
+				.bind(slug, category, category, limit)
+				.all<Article>();
+
+			const response = ok(c, { items: results ?? [] });
+			response.headers.set(
+				"Cache-Control",
+				`public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`,
+			);
+			return response;
+		} catch (error) {
+			return internalError(c, "Failed to fetch related articles", error);
 		}
 	});
 

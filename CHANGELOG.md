@@ -7,6 +7,26 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Related Articles & Books endpoints**: `GET /api/v1/articles/:slug/related` dan `GET /api/v1/books/:slug/related` (default `limit=4`, max `12`). Single-query SQL pakai `CASE WHEN category = ? THEN 0 ELSE 1 END` untuk prioritaskan match kategori, fallback ke artikel/buku terbaru saat sumber tidak punya kategori. Cache `public, max-age=300, stale-while-revalidate=600`.
+- **`RelatedArticles` component**: Card grid 4-kolom (responsif 1/2/4) di akhir halaman artikel, di antara `ArticleNavigation` dan `CommentSection`. Menampilkan kategori badge, judul, tanggal, dan link "Baca Selengkapnya". Skeleton state saat loading.
+- **`RelatedBooks` component**: Sudah siap (grid 2-3-4 kolom dengan cover + judul + author). Belum di-mount di `BookReaderPage` karena reader pakai layout immersive `h-dvh overflow-hidden` — perlu desain placement terpisah (misal: end-of-book overlay saat `progress >= 100` atau halaman detail buku terpisah). API & komponen siap dipakai saat tempat tampil disepakati.
+
+### Tests
+- 4 test baru di `routes.test.ts`:
+  - Related articles: ranking by category match, exclude diri sendiri, exclude draft.
+  - Related articles: 404 saat slug sumber tidak ada.
+  - Related books: ranking by category match, exclude private books.
+  - Related books: 404 saat slug sumber tidak ada / private.
+- Total: 54 passed (sebelumnya 50), 2 skipped.
+
+### Chores
+- `chore: format-only cleanup + untrack tsbuildinfo` — Biome whitespace formatting di `worker/index.ts` dan `validation.test.ts`, untrack `tsconfig.tsbuildinfo` (build artifact).
+
+---
+
 ## [0.8.1] - 2026-05-24
 
 ### Security

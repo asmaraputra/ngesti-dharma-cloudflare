@@ -23,6 +23,7 @@ import type { BookPageImageManifest, BookStatus } from "@shared/types";
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 50;
+const MAX_RELATED_LIMIT = 12;
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
 const MAX_PDF_SIZE = 50 * 1024 * 1024;
 const MAX_PAGE_IMAGE_SIZE = 4 * 1024 * 1024;
@@ -671,6 +672,56 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 			return new Response(object.body, { headers });
 		} catch (error) {
 			return internalError(c, "Failed to serve book page image", error);
+		}
+	});
+
+	app.get("/books/:slug/related", async (c) => {
+		const slug = c.req.param("slug");
+		if (!isValidSlug(slug)) {
+			return bad(c, "Invalid slug format");
+		}
+
+		const limit = Math.min(
+			Math.max(Number.parseInt(c.req.query("limit") || "4", 10) || 4, 1),
+			MAX_RELATED_LIMIT,
+		);
+
+		try {
+			const { results: sourceRows } = await c.env.DB.prepare(
+				"SELECT category FROM books WHERE slug = ? AND status = 'published'",
+			)
+				.bind(slug)
+				.all<{ category: string | null }>();
+
+			if (!sourceRows || sourceRows.length === 0) {
+				return notFound(c, "Book not found");
+			}
+
+			const category = sourceRows[0].category ?? null;
+
+			// Single query: rank category matches first, then most recently created.
+			// When source has no category, the CASE collapses to one bucket and returns latest published.
+			const { results } = await c.env.DB.prepare(
+				`SELECT * FROM books
+				 WHERE slug != ?
+				   AND status = 'published'
+				 ORDER BY
+				   CASE WHEN ? IS NOT NULL AND category = ? THEN 0 ELSE 1 END,
+				   created_at DESC
+				 LIMIT ?`,
+			)
+				.bind(slug, category, category, limit)
+				.all<BookRecord>();
+
+			const items = (results ?? []).map((book) => toPublicBook(book));
+			const response = ok(c, { items });
+			response.headers.set(
+				"Cache-Control",
+				`public, max-age=${CACHE_TTL_BOOK_DETAIL}, stale-while-revalidate=600`,
+			);
+			return response;
+		} catch (error) {
+			return internalError(c, "Failed to fetch related books", error);
 		}
 	});
 
