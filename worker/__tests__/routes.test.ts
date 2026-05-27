@@ -16,6 +16,7 @@ interface TestArticle {
 	excerpt: string;
 	content: string;
 	status?: "draft" | "published";
+	category?: string | null;
 }
 
 interface TestBook {
@@ -28,6 +29,7 @@ interface TestBook {
 	pageImageManifestKey?: string | null;
 	pageImageReady?: number | null;
 	pageImageVersion?: number | null;
+	category?: string | null;
 	created_at: string;
 	updated_at: string;
 }
@@ -65,6 +67,45 @@ class FakeDb {
 							return { results: results as T[] };
 						}
 
+						// Related articles: SELECT category FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)
+						if (
+							sql.includes("SELECT category FROM articles WHERE slug = ?")
+						) {
+							const slug = String(params[0]);
+							const match = this.articles.find(
+								(article) =>
+									article.slug === slug &&
+									(article.status === "published" || article.status == null),
+							);
+							return {
+								results: match ? ([{ category: match.category ?? null }] as T[]) : [],
+							};
+						}
+
+						// Related articles: SELECT * FROM articles WHERE slug != ? AND (status = ...) ORDER BY CASE ... LIMIT ?
+						if (
+							sql.includes("FROM articles") &&
+							sql.includes("slug != ?") &&
+							sql.includes("CASE WHEN")
+						) {
+							const [excludeSlug, sourceCategory, _categoryAgain, limit] =
+								params as [string, string | null, string | null, number];
+							const published = this.articles.filter(
+								(article) =>
+									article.slug !== excludeSlug &&
+									(article.status === "published" || article.status == null),
+							);
+							const sorted = [...published].sort((a, b) => {
+								const aMatch =
+									sourceCategory != null && a.category === sourceCategory ? 0 : 1;
+								const bMatch =
+									sourceCategory != null && b.category === sourceCategory ? 0 : 1;
+								if (aMatch !== bMatch) return aMatch - bMatch;
+								return b.date.localeCompare(a.date);
+							});
+							return { results: sorted.slice(0, limit) as T[] };
+						}
+
 						if (
 							sql.includes("FROM articles") &&
 							sql.includes("COUNT(*) OVER() as _total")
@@ -88,6 +129,40 @@ class FakeDb {
 							const slug = String(params[0]);
 							const results = this.books.filter((book) => book.slug === slug);
 							return { results: results as T[] };
+						}
+
+						// Related books: SELECT category FROM books WHERE slug = ? AND status = 'published'
+						if (sql.includes("SELECT category FROM books WHERE slug = ?")) {
+							const slug = String(params[0]);
+							const match = this.books.find(
+								(book) => book.slug === slug && book.status === "published",
+							);
+							return {
+								results: match ? ([{ category: match.category ?? null }] as T[]) : [],
+							};
+						}
+
+						// Related books: SELECT * FROM books WHERE slug != ? AND status = 'published' ORDER BY CASE ... LIMIT ?
+						if (
+							sql.includes("FROM books") &&
+							sql.includes("slug != ?") &&
+							sql.includes("CASE WHEN")
+						) {
+							const [excludeSlug, sourceCategory, _categoryAgain, limit] =
+								params as [string, string | null, string | null, number];
+							const published = this.books.filter(
+								(book) =>
+									book.slug !== excludeSlug && book.status === "published",
+							);
+							const sorted = [...published].sort((a, b) => {
+								const aMatch =
+									sourceCategory != null && a.category === sourceCategory ? 0 : 1;
+								const bMatch =
+									sourceCategory != null && b.category === sourceCategory ? 0 : 1;
+								if (aMatch !== bMatch) return aMatch - bMatch;
+								return b.created_at.localeCompare(a.created_at);
+							});
+							return { results: sorted.slice(0, limit) as T[] };
 						}
 
 						throw new Error(`Unhandled SQL all(): ${sql}`);
@@ -727,5 +802,181 @@ describe("worker routes regressions", () => {
 				"books/pages/sample-book/v1/thumb-1.webp",
 			]),
 		);
+	});
+
+	it("returns related articles ranked by category match, latest-first", async () => {
+		const env = {
+			DB: new FakeDb([
+				{
+					id: "source",
+					slug: "source",
+					title: "Source",
+					author: "A",
+					date: "2026-05-01",
+					imageUrl: "/x.webp",
+					excerpt: "e",
+					content: "c",
+					status: "published",
+					category: "Filsafat",
+				},
+				{
+					id: "a",
+					slug: "a",
+					title: "Same category, older",
+					author: "A",
+					date: "2026-04-01",
+					imageUrl: "/x.webp",
+					excerpt: "e",
+					content: "c",
+					status: "published",
+					category: "Filsafat",
+				},
+				{
+					id: "b",
+					slug: "b",
+					title: "Other category, newer",
+					author: "A",
+					date: "2026-04-15",
+					imageUrl: "/x.webp",
+					excerpt: "e",
+					content: "c",
+					status: "published",
+					category: "Sejarah",
+				},
+				{
+					id: "draft",
+					slug: "draft-post",
+					title: "Draft",
+					author: "A",
+					date: "2026-05-20",
+					imageUrl: "/x.webp",
+					excerpt: "e",
+					content: "c",
+					status: "draft",
+					category: "Filsafat",
+				},
+			]),
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/articles/source/related?limit=3",
+			undefined,
+			env,
+		);
+
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			data: { items: { slug: string }[] };
+		};
+		const slugs = body.data.items.map((item) => item.slug);
+		// Same-category match comes first (a), then other category (b). Source itself excluded. Draft excluded.
+		expect(slugs).toEqual(["a", "b"]);
+	});
+
+	it("returns 404 for related articles when source slug missing", async () => {
+		const env = { DB: new FakeDb([]) };
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/articles/no-such/related",
+			undefined,
+			env,
+		);
+		expect(response.status).toBe(404);
+	});
+
+	it("returns related books ranked by category match, latest-first", async () => {
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "source",
+						slug: "source-book",
+						title: "Source Book",
+						coverKey: "x",
+						pdfKey: "x",
+						status: "published",
+						category: "Mantra",
+						created_at: "2026-05-01",
+						updated_at: "2026-05-01",
+					},
+					{
+						id: "alt-mantra",
+						slug: "alt-mantra",
+						title: "Other Mantra (older)",
+						coverKey: "x",
+						pdfKey: "x",
+						status: "published",
+						category: "Mantra",
+						created_at: "2026-04-01",
+						updated_at: "2026-04-01",
+					},
+					{
+						id: "sejarah-newer",
+						slug: "sejarah-newer",
+						title: "Sejarah (newer)",
+						coverKey: "x",
+						pdfKey: "x",
+						status: "published",
+						category: "Sejarah",
+						created_at: "2026-04-20",
+						updated_at: "2026-04-20",
+					},
+					{
+						id: "private-mantra",
+						slug: "private-mantra",
+						title: "Private (must not appear)",
+						coverKey: "x",
+						pdfKey: "x",
+						status: "private",
+						category: "Mantra",
+						created_at: "2026-05-15",
+						updated_at: "2026-05-15",
+					},
+				],
+			),
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/source-book/related",
+			undefined,
+			env,
+		);
+
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			data: { items: { slug: string }[] };
+		};
+		const slugs = body.data.items.map((item) => item.slug);
+		expect(slugs).toEqual(["alt-mantra", "sejarah-newer"]);
+	});
+
+	it("returns 404 for related books when source slug missing or private", async () => {
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "private",
+						slug: "private-book",
+						title: "Private",
+						coverKey: "x",
+						pdfKey: "x",
+						status: "private",
+						created_at: "2026-05-01",
+						updated_at: "2026-05-01",
+					},
+				],
+			),
+		};
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/private-book/related",
+			undefined,
+			env,
+		);
+		expect(response.status).toBe(404);
 	});
 });

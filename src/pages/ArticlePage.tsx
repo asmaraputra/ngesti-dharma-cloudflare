@@ -14,6 +14,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { transformContentImages } from '@/lib/transform-content-images';
 import { AuthorCard } from '@/components/blog/AuthorCard';
 import { ArticleNavigation } from '@/components/blog/ArticleNavigation';
+import RelatedArticles from '@/components/blog/RelatedArticles';
 import type { Article, ArticleListResponse } from '@shared/types';
 import DOMPurify from 'isomorphic-dompurify';
 
@@ -226,6 +227,8 @@ export function ArticlePage() {
             />
 
             <ArticleNavigation previousArticle={adjacentArticles.previous} nextArticle={adjacentArticles.next} />
+
+            <RelatedArticles slug={article.slug} />
 
             <Suspense
               fallback={
