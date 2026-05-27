@@ -682,10 +682,7 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		const limit = Math.min(
-			Math.max(
-				Number.parseInt(c.req.query("limit") || "4", 10) || 4,
-				1,
-			),
+			Math.max(Number.parseInt(c.req.query("limit") || "4", 10) || 4, 1),
 			MAX_RELATED_LIMIT,
 		);
 

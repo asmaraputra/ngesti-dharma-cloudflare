@@ -68,9 +68,7 @@ class FakeDb {
 						}
 
 						// Related articles: SELECT category FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)
-						if (
-							sql.includes("SELECT category FROM articles WHERE slug = ?")
-						) {
+						if (sql.includes("SELECT category FROM articles WHERE slug = ?")) {
 							const slug = String(params[0]);
 							const match = this.articles.find(
 								(article) =>
@@ -78,7 +76,9 @@ class FakeDb {
 									(article.status === "published" || article.status == null),
 							);
 							return {
-								results: match ? ([{ category: match.category ?? null }] as T[]) : [],
+								results: match
+									? ([{ category: match.category ?? null }] as T[])
+									: [],
 							};
 						}
 
@@ -97,9 +97,13 @@ class FakeDb {
 							);
 							const sorted = [...published].sort((a, b) => {
 								const aMatch =
-									sourceCategory != null && a.category === sourceCategory ? 0 : 1;
+									sourceCategory != null && a.category === sourceCategory
+										? 0
+										: 1;
 								const bMatch =
-									sourceCategory != null && b.category === sourceCategory ? 0 : 1;
+									sourceCategory != null && b.category === sourceCategory
+										? 0
+										: 1;
 								if (aMatch !== bMatch) return aMatch - bMatch;
 								return b.date.localeCompare(a.date);
 							});
@@ -138,7 +142,9 @@ class FakeDb {
 								(book) => book.slug === slug && book.status === "published",
 							);
 							return {
-								results: match ? ([{ category: match.category ?? null }] as T[]) : [],
+								results: match
+									? ([{ category: match.category ?? null }] as T[])
+									: [],
 							};
 						}
 
@@ -156,9 +162,13 @@ class FakeDb {
 							);
 							const sorted = [...published].sort((a, b) => {
 								const aMatch =
-									sourceCategory != null && a.category === sourceCategory ? 0 : 1;
+									sourceCategory != null && a.category === sourceCategory
+										? 0
+										: 1;
 								const bMatch =
-									sourceCategory != null && b.category === sourceCategory ? 0 : 1;
+									sourceCategory != null && b.category === sourceCategory
+										? 0
+										: 1;
 								if (aMatch !== bMatch) return aMatch - bMatch;
 								return b.created_at.localeCompare(a.created_at);
 							});
