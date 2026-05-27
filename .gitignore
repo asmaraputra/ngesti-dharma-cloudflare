@@ -43,6 +43,7 @@ Thumbs.db
 
 # Caches
 .eslintcache
+*.tsbuildinfo
 
 # Temporary DB exports
 migrations/temp-export.sql

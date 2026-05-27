@@ -161,9 +161,7 @@ describe("detectMimeFromBytes", () => {
 	it("detects WebP (RIFF…WEBP)", () => {
 		expect(
 			detectMimeFromBytes(
-				make([
-					0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
-				]),
+				make([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]),
 			),
 		).toBe("image/webp");
 	});
@@ -179,9 +177,7 @@ describe("detectMimeFromBytes", () => {
 	it("detects AVIF (ftyp/avif brand)", () => {
 		expect(
 			detectMimeFromBytes(
-				make([
-					0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66,
-				]),
+				make([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66]),
 			),
 		).toBe("image/avif");
 	});
@@ -189,9 +185,7 @@ describe("detectMimeFromBytes", () => {
 	it("rejects HEIC (ftyp/heic) — HEIF family is not accepted", () => {
 		expect(
 			detectMimeFromBytes(
-				make([
-					0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63,
-				]),
+				make([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]),
 			),
 		).toBeNull();
 	});
