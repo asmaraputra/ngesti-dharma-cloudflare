@@ -52,6 +52,28 @@ Audit menyeluruh untuk pengalaman mobile (70%+ trafik datang dari mobile). 12 fi
 - **Crisp zoom rendering**: Pisah skala zoom jadi `physicalScale` (layout asli membesar — `HTMLFlipBook` render gambar di resolusi native, tanpa blur) dan `cssScale` (CSS transform murah). Level 3× sengaja dibiarkan pakai CSS scale karena biaya layout terlalu besar. `key` dan `width/height` flipbook ikut `physicalScale` untuk trigger remount yang benar.
 - **Fixed overlay positioning**: Diubah dari `absolute inset-0 z-30` menjadi `fixed inset-0 z-50` — overlay layar penuh sekarang benar-benar menempel ke viewport.
 
+### Mobile Single-Page Reader
+
+Pengganti `react-pageflip` untuk viewport mobile (< 768px) — pengalaman sentuh yang stabil dengan pinch-zoom + drag-pan + tombol navigasi.
+
+#### Added
+- **`MobilePageReader` component**: Reader satu halaman dengan gesture native mobile. Render satu `<img>` dari `pageImages[currentPage]` dengan spinner saat loading. Navigasi hanya via tombol Prev/Next + scrubber (bukan swipe). Zoom/pan reset otomatis saat ganti halaman.
+- **Pinch-zoom**: Gesture dua jari untuk zoom in/out. Range 1× sampai 3×. Focal point tetap di bawah jari (pakai `adjustPanForScale`). Pan otomatis di-clamp supaya konten tidak keluar layar.
+- **Double-tap to zoom**: Dua tap cepat (< 300ms, < 24px apart) toggle 2.5× ↔ 1×. Reset pan ke `{0,0}` saat kembali ke 1×.
+- **Drag-pan**: Satu jari drag hanya aktif saat `scale > 1`. Pan dibatasi oleh `clampPan` supaya tidak ada empty space di luar konten.
+- **Gesture math module** (`mobile-gesture.ts`): Pure functions untuk `clampScale`, `pinchDistance`, `midpoint`, `clampPan`, `nextDoubleTapScale`, `adjustPanForScale`. Unit-tested dengan Vitest (11 tests passed).
+- **Engine switch di `CleanFlipbookReader`**: Otomatis pilih engine berdasarkan `containerSize.width < 768`. Mobile pakai `MobilePageReader`, desktop tetap `FlipbookNormalView` (flipbook dua halaman).
+
+#### Removed
+- **Dead `.book-flip` CSS**: Hapus block `touch-action` di `src/index.css` (baris ~216-230). Tidak ada komponen yang pakai class `.book-flip` lagi.
+
+#### Technical Details
+- **Pointer events**: Pakai `Map<pointerId,Point>` untuk track multi-touch. `touch-action: none` di container untuk disable browser gesture.
+- **Transform**: `translate(panX,panY) scale(scale)` dengan `transform-origin: center`. Tidak ada transition saat gesture aktif, short ease saat double-tap / button reset.
+- **Props interface**: `pageImages`, `numPages`, `currentPage`, `onFlipPrev`, `onFlipNext`, `onJumpToPage`, `extraToolbarSlot`.
+- **Toolbar**: Reuse styling dari `FlipbookNormalView` — Prev/Next buttons (disabled di batas), page label, scrubber, zoom Out/In/Reset buttons visible di mobile.
+- **Navigation callbacks**: `goPrev`, `goNext`, `goTo` di `CleanFlipbookReader` langsung `setCurrentPage` (bukan `flipBookRef.current?.pageFlip()` yang hanya ada di desktop).
+
 ---
 
 ## [0.8.1] - 2026-05-24
