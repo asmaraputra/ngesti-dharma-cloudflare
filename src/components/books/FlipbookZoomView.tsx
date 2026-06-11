@@ -56,6 +56,11 @@ const TWO_PAGE_THRESHOLD = 800;
 // zoom in the normal view because the overlay has the entire reader
 // surface to itself — plenty of room for an oversize book.
 const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3] as const;
+// Zoom levels that trigger a physical re-layout at higher resolution instead
+// of a CSS transform scale. 3× is intentionally excluded — at that point the
+// page dimensions would be so large (3× viewport) that rendering and layout
+// cost outweigh the sharpness benefit, and the CSS scale path is acceptable.
+const CRISP_ZOOM_THRESHOLD = 3; // ZOOM_LEVELS index that is allowed to be blurry
 
 interface Layout {
 	isTwoPage: boolean;
@@ -230,6 +235,15 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		[containerSize.width, containerSize.height],
 	);
 
+	// Split the zoom scale into two components:
+	// - physicalScale: grows the actual layout (book + images render sharper)
+	// - cssScale: CSS transform applied on top (blurry but cheap)
+	// At 3× we intentionally let CSS handle it (blurry is acceptable at that
+	// level). Every other zoom level uses a physical layout grow so the
+	// HTMLFlipBook renders images at native resolution with no upscale blur.
+	const physicalScale = zoomScale < CRISP_ZOOM_THRESHOLD ? zoomScale : (ZOOM_LEVELS[ZOOM_LEVELS.length - 2] ?? 2.5);
+	const cssScale = zoomScale < CRISP_ZOOM_THRESHOLD ? 1 : zoomScale / physicalScale;
+
 	const handleFlipEvent = useCallback(
 		(e: { data: number }) => onFlip(e.data),
 		[onFlip],
@@ -297,7 +311,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	const layoutReady = containerSize.width > 0;
 
 	return (
-		<div className="absolute inset-0 z-30 flex select-none flex-col bg-[#444]">
+		<div className="fixed inset-0 z-50 flex select-none flex-col bg-[#444]">
 			{/* Scrollable stage — when the book is scaled past 1× it overflows
           the viewport; this container provides natural scroll-to-pan on
           desktop and built-in touch panning on mobile. The flipbook is
@@ -327,25 +341,25 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					<div
 						className="bg-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] transition-transform duration-200 ease-out"
 						style={{
-							width: pageWidth * (isTwoPage ? 2 : 1),
-							height: pageHeight,
-							transform: zoomScale === 1 ? undefined : `scale(${zoomScale})`,
+							width: pageWidth * (isTwoPage ? 2 : 1) * physicalScale,
+							height: pageHeight * physicalScale,
+							// Only use CSS transform for the blur-allowed 3× level.
+							// For all other zoom levels the layout itself grows so the
+							// images render at native resolution — no bitmap upscaling.
+							transform: cssScale === 1 ? undefined : `scale(${cssScale})`,
 							transformOrigin: "center center",
-							// Reserve the post-scale footprint so the scroll container
-							// sees the inflated bounding box. Without this, scaling only
-							// affects paint, and overflow stays at 1× — scroll is dead.
 							margin:
-								zoomScale === 1
+								cssScale === 1
 									? undefined
-									: `${(pageHeight * (zoomScale - 1)) / 2}px ${(pageWidth * (isTwoPage ? 2 : 1) * (zoomScale - 1)) / 2}px`,
+									: `${(pageHeight * physicalScale * (cssScale - 1)) / 2}px ${(pageWidth * (isTwoPage ? 2 : 1) * physicalScale * (cssScale - 1)) / 2}px`,
 						}}
 					>
 						{/* @ts-expect-error react-pageflip exports lack proper ref types */}
 						<HTMLFlipBook
-							key={`${pageWidth}x${pageHeight}`}
+							key={`${Math.round(pageWidth * physicalScale)}x${Math.round(pageHeight * physicalScale)}`}
 							ref={flipBookRef}
-							width={pageWidth}
-							height={pageHeight}
+							width={Math.round(pageWidth * physicalScale)}
+							height={Math.round(pageHeight * physicalScale)}
 							size="fixed"
 							minWidth={200}
 							maxWidth={3200}
