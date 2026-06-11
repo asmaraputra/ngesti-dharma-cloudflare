@@ -10,6 +10,11 @@ export interface Size {
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 3;
 export const DOUBLE_TAP_SCALE = 2.5;
+// Tolerance for "is the image at its natural 1× size?" check. Zoom buttons
+// step by 0.5 so a post-button-reset scale lands at exactly 1 — but any
+// floating-point arithmetic that produces 1.0000000000000002 would flip the
+// double-tap branch the wrong way without this tolerance.
+const SCALE_EPSILON = 1e-6;
 
 export function clampScale(scale: number): number {
 	if (Number.isNaN(scale)) return MIN_SCALE;
@@ -44,7 +49,7 @@ export function clampPan(
 }
 
 export function nextDoubleTapScale(current: number): number {
-	return current > MIN_SCALE ? MIN_SCALE : DOUBLE_TAP_SCALE;
+	return current > MIN_SCALE + SCALE_EPSILON ? MIN_SCALE : DOUBLE_TAP_SCALE;
 }
 
 /**

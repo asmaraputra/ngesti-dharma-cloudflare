@@ -79,6 +79,7 @@ export function MobilePageReader({
 	const [isScrubbing, setIsScrubbing] = useState(false);
 
 	const stageRef = useRef<HTMLDivElement>(null);
+	const imgRef = useRef<HTMLImageElement>(null);
 	const scrubberRef = useRef<HTMLDivElement>(null);
 
 	const pointersRef = useRef<Map<number, Point>>(new Map());
@@ -105,6 +106,13 @@ export function MobilePageReader({
 		const el = stageRef.current;
 		if (!el) return { width: 0, height: 0 };
 		const rect = el.getBoundingClientRect();
+		return { width: rect.width, height: rect.height };
+	}, []);
+
+	const stageContent = useCallback((): Size => {
+		const img = imgRef.current;
+		if (!img) return { width: 0, height: 0 };
+		const rect = img.getBoundingClientRect();
 		return { width: rect.width, height: rect.height };
 	}, []);
 
@@ -146,11 +154,12 @@ export function MobilePageReader({
 					pan,
 					focal: stageRelative(mid.x, mid.y),
 					viewport: stageViewport(),
+					content: stageContent(),
 				};
 				lastSinglePointerRef.current = null;
 			}
 		},
-		[pan, scale, stageRelative, stageViewport],
+		[pan, scale, stageRelative, stageViewport, stageContent],
 	);
 
 	const handlePointerMove = useCallback(
@@ -185,7 +194,7 @@ export function MobilePageReader({
 					raw,
 					newScale,
 					anchor.viewport,
-					anchor.viewport,
+					anchor.content,
 				);
 				setScale(newScale);
 				setPan(clamped);
@@ -202,12 +211,13 @@ export function MobilePageReader({
 				const dy = point.y - last.y;
 				lastSinglePointerRef.current = point;
 				const viewport = stageViewport();
+				const content = stageContent();
 				setPan((prev) =>
 					clampPan(
 						{ x: prev.x + dx, y: prev.y + dy },
 						scale,
 						viewport,
-						viewport,
+						content,
 					),
 				);
 				return;
@@ -219,7 +229,7 @@ export function MobilePageReader({
 				lastSinglePointerRef.current = point;
 			}
 		},
-		[scale, stageRelative, stageViewport],
+		[scale, stageRelative, stageViewport, stageContent],
 	);
 
 	const handleDoubleTapAt = useCallback(
@@ -233,10 +243,11 @@ export function MobilePageReader({
 			}
 			const adjusted = adjustPanForScale(pan, focal, scale, newScale);
 			const viewport = stageViewport();
+			const content = stageContent();
 			setScale(newScale);
-			setPan(clampPan(adjusted, newScale, viewport, viewport));
+			setPan(clampPan(adjusted, newScale, viewport, content));
 		},
-		[pan, scale, stageRelative, stageViewport],
+		[pan, scale, stageRelative, stageViewport, stageContent],
 	);
 
 	const handlePointerUp = useCallback(
@@ -283,19 +294,21 @@ export function MobilePageReader({
 		const newScale = clampScale(scale + ZOOM_BUTTON_STEP);
 		if (newScale === scale) return;
 		const viewport = stageViewport();
+		const content = stageContent();
 		const adjusted = adjustPanForScale(pan, { x: 0, y: 0 }, scale, newScale);
 		setScale(newScale);
-		setPan(clampPan(adjusted, newScale, viewport, viewport));
-	}, [pan, scale, stageViewport]);
+		setPan(clampPan(adjusted, newScale, viewport, content));
+	}, [pan, scale, stageViewport, stageContent]);
 
 	const zoomOut = useCallback(() => {
 		const newScale = clampScale(scale - ZOOM_BUTTON_STEP);
 		if (newScale === scale) return;
 		const viewport = stageViewport();
+		const content = stageContent();
 		const adjusted = adjustPanForScale(pan, { x: 0, y: 0 }, scale, newScale);
 		setScale(newScale);
-		setPan(clampPan(adjusted, newScale, viewport, viewport));
-	}, [pan, scale, stageViewport]);
+		setPan(clampPan(adjusted, newScale, viewport, content));
+	}, [pan, scale, stageViewport, stageContent]);
 
 	const zoomReset = useCallback(() => {
 		setScale(MIN_SCALE);
@@ -417,6 +430,7 @@ export function MobilePageReader({
 				>
 					{src ? (
 						<img
+							ref={imgRef}
 							src={src}
 							alt={`Halaman ${currentPage + 1}`}
 							className="max-h-full max-w-full object-contain select-none"
