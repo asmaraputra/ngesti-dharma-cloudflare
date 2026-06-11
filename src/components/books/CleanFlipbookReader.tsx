@@ -15,6 +15,7 @@ import {
 	type PageSrcSubscriber,
 } from "./FlipbookNormalView";
 import { FlipbookZoomView } from "./FlipbookZoomView";
+import { MobilePageReader } from "./MobilePageReader";
 
 interface CleanFlipbookReaderProps {
 	pdfUrl: string;
@@ -28,6 +29,10 @@ interface CleanFlipbookReaderProps {
 const RENDER_SCALE = 1.8;
 const MAX_PIXEL_WIDTH = 2000;
 const MIN_TWO_PAGE_WIDTH = 680;
+// Below this viewport width we swap react-pageflip out for the single-page
+// MobilePageReader. react-pageflip's touch handling fights with custom
+// pinch/pan on phones — see docs/plans/2026-06-11-mobile-single-page-reader-design.md.
+const MOBILE_BREAKPOINT = 768;
 const PAGE_RATIO = 1.41; // A4-ish height/width
 const BOOK_PAD = 16; // breathing space around the book
 const BOTTOM_TOOLBAR_HEIGHT = 44;
@@ -500,6 +505,36 @@ export function CleanFlipbookReader({
 		flipBookRef.current?.pageFlip().flipPrev();
 	}, []);
 
+	// Mobile-safe navigation. The desktop flip*/jumpToPage helpers above call
+	// `flipBookRef.current?.pageFlip()`, which only exists when HTMLFlipBook
+	// is mounted. On mobile we mount MobilePageReader instead, so navigation
+	// goes through plain `setCurrentPage` and we still notify `onPageChange`
+	// so progress persistence + URL sync keep working.
+	const goPrev = useCallback(() => {
+		setCurrentPage((p) => {
+			const n = Math.max(0, p - 1);
+			onPageChange?.(n, numPages);
+			return n;
+		});
+	}, [numPages, onPageChange]);
+	const goNext = useCallback(() => {
+		setCurrentPage((p) => {
+			const n = Math.min(Math.max(0, numPages - 1), p + 1);
+			onPageChange?.(n, numPages);
+			return n;
+		});
+	}, [numPages, onPageChange]);
+	const goTo = useCallback(
+		(page: number) => {
+			setCurrentPage(() => {
+				const n = Math.max(0, Math.min(Math.max(0, numPages - 1), page));
+				onPageChange?.(n, numPages);
+				return n;
+			});
+		},
+		[numPages, onPageChange],
+	);
+
 	// (The previous overlay rendered static images and needed instant page
 	// jumps to feel responsive. The new overlay renders its own HTMLFlipBook,
 	// so it animates flips natively — no instant variants needed here.)
@@ -560,6 +595,8 @@ export function CleanFlipbookReader({
 	const firstPageReady = pageImages.length > 0 && pageImages[0] !== null;
 	const isRendering = pageImages.length > 0 && renderProgress < 100;
 	const layoutReady = containerSize.width > 0;
+	const isMobileViewport =
+		containerSize.width > 0 && containerSize.width < MOBILE_BREAKPOINT;
 
 	if (loadError) {
 		return (
@@ -623,35 +660,47 @@ export function CleanFlipbookReader({
           Note: HTMLFlipBook is force-remounted on dimension change inside
           FlipbookNormalView (page-flip cannot resize after init). The reader's
           `currentPage` is the source of truth that survives remounts. */}
-			{firstPageReady && layoutReady && (
-				<FlipbookNormalView
-					ref={flipBookRef}
-					registry={pageRegistry}
-					numPages={numPages}
-					currentPage={currentPage}
-					pageWidth={pageWidth}
-					pageHeight={pageHeight}
-					isTwoPage={isTwoPage}
-					onFlip={handleFlip}
-					onChangeState={handleChangeState}
-					onEnterZoom={enterZoom}
-					onFlipNext={flipNext}
-					onFlipPrev={flipPrev}
-					onJumpToPage={jumpToPage}
-					inlineScale={inlineScale}
-					canInlineZoomIn={canInlineZoomIn}
-					canInlineZoomOut={canInlineZoomOut}
-					onInlineZoomIn={inlineZoomIn}
-					onInlineZoomOut={inlineZoomOut}
-					extraToolbarSlot={extraToolbarSlot}
-				/>
-			)}
+			{firstPageReady && layoutReady &&
+				(isMobileViewport ? (
+					<MobilePageReader
+						pageImages={pageImages}
+						numPages={numPages}
+						currentPage={currentPage}
+						onFlipPrev={goPrev}
+						onFlipNext={goNext}
+						onJumpToPage={goTo}
+						extraToolbarSlot={extraToolbarSlot}
+					/>
+				) : (
+					<FlipbookNormalView
+						ref={flipBookRef}
+						registry={pageRegistry}
+						numPages={numPages}
+						currentPage={currentPage}
+						pageWidth={pageWidth}
+						pageHeight={pageHeight}
+						isTwoPage={isTwoPage}
+						onFlip={handleFlip}
+						onChangeState={handleChangeState}
+						onEnterZoom={enterZoom}
+						onFlipNext={flipNext}
+						onFlipPrev={flipPrev}
+						onJumpToPage={jumpToPage}
+						inlineScale={inlineScale}
+						canInlineZoomIn={canInlineZoomIn}
+						canInlineZoomOut={canInlineZoomOut}
+						onInlineZoomIn={inlineZoomIn}
+						onInlineZoomOut={inlineZoomOut}
+						extraToolbarSlot={extraToolbarSlot}
+					/>
+				))}
 
 			{/* Zoom overlay — mounted on top of the normal view, but renders
           its own HTMLFlipBook so the user gets a real flip animation in the
           immersive layout (the previous implementation showed static images
-          via react-zoom-pan-pinch). */}
-			{isZoomed && firstPageReady && layoutReady && (
+          via react-zoom-pan-pinch). Mobile bypasses this overlay entirely;
+          MobilePageReader has its own pinch-zoom + pan. */}
+			{isZoomed && !isMobileViewport && firstPageReady && layoutReady && (
 				<FlipbookZoomView
 					pageImages={pageImages}
 					currentPage={currentPage}
