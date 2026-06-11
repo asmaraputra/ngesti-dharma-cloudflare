@@ -108,16 +108,9 @@ containerSize.width >= 768 →  FlipbookNormalView (react-pageflip, two-page spr
 | `MobilePageReader.tsx` | Mobile reader: single `<img>`, pointer events, pinch-zoom + pan + double-tap |
 | `mobile-gesture.ts` | Pure functions: `clampScale`, `clampPan`, `adjustPanForScale`, `nextDoubleTapScale` (unit-tested) |
 
-### Dead / unused files (candidates for future cleanup)
+### Unused dependencies (removed)
 
-These files exist in `src/components/books/` but are **not imported anywhere**:
-
-- `ImageFlipbook.tsx` — legacy CSS 2D fallback
-- `PdfFlipbook.tsx` — legacy PDF.js client-side renderer
-- `RelatedBooks.tsx` — ready but not mounted (see CHANGELOG `[Unreleased]`)
-- `webgl/` directory — experimental WebGL engine, not wired
-
-Do not add imports to these files. If building new features, start from the active components above.
+Three.js dependencies (`three`, `@react-three/fiber`, `@react-three/drei`) and several other packages were removed alongside the dead code above — they were never imported anywhere in the codebase.
 
 ### Jitter-prevention patterns (CleanFlipbookReader)
 
