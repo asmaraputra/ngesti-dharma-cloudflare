@@ -25,6 +25,33 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Chores
 - `chore: format-only cleanup + untrack tsbuildinfo` — Biome whitespace formatting di `worker/index.ts` dan `validation.test.ts`, untrack `tsconfig.tsbuildinfo` (build artifact).
 
+### Mobile Responsive Audit & Polish
+
+Audit menyeluruh untuk pengalaman mobile (70%+ trafik datang dari mobile). 12 file diubah.
+
+#### Kritis
+- **`ArticlePage` → `ArticleSidebar.tsx`**: Ekstrak sidebar ke komponen terpisah dan render inline di mobile/tablet. Sebelumnya `hidden lg:block` — 70% pengunjung mobile kehilangan related content, author card, dan navigasi artikel.
+- **`AuthorCard`**: Flex-wrap pada meta info, hide reading time di `<sm`, truncate nama author yang panjang.
+- **`ArticleNavigation`**: Hide thumbnail navigasi di mobile (ruang sempit), label diterjemahkan ke Bahasa Indonesia.
+- **`AboutPage` hero**: Typography ladder halus, padding mobile dikurangi.
+- **`HomePage` hero**: Fix lompatan `text-4xl → text-6xl` di typography ladder.
+
+#### Warning
+- **`HomePage` scroll indicator**: Hidden di `<sm` karena overlap CTA button.
+- **`BlogPage`**: Hapus `lg:whitespace-nowrap`, hero `min-h` distandarkan.
+- **`OfflineBooksPage`**: Thumbnail 80px → 56px di mobile + `min-w-0` untuk truncation.
+- **`BookReaderPage`**: Page count badge muncul di `md+` (sebelumnya `sm+`).
+- **`FlipbookNormalView`**: Zoom buttons hidden di mobile (redundant dengan overlay).
+
+#### Polish
+- **`index.css`**: Hapus `min-width: 44px` global (sebelumnya stretch icon button 32px).
+- **`OptimizedImage`**: Lazy timeout 5s → 8s untuk koneksi 3G mobile.
+
+### FlipbookZoomView (Belum di-commit)
+
+- **Crisp zoom rendering**: Pisah skala zoom jadi `physicalScale` (layout asli membesar — `HTMLFlipBook` render gambar di resolusi native, tanpa blur) dan `cssScale` (CSS transform murah). Level 3× sengaja dibiarkan pakai CSS scale karena biaya layout terlalu besar. `key` dan `width/height` flipbook ikut `physicalScale` untuk trigger remount yang benar.
+- **Fixed overlay positioning**: Diubah dari `absolute inset-0 z-30` menjadi `fixed inset-0 z-50` — overlay layar penuh sekarang benar-benar menempel ke viewport.
+
 ---
 
 ## [0.8.1] - 2026-05-24
