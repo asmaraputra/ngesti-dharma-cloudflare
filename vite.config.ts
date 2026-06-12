@@ -6,7 +6,7 @@ import pino from "pino";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { visualizer } from "rollup-plugin-visualizer";
 import { VitePWA } from "vite-plugin-pwa";
-import glsl from "vite-plugin-glsl";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 
 const logger = pino();
 
@@ -95,10 +95,29 @@ export default ({ mode }: { mode: string }) => {
 		plugins: [
 			react(),
 			cloudflare({ inspectorPort: false }),
-			glsl({
-				// Inline .glsl/.vert/.frag/.comp imports as raw strings.
-				// Required for the WebGL flipbook custom shaders.
-				include: ["**/*.glsl", "**/*.vert", "**/*.frag"],
+			// Serve pdf.js standard fonts + CMaps so PDFs whose glyphs are not
+			// embedded (the 14 base PDF fonts, CJK encodings) render with the
+			// correct typefaces instead of generic system-font substitutes.
+			viteStaticCopy({
+				targets: [
+					{
+						src: path
+							.resolve(
+								__dirname,
+								"node_modules/pdfjs-dist/standard_fonts/*",
+							)
+							.replace(/\\/g, "/"),
+						dest: "pdf/standard_fonts",
+						rename: { stripBase: true },
+					},
+					{
+						src: path
+							.resolve(__dirname, "node_modules/pdfjs-dist/cmaps/*")
+							.replace(/\\/g, "/"),
+						dest: "pdf/cmaps",
+						rename: { stripBase: true },
+					},
+				],
 			}),
 			VitePWA({
 				strategies: "injectManifest",
@@ -176,15 +195,6 @@ export default ({ mode }: { mode: string }) => {
 							}
 							if (normalizedId.includes("/node_modules/pdfjs-dist/")) {
 								return "vendor-pdf";
-							}
-							// Three.js + react-three-fiber + drei powering the WebGL
-							// flipbook engine. Lazy-loaded with the reader so it does
-							// not impact initial page load.
-							if (
-								normalizedId.includes("/node_modules/three/") ||
-								normalizedId.includes("/node_modules/@react-three/")
-							) {
-								return "vendor-three";
 							}
 							if (
 								normalizedId.includes(
