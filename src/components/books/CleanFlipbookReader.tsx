@@ -345,8 +345,20 @@ export function CleanFlipbookReader({
 							? new Uint8Array(pdfData)
 							: undefined;
 
+				// Point pdf.js at the standard fonts + CMaps copied into /pdf by
+				// vite-plugin-static-copy. Without these, PDFs that reference the 14
+				// base fonts or CJK encodings without embedding them fall back to
+				// generic system fonts and the typeface visibly changes.
+				const assetBase = `${window.location.origin}/pdf`;
+				const fontConfig = {
+					standardFontDataUrl: `${assetBase}/standard_fonts/`,
+					cMapUrl: `${assetBase}/cmaps/`,
+					cMapPacked: true,
+				};
 				const task = pdfjs.getDocument(
-					sourceData ? { data: sourceData } : { url: pdfUrl },
+					sourceData
+						? { data: sourceData, ...fontConfig }
+						: { url: pdfUrl, ...fontConfig },
 				);
 				const pdf = await task.promise;
 				if (cancelled) return;
