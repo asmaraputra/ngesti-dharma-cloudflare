@@ -97,7 +97,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 
 								<Link
 									to={`/blog/${article.slug}`}
-									className="mt-auto inline-flex items-center text-xs font-bold text-brand-accent hover:underline"
+									className="mt-auto inline-flex items-center text-xs font-bold text-brand-accent hover:underline min-h-[44px]"
 									aria-label={`Baca selengkapnya: ${article.title}`}
 								>
 									Baca Selengkapnya

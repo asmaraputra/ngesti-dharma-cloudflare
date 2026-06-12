@@ -180,7 +180,7 @@ export function HomePage() {
 			<SiteHeader />
 			<section
 				id="hero"
-				className="relative h-[62vh] sm:h-[72vh] md:h-[82vh] min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
+				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
 				aria-label="Hero section"
 			>
 				<div className="absolute inset-0 bg-gradient-to-r from-black/78 via-black/42 to-black/8 z-10" />
