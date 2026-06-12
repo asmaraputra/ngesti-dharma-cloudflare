@@ -11,7 +11,12 @@ import {
 	isValidSlug,
 } from "../core-utils";
 import { isAuthenticated, requireAuthCompat } from "../middleware/auth";
-import type { Article } from "@shared/types";
+import type { Article, ArticleSummary } from "@shared/types";
+
+// Explicit column list for list/card views — omits the heavy `content` HTML
+// body that list consumers never render. Keeps D1 reads + payload small.
+const ARTICLE_SUMMARY_COLUMNS =
+	"id, slug, title, author, date, imageUrl, excerpt, category, status";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
@@ -63,10 +68,10 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 			// Single query using COUNT(*) OVER() window function to avoid second round-trip
 			const queryBindValues = [...bindValues, limit, offset];
 			const { results } = await c.env.DB.prepare(
-				`SELECT *, COUNT(*) OVER() as _total FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`,
+				`SELECT ${ARTICLE_SUMMARY_COLUMNS}, COUNT(*) OVER() as _total FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`,
 			)
 				.bind(...queryBindValues)
-				.all<Article & { _total: number }>();
+				.all<ArticleSummary & { _total: number }>();
 
 			const total = results?.[0]?._total ?? 0;
 			// Strip _total from result objects before returning
@@ -124,7 +129,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 			// Single query: rank category matches first, then most recent.
 			// When source has no category, the CASE collapses to one bucket and returns latest published.
 			const { results } = await c.env.DB.prepare(
-				`SELECT * FROM articles
+				`SELECT ${ARTICLE_SUMMARY_COLUMNS} FROM articles
 				 WHERE slug != ?
 				   AND (status = 'published' OR status IS NULL)
 				 ORDER BY
@@ -133,7 +138,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 				 LIMIT ?`,
 			)
 				.bind(slug, category, category, limit)
-				.all<Article>();
+				.all<ArticleSummary>();
 
 			const response = ok(c, { items: results ?? [] });
 			response.headers.set(

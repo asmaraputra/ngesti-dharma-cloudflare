@@ -20,6 +20,10 @@ export interface Article {
   status?: ArticleStatus;
 }
 
+// List/card views never render the full HTML body. Omitting `content`
+// keeps list payloads small (no full article bodies over the wire).
+export type ArticleSummary = Omit<Article, 'content'>;
+
 export interface Category {
   id: string;
   name: string;
@@ -95,7 +99,7 @@ export interface PaginationInfo {
 }
 
 export interface ArticleListResponse {
-  items: Article[];
+  items: ArticleSummary[];
   pagination: PaginationInfo;
 }
 
