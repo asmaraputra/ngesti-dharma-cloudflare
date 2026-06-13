@@ -10,6 +10,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Judul Foto di Gallery Lightbox**: Caption plugin dari `yet-another-react-lightbox` menampilkan judul foto di bawah gambar saat lightbox dibuka. Toggle Cc untuk show/hide. Tersedia di halaman Galeri (`GalleryPage`) dan section Galeri Beranda (`HomePage`).
+  - Migration `0011_add_gallery_title.sql`: kolom `title TEXT DEFAULT ''` di tabel `gallery_images`.
+  - Admin form: field "Judul Foto (opsional)" di `GalleryEditorForm`, tampil juga di kartu admin gallery.
+  - Worker API: handle `title` di POST/PUT gallery routes.
+  - `ZoomLightbox` & `HomeLightbox`: tambah plugin `Captions` + import CSS.
+  - `GalleryImage` type: field `title?: string`.
 - **Related Articles & Books endpoints**: `GET /api/v1/articles/:slug/related` dan `GET /api/v1/books/:slug/related` (default `limit=4`, max `12`). Single-query SQL pakai `CASE WHEN category = ? THEN 0 ELSE 1 END` untuk prioritaskan match kategori, fallback ke artikel/buku terbaru saat sumber tidak punya kategori. Cache `public, max-age=300, stale-while-revalidate=600`.
 - **`RelatedArticles` component**: Card grid 4-kolom (responsif 1/2/4) di akhir halaman artikel, di antara `ArticleNavigation` dan `CommentSection`. Menampilkan kategori badge, judul, tanggal, dan link "Baca Selengkapnya". Skeleton state saat loading.
 - **`RelatedBooks` component**: Sudah siap (grid 2-3-4 kolom dengan cover + judul + author). Belum di-mount di `BookReaderPage` karena reader pakai layout immersive `h-dvh overflow-hidden` — perlu desain placement terpisah (misal: end-of-book overlay saat `progress >= 100` atau halaman detail buku terpisah). API & komponen siap dipakai saat tempat tampil disepakati.
