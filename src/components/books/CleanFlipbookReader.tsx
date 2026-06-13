@@ -33,7 +33,8 @@ const MIN_TWO_PAGE_WIDTH = 680;
 // MobilePageReader. react-pageflip's touch handling fights with custom
 // pinch/pan on phones — see docs/plans/2026-06-11-mobile-single-page-reader-design.md.
 const MOBILE_BREAKPOINT = 768;
-const PAGE_RATIO = 1.41; // A4-ish height/width
+const DEFAULT_PAGE_RATIO = 1.41; // A4-ish height/width — used before PDF loads
+const LANDSCAPE_RATIO_THRESHOLD = 1.0; // below this → force single-page mode
 const BOOK_PAD = 16; // breathing space around the book
 const BOTTOM_TOOLBAR_HEIGHT = 44;
 const INITIAL_EAGER_PAGES = 4;
@@ -79,33 +80,42 @@ interface Layout {
 	pageHeight: number;
 }
 
-function computeLayout(containerW: number, containerH: number): Layout {
-	if (!containerW) return { isTwoPage: false, pageWidth: 360, pageHeight: 508 };
+function computeLayout(
+	containerW: number,
+	containerH: number,
+	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
+): Layout {
+	if (!containerW)
+		return { isTwoPage: false, pageWidth: 360, pageHeight: 508 };
 	const availW = Math.max(300, containerW - BOOK_PAD * 2);
 	const availH = Math.max(
 		400,
 		containerH - BOTTOM_TOOLBAR_HEIGHT - BOOK_PAD * 2,
 	);
-	const isTwoPage = availW >= MIN_TWO_PAGE_WIDTH;
+	// Landscape pages (width > height) look tiny in a two-page spread — each
+	// page is letterboxed inside a portrait slot. Force single-page mode so
+	// the landscape image fills the available width properly.
+	const isLandscape = pageAspectRatio < LANDSCAPE_RATIO_THRESHOLD;
+	const isTwoPage = !isLandscape && availW >= MIN_TWO_PAGE_WIDTH;
 
 	if (isTwoPage) {
 		const halfW = Math.floor(availW / 2);
-		const hFromW = Math.floor(halfW * PAGE_RATIO);
+		const hFromW = Math.floor(halfW * pageAspectRatio);
 		if (hFromW <= availH)
 			return { isTwoPage, pageWidth: halfW, pageHeight: hFromW };
 		return {
 			isTwoPage,
-			pageWidth: Math.floor(availH / PAGE_RATIO),
+			pageWidth: Math.floor(availH / pageAspectRatio),
 			pageHeight: availH,
 		};
 	}
 
-	const hFromW = Math.floor(availW * PAGE_RATIO);
+	const hFromW = Math.floor(availW * pageAspectRatio);
 	if (hFromW <= availH)
 		return { isTwoPage, pageWidth: availW, pageHeight: hFromW };
 	return {
 		isTwoPage,
-		pageWidth: Math.floor(availH / PAGE_RATIO),
+		pageWidth: Math.floor(availH / pageAspectRatio),
 		pageHeight: availH,
 	};
 }
@@ -128,6 +138,10 @@ export function CleanFlipbookReader({
 	// Index into INLINE_ZOOM_STEPS so we get fixed, predictable steps and
 	// straightforward disable logic at the boundaries.
 	const [zoomStepIdx, setZoomStepIdx] = useState(0);
+	// Actual aspect ratio (height/width) of the first PDF page. Starts at the
+	// A4 default and updates once page 1 is loaded so layout adapts to
+	// landscape PDFs automatically.
+	const [pageAspectRatio, setPageAspectRatio] = useState(DEFAULT_PAGE_RATIO);
 
 	const flipBookRef = useRef<FlipBookHandle>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -300,8 +314,13 @@ export function CleanFlipbookReader({
 	// continues to work without a dedicated state flag.
 
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
-		() => computeLayout(containerSize.width, containerSize.height),
-		[containerSize.width, containerSize.height],
+		() =>
+			computeLayout(
+				containerSize.width,
+				containerSize.height,
+				pageAspectRatio,
+			),
+		[containerSize.width, containerSize.height, pageAspectRatio],
 	);
 
 	// Load + progressively render the PDF.
@@ -322,6 +341,7 @@ export function CleanFlipbookReader({
 		setPageImages([]);
 		setNumPages(0);
 		setRenderProgress(0);
+		setPageAspectRatio(DEFAULT_PAGE_RATIO);
 
 		// Reset the imperative page registry alongside state.
 		pageImagesRef.current = [];
@@ -376,10 +396,24 @@ export function CleanFlipbookReader({
 					startTransition(() => setRenderProgress(percent));
 				};
 
-				const renderPage = async (pageNum: number): Promise<boolean> => {
+				const renderPage = async (
+					pageNum: number,
+					captureRatio = false,
+				): Promise<boolean> => {
 					if (cancelled) return false;
 					const page = await pdf.getPage(pageNum);
 					const baseViewport = page.getViewport({ scale: 1 });
+
+					// Capture the real aspect ratio from page 1 so landscape PDFs get
+					// single-page layout instead of being squeezed into a two-page
+					// portrait spread (which makes them look like 4 tiny pages).
+					if (captureRatio && baseViewport.width > 0) {
+						const ratio = baseViewport.height / baseViewport.width;
+						if (Math.abs(ratio - pageAspectRatio) > 0.02) {
+							setPageAspectRatio(ratio);
+						}
+					}
+
 					const scale = Math.min(
 						RENDER_SCALE,
 						MAX_PIXEL_WIDTH / baseViewport.width,
@@ -442,7 +476,7 @@ export function CleanFlipbookReader({
 						await nextFrame();
 					}
 					if (cancelled) break;
-					const ok = await renderPage(i);
+					const ok = await renderPage(i, i === 1);
 					if (!ok && !cancelled) {
 						// Cancelled by an in-flight flip; retry this page on the next pass.
 						i--;
@@ -491,7 +525,7 @@ export function CleanFlipbookReader({
 			activeRenderTaskRef.current?.cancel();
 			activeRenderTaskRef.current = null;
 		};
-	}, [pdfUrl, pdfData, notifyPage]);
+	}, [pdfUrl, pdfData, notifyPage]); // eslint-disable-line react-hooks/exhaustive-deps -- pageAspectRatio is intentionally omitted: the effect must not re-run when ratio changes; the closure captures the initial DEFAULT value for comparison only
 
 	// Revoke blob URLs on unmount
 	useEffect(() => {
@@ -510,12 +544,22 @@ export function CleanFlipbookReader({
 	);
 
 	const flipNext = useCallback(() => {
-		flipBookRef.current?.pageFlip().flipNext();
-	}, []);
+		// turnToPage is more reliable than flipNext() across portrait/landscape
+		// modes of HTMLFlipBook — flipNext() can silently no-op when the
+		// container dimensions sit right at the usePortrait threshold and
+		// page-flip's internal orientation state doesn't match the rendered
+		// layout (e.g. landscape PDF displayed in a portrait-sized wrapper).
+		flipBookRef.current?.pageFlip().turnToPage(currentPage + 1);
+	}, [currentPage]);
 
 	const flipPrev = useCallback(() => {
-		flipBookRef.current?.pageFlip().flipPrev();
-	}, []);
+		// Same fix as flipNext. `flipPrev()` in particular is known to silently
+		// fail in single-page/portrait mode for the Doa Sehari-hari Hindu book
+		// (landscape PDF in a portrait-sized wrapper), so the reader gets stuck
+		// on the current page. turnToPage(currentPage - 1) navigates reliably
+		// in both portrait and landscape orientations.
+		flipBookRef.current?.pageFlip().turnToPage(currentPage - 1);
+	}, [currentPage]);
 
 	// Mobile-safe navigation. The desktop flip*/jumpToPage helpers above call
 	// `flipBookRef.current?.pageFlip()`, which only exists when HTMLFlipBook
@@ -718,6 +762,7 @@ export function CleanFlipbookReader({
 					currentPage={currentPage}
 					numPages={numPages}
 					containerSize={containerSize}
+					pageAspectRatio={pageAspectRatio}
 					onFlip={handleFlip}
 					onChangeState={handleChangeState}
 					onExitZoom={exitZoom}
