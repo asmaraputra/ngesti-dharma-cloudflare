@@ -32,6 +32,8 @@ interface FlipbookZoomViewProps {
 	 * larger two-page-mode threshold so portrait monitors don't squeeze.
 	 */
 	containerSize: { width: number; height: number };
+	/** Real aspect ratio (h/w) from the PDF's first page. */
+	pageAspectRatio: number;
 	onFlip: (page: number) => void;
 	onChangeState?: (state: string) => void;
 	onExitZoom: () => void;
@@ -48,9 +50,10 @@ interface FlipBookHandle {
 	};
 }
 
-const PAGE_RATIO = 1.41; // A4-ish height/width
+const DEFAULT_PAGE_RATIO = 1.41; // A4-ish height/width
 const ZOOM_PAD = 32;
 const TWO_PAGE_THRESHOLD = 800;
+const LANDSCAPE_RATIO_THRESHOLD = 1.0;
 // Zoom levels for the in-place "Perbesar/Perkecil" controls inside the
 // fullscreen overlay. We allow more headroom (up to 3×) than the inline
 // zoom in the normal view because the overlay has the entire reader
@@ -68,30 +71,35 @@ interface Layout {
 	pageHeight: number;
 }
 
-function computeZoomLayout(W: number, H: number): Layout {
+function computeZoomLayout(
+	W: number,
+	H: number,
+	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
+): Layout {
 	if (!W) return { isTwoPage: false, pageWidth: 480, pageHeight: 677 };
 	const availW = Math.max(400, W - ZOOM_PAD * 2);
 	const availH = Math.max(500, H - ZOOM_PAD * 2);
-	const isTwoPage = availW >= TWO_PAGE_THRESHOLD;
+	const isLandscape = pageAspectRatio < LANDSCAPE_RATIO_THRESHOLD;
+	const isTwoPage = !isLandscape && availW >= TWO_PAGE_THRESHOLD;
 
 	if (isTwoPage) {
 		const halfW = Math.floor(availW / 2);
-		const hFromW = Math.floor(halfW * PAGE_RATIO);
+		const hFromW = Math.floor(halfW * pageAspectRatio);
 		if (hFromW <= availH)
 			return { isTwoPage, pageWidth: halfW, pageHeight: hFromW };
 		return {
 			isTwoPage,
-			pageWidth: Math.floor(availH / PAGE_RATIO),
+			pageWidth: Math.floor(availH / pageAspectRatio),
 			pageHeight: availH,
 		};
 	}
 
-	const hFromW = Math.floor(availW * PAGE_RATIO);
+	const hFromW = Math.floor(availW * pageAspectRatio);
 	if (hFromW <= availH)
 		return { isTwoPage, pageWidth: availW, pageHeight: hFromW };
 	return {
 		isTwoPage,
-		pageWidth: Math.floor(availH / PAGE_RATIO),
+		pageWidth: Math.floor(availH / pageAspectRatio),
 		pageHeight: availH,
 	};
 }
@@ -140,6 +148,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	currentPage,
 	numPages,
 	containerSize,
+	pageAspectRatio,
 	onFlip,
 	onChangeState,
 	onExitZoom,
@@ -231,8 +240,13 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	}, []);
 
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
-		() => computeZoomLayout(containerSize.width, containerSize.height),
-		[containerSize.width, containerSize.height],
+		() =>
+			computeZoomLayout(
+				containerSize.width,
+				containerSize.height,
+				pageAspectRatio,
+			),
+		[containerSize.width, containerSize.height, pageAspectRatio],
 	);
 
 	// Split the zoom scale into two components:
