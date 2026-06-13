@@ -73,10 +73,11 @@ type HomeMasonryTile = {
 	key: string;
 	src: string;
 	alt: string;
+	title?: string;
 };
 
 function buildHomeMasonryTiles(images: GalleryImage[]): HomeMasonryTile[] {
-	const sourceList: Array<Pick<GalleryImage, "id" | "src" | "alt">> =
+	const sourceList: Array<Pick<GalleryImage, "id" | "src" | "alt" | "title">> =
 		images.length > 0
 			? images
 			: FALLBACK_GALLERY_IMAGES.map((img, index) => ({
@@ -91,6 +92,7 @@ function buildHomeMasonryTiles(images: GalleryImage[]): HomeMasonryTile[] {
 			key: `${img.id}-${index}`,
 			src: img.src,
 			alt: img.alt || "Foto galeri",
+			title: (img as GalleryImage).title || '',
 		};
 	});
 }
@@ -164,7 +166,7 @@ export function HomePage() {
 
 	// Lightbox slides
 	const lightboxSlides = useMemo(
-		() => masonryTiles.map((image) => ({ src: image.src, alt: image.alt })),
+		() => masonryTiles.map((image) => ({ src: image.src, alt: image.alt, title: image.title || '', description: image.alt })),
 		[masonryTiles],
 	);
 
