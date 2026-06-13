@@ -110,18 +110,21 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 			return bad(c, "Alt text cannot be empty");
 		}
 
+		const sanitizedTitle = imageData.title ? sanitizeString(imageData.title) : '';
+
 		try {
 			const newImageId = crypto.randomUUID();
 			await c.env.DB.prepare(
-				"INSERT INTO gallery_images (id, src, alt) VALUES (?, ?, ?)",
+				"INSERT INTO gallery_images (id, src, alt, title) VALUES (?, ?, ?, ?)",
 			)
-				.bind(newImageId, imageData.src, sanitizedAlt)
+				.bind(newImageId, imageData.src, sanitizedAlt, sanitizedTitle)
 				.run();
 
 			const newImage: GalleryImage = {
 				id: newImageId,
 				src: imageData.src,
 				alt: sanitizedAlt,
+				title: sanitizedTitle,
 			};
 			return ok(c, newImage);
 		} catch (error) {
@@ -152,6 +155,10 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 		}
 
+		if (imageData.title !== undefined) {
+			imageData.title = sanitizeString(imageData.title);
+		}
+
 		try {
 			const updateFields: string[] = [];
 			const bindValues: (string | number | boolean | null)[] = [];
@@ -163,6 +170,10 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 			if (imageData.alt !== undefined) {
 				updateFields.push("alt = ?");
 				bindValues.push(imageData.alt);
+			}
+			if (imageData.title !== undefined) {
+				updateFields.push("title = ?");
+				bindValues.push(imageData.title);
 			}
 
 			if (updateFields.length === 0) {

@@ -4,7 +4,7 @@ import { PlusCircle, Edit, Trash2, ArrowLeft, Home } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
-import type { GalleryImage } from '@shared/types';
+import type { GalleryImage, PaginationInfo } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -14,15 +14,22 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { toast } from 'sonner';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
 
+interface GalleryListResponse {
+  items: GalleryImage[];
+  pagination: PaginationInfo;
+}
+
 export function AdminGalleryPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingImage, setEditingImage] = useState<GalleryImage | null>(null);
   const queryClient = useQueryClient();
 
-  const { data: images = [], isLoading } = useQuery({
-    queryKey: queryKeys.gallery.all,
-    queryFn: () => api<GalleryImage[]>('/api/gallery'),
+  const { data: galleryData, isLoading } = useQuery({
+    queryKey: queryKeys.gallery.list({ page: 1, limit: 100 }),
+    queryFn: () => api<GalleryListResponse>('/api/v1/gallery?limit=100&page=1'),
   });
+
+  const images = galleryData?.items ?? [];
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/gallery/${id}`, { method: 'DELETE' }),
@@ -34,7 +41,7 @@ export function AdminGalleryPage() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: (values: { src: string; alt: string }) =>
+    mutationFn: (values: { src: string; alt: string; title?: string }) =>
       editingImage
         ? api(`/api/gallery/${editingImage.id}`, { method: 'PUT', body: JSON.stringify(values) })
         : api('/api/gallery', { method: 'POST', body: JSON.stringify(values) }),
@@ -87,6 +94,9 @@ export function AdminGalleryPage() {
                   />
                 </CardHeader>
                 <CardContent className="p-4">
+                  {image.title ? (
+                    <p className="text-sm font-medium truncate" title={image.title}>{image.title}</p>
+                  ) : null}
                   <p className="text-sm text-muted-foreground truncate" title={image.alt}>{image.alt}</p>
                 </CardContent>
                 <CardFooter className="p-4 pt-0 flex justify-end space-x-2">

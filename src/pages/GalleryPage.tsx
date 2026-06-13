@@ -118,16 +118,19 @@ export function GalleryPage() {
   const lightboxSlides = useMemo(() => 
     originalUrls.map((src, index) => {
       const shouldTransform = isTransformEnabled() && isTransformableUrl(src);
+      const img = images[index];
       return {
         src: shouldTransform 
           ? getTransformUrl(src, { width: 1920, quality: 85, format: 'auto' })
           : src,
         alt: photos[index]?.alt || 'Gallery image',
+        title: img?.title || '',
+        description: photos[index]?.alt || '',
         width: 1920,
         height: 1440,
       };
     }),
-    [originalUrls, photos]
+    [originalUrls, photos, images]
   );
 
   // Handle photo click

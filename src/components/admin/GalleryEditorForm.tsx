@@ -13,6 +13,7 @@ const galleryImageSchema = z.object({
     'Must be a valid image URL or path'
   ),
   alt: z.string().min(3, 'Alt text must be at least 3 characters long'),
+  title: z.string().optional().default(''),
 });
 type GalleryEditorFormProps = {
   onSubmit: (values: z.infer<typeof galleryImageSchema>) => void;
@@ -25,6 +26,7 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
     defaultValues: {
       src: initialData?.src || '',
       alt: initialData?.alt || '',
+      title: initialData?.title || '',
     },
   });
 
@@ -33,6 +35,7 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
     form.reset({
       src: initialData?.src || '',
       alt: initialData?.alt || '',
+      title: initialData?.title || '',
     });
   }, [initialData, form]);
   return (
@@ -63,6 +66,19 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
               <FormLabel>Alt Text (Description)</FormLabel>
               <FormControl>
                 <Input placeholder="A description of the image" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Judul Foto (opsional)</FormLabel>
+              <FormControl>
+                <Input placeholder="Judul atau nama foto" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

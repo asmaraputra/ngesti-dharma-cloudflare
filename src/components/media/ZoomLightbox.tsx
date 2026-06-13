@@ -1,11 +1,15 @@
 import type { CSSProperties } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import Captions from 'yet-another-react-lightbox/plugins/captions';
 import 'yet-another-react-lightbox/styles.css';
+import 'yet-another-react-lightbox/plugins/captions.css';
 
 interface ZoomLightboxSlide {
   src: string;
   alt?: string;
+  title?: string;
+  description?: string;
   width?: number;
   height?: number;
 }
@@ -52,8 +56,12 @@ export default function ZoomLightbox({
       close={close}
       slides={slides}
       index={index}
-      plugins={[Zoom]}
+      plugins={[Zoom, Captions]}
       zoom={zoom}
+      captions={{
+        showToggle: true,
+        descriptionTextOnly: false,
+      }}
       controller={controller}
       carousel={carousel}
       styles={styles}
