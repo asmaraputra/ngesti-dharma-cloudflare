@@ -5,6 +5,8 @@
 
 set -euo pipefail
 
+export CI=true
+
 # Colors
 MAGENTA='\033[1;35m'
 CYAN='\033[1;36m'

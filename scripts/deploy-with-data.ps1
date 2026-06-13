@@ -1,6 +1,8 @@
 # PowerShell deployment script with data sync
 $ErrorActionPreference = "Stop"
 
+$env:CI = "true"
+
 # Force npm-global Wrangler first to avoid old Bun-shim version on PATH
 $npmGlobalWrangler = Join-Path $env:APPDATA "npm\wrangler.cmd"
 if (Test-Path $npmGlobalWrangler) {

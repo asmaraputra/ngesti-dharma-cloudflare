@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+export CI=true
+
 # Load environment variables from .env.local if exists
 if [ -f .env.local ]; then
   export $(grep -v '^#' .env.local | xargs)

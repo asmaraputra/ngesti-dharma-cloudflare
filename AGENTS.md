@@ -307,6 +307,7 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 ### Wrangler CLI
 
 - Use version-based deploy only: `wrangler versions upload` → `wrangler versions deploy`
+- **Dashboard-deployed worker prompts in PowerShell**: when the Worker was last published via the Dashboard, `wrangler versions upload` warns and calls `confirm()`. In non-TTY PowerShell the `prompts` UI fails and exits 1. Deploy scripts set `CI=true` at the top so `isNonInteractiveOrCI()` returns true and the `confirm()` fallback (yes) is used automatically.
 - **Windows PATH gotcha**: `bun run ...` can pick older `~/.bun/bin/wrangler.exe`. Deploy scripts force npm-global Wrangler (`%APPDATA%\npm\wrangler.cmd`)
 - **`wrangler cache purge` does not exist** — use Cloudflare Dashboard → Caching → Purge Everything
 - Use `--env=""` to suppress multi-environment warning
