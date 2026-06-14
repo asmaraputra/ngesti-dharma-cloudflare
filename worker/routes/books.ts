@@ -496,6 +496,9 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 	});
 
+	// Admin-only: serves any R2 key to authenticated admins. Path traversal is
+	// not exploitable here because R2 keys are flat strings (no .. resolution),
+	// but the endpoint is intentionally scoped behind requireAuthCompat.
 	app.get("/books/files/:path{.+}", requireAuthCompat, async (c) => {
 		try {
 			const key = c.req.param("path");
