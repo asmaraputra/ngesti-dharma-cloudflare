@@ -40,6 +40,26 @@ vite
 | Deploy (code + data) | `bun run deploy:full:win` (Windows) / `bun run deploy:full` (Mac/Linux) |
 | DB export | `bun run db:export` |
 | DB import | `bun run db:import` |
+| DB pull (prod → local) | `bun run db:pull` (lihat [Sinkronisasi data](#sinkronisasi-data-production--lokal)) |
+
+## Sinkronisasi Data (Production → Lokal)
+
+`bun run db:pull` menarik konten production ke environment lokal (arah **kebalikan** dari `db:export`/`db:import`). Berguna saat dev lokal ketinggalan dari production, mis. admin menambah buku baru di production dan Anda ingin melihatnya secara lokal.
+
+Yang disinkronkan:
+- **D1 (metadata)** — baris tabel D1 dari production → lokal via `INSERT OR REPLACE` (idempoten).
+- **R2 (file fisik)** — objek cover & PDF production → R2 lokal dengan `content-type` benar.
+- **Page-images (opsional)** — pakai `--with-pages` untuk ikut salin manifest + tile (key/thumbKey/hqKey). Tidak wajib karena reader publik selalu render PDF langsung via pdf.js.
+
+Pemakaian:
+```bash
+bun run db:pull                   # default: tabel books + cover/PDF
+bun run db:pull -- --dry-run      # tampilkan rencana tanpa menulis
+bun run db:pull -- --with-pages   # ikut salin page-images
+bun run db:pull -- --table=books  # ganti tabel D1 target
+```
+
+Skrip (`scripts/db-pull.mjs`) lintas-platform (Windows/Mac/Linux), menggunakan npm-global `wrangler.cmd` untuk menghindari shim Bun lama di PATH, dan auto-quote command string per platform (cmd.exe vs POSIX sh).
 
 ## Pre-Code Checklist
 

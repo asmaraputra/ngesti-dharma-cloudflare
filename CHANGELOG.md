@@ -10,6 +10,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **`db:pull` script** (`scripts/db-pull.mjs` + `bun run db:pull`): sinkronisasi production → lokal (arah kebalikan dari `db:export`/`db:import`). Menarik baris D1 (`books`) via `INSERT OR REPLACE` + objek R2 (cover & PDF) production → lokal dengan `content-type` benar. Opsional `--with-pages` untuk ikut salin page-images. `--dry-run` menampilkan rencana tanpa menulis. Lintas-platform (cmd.exe/POSIX sh auto-quoting), resolve npm-global `wrangler.cmd` di Windows untuk menghindari shim Bun lama. Lihat [Sinkronisasi Data di AGENTS.md](./AGENTS.md#sinkronisasi-data-production--lokal).
+- **Landscape PDF reader fix** (`src/components/books/CleanFlipbookReader.tsx`): teks buram pada halaman landscape di-resolution dengan mengganttkan `RENDER_SCALE` tetap 1.8× menjadi target device-pixel berdasarkan orientasi (`PORTRAIT_TARGET_PX=1500`, `LANDSCAPE_TARGET_PX=2600`). Skala dihitung per halaman dari viewport asli (`min(target/lebar, MAX_PIXEL_WIDTH/lebar, MAX_RENDER_SCALE)`), jadi buku campuran orientasi pun diraster dengan benar. Pengaman memori: `MAX_RENDER_SCALE=3`, `MAX_PIXEL_WIDTH=3000`. Layout single-page (landscape) dan alur render PDF lainnya tidak berubah.
 - **Judul Foto di Gallery Lightbox**: Caption plugin dari `yet-another-react-lightbox` menampilkan judul foto di bawah gambar saat lightbox dibuka. Toggle Cc untuk show/hide. Tersedia di halaman Galeri (`GalleryPage`) dan section Galeri Beranda (`HomePage`).
   - Migration `0011_add_gallery_title.sql`: kolom `title TEXT DEFAULT ''` di tabel `gallery_images`.
   - Admin form: field "Judul Foto (opsional)" di `GalleryEditorForm`, tampil juga di kartu admin gallery.
