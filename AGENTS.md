@@ -264,6 +264,15 @@ Established during the v0.8.1 security audit. Deviating from these re-introduces
 ### Auth on mutating routes
 All `POST/PUT/PATCH/DELETE` under `/api/v1/*` must use `requireAuthCompat` from `worker/middleware/auth.ts`. Enforces session validation + CSRF Origin/Referer check (mutating method + wrong Origin → 403).
 
+### Intentional public mutating endpoints
+
+Two POST endpoints are public by design and intentionally bypass `requireAuthCompat`:
+
+- `POST /api/v1/analytics/visitor-count` — anonymous visitor tracking. Protected by IP rate-limit (10/min) + Origin/Referer allowlist check (fail-open when header absent).
+- `POST /api/v1/client-errors` — browser error beacon. Protected by IP rate-limit + 4000-char-per-field size cap.
+
+If you add another public POST/PUT/PATCH/DELETE, document it here AND justify why auth is impossible (e.g. pre-auth by design).
+
 ### Rate-limit IP key
 Use **only** `c.req.header('CF-Connecting-IP')` — never fall back to `X-Forwarded-For` (user-controllable).
 ```ts
