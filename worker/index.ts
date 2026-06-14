@@ -354,7 +354,9 @@ const SPA_CSP = [
 	"script-src-attr 'unsafe-hashes' " +
 		"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
 	"font-src 'self' https://fonts.gstatic.com",
-	"img-src 'self' data: blob: https: https://ngesti-dharma.com https://img.ngesti-dharma.com",
+	"img-src 'self' data: blob: https://ngesti-dharma.com https://img.ngesti-dharma.com" +
+		// If OptimizedImage loads Unsplash at runtime, keep this allowlist entry
+		" https://images.unsplash.com",
 	"worker-src 'self' blob:",
 	// Disqus + reCAPTCHA need to call out; uploadthing kept for legacy uploads
 	"connect-src 'self' blob: " +
