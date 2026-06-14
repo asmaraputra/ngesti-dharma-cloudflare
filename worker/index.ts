@@ -215,9 +215,6 @@ app.use("/api/*", async (c, next) => {
 		"Strict-Transport-Security",
 		"max-age=31536000; includeSubDomains; preload",
 	);
-
-	// X-XSS-Protection (legacy but still useful for older browsers)
-	c.res.headers.set("X-XSS-Protection", "1; mode=block");
 });
 
 // Create v1 router for API versioning
