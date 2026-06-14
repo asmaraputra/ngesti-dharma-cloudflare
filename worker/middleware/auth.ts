@@ -135,16 +135,25 @@ export async function createSession(
 }
 
 /**
+ * Detect localhost dev environment via exact hostname match.
+ *
+ * Uses `new URL(c.req.url).hostname` (server-controlled) rather than the
+ * `Host` header (substring `.includes("localhost")` would match lookalikes
+ * like `localhost.evil.com`). See AGENTS.md → Cookie Secure flag.
+ */
+export function isLocalhost(c: Context<{ Bindings: Env }>): boolean {
+	const hostname = new URL(c.req.url).hostname;
+	return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+/**
  * Set session cookie in response
  */
 export function setSessionCookie(
 	c: Context<{ Bindings: Env }>,
 	token: string,
 ): void {
-	const isLocalhost =
-		c.req.header("Host")?.includes("localhost") ||
-		c.req.header("Host")?.includes("127.0.0.1");
-	const secureFlag = isLocalhost ? "" : " Secure;";
+	const secureFlag = isLocalhost(c) ? "" : " Secure;";
 
 	c.header(
 		"Set-Cookie",
@@ -156,10 +165,7 @@ export function setSessionCookie(
  * Clear session cookie (logout)
  */
 export function clearSessionCookie(c: Context<{ Bindings: Env }>): void {
-	const isLocalhost =
-		c.req.header("Host")?.includes("localhost") ||
-		c.req.header("Host")?.includes("127.0.0.1");
-	const secureFlag = isLocalhost ? "" : " Secure;";
+	const secureFlag = isLocalhost(c) ? "" : " Secure;";
 
 	c.header(
 		"Set-Cookie",
