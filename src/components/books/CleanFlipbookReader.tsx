@@ -567,23 +567,22 @@ export function CleanFlipbookReader({
 		[numPages, onPageChange],
 	);
 
+	// Navigation steps by ONE SPREAD, not one page. In two-page mode page-flip
+	// groups pages into spreads ([0,1], [2,3], …), so pages N and N+1 live on
+	// the SAME spread — turnToPage(currentPage + 1) would land back on the
+	// current spread and silently no-op (the bug that broke the Next button on
+	// two-page books). Stepping by `isTwoPage ? 2 : 1` advances to the next
+	// spread. turnToPage() safely no-ops when the target index is out of range,
+	// so we never crash at the book boundaries.
 	const flipNext = useCallback(() => {
-		// turnToPage is more reliable than flipNext() across portrait/landscape
-		// modes of HTMLFlipBook — flipNext() can silently no-op when the
-		// container dimensions sit right at the usePortrait threshold and
-		// page-flip's internal orientation state doesn't match the rendered
-		// layout (e.g. landscape PDF displayed in a portrait-sized wrapper).
-		flipBookRef.current?.pageFlip().turnToPage(currentPage + 1);
-	}, [currentPage]);
+		const step = isTwoPage ? 2 : 1;
+		flipBookRef.current?.pageFlip().turnToPage(currentPage + step);
+	}, [currentPage, isTwoPage]);
 
 	const flipPrev = useCallback(() => {
-		// Same fix as flipNext. `flipPrev()` in particular is known to silently
-		// fail in single-page/portrait mode for the Doa Sehari-hari Hindu book
-		// (landscape PDF in a portrait-sized wrapper), so the reader gets stuck
-		// on the current page. turnToPage(currentPage - 1) navigates reliably
-		// in both portrait and landscape orientations.
-		flipBookRef.current?.pageFlip().turnToPage(currentPage - 1);
-	}, [currentPage]);
+		const step = isTwoPage ? 2 : 1;
+		flipBookRef.current?.pageFlip().turnToPage(currentPage - step);
+	}, [currentPage, isTwoPage]);
 
 	// Mobile-safe navigation. The desktop flip*/jumpToPage helpers above call
 	// `flipBookRef.current?.pageFlip()`, which only exists when HTMLFlipBook

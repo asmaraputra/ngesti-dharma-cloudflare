@@ -271,8 +271,11 @@ export const FlipbookNormalView = memo(
 				[numPages, registry],
 			);
 
+			// In two-page mode the last spread starts at numPages-2, so the Next
+			// button must disable one spread earlier than in single-page mode —
+			// otherwise it stays enabled on the final spread and dead-clicks.
 			const atStart = currentPage <= 0;
-			const atEnd = currentPage >= numPages - 1;
+			const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
 
 			return (
 				<div className="relative flex h-full w-full flex-col">

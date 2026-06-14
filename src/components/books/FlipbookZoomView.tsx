@@ -268,13 +268,22 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		[onChangeState],
 	);
 
+	// Step by ONE SPREAD via turnToPage, mirroring FlipbookNormalView. We must
+	// NOT use page-flip's native flipNext()/flipPrev() here: this overlay sets
+	// `disableFlipByClick`, and page-flip gates those native methods behind a
+	// corner-hit test (`disableFlipByClick && !isPointOnCorners`) that can
+	// silently no-op depending on page dimensions. turnToPage() bypasses the
+	// corner test entirely, and stepping by `isTwoPage ? 2 : 1` advances past
+	// the shared spread (pages N and N+1 share one spread in two-page mode).
 	const flipNext = useCallback(() => {
-		flipBookRef.current?.pageFlip().flipNext();
-	}, []);
+		const step = isTwoPage ? 2 : 1;
+		flipBookRef.current?.pageFlip().turnToPage(currentPage + step);
+	}, [currentPage, isTwoPage]);
 
 	const flipPrev = useCallback(() => {
-		flipBookRef.current?.pageFlip().flipPrev();
-	}, []);
+		const step = isTwoPage ? 2 : 1;
+		flipBookRef.current?.pageFlip().turnToPage(currentPage - step);
+	}, [currentPage, isTwoPage]);
 
 	// Keyboard shortcuts inside the zoom overlay.
 	useEffect(() => {
@@ -299,8 +308,10 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [onExitZoom, flipNext, flipPrev]);
 
+	// Two-page mode disables Next one spread earlier (last spread starts at
+	// numPages-2), matching the spread-based stepping above.
 	const atStart = currentPage <= 0;
-	const atEnd = currentPage >= numPages - 1;
+	const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
 
 	const pageLabel = useMemo(() => {
 		if (numPages === 0) return "—";
