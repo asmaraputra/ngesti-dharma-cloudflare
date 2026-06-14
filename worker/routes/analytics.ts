@@ -13,6 +13,33 @@ interface TrackVisitorRequest {
 	visitorHash: string;
 }
 
+const PUBLIC_POST_ALLOWED_HOSTS = new Set([
+	"ngesti-dharma.com",
+	"ngesti-dharma.workers.dev",
+	"localhost",
+	"127.0.0.1",
+]);
+
+/**
+ * Origin/Referer check for public POST endpoints (e.g. visitor-count).
+ *
+ * Fail-open: if no Origin/Referer header is present (direct POST, privacy
+ * browser), allow the request — these endpoints are public by design and
+ * remain rate-limited. When an Origin IS provided, it must match the
+ * allowlist to prevent cross-site counter manipulation.
+ */
+export function isOriginAllowedForPublicPost(
+	origin: string | undefined | null,
+): boolean {
+	if (!origin) return true; // fail-open: no header → allow
+	try {
+		const u = new URL(origin);
+		return PUBLIC_POST_ALLOWED_HOSTS.has(u.hostname);
+	} catch {
+		return false; // malformed → reject
+	}
+}
+
 export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 	// Get visitor count stats
 	app.get("/analytics/visitor-count", async (c) => {
@@ -284,6 +311,15 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 				return c.json(
 					{ success: false, error: "Invalid visitor hash format" },
 					400,
+				);
+			}
+
+			// Origin check (fail-open for public endpoint, see isOriginAllowedForPublicPost)
+			const origin = c.req.header("Origin") || c.req.header("Referer") || "";
+			if (!isOriginAllowedForPublicPost(origin)) {
+				return c.json(
+					{ success: false, error: "Forbidden — origin not allowed" },
+					403,
 				);
 			}
 
