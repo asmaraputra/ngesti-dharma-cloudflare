@@ -26,8 +26,23 @@ interface CleanFlipbookReaderProps {
 	extraToolbarSlot?: ReactNode;
 }
 
-const RENDER_SCALE = 1.8;
-const MAX_PIXEL_WIDTH = 2000;
+// Device-pixel width targets for the rasterised page canvas.
+//
+// Landscape pages fill far more of the reader width than portrait pages
+// (single-page mode + width-constrained layout) and also stretch under the
+// inline / fullscreen zoom (up to 3×). A portrait page displayed at ~500 CSS
+// px only needs ~1000–1100 device px to look crisp, but a landscape page
+// displayed at ~1000–1200 CSS px needs ~2400+ device px on a Retina screen.
+// The old fixed `RENDER_SCALE = 1.8` rasterised landscape pages at ~1516 px —
+// upscaled at display time, so text blurred. We give landscape a larger pixel
+// budget so the canvas is rendered at (not below) its on-screen resolution.
+const PORTRAIT_TARGET_PX = 1500;
+const LANDSCAPE_TARGET_PX = 2600;
+// Memory guards: cap how far we upscale a low-DPI source and the absolute
+// canvas width. A landscape A4 at 3× ≈ 2.5k×1.8k px / ~250 KB JPEG — fine even
+// across a 50-page book since blobs are small.
+const MAX_RENDER_SCALE = 3;
+const MAX_PIXEL_WIDTH = 3000;
 const MIN_TWO_PAGE_WIDTH = 680;
 // Below this viewport width we swap react-pageflip out for the single-page
 // MobilePageReader. react-pageflip's touch handling fights with custom
@@ -414,9 +429,18 @@ export function CleanFlipbookReader({
 						}
 					}
 
+					// Per-page orientation check (independent of the page-1 ratio used
+					// for layout) so mixed-orientation books still rasterise every page
+					// at the right resolution.
+					const isLandscapePage =
+						baseViewport.width > baseViewport.height;
+					const targetPx = isLandscapePage
+						? LANDSCAPE_TARGET_PX
+						: PORTRAIT_TARGET_PX;
 					const scale = Math.min(
-						RENDER_SCALE,
+						targetPx / baseViewport.width,
 						MAX_PIXEL_WIDTH / baseViewport.width,
+						MAX_RENDER_SCALE,
 					);
 					const viewport = page.getViewport({ scale });
 
