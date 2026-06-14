@@ -342,7 +342,7 @@ const SPA_CSP = [
 	"default-src 'self'",
 	// Inline beacon hash + reCAPTCHA + Disqus + TinyMCE
 	"script-src 'self' " +
-		"'sha256-r5zd7dKjpw3Y7V0K0l0FjIdmhxKFKjXXcDEMjQl+6hs=' " +
+		"'sha256-HaQZKOIUDlgIoVXQusKHiNXl4YYwLMv7TtCt+vhZMYE=' " +
 		"https://www.google.com https://www.gstatic.com " +
 		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
 		"https://cdn.tiny.cloud https://*.tiny.cloud",
