@@ -13,6 +13,8 @@ import { aiRoutes } from "./routes/ai";
 import { categoryRoutes } from "./routes/categories";
 import { analyticsRoutes } from "./routes/analytics";
 import { bookRoutes } from "./routes/books";
+import { resolveSeoMeta } from "./lib/seo-meta";
+import { injectSeoMeta } from "./lib/inject-seo";
 // Re-export Durable Object class (required by Cloudflare Workers)
 export { GlobalDurableObject } from "./migrations";
 export interface ClientErrorReport {
@@ -404,12 +406,37 @@ function applyHtmlSecurityHeaders(response: Response): Response {
 	});
 }
 
-// SPA fallback: serve static assets or index.html for client-side routes
+// SPA fallback: serve static assets or index.html for client-side routes.
+//
+// For SPA navigation routes (paths without file extension), Cloudflare
+// Workers Static Assets returns the SPA shell (index.html). We then
+// rewrite that HTML to inject per-route meta (title, description, OG,
+// Twitter, canonical) so social-card scrapers and crawlers without JS
+// see the correct metadata.
 app.all("*", async (c) => {
 	if (!c.env.ASSETS) {
 		return new Response("Not found", { status: 404 });
 	}
 	const response = await c.env.ASSETS.fetch(c.req.raw);
+
+	const contentType = response.headers.get("content-type") ?? "";
+	const isHtml = contentType.toLowerCase().includes("text/html");
+
+	if (isHtml && response.ok) {
+		const pathname = new URL(c.req.url).pathname;
+		const meta = await resolveSeoMeta(
+			pathname,
+			c.env,
+			c.env.R2_PUBLIC_URL,
+		);
+		if (meta) {
+			const injected = injectSeoMeta(response, meta);
+			const secured = applyHtmlSecurityHeaders(injected);
+			secured.headers.set("Cache-Control", meta.cacheControl);
+			return secured;
+		}
+	}
+
 	return applyHtmlSecurityHeaders(response);
 });
 
