@@ -86,6 +86,17 @@ Redesign visual menyeluruh (8 batch + iterasi hero) untuk arah estetika *cultura
   - `preconnect` switch `img.ngesti-dharma.com` → `ngesti-dharma.com`.
 - **Catatan**: URL gambar di D1 (`articles.imageUrl`, `gallery.src`) tetap pakai legacy host — tidak perlu migrasi karena rewrite di sisi render. Cache Rule di Cloudflare dashboard untuk `img.ngesti-dharma.com/*` masih berguna sebagai defense untuk path R2 yang tidak lewat worker (`gallery/`, `books/covers/`).
 
+### Accessibility (A11y Batch 1 — Foundation & Landmarks)
+
+Resolves 7 findings: A11Y-C2, C3, C4, C5, H6, H8, M13.
+
+- **Global skip-link & `<main>` landmark** di `RootLayout.tsx` — semua route otomatis mendapat bypass-block dan landmark tanpa duplikasi per-page. WCAG 2.4.1 (Bypass Blocks) + 1.3.1 (Info & Relationships).
+- **Hapus duplikat `<main>` & skip-link** dari 7 page (HomePage, BlogPage, ArticlePage, GalleryPage, AboutPage, BooksPage, OfflineBooksPage). Padding/margin dipindah ke `<div>` wrapper.
+- **ThemeToggle**: ganti emoji → lucide `Sun`/`Moon` icon, tambah `aria-label` dinamis (label aksi) + `aria-pressed`. WCAG 4.1.2 (Name, Role, Value).
+- **SiteHeader mobile menu**: tambah `aria-controls="mobile-nav"` + `id="mobile-nav"` pada SheetContent. WCAG 4.1.2.
+- **`<noscript>` fallback** di `index.html` — pesan Bahasa Indonesia untuk pengguna tanpa JavaScript.
+- **Hapus dead code**: `app-sidebar.tsx`, `AppLayout.tsx`, `ui/sidebar.tsx` (881 baris, tidak dipakai di route mana pun). Menghilangkan dummy `href="#"` links dan unlabeled search input.
+
 ### Added
 - **`db:pull` script** (`scripts/db-pull.mjs` + `bun run db:pull`): sinkronisasi production → lokal (arah kebalikan dari `db:export`/`db:import`). Menarik baris D1 (`books`) via `INSERT OR REPLACE` + objek R2 (cover & PDF) production → lokal dengan `content-type` benar. Opsional `--with-pages` untuk ikut salin page-images. `--dry-run` menampilkan rencana tanpa menulis. Lintas-platform (cmd.exe/POSIX sh auto-quoting), resolve npm-global `wrangler.cmd` di Windows untuk menghindari shim Bun lama. Lihat [Sinkronisasi Data di AGENTS.md](./AGENTS.md#sinkronisasi-data-production--lokal).
 - **Landscape PDF reader fix** (`src/components/books/CleanFlipbookReader.tsx`): teks buram pada halaman landscape di-resolution dengan mengganttkan `RENDER_SCALE` tetap 1.8× menjadi target device-pixel berdasarkan orientasi (`PORTRAIT_TARGET_PX=1500`, `LANDSCAPE_TARGET_PX=2600`). Skala dihitung per halaman dari viewport asli (`min(target/lebar, MAX_PIXEL_WIDTH/lebar, MAX_RENDER_SCALE)`), jadi buku campuran orientasi pun diraster dengan benar. Pengaman memori: `MAX_RENDER_SCALE=3`, `MAX_PIXEL_WIDTH=3000`. Layout single-page (landscape) dan alur render PDF lainnya tidak berubah.
