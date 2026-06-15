@@ -102,12 +102,13 @@ function SiteHeader() {
                   size="icon"
                   aria-label="Toggle navigation menu"
                   aria-expanded={isMobileMenuOpen}
+                  aria-controls="mobile-nav"
                 >
                   <Menu className="h-6 w-6 text-brand-text" />
                   <span className="sr-only">Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[400px] border-l border-black/10 bg-brand-background">
+              <SheetContent id="mobile-nav" side="right" className="w-[300px] sm:w-[400px] border-l border-black/10 bg-brand-background">
                 <VisuallyHidden>
                   <SheetTitle>Navigation Menu</SheetTitle>
                 </VisuallyHidden>
