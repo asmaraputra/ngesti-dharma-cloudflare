@@ -238,6 +238,7 @@ export function BookReaderPage() {
 				</Button>
 				{activeBook && (
 					<>
+						<h1 className="sr-only">{activeBook.title}</h1>
 						<div className="h-4 w-px shrink-0 bg-white/20" />
 						<BookOpen className="h-4 w-4 shrink-0 text-brand-accent" />
 						<div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm">
