@@ -15,6 +15,10 @@ describe("isLocalhost", () => {
     expect(isLocalhost(makeCtx("http://127.0.0.1:3002/foo"))).toBe(true);
   });
 
+  it("returns true for [::1] (IPv6 loopback)", () => {
+    expect(isLocalhost(makeCtx("http://[::1]:3002/foo"))).toBe(true);
+  });
+
   it("returns false for production domain", () => {
     expect(isLocalhost(makeCtx("https://ngesti-dharma.com/"))).toBe(false);
   });

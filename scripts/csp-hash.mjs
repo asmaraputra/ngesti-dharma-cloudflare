@@ -6,10 +6,11 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 // The inline error-reporter is the only plain <script> block that POSTs to
-// /api/client-errors. Matching on this content (not on "first <script> block")
-// keeps the hash stable even if other inline <script> blocks are added before
-// it later — and fails loudly if the beacon stops referencing client-errors.
-const BEACON_SCRIPT_RE = /<script>([^]+?client-errors[^]+?)<\/script>/;
+// /api/client-errors. We match all <script>...</script> blocks individually
+// (without spanning across </script> boundaries), then find the one containing
+// "client-errors". This stays stable even if other inline <script> blocks are
+// added before it — and fails loudly if the beacon is removed.
+const SCRIPT_BLOCK_RE = /<script>((?:(?!<\/script>)[\s\S])+?)<\/script>/g;
 
 /**
  * Compute the CSP 'sha256-...' hash for the inline beacon script in `html`.
@@ -18,13 +19,16 @@ const BEACON_SCRIPT_RE = /<script>([^]+?client-errors[^]+?)<\/script>/;
  * @throws if the beacon <script> block is not found
  */
 export function computeBeaconHash(html) {
-	const match = html.match(BEACON_SCRIPT_RE);
-	if (!match) {
-		throw new Error(
-			"No inline beacon <script> (containing client-errors) found in index.html",
-		);
+	SCRIPT_BLOCK_RE.lastIndex = 0;
+	let match;
+	while ((match = SCRIPT_BLOCK_RE.exec(html)) !== null) {
+		if (match[1].includes("client-errors")) {
+			return "sha256-" + createHash("sha256").update(match[1]).digest("base64");
+		}
 	}
-	return "sha256-" + createHash("sha256").update(match[1]).digest("base64");
+	throw new Error(
+		"No inline beacon <script> (containing client-errors) found in index.html",
+	);
 }
 
 // CLI entry — only runs when invoked directly, not when imported by tests.

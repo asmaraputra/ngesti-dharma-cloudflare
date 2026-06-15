@@ -143,7 +143,7 @@ export async function createSession(
  */
 export function isLocalhost(c: Context<{ Bindings: Env }>): boolean {
 	const hostname = new URL(c.req.url).hostname;
-	return hostname === "localhost" || hostname === "127.0.0.1";
+	return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }
 
 /**

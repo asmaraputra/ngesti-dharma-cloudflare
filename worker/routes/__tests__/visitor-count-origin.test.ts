@@ -7,6 +7,7 @@ describe("isOriginAllowedForPublicPost", () => {
   it("allows when Origin header is absent (fail-open for public endpoint)", () => {
     expect(isOriginAllowedForPublicPost("")).toBe(true);
     expect(isOriginAllowedForPublicPost(undefined)).toBe(true);
+    expect(isOriginAllowedForPublicPost(null)).toBe(true);
   });
 
   it("allows same-site origins", () => {

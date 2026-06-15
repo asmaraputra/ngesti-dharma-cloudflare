@@ -352,7 +352,7 @@ const SPA_CSP = [
 		"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
 	"font-src 'self' https://fonts.gstatic.com",
 	"img-src 'self' data: blob: https://ngesti-dharma.com https://img.ngesti-dharma.com" +
-		// If OptimizedImage loads Unsplash at runtime, keep this allowlist entry
+		// isValidUrl (core-utils) allows Unsplash for admin-uploaded article/gallery images
 		" https://images.unsplash.com",
 	"worker-src 'self' blob:",
 	// Disqus + reCAPTCHA need to call out; uploadthing kept for legacy uploads
