@@ -154,7 +154,7 @@ export function GalleryPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
           >
-            <SectionHeading center className="text-4xl sm:text-5xl md:text-6xl">
+            <SectionHeading as="h1" center className="text-4xl sm:text-5xl md:text-6xl">
               Galeri Pura Ngesti Dharma
             </SectionHeading>
             <p className="text-lg text-brand-text-muted max-w-3xl mx-auto">
