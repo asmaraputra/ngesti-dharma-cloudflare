@@ -16,6 +16,7 @@ import {
 } from "./FlipbookNormalView";
 import { FlipbookZoomView } from "./FlipbookZoomView";
 import { MobilePageReader } from "./MobilePageReader";
+import { cloneForPdfJs } from "./pdf-buffer";
 
 interface CleanFlipbookReaderProps {
 	pdfUrl: string;
@@ -100,8 +101,7 @@ function computeLayout(
 	containerH: number,
 	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
 ): Layout {
-	if (!containerW)
-		return { isTwoPage: false, pageWidth: 360, pageHeight: 508 };
+	if (!containerW) return { isTwoPage: false, pageWidth: 360, pageHeight: 508 };
 	const availW = Math.max(300, containerW - BOOK_PAD * 2);
 	const availH = Math.max(
 		400,
@@ -330,11 +330,7 @@ export function CleanFlipbookReader({
 
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
 		() =>
-			computeLayout(
-				containerSize.width,
-				containerSize.height,
-				pageAspectRatio,
-			),
+			computeLayout(containerSize.width, containerSize.height, pageAspectRatio),
 		[containerSize.width, containerSize.height, pageAspectRatio],
 	);
 
@@ -373,12 +369,7 @@ export function CleanFlipbookReader({
 				).default;
 				pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-				const sourceData: Uint8Array | undefined =
-					pdfData instanceof Uint8Array
-						? pdfData
-						: pdfData
-							? new Uint8Array(pdfData)
-							: undefined;
+				const sourceData = cloneForPdfJs(pdfData);
 
 				// Point pdf.js at the standard fonts + CMaps copied into /pdf by
 				// vite-plugin-static-copy. Without these, PDFs that reference the 14
@@ -432,8 +423,7 @@ export function CleanFlipbookReader({
 					// Per-page orientation check (independent of the page-1 ratio used
 					// for layout) so mixed-orientation books still rasterise every page
 					// at the right resolution.
-					const isLandscapePage =
-						baseViewport.width > baseViewport.height;
+					const isLandscapePage = baseViewport.width > baseViewport.height;
 					const targetPx = isLandscapePage
 						? LANDSCAPE_TARGET_PX
 						: PORTRAIT_TARGET_PX;
@@ -739,7 +729,8 @@ export function CleanFlipbookReader({
           Note: HTMLFlipBook is force-remounted on dimension change inside
           FlipbookNormalView (page-flip cannot resize after init). The reader's
           `currentPage` is the source of truth that survives remounts. */}
-			{firstPageReady && layoutReady &&
+			{firstPageReady &&
+				layoutReady &&
 				(isMobileViewport ? (
 					<MobilePageReader
 						pageImages={pageImages}
