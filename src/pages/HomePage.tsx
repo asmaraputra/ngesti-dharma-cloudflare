@@ -25,6 +25,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { SEO } from "@/components/SEO";
+import { JsonLd } from "@/components/JsonLd";
+import { organizationSchema } from "@/lib/structured-data";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -181,6 +183,7 @@ export function HomePage() {
 				titleAbsolute="Pura Ngesti Dharma - Tempat Suci Spiritual"
 				canonical="/"
 			/>
+			<JsonLd data={organizationSchema()} />
 			<a href="#main-content" className="skip-to-content">
 				Skip to main content
 			</a>

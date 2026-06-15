@@ -19,6 +19,8 @@ const PDF_FETCH_TIMEOUT_MS = 60_000;
 import { OfflineFirstTimeHint } from "@/components/books/OfflineFirstTimeHint";
 import { useOfflineBook } from "@/hooks/use-offline-book";
 import { SEO } from "@/components/SEO";
+import { JsonLd } from "@/components/JsonLd";
+import { bookSchema, breadcrumbSchema } from "@/lib/structured-data";
 import { useOfflineBookFreshness } from "@/hooks/use-offline-book-freshness";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -214,17 +216,37 @@ export function BookReaderPage() {
 	return (
 		<div className="flex h-dvh flex-col overflow-hidden bg-stone-950 text-white">
 			{activeBook && (
-				<SEO
-					title={activeBook.title}
-					description={
-						activeBook.description ??
-						`Baca buku digital "${activeBook.title}" di perpustakaan Pura Ngesti Dharma.`
-					}
-					canonical={`/buku/${activeBook.slug}`}
-					ogImage={activeBook.coverUrl}
-					ogImageAlt={`Sampul buku ${activeBook.title}`}
-					ogType="book"
-				/>
+				<>
+					<SEO
+						title={activeBook.title}
+						description={
+							activeBook.description ??
+							`Baca buku digital "${activeBook.title}" di perpustakaan Pura Ngesti Dharma.`
+						}
+						canonical={`/buku/${activeBook.slug}`}
+						ogImage={activeBook.coverUrl}
+						ogImageAlt={`Sampul buku ${activeBook.title}`}
+						ogType="book"
+					/>
+					<JsonLd
+						data={[
+							bookSchema({
+								title: activeBook.title,
+								slug: activeBook.slug,
+								coverUrl: activeBook.coverUrl,
+								author: activeBook.author,
+								description: activeBook.description,
+								pageCount: activeBook.pageCount,
+								year: activeBook.year,
+							}),
+							breadcrumbSchema([
+								{ name: "Beranda", path: "/" },
+								{ name: "Buku", path: "/buku" },
+								{ name: activeBook.title, path: `/buku/${activeBook.slug}` },
+							]),
+						]}
+					/>
+				</>
 			)}
 			<div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-stone-950/90 px-3 backdrop-blur-sm sm:px-4">
 				<Button

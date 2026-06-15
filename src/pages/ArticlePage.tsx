@@ -16,6 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { SEO } from "@/components/SEO";
+import { JsonLd } from "@/components/JsonLd";
+import { articleSchema, breadcrumbSchema } from "@/lib/structured-data";
+import {
+	Breadcrumb,
+	BreadcrumbItem,
+	BreadcrumbLink,
+	BreadcrumbList,
+	BreadcrumbPage,
+	BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { transformContentImages } from "@/lib/transform-content-images";
@@ -234,6 +244,28 @@ export function ArticlePage() {
 								<ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
 							</Link>
 						</Button>
+
+						<Breadcrumb className="mb-4">
+							<BreadcrumbList>
+								<BreadcrumbItem>
+									<BreadcrumbLink asChild>
+										<Link to="/">Beranda</Link>
+									</BreadcrumbLink>
+								</BreadcrumbItem>
+								<BreadcrumbSeparator />
+								<BreadcrumbItem>
+									<BreadcrumbLink asChild>
+										<Link to="/blog">Blog</Link>
+									</BreadcrumbLink>
+								</BreadcrumbItem>
+								<BreadcrumbSeparator />
+								<BreadcrumbItem>
+									<BreadcrumbPage className="line-clamp-1">
+										{article.title}
+									</BreadcrumbPage>
+								</BreadcrumbItem>
+							</BreadcrumbList>
+						</Breadcrumb>
 
 						<h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-brand-text">
 							{article.title}
@@ -478,16 +510,35 @@ export function ArticlePage() {
 	return (
 		<div className="bg-brand-background font-sans">
 			{article && (
-				<SEO
-					title={article.title}
-					description={article.excerpt}
-					canonical={`/blog/${article.slug}`}
-					ogImage={article.imageUrl}
-					ogImageAlt={article.title}
-					ogType="article"
-					articlePublishedTime={article.date}
-					articleAuthor={article.author}
-				/>
+				<>
+					<SEO
+						title={article.title}
+						description={article.excerpt}
+						canonical={`/blog/${article.slug}`}
+						ogImage={article.imageUrl}
+						ogImageAlt={article.title}
+						ogType="article"
+						articlePublishedTime={article.date}
+						articleAuthor={article.author}
+					/>
+					<JsonLd
+						data={[
+							articleSchema({
+								title: article.title,
+								slug: article.slug,
+								excerpt: article.excerpt,
+								imageUrl: article.imageUrl,
+								author: article.author,
+								datePublished: article.date,
+							}),
+							breadcrumbSchema([
+								{ name: "Beranda", path: "/" },
+								{ name: "Blog", path: "/blog" },
+								{ name: article.title, path: `/blog/${article.slug}` },
+							]),
+						]}
+					/>
+				</>
 			)}
 			<a href="#main-content" className="skip-to-content">
 				Skip to main content
