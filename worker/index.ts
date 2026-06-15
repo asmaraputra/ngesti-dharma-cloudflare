@@ -13,6 +13,7 @@ import { aiRoutes } from "./routes/ai";
 import { categoryRoutes } from "./routes/categories";
 import { analyticsRoutes } from "./routes/analytics";
 import { bookRoutes } from "./routes/books";
+import { sitemapRoutes } from "./routes/sitemap";
 // Re-export Durable Object class (required by Cloudflare Workers)
 export { GlobalDurableObject } from "./migrations";
 export interface ClientErrorReport {
@@ -403,6 +404,9 @@ function applyHtmlSecurityHeaders(response: Response): Response {
 		headers,
 	});
 }
+
+// SEO: Dynamic sitemap
+sitemapRoutes(app);
 
 // SPA fallback: serve static assets or index.html for client-side routes
 app.all("*", async (c) => {
