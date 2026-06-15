@@ -56,7 +56,7 @@ export function AboutPage() {
 				<section className="py-16 sm:py-20 md:py-28">
 					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-12 items-center">
 						<motion.div {...fadeInProps}>
-							<SectionHeading>Sejarah Singkat</SectionHeading>
+							<SectionHeading as="h1">Sejarah Singkat</SectionHeading>
 							<div className="space-y-4 text-lg text-gray-700 leading-relaxed">
 								<p>
 									Pura Ngesti Dharma didirikan pada tahun 1980 oleh para tetua
