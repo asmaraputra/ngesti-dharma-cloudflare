@@ -139,14 +139,14 @@ export function OfflineBooksPage() {
 		stats !== null && stats.quota > 0 && stats.usage / stats.quota > 0.9;
 
 	return (
-		<div className="flex min-h-screen flex-col bg-brand-background text-brand-text">
-			<SEO
-				title="Buku Tersimpan Offline"
-				description="Daftar buku digital Pura Ngesti Dharma yang sudah Anda simpan untuk dibaca tanpa koneksi internet."
-				canonical="/buku/offline"
-				noindex
-			/>
-			<main id="main-content" className="flex-1">
+			<div className="flex min-h-screen flex-col bg-brand-background text-brand-text">
+				<SEO
+					title="Buku Tersimpan Offline"
+					description="Daftar buku digital Pura Ngesti Dharma yang sudah Anda simpan untuk dibaca tanpa koneksi internet."
+					canonical="/buku/offline"
+					noindex
+				/>
+				<div className="flex-1">
 				<section className="w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
 					<Button variant="ghost" asChild className="-ml-2 mb-4">
 						<Link to="/buku">
@@ -278,7 +278,7 @@ export function OfflineBooksPage() {
 						</>
 					)}
 				</section>
-			</main>
+				</div>
 
 			<AlertDialog
 				open={pendingDelete !== null}

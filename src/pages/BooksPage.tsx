@@ -107,7 +107,7 @@ export function BooksPage() {
 				description="Koleksi buku digital ajaran Hindu yang dapat dibaca online maupun tersedia untuk akses offline di Pura Ngesti Dharma."
 				canonical="/buku"
 			/>
-			<main id="main-content">
+			<div>
 				<section className="relative overflow-hidden bg-[#241f1b] py-14 text-white sm:py-20">
 					<div className="absolute inset-0 opacity-35">
 						<img
@@ -368,8 +368,8 @@ export function BooksPage() {
 							</Button>
 						</div>
 					)}
-				</section>
-			</main>
-		</div>
-	);
-}
+					</section>
+				</div>
+			</div>
+		);
+	}

@@ -228,7 +228,6 @@ export function HomePage() {
 
 			</section>
 			{/* About Section */}
-			<main id="main-content">
 				<section className="py-20 md:py-28" aria-label="Tentang Pura Kami">
 					<Container className="grid md:grid-cols-2 gap-10 md:gap-12 items-center">
 						<motion.div {...fadeInProps} transition={fadeInTransition}>
@@ -549,8 +548,6 @@ export function HomePage() {
 						</div>
 					</Container>
 				</section>
-			</main>
-
 			{/* Lightbox */}
 			<Suspense fallback={null}>
 				<HomeLightbox

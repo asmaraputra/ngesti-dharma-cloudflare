@@ -48,7 +48,6 @@ export function AboutPage() {
 				</Container>
 			</section>
 			{/* About Section padding scaled down on mobile */}
-			<main id="main-content">
 				{/* History Section */}
 				<section className="py-16 sm:py-20 md:py-28">
 					<Container className="grid md:grid-cols-2 gap-12 items-center">
@@ -196,7 +195,6 @@ export function AboutPage() {
 						</div>
 					</Container>
 				</section>
-			</main>
-		</div>
-	);
-}
+			</div>
+		);
+	}

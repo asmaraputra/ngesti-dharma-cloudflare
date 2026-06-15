@@ -538,9 +538,9 @@ export function ArticlePage() {
 					/>
 				</>
 			)}
-			<main id="main-content" className="py-10 md:py-24">
+			<div className="py-10 md:py-24">
 				{renderContent()}
-			</main>
+			</div>
 
 			{/* Lightbox */}
 			{lightboxOpen ? (

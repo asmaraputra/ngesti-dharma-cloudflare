@@ -152,7 +152,7 @@ export function BlogPage() {
 				canonical="/blog"
 			/>
 
-			<main id="main-content">
+			<div>
 				{/* Hero Section */}
 				<section className="relative bg-[#2C2420] text-brand-background overflow-hidden min-h-[280px] sm:min-h-[360px] md:min-h-[440px] flex items-center">
 					{/* Background Image Layer */}
@@ -397,10 +397,10 @@ export function BlogPage() {
 								</p>
 							</div>
 						)}
-					</motion.div>
-				</Container>
-			</main>
+						</motion.div>
+					</Container>
+				</div>
 
-		</div>
+			</div>
 	);
 }

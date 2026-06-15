@@ -146,7 +146,7 @@ export function GalleryPage() {
         description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."
         canonical="/gallery"
       />
-      <main id="main-content" className="py-16 sm:py-20 md:py-28">
+      <div className="py-16 sm:py-20 md:py-28">
         <Container>
           {/* Header */}
           <motion.div
@@ -212,7 +212,7 @@ export function GalleryPage() {
             ) : null}
           </div>
         </Container>
-      </main>
+      </div>
 
       {/* Lightbox */}
       {lightboxIndex >= 0 ? (
