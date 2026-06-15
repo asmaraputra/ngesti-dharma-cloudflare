@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SectionHeading from "@/components/SectionHeading";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { OptimizedImage } from "@/components/OptimizedImage";
+import { SEO } from "@/components/SEO";
 
 const R2_BASE_URL = "https://img.ngesti-dharma.com";
 const fadeInProps = {
@@ -16,6 +17,11 @@ const fadeInProps = {
 export function AboutPage() {
 	return (
 		<div className="bg-brand-background font-sans">
+			<SEO
+				title="Tentang Kami"
+				description="Sejarah, visi misi, dan nilai-nilai Pura Ngesti Dharma Sumberjo, Banyuwangi - tempat suci umat Hindu yang menjadi pusat spiritual komunitas sejak 1980."
+				canonical="/about"
+			/>
 			<a href="#main-content" className="skip-to-content">
 				Skip to main content
 			</a>

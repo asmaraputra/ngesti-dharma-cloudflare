@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UnheadProvider, createHead } from '@unhead/react/client';
 import { BooksPage } from '../BooksPage';
 
 function renderBooksPage() {
@@ -14,12 +15,16 @@ function renderBooksPage() {
     },
   });
 
+  const head = createHead();
+
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-        <BooksPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <UnheadProvider head={head}>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+          <BooksPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </UnheadProvider>,
   );
 }
 

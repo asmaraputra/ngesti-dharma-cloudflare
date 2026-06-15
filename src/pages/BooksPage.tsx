@@ -16,6 +16,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import SectionHeading from "@/components/SectionHeading";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -101,6 +102,11 @@ export function BooksPage() {
 
 	return (
 		<div className="min-h-screen bg-brand-background text-brand-text">
+			<SEO
+				title="Perpustakaan Buku Dharma"
+				description="Koleksi buku digital ajaran Hindu yang dapat dibaca online maupun tersedia untuk akses offline di Pura Ngesti Dharma."
+				canonical="/buku"
+			/>
 			<SiteHeader />
 			<main>
 				<section className="relative overflow-hidden bg-[#241f1b] py-14 text-white sm:py-20">
