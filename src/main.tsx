@@ -10,6 +10,7 @@ import {
   RouterProvider,
 } from "react-router-dom";
 import { ThemeProvider } from 'next-themes';
+import { UnheadProvider, createHead } from '@unhead/react/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
@@ -144,15 +145,20 @@ const queryClient = new QueryClient({
   },
 });
 
+// SEO: head manager (per-route title/description/OG/canonical)
+const head = createHead();
+
 // Do not touch this code
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme" enableColorScheme={false}>
-          <RouterProvider router={router} />
-        </ThemeProvider>
-      </QueryClientProvider>
+      <UnheadProvider head={head}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme" enableColorScheme={false}>
+            <RouterProvider router={router} />
+          </ThemeProvider>
+        </QueryClientProvider>
+      </UnheadProvider>
     </ErrorBoundary>
   </StrictMode>,
 )
