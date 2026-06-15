@@ -19,14 +19,14 @@ export function RootLayout() {
       {!isImmersive && (
         <>
           <a href="#main-content" className="skip-to-content">
-            Skip to main content
+            Lompat ke konten utama
           </a>
           <SiteHeader />
         </>
       )}
-      <div className="flex-grow">
+      <main id="main-content" className="flex-grow">
         <Outlet />
-      </div>
+      </main>
       {!isImmersive && <SiteFooter />}
       <FloatingScrollToTop />
       <Toaster richColors />
