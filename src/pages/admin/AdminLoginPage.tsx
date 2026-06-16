@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminStore } from '@/stores/admin-store';
 import { Button } from '@/components/ui/button';
@@ -7,12 +7,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
-import ReCAPTCHA from 'react-google-recaptcha';
+import type { ReCAPTCHA } from 'react-google-recaptcha';
+
+// PERF-H3: react-google-recaptcha ships a ~70KB script. Keep it out of the
+// login chunk's critical path — load it lazily and only mount once the user
+// has signalled intent by focusing/editing the password field.
+const ReCAPTCHAComponent = lazy(() => import('react-google-recaptcha'));
 
 export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Activated on password focus/edit (covers autofill) so reCAPTCHA loads only
+  // after the user begins interacting with the form, not on page load.
+  const [formActive, setFormActive] = useState(false);
   const navigate = useNavigate();
   const login = useAdminStore((state) => state.login);
   const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
@@ -61,7 +69,11 @@ export function AdminLoginPage() {
                 type="password"
                 autoComplete="current-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onFocus={() => setFormActive(true)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setFormActive(true);
+                }}
                 placeholder="Enter your password"
                 required
               />
@@ -72,13 +84,23 @@ export function AdminLoginPage() {
                   <p className="font-semibold">CAPTCHA Configuration Error</p>
                   <p className="text-sm">Site key not found. Check .env.local file.</p>
                 </div>
-              ) : (
-                <ReCAPTCHA
-                  ref={recaptchaRef}
-                  sitekey={siteKey}
-                  onChange={(token) => setRecaptchaToken(token)}
-                />
-              )}
+              ) : formActive ? (
+                <Suspense
+                  fallback={
+                    <div
+                      className="flex items-center justify-center"
+                      style={{ height: '78px' }}
+                      aria-label="Memuat reCAPTCHA"
+                    />
+                  }
+                >
+                  <ReCAPTCHAComponent
+                    ref={recaptchaRef}
+                    sitekey={siteKey}
+                    onChange={(token) => setRecaptchaToken(token)}
+                  />
+                </Suspense>
+              ) : null}
             </div>
           </CardContent>
           <CardFooter>
