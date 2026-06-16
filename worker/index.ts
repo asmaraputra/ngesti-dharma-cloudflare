@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { cache } from "hono/cache";
@@ -15,6 +14,8 @@ import { categoryRoutes } from "./routes/categories";
 import { analyticsRoutes } from "./routes/analytics";
 import { bookRoutes } from "./routes/books";
 import { sitemapRoutes } from "./routes/sitemap";
+import { resolveSeoMeta } from "./lib/seo-meta";
+import { injectSeoMeta } from "./lib/inject-seo";
 // Re-export Durable Object class (required by Cloudflare Workers)
 export { GlobalDurableObject } from "./migrations";
 export interface ClientErrorReport {
@@ -62,24 +63,17 @@ app.onError((err, c) => {
 });
 
 // Logger middleware: dev-only to avoid production overhead
-if (import.meta.env.DEV) {
+if (import.meta.env?.DEV ?? process.env.NODE_ENV === "development") {
 	app.use("*", logger());
 }
 
-// Generic helper that streams an R2 object back with long-lived cache
-// headers. Used for /uploads/, /body/, and /articles/ which are public
-// immutable assets uploaded by the admin (filenames are timestamp+random so
-// content can never change under a given URL).
-async function serveR2Asset(
-	c: Context<{ Bindings: Env }>,
-	prefix: string,
-	logTag: string,
-) {
+// Serve files directly from R2 at /uploads/* and /body/* paths (MUST be before other routes)
+app.get("/uploads/*", async (c) => {
 	try {
 		if (!c.env.R2_IMAGES) {
 			return c.json({ success: false, error: "Storage not configured" }, 503);
 		}
-		const path = c.req.path.replace(prefix, prefix.slice(1));
+		const path = c.req.path.replace("/uploads/", "uploads/");
 		const object = await c.env.R2_IMAGES.get(path);
 		if (!object) {
 			return c.json({ success: false, error: "File not found" }, 404);
@@ -89,28 +83,46 @@ async function serveR2Asset(
 			"Content-Type",
 			object.httpMetadata?.contentType || "application/octet-stream",
 		);
-		// Browser cache: 1 year immutable.
+		// Cache-Control for browser cache (1 year, immutable for hashed assets)
 		headers.set("Cache-Control", "public, max-age=31536000, immutable");
-		// CDN cache: same TTL. Without this Cloudflare follows the browser TTL
-		// but starts at MISS for every distinct cdn-cgi/image/... transform key.
+		// CDN-Cache-Control specifically for Cloudflare edge cache
 		headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
 		headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
 		headers.set("Vary", "Accept");
 		return new Response(object.body, { headers });
 	} catch (error) {
-		console.error(`[R2 ${logTag} ERROR]`, error);
+		console.error("[R2 UPLOADS ERROR]", error);
 		return c.json({ success: false, error: "Failed to serve file" }, 500);
 	}
-}
+});
 
-// Serve files directly from R2 at /uploads/*, /body/*, and /articles/* paths
-// (MUST be before other routes). These three prefixes mirror the structure in
-// the R2 bucket. /articles/ is served via worker too (instead of the
-// img.ngesti-dharma.com R2 custom domain) so the long-lived Cache-Control
-// header upgrades cdn-cgi/image transforms from 4h to 1y.
-app.get("/uploads/*", (c) => serveR2Asset(c, "/uploads/", "UPLOADS"));
-app.get("/body/*", (c) => serveR2Asset(c, "/body/", "BODY"));
-app.get("/articles/*", (c) => serveR2Asset(c, "/articles/", "ARTICLES"));
+app.get("/body/*", async (c) => {
+	try {
+		if (!c.env.R2_IMAGES) {
+			return c.json({ success: false, error: "Storage not configured" }, 503);
+		}
+		const path = c.req.path.replace("/body/", "body/");
+		const object = await c.env.R2_IMAGES.get(path);
+		if (!object) {
+			return c.json({ success: false, error: "File not found" }, 404);
+		}
+		const headers = new Headers();
+		headers.set(
+			"Content-Type",
+			object.httpMetadata?.contentType || "application/octet-stream",
+		);
+		// Cache-Control for browser cache (1 year, immutable for static assets)
+		headers.set("Cache-Control", "public, max-age=31536000, immutable");
+		// CDN-Cache-Control specifically for Cloudflare edge cache
+		headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
+		headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
+		headers.set("Vary", "Accept");
+		return new Response(object.body, { headers });
+	} catch (error) {
+		console.error("[R2 BODY ERROR]", error);
+		return c.json({ success: false, error: "Failed to serve file" }, 500);
+	}
+});
 
 // CORS Configuration - Allow specific origins in production
 // For development: localhost:3000, localhost:4173 (preview)
@@ -398,12 +410,37 @@ function applyHtmlSecurityHeaders(response: Response): Response {
 // SEO: Dynamic sitemap
 sitemapRoutes(app);
 
-// SPA fallback: serve static assets or index.html for client-side routes
+// SPA fallback: serve static assets or index.html for client-side routes.
+//
+// For SPA navigation routes (paths without file extension), Cloudflare
+// Workers Static Assets returns the SPA shell (index.html). We then
+// rewrite that HTML to inject per-route meta (title, description, OG,
+// Twitter, canonical) so social-card scrapers and crawlers without JS
+// see the correct metadata.
 app.all("*", async (c) => {
 	if (!c.env.ASSETS) {
 		return new Response("Not found", { status: 404 });
 	}
 	const response = await c.env.ASSETS.fetch(c.req.raw);
+
+	const contentType = response.headers.get("content-type") ?? "";
+	const isHtml = contentType.toLowerCase().includes("text/html");
+
+	if (isHtml && response.ok) {
+		const pathname = new URL(c.req.url).pathname;
+		const meta = await resolveSeoMeta(
+			pathname,
+			c.env,
+			c.env.R2_PUBLIC_URL,
+		);
+		if (meta) {
+			const injected = injectSeoMeta(response, meta);
+			const secured = applyHtmlSecurityHeaders(injected);
+			secured.headers.set("Cache-Control", meta.cacheControl);
+			return secured;
+		}
+	}
+
 	return applyHtmlSecurityHeaders(response);
 });
 
