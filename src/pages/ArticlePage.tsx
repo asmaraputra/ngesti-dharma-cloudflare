@@ -15,6 +15,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
+import { SEO } from "@/components/SEO";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { transformContentImages } from "@/lib/transform-content-images";
@@ -476,6 +477,18 @@ export function ArticlePage() {
 	};
 	return (
 		<div className="bg-brand-background font-sans">
+			{article && (
+				<SEO
+					title={article.title}
+					description={article.excerpt}
+					canonical={`/blog/${article.slug}`}
+					ogImage={article.imageUrl}
+					ogImageAlt={article.title}
+					ogType="article"
+					articlePublishedTime={article.date}
+					articleAuthor={article.author}
+				/>
+			)}
 			<a href="#main-content" className="skip-to-content">
 				Skip to main content
 			</a>

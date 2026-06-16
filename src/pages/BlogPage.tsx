@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
+import { SEO } from "@/components/SEO";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import type { Article, ArticleListResponse } from "@shared/types";
@@ -166,6 +167,11 @@ export function BlogPage() {
 
 	return (
 		<div className="bg-brand-background min-h-screen font-sans text-brand-text">
+			<SEO
+				title="Blog & Artikel"
+				description="Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi."
+				canonical="/blog"
+			/>
 			<a href="#main-content" className="skip-to-content">
 				Skip to main content
 			</a>

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
+import { SEO } from "@/components/SEO";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -177,6 +178,10 @@ export function HomePage() {
 
 	return (
 		<div className="bg-brand-background font-sans">
+			<SEO
+				titleAbsolute="Pura Ngesti Dharma - Tempat Suci Spiritual"
+				canonical="/"
+			/>
 			<a href="#main-content" className="skip-to-content">
 				Skip to main content
 			</a>

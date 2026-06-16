@@ -7,6 +7,7 @@ import 'react-photo-album/masonry.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import SectionHeading from '@/components/SectionHeading';
+import { SEO } from '@/components/SEO';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api-client';
@@ -140,6 +141,11 @@ export function GalleryPage() {
 
   return (
     <div className="bg-gradient-to-b from-brand-background via-brand-background to-brand-surface-muted/45 font-sans min-h-screen">
+      <SEO
+        title="Galeri Foto"
+        description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."
+        canonical="/gallery"
+      />
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>

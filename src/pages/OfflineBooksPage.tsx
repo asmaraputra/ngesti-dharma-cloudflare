@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import SectionHeading from "@/components/SectionHeading";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { StorageUsageBar } from "@/components/books/StorageUsageBar";
 import {
@@ -42,10 +43,6 @@ export function OfflineBooksPage() {
 
 	useEffect(() => {
 		window.scrollTo({ top: 0, behavior: "instant" });
-	}, []);
-
-	useEffect(() => {
-		document.title = "Buku Tersimpan Offline — Pura Ngesti Dharma";
 	}, []);
 
 	const refresh = async () => {
@@ -144,6 +141,12 @@ export function OfflineBooksPage() {
 
 	return (
 		<div className="flex min-h-screen flex-col bg-brand-background text-brand-text">
+			<SEO
+				title="Buku Tersimpan Offline"
+				description="Daftar buku digital Pura Ngesti Dharma yang sudah Anda simpan untuk dibaca tanpa koneksi internet."
+				canonical="/buku/offline"
+				noindex
+			/>
 			<SiteHeader />
 			<main className="flex-1">
 				<section className="w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
