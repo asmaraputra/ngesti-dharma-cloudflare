@@ -30,6 +30,39 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - Related books: 404 saat slug sumber tidak ada / private.
 - Total: 54 passed (sebelumnya 50), 2 skipped.
 
+### Performance
+
+Audit performa menyeluruh + remediasi 17 temuan (Critical → Low) di 5 branch. Lihat `docs/plans/2026-06-15-perf-batch-*` untuk detail per batch.
+
+#### Batch 1 — PDF Stability (branch: `fix/perf-batch-1-pdf-stability`)
+- **PERF-C1** (`CleanFlipbookReader`): Perbaiki buffer clone `.slice(0)` pada PDF binary data sebelum dioper ke `pdfjs`. Sebelumnya `ArrayBuffer` yang sama di-transfer ke worker dua kali → worker crash saat render halaman berikutnya di two-page mode.
+
+#### Batch 2 — Third-Party Lazy-Load (branch: `fix/perf-batch-2-third-party`)
+- **PERF-H4** (`CommentSection`): Bungkus `disqusConfig` dengan `useMemo([slug, title, url])` agar identity stabil. Sebelumnya object baru tiap render → Disqus reinit iframe berulang kali meski prop identik.
+- **PERF-H1** (`CommentSection`): Gate mount `<DiscussionEmbed>` via `IntersectionObserver` one-shot (`rootMargin: 300px`). Script Disqus ~100KB hanya diunduh saat user mendekati section komentar, bukan saat artikel pertama load.
+- **PERF-H3** (`AdminLoginPage`): Pindah `react-google-recaptcha` ke `React.lazy` + mount hanya saat password di-fokus/diketik (`formActive` state). Script reCAPTCHA ~70KB keluar dari login chunk critical path.
+
+#### Batch 3 — React Query & Routing (branch: `fix/perf-batch-3-query-routing`)
+- **PERF-M1** (`main.tsx`): Tambah `gcTime: 10 * 60 * 1000` ke `QueryClient` defaults. Cache bertahan 10 menit (2× staleTime) — navigasi balik dalam sesi tidak perlu fetch ulang.
+- **PERF-M2** (`main.tsx`): Tambah `refetchOnWindowFocus: false` ke `QueryClient` defaults. Tidak ada refetch otomatis saat user kembali ke tab untuk konten yang jarang berubah.
+- **PERF-H2** (`PrefetchLink`, `SiteHeader`): Buat `PrefetchLink` component — drop-in `NavLink` yang memanggil `import()` chunk halaman tujuan saat hover/fokus, memberikan head-start sebelum klik. Dipasang di nav desktop dan mobile.
+- **PERF-M3** (`HomePage`): Tambah `refetchOnWindowFocus: false` pada query random gallery. Gambar tidak berganti set baru saat user kembali ke tab.
+
+#### Batch 4 — CSS Jank & Build Hygiene (branch: `fix/perf-batch-4-css-build`)
+- **PERF-M7** (`index.css`): Hapus `scroll-behavior: smooth` dari selector `html`. Mencegah scroll jank di perangkat lambat. Block `prefers-reduced-motion` yang ada tetap me-reset `scroll-behavior: auto`.
+- **PERF-M8** (`index.css`): Naikkan breakpoint `background-attachment: scroll` dari `max-width: 1024px` ke `max-width: 1366px`. Laptop 1024–1366px (umum di Indonesia) tidak lagi kena GPU compositor layer penalty.
+- **PERF-M9** (`index.html`): Tambah ~160 byte inline critical CSS di `<head>` (`body` background/color/font-family, `#root` min-height). Mencegah FOUC sebelum stylesheet utama Vite load.
+- **PERF-M10** (`vite.config.ts`): Tambah guard eksplisit `server.config.command === 'build'` di `watchDependenciesPlugin.configureServer`. Mendokumentasikan intent dev-only.
+- **PERF-L5** (`worker/index.ts`): Sederhanakan kondisi logger dari `import.meta.env?.DEV ?? process.env.NODE_ENV === 'development'` menjadi `import.meta.env.DEV`. `process.env.NODE_ENV` tidak tersedia di Cloudflare Workers runtime.
+- **PERF-L6** (`vite.config.ts`): Turunkan `build.target` dari `"esnext"` ke `"es2020"` untuk dukungan browser yang lebih luas (>98%).
+- **PERF-L8** (`vite.config.ts`): Hapus `sourcemapExcludeSources: false` — dead config karena `sourcemap: false` sudah menonaktifkan sourcemap sepenuhnya.
+
+#### Batch 5 — Backend & Deps Cleanup (branch: `fix/perf-batch-5-backend-deps`)
+- **PERF-L1**: Hapus `@fontsource/playfair-display` dari `dependencies` — tidak pernah diimport. Font Playfair Display di-load via Google Fonts CDN di `index.html`.
+- **PERF-L2**: Pindah `react-grab` dari `dependencies` ke `devDependencies` — hanya dipakai dalam `if (import.meta.env.DEV)` block di `main.tsx`.
+- **PERF-L3**: Pindah `baseline-browser-mapping` + `caniuse-lite` dari `dependencies` ke `devDependencies` — build-time Browserslist tools, tidak diimport di runtime.
+- **Audit verify-only (tidak ada perubahan kode)**: PERF-M4 (artikel list sudah pakai `ARTICLE_SUMMARY_COLUMNS`, bukan `SELECT *`), PERF-M5 (cover URL kolom langsung, tidak ada N+1), PERF-M6 (`COUNT(*) OVER()` aktif dipakai oleh infinite scroll di 3 halaman).
+
 ### Chores
 - `chore: format-only cleanup + untrack tsbuildinfo` — Biome whitespace formatting di `worker/index.ts` dan `validation.test.ts`, untrack `tsconfig.tsbuildinfo` (build artifact).
 
