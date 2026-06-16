@@ -4,6 +4,7 @@
   "description": "Sanctuary digital Pura Ngesti Dharma — baca artikel dan buku dharma offline.",
   "lang": "id",
   "dir": "ltr",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

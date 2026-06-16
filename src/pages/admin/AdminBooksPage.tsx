@@ -330,7 +330,7 @@ export function AdminBooksPage() {
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <div className="hidden h-14 w-11 overflow-hidden rounded border bg-stone-100 sm:block">
-                              <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
+                              <img src={book.coverUrl} alt={`Sampul buku ${book.title}`} className="h-full w-full object-cover" />
                             </div>
                             <div>
                               <div className="font-medium">{book.title}</div>

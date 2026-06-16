@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { cn } from '@/lib/utils';
 
 interface SectionHeadingProps {
+  as?: 'h1' | 'h2' | 'h3';
   children: React.ReactNode;
   id?: string;
   className?: string;
@@ -9,10 +10,10 @@ interface SectionHeadingProps {
   center?: boolean;
 }
 
-function SectionHeading({ children, id, className, decorated = true, center = false }: SectionHeadingProps) {
+function SectionHeading({ as: Tag = 'h2', children, id, className, decorated = true, center = false }: SectionHeadingProps) {
   return (
     <div className={cn(center && 'text-center')}>
-      <h2
+      <Tag
         id={id}
         className={cn(
           'text-4xl md:text-5xl font-display text-brand-text mb-3 tracking-tight leading-[1.06]',
@@ -20,7 +21,7 @@ function SectionHeading({ children, id, className, decorated = true, center = fa
         )}
       >
         {children}
-      </h2>
+      </Tag>
       {decorated && (
         <div className={cn('flex items-center gap-2 mb-7', center && 'justify-center')}>
           <span className="block h-0.5 w-10 bg-brand-accent rounded-full" />

@@ -199,7 +199,7 @@ export function HomePage() {
 				<div className="absolute inset-0">
 					<OptimizedImage
 						src={heroImage}
-						alt="Pura Ngesti Dharma"
+						alt="Pemandangan matahari terbit di Pura Ngesti Dharma Sumberjo, Banyuwangi"
 						priority={true}
 						className="absolute inset-0 w-full h-full"
 						objectFit="cover"
