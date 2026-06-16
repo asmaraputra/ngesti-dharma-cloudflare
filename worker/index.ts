@@ -61,7 +61,7 @@ app.onError((err, c) => {
 });
 
 // Logger middleware: dev-only to avoid production overhead
-if (import.meta.env?.DEV ?? process.env.NODE_ENV === "development") {
+if (import.meta.env.DEV) {
 	app.use("*", logger());
 }
 

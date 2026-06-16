@@ -56,6 +56,7 @@ function watchDependenciesPlugin() {
 		// Plugin to clear caches when dependencies change
 		name: "watch-dependencies",
 		configureServer(server: any) {
+			if (server.config.command === 'build') return; // dev-only plugin, guard for clarity (PERF-M10)
 			const filesToWatch = [
 				path.resolve("package.json"),
 				path.resolve("bun.lock"),
@@ -152,7 +153,7 @@ export default ({ mode }: { mode: string }) => {
 				: null,
 		],
 		build: {
-			target: "esnext", // Vite 7 optimization: Use modern JS for smaller bundles
+			target: "es2020", // broad browser support (>98%) while still using modern syntax
 			minify: "terser",
 			sourcemap: false,
 			terserOptions: {
@@ -166,8 +167,7 @@ export default ({ mode }: { mode: string }) => {
 			chunkSizeWarningLimit: 420,
 			rollupOptions: {
 				output: {
-					sourcemapExcludeSources: false,
-					// Stable chunk splitting - avoid aggressive vendor fragmentation
+				// Stable chunk splitting - avoid aggressive vendor fragmentation
 					manualChunks(id) {
 						const normalizedId = id.split(path.sep).join("/");
 

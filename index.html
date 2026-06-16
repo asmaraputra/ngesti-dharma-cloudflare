@@ -64,6 +64,16 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
       />
     </noscript>
+    <!-- Inline critical styles to prevent FOUC before main stylesheet loads -->
+    <style>
+      body {
+        margin: 0;
+        background-color: #f9f5ee;
+        color: #231c15;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+      }
+      #root { min-height: 100vh; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
