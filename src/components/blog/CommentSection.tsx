@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { DiscussionEmbed } from 'disqus-react';
 
 interface CommentSectionProps {
@@ -9,13 +10,16 @@ interface CommentSectionProps {
 const DISQUS_SHORTNAME = import.meta.env.VITE_DISQUS_SHORTNAME || 'ngesti-dharma';
 
 export function CommentSection({ slug, title, url }: CommentSectionProps) {
-  const disqusConfig = {
-    url: url || `https://ngesti-dharma.com/blog/${slug}`,
-    identifier: slug,
-    title: title,
-    language: 'id',
-    colorScheme: 'light', // Force light theme to fix input visibility
-  };
+  const disqusConfig = useMemo(
+    () => ({
+      url: url || `https://ngesti-dharma.com/blog/${slug}`,
+      identifier: slug,
+      title: title,
+      language: 'id',
+      colorScheme: 'light', // Force light theme to fix input visibility
+    }),
+    [slug, title, url],
+  );
 
   return (
     <section className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700">
