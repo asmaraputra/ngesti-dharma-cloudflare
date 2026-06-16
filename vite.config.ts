@@ -56,6 +56,7 @@ function watchDependenciesPlugin() {
 		// Plugin to clear caches when dependencies change
 		name: "watch-dependencies",
 		configureServer(server: any) {
+			if (server.config.command === 'build') return; // dev-only plugin, guard for clarity (PERF-M10)
 			const filesToWatch = [
 				path.resolve("package.json"),
 				path.resolve("bun.lock"),
