@@ -149,6 +149,7 @@ export function HomePage() {
 		queryKey: queryKeys.gallery.list({ limit: 8, random: true }),
 		queryFn: () => api<GalleryImage[]>("/api/v1/gallery?random=1&limit=8"),
 		staleTime: 10 * 60 * 1000,
+		refetchOnWindowFocus: false, // random results should not reshuffle when user returns to tab (PERF-M3)
 		enabled: contentQueriesEnabled,
 	});
 
