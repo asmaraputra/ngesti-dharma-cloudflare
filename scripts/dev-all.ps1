@@ -50,7 +50,8 @@ Write-Host "[dev-all] Starting wrangler worker in a new window..." -ForegroundCo
 $wranglerCmd = "$env:APPDATA\npm\wrangler.cmd"
 if (-not (Test-Path $wranglerCmd)) {
     # Fallback: search PATH for wrangler.cmd
-    $wranglerCmd = (Get-Command wrangler.cmd -ErrorAction SilentlyContinue)?.Source
+    $found = Get-Command wrangler.cmd -ErrorAction SilentlyContinue
+    if ($found) { $wranglerCmd = $found.Source } else { $wranglerCmd = $null }
 }
 if (-not $wranglerCmd) {
     Write-Host "[dev-all] ERROR: wrangler.cmd not found. Run: npm install -g wrangler" -ForegroundColor Red
