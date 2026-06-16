@@ -194,6 +194,10 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                     'bold italic forecolor | alignleft aligncenter ' +
                     'alignright alignjustify | bullist numlist outdent indent | ' +
                     'link image | code | removeformat | help',
+                // SEO: Restrict heading levels to H2-H4 inside article body.
+                // The article page already provides the page-level <h1>; allowing
+                // editors to insert another H1 (or skip levels) breaks heading hierarchy.
+                block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Blockquote=blockquote; Code=pre',
                 placeholder: placeholder,
                 content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 17px; line-height: 1.8; color: #4a4a4a; } h1 { font-size: 2.5rem; font-weight: 800; color: #111; } h2 { font-size: 2rem; font-weight: 700; color: #222; } h3 { font-size: 1.5rem; font-weight: 600; color: #333; } h4 { font-size: 1.25rem; font-weight: 600; color: #444; } p { margin-bottom: 0.75rem; } ul { list-style-type: disc; margin-left: 1.5rem; } ol { list-style-type: decimal; margin-left: 1.5rem; } li { margin-bottom: 0.5rem; display: list-item; } strong, b { font-weight: 700; } blockquote { border-left: 4px solid #d97706; padding-left: 1rem; font-style: italic; } code { background: #f3f4f6; padding: 0.25rem; border-radius: 0.25rem; } pre { background: #1f2937; color: #f3f4f6; padding: 1rem; border-radius: 0.5rem; }',
                 // R2 Image Upload Handler
@@ -212,7 +216,8 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                     args.content = sanitizePastedHtml(args.content);
                 },
 
-                valid_elements: 'p,br,strong/b,em/i,u,ul,ol,li,blockquote,a[href],img[src|alt],code,pre,h1,h2,h3,h4',
+                // SEO: only allow H2-H4 in article body. H1 is reserved for the page title.
+                valid_elements: 'p,br,strong/b,em/i,u,ul,ol,li,blockquote,a[href],img[src|alt],code,pre,h2,h3,h4',
             }}
         />
     );
