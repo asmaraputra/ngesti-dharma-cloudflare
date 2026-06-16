@@ -9,6 +9,20 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Performance
+- **Image loading: 4h → 1y edge cache + remove double-download**. Investigasi gambar lambat di semua halaman menemukan 4 bug compounding:
+  1. R2 custom domain (`img.ngesti-dharma.com`) tidak punya `Cache-Control` header → `cf-cache-status: DYNAMIC` → setiap variant `cdn-cgi/image/...` cold-fetch origin (~1.4s TTFB di Singapore).
+  2. Transform output inherit cache pendek (`max-age=14400`, 4 jam) dari origin yang DYNAMIC.
+  3. `<link rel="preload">` di `index.html` fetch WebP 218KB dari `img.ngesti-dharma.com`, tapi `OptimizedImage` di HomePage render AVIF 82KB dari `cdn-cgi/image/...` URL yang berbeda → browser download dua file untuk satu hero, preload sia-sia.
+  4. `srcSet` 6 ukuran × fit/quality kombinasi → visitor pertama yang trigger ukuran tertentu menanggung ~1.4s cold transform.
+- **Fix**:
+  - `src/lib/image-transform.ts`: `normalizeImageUrl` rewrite legacy `https://img.ngesti-dharma.com/{body,uploads,articles}/...` → `https://ngesti-dharma.com/...` di sisi render. Transform sekarang inherit `Cache-Control: public, max-age=31536000, immutable` dari worker (4 jam → 1 tahun).
+  - `worker/index.ts`: tambah route `/articles/*` (sebelumnya hanya `/body/*` dan `/uploads/*`). Refactor 3 handler ke helper `serveR2Asset` dengan `Cache-Control` + `CDN-Cache-Control` 1 tahun.
+  - `wrangler.jsonc`: `run_worker_first` tambah `/articles/*`.
+  - `index.html`: preload sekarang match URL transform yang HomePage render (`cdn-cgi/image/w=1280,q=80,f=auto,fit=cover/...`) plus `imagesrcset` 640/1024/1920 + `imagesizes="100vw"`. Tidak ada lagi double-download.
+  - `preconnect` switch `img.ngesti-dharma.com` → `ngesti-dharma.com`.
+- **Catatan**: URL gambar di D1 (`articles.imageUrl`, `gallery.src`) tetap pakai legacy host — tidak perlu migrasi karena rewrite di sisi render. Cache Rule di Cloudflare dashboard untuk `img.ngesti-dharma.com/*` masih berguna sebagai defense untuk path R2 yang tidak lewat worker (`gallery/`, `books/covers/`).
+
 ### Added
 - **`db:pull` script** (`scripts/db-pull.mjs` + `bun run db:pull`): sinkronisasi production → lokal (arah kebalikan dari `db:export`/`db:import`). Menarik baris D1 (`books`) via `INSERT OR REPLACE` + objek R2 (cover & PDF) production → lokal dengan `content-type` benar. Opsional `--with-pages` untuk ikut salin page-images. `--dry-run` menampilkan rencana tanpa menulis. Lintas-platform (cmd.exe/POSIX sh auto-quoting), resolve npm-global `wrangler.cmd` di Windows untuk menghindari shim Bun lama. Lihat [Sinkronisasi Data di AGENTS.md](./AGENTS.md#sinkronisasi-data-production--lokal).
 - **Landscape PDF reader fix** (`src/components/books/CleanFlipbookReader.tsx`): teks buram pada halaman landscape di-resolution dengan mengganttkan `RENDER_SCALE` tetap 1.8× menjadi target device-pixel berdasarkan orientasi (`PORTRAIT_TARGET_PX=1500`, `LANDSCAPE_TARGET_PX=2600`). Skala dihitung per halaman dari viewport asli (`min(target/lebar, MAX_PIXEL_WIDTH/lebar, MAX_RENDER_SCALE)`), jadi buku campuran orientasi pun diraster dengan benar. Pengaman memori: `MAX_RENDER_SCALE=3`, `MAX_PIXEL_WIDTH=3000`. Layout single-page (landscape) dan alur render PDF lainnya tidak berubah.
@@ -29,6 +43,16 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   - Related books: ranking by category match, exclude private books.
   - Related books: 404 saat slug sumber tidak ada / private.
 - Total: 54 passed (sebelumnya 50), 2 skipped.
+
+### Fixed
+- **FlipbookZoomView: rewrite zoom/pan/gesture engine** (`src/components/books/FlipbookZoomView.tsx`). Root cause UI shift di 120% zoom: `transform: scale()` animasi 200ms tapi `margin` compensation loncat instant → tiga hal berjalan di clock berbeda. Solusi: ganti scroll-container + margin hack dengan single GPU-composited `translate3d(tx,ty,0) scale(s)` pada wrapper element — tidak ada timing mismatch, tidak ada layout-thrashing.
+  - **Pinch-to-zoom**: dua jari, focal point tetap di tengah kedua jari, scale 1×–3× continuous dengan snap ke step terdekat saat lepas.
+  - **Drag-to-pan**: satu jari saat scale > 1, rAF-coalesced (tulis `element.style.transform` langsung, bukan React state per frame), pan di-clamp agar buku tidak keluar stage.
+  - **Swipe-to-flip**: satu jari saat scale = 1, threshold 50px horizontal + harus lebih besar dari displacement vertikal × 1.4. Flip via `flipBookRef.pageFlip().flipNext/Prev()` — menghindari konflik dengan `useMouseEvents={false}` di react-pageflip yang sebelumnya mematikan touch handler.
+  - **Double-tap**: toggle 1× ↔ 2× via `onTouchEnd` handler (bukan `dblclick` — tidak reliable di touch), focal point di posisi tap.
+  - **Toolbar 2 baris di mobile**: Row 1 (zoom controls + close), Row 2 (page nav + extra slot). Sebelumnya single row overflow sampai x=445px pada viewport 390px — semua button sekarang dalam batas layar.
+  - **Ctrl+wheel zoom**: zoom toward cursor position di desktop.
+  - **Keyboard shortcuts**: Arrow keys flip, +/- zoom, 0 reset, Escape keluar overlay.
 
 ### Chores
 - `chore: format-only cleanup + untrack tsbuildinfo` — Biome whitespace formatting di `worker/index.ts` dan `validation.test.ts`, untrack `tsconfig.tsbuildinfo` (build artifact).

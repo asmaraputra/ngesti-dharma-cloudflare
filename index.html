@@ -4,67 +4,93 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" sizes="48x48" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/android-chrome-192x192.png"
+    />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#A47148" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Ngesti Dharma" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>Pura Ngesti Dharma - Tempat Suci Spiritual</title>
-    <meta name="description" content="Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami." />
-    
+    <meta
+      name="description"
+      content="Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami."
+    />
+
     <!-- Preconnect to critical origins FIRST (before any requests) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://img.ngesti-dharma.com" crossorigin />
+    <link rel="preconnect" href="https://ngesti-dharma.com" crossorigin />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
-    
-    <!-- Preload hero image for faster LCP (served from R2 custom domain) -->
-    <link 
-      rel="preload" 
-      as="image" 
-      href="https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp"
-      type="image/webp"
+
+    <!-- Preload hero image for faster LCP. Match the URL the homepage actually
+         renders — Cloudflare Image Transform output served via the worker so
+         we get cf-cache-status: HIT after the first visitor. The transform
+         negotiates AVIF/WebP/JPEG via the Accept header. -->
+    <link
+      rel="preload"
+      as="image"
+      href="https://ngesti-dharma.com/cdn-cgi/image/w=1280,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/Sunrise-NgestiDharma.webp"
+      imagesrcset="https://ngesti-dharma.com/cdn-cgi/image/w=640,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/Sunrise-NgestiDharma.webp 640w, https://ngesti-dharma.com/cdn-cgi/image/w=1024,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/Sunrise-NgestiDharma.webp 1024w, https://ngesti-dharma.com/cdn-cgi/image/w=1920,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/Sunrise-NgestiDharma.webp 1920w"
+      imagesizes="100vw"
       fetchpriority="high"
     />
-    
+
     <!-- Google Fonts - non-blocking with display=swap -->
-    <link 
-      rel="preload" 
-      as="style" 
+    <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
     />
-    <link 
-      rel="stylesheet" 
+    <link
+      rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
       media="print"
-      onload="this.media='all'"
+      onload="this.media = 'all'"
     />
     <noscript>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+      />
     </noscript>
   </head>
   <body>
     <div id="root"></div>
     <script>
-        window.addEventListener('error', (event) => {
-          const isOurAppError = event.filename && event.filename.startsWith(window.location.origin);
+      window.addEventListener(
+        "error",
+        (event) => {
+          const isOurAppError =
+            event.filename && event.filename.startsWith(window.location.origin);
           if (isOurAppError) {
-            navigator.sendBeacon('/api/client-errors', JSON.stringify({
-              message: event.message,
-              url: window.location.href,
-              userAgent: navigator.userAgent,
-              source: event.filename,
-              lineno: event.lineno,
-              colno: event.colno,
-              stack: event.error ? event.error.stack : null,
-              timestamp: new Date().toISOString()
-            }));
+            navigator.sendBeacon(
+              "/api/client-errors",
+              JSON.stringify({
+                message: event.message,
+                url: window.location.href,
+                userAgent: navigator.userAgent,
+                source: event.filename,
+                lineno: event.lineno,
+                colno: event.colno,
+                stack: event.error ? event.error.stack : null,
+                timestamp: new Date().toISOString(),
+              }),
+            );
           }
-        }, true);
+        },
+        true,
+      );
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
