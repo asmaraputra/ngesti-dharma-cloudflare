@@ -46,10 +46,23 @@ if ($portInfo) {
 
 # Start worker in a separate PowerShell window.
 Write-Host "[dev-all] Starting wrangler worker in a new window..." -ForegroundColor Cyan
+# Use the npm-global wrangler.cmd directly to bypass Bun runtime (Wrangler does not support Bun).
+$wranglerCmd = "$env:APPDATA\npm\wrangler.cmd"
+if (-not (Test-Path $wranglerCmd)) {
+    # Fallback: search PATH for wrangler.cmd
+    $found = Get-Command wrangler.cmd -ErrorAction SilentlyContinue
+    if ($found) { $wranglerCmd = $found.Source } else { $wranglerCmd = $null }
+}
+if (-not $wranglerCmd) {
+    Write-Host "[dev-all] ERROR: wrangler.cmd not found. Run: npm install -g wrangler" -ForegroundColor Red
+    exit 1
+}
+$projectDir = (Get-Item -LiteralPath "$PSScriptRoot\..").FullName
+$workerCommand = "Set-Location '$projectDir'; Write-Host '=== Wrangler Worker Dev Server ===' -ForegroundColor Cyan; & '$wranglerCmd' dev -c wrangler.jsonc"
 Start-Process powershell -ArgumentList @(
     '-NoExit',
     '-Command',
-    'Write-Host "=== Wrangler Worker Dev Server ===" -ForegroundColor Cyan; bun run dev:worker'
+    $workerCommand
 ) -WindowStyle Normal
 
 # Give the worker time to claim its inspector port (9229).
