@@ -138,7 +138,9 @@ if (!import.meta.env.DEV) {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 2 * 60 * 1000, // 2 min default
+      staleTime: 2 * 60 * 1000,    // 2 min — data considered fresh for 2 min after fetch
+      gcTime: 10 * 60 * 1000,      // 10 min — keep unused cache entries for 2× staleTime (PERF-M1)
+      refetchOnWindowFocus: false,  // avoid refetch-on-tab-return for content that rarely changes (PERF-M2)
       retry: 1,
     },
   },
