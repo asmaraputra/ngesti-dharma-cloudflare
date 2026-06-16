@@ -1,5 +1,6 @@
 import { useState, useEffect, memo, useRef } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { PrefetchLink } from '@/components/PrefetchLink';
 import { motion } from 'framer-motion';
 import { Menu } from 'lucide-react';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
@@ -74,7 +75,7 @@ function SiteHeader() {
           <div className="hidden md:flex items-center">
             <nav aria-label="Main navigation" className="flex items-center gap-1 rounded-full border border-black/10 bg-brand-surface/70 px-2 py-1 shadow-inset-soft">
               {navLinks.map((link) => (
-                <NavLink
+                <PrefetchLink
                   key={link.href}
                   to={link.href}
                   end={link.href === '/'}
@@ -86,7 +87,7 @@ function SiteHeader() {
                   }
                 >
                   {link.label}
-                </NavLink>
+                </PrefetchLink>
               ))}
             </nav>
           </div>
@@ -119,7 +120,7 @@ function SiteHeader() {
                   </div>
                   <nav aria-label="Mobile navigation" className="flex flex-col space-y-3">
                     {navLinks.map((link) => (
-                      <NavLink
+                      <PrefetchLink
                         key={link.href}
                         to={link.href}
                         end={link.href === '/'}
@@ -134,7 +135,7 @@ function SiteHeader() {
                         }
                       >
                         {link.label}
-                      </NavLink>
+                      </PrefetchLink>
                     ))}
                   </nav>
                 </div>
