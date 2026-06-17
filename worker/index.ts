@@ -124,6 +124,38 @@ app.get("/body/*", async (c) => {
 	}
 });
 
+// Serve article thumbnail images from R2 at /articles/* path.
+// Articles use imageUrl values stored as "/articles/<filename>" in D1.
+// Without this handler the request falls through to the SPA catchall which
+// returns index.html — causing OptimizedImage to receive HTML, trigger its
+// error fallback, and make 2-3 round-trips per image (degrading Speed Index).
+app.get("/articles/*", async (c) => {
+	try {
+		if (!c.env.R2_IMAGES) {
+			return c.json({ success: false, error: "Storage not configured" }, 503);
+		}
+		const path = c.req.path.replace("/articles/", "articles/");
+		const object = await c.env.R2_IMAGES.get(path);
+		if (!object) {
+			return c.json({ success: false, error: "File not found" }, 404);
+		}
+		const headers = new Headers();
+		headers.set(
+			"Content-Type",
+			object.httpMetadata?.contentType || "application/octet-stream",
+		);
+		// 1-year immutable cache — same policy as /body/* and /uploads/*
+		headers.set("Cache-Control", "public, max-age=31536000, immutable");
+		headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
+		headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
+		headers.set("Vary", "Accept");
+		return new Response(object.body, { headers });
+	} catch (error) {
+		console.error("[R2 ARTICLES ERROR]", error);
+		return c.json({ success: false, error: "Failed to serve file" }, 500);
+	}
+});
+
 // CORS Configuration - Allow specific origins in production
 // For development: localhost:3000, localhost:4173 (preview)
 // For production: Add your custom domain here

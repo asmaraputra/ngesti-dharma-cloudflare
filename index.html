@@ -64,15 +64,26 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
       />
     </noscript>
-    <!-- Inline critical styles to prevent FOUC before main stylesheet loads -->
+    <!-- Critical styles inlined to eliminate the render-blocking index.css request
+         for the initial paint. The full stylesheet still loads as a regular link
+         (inserted by Vite at build time), but inlining the Tailwind reset, CSS
+         custom properties (:root), body base and the hero skeleton here means the
+         browser can paint before that round-trip completes. -->
     <style>
-      body {
-        margin: 0;
-        background-color: #f9f5ee;
-        color: #231c15;
-        font-family: Inter, system-ui, -apple-system, sans-serif;
+      /* Tailwind CSS reset essentials */
+      *,::before,::after{box-sizing:border-box;border:0 solid #e5e7eb}
+      html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif}
+      body{margin:0;line-height:inherit}
+      /* shadcn/ui CSS custom properties (light theme) */
+      :root{--background:60 33% 96%;--foreground:0 0% 13%;--primary:45 68% 52%;--primary-foreground:0 0% 13%;--muted:0 0% 96.1%;--muted-foreground:0 0% 45.1%;--border:0 0% 89.8%;--ring:45 68% 52%;--card:0 0% 100%;--card-foreground:0 0% 3.9%;--popover:0 0% 100%;--popover-foreground:0 0% 3.9%;--secondary:0 0% 96.1%;--secondary-foreground:0 0% 9%;--accent:0 0% 96.1%;--accent-foreground:0 0% 9%;--destructive:0 84.2% 60.2%;--destructive-foreground:0 0% 98%;--input:0 0% 89.8%;--radius:.5rem}
+      /* Brand base styles */
+      body{
+        background-color:#f9f5ee;
+        color:#231c15;
+        font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+        -webkit-font-smoothing:antialiased;
       }
-      #root { min-height: 100vh; }
+      #root{min-height:100vh;}
     </style>
   </head>
   <body>

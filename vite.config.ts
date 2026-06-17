@@ -151,7 +151,25 @@ export default ({ mode }: { mode: string }) => {
 						brotliSize: true,
 					})
 				: null,
-		],
+				// Convert the Vite-injected render-blocking <link rel="stylesheet"> into a
+				// non-blocking async load pattern. The inline critical CSS in index.html
+				// already handles the initial paint; this sheet can load in parallel.
+				{
+					name: "non-blocking-css",
+					apply: "build",
+					transformIndexHtml(html: string) {
+						// Change the stylesheet link to use media="print" + onload swap so it
+						// does not block the first paint. The full CSS is still loaded, just
+						// asynchronously. A <noscript> fallback ensures non-JS environments still
+						// receive the stylesheet. (PERF-M12)
+						return html.replace(
+							/<link rel="stylesheet" crossorigin href="(\/assets\/index-[^"]+\.css)">/,
+							(_, href) =>
+								`<link rel="preload" as="style" href="${href}"><link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="${href}"><noscript><link rel="stylesheet" crossorigin href="${href}"></noscript>`,
+						);
+					},
+				},
+			],
 		build: {
 			target: "es2020", // broad browser support (>98%) while still using modern syntax
 			minify: "terser",
@@ -193,9 +211,12 @@ export default ({ mode }: { mode: string }) => {
 							) {
 								return "vendor-motion";
 							}
-							if (normalizedId.includes("/node_modules/pdfjs-dist/")) {
-								return "vendor-pdf";
-							}
+						// pdfjs-dist is only dynamically imported (await import('pdfjs-dist') inside
+						// CleanFlipbookReader and pdf-page-image-converter). Forcing it into a named
+						// vendor chunk caused rolldown to co-locate the vite preload helper in that
+						// chunk, making every lazy page chunk depend on vendor-pdf and eagerly load
+						// all 429 KB of pdfjs on the home page. Let rolldown split it naturally so
+						// pdfjs stays isolated to the BookReader route. (PERF-M11)
 							if (
 								normalizedId.includes(
 									"/node_modules/browser-image-compression/",

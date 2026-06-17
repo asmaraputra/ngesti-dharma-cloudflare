@@ -50,10 +50,13 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 				results = rows ?? [];
 
 				const response = ok(c, results);
-				// Random results should not be heavily cached
+				// Allow the Cloudflare edge to cache random gallery results for 5 min.
+				// HomePage shows a masonry preview of up to 8 images; showing the
+				// same set for 5 min is acceptable and halves the gallery API latency
+				// for repeat visitors (edge hit vs D1 cold query ~600ms). (PERF-M15)
 				response.headers.set(
 					"Cache-Control",
-					"public, max-age=30, stale-while-revalidate=60",
+					"public, max-age=300, stale-while-revalidate=60",
 				);
 				return response;
 			}

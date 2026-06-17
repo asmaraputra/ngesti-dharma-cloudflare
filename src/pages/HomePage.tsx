@@ -7,6 +7,7 @@ import {
 	useCallback,
 } from "react";
 import { Link } from "react-router-dom";
+import { LazyGoogleMap } from "@/components/LazyGoogleMap";
 import { motion, Transition } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Camera, MapPin, Check } from "lucide-react";
@@ -115,30 +116,12 @@ const ArticleCardSkeleton = () => (
 );
 export function HomePage() {
 	const [lightboxIndex, setLightboxIndex] = useState(-1);
-	const [contentQueriesEnabled, setContentQueriesEnabled] = useState(false);
-
-	useEffect(() => {
-		let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-		const enableQueries = () => {
-			timeoutId = setTimeout(() => {
-				setContentQueriesEnabled(true);
-			}, 500);
-		};
-
-		if (document.readyState === "complete") {
-			enableQueries();
-		} else {
-			window.addEventListener("load", enableQueries, { once: true });
-		}
-
-		return () => {
-			window.removeEventListener("load", enableQueries);
-			if (timeoutId) {
-				clearTimeout(timeoutId);
-			}
-		};
-	}, []);
+	// Fire content queries as soon as the component mounts. The original 500 ms
+	// delay-after-load strategy was intended to defer non-critical API fetches
+	// until after the hero paint, but it pushed gallery/article images to 2.6 s+
+	// which degraded Speed Index. The hero is painted by the server-injected meta
+	// + Vite preload tag, so API data is no longer on the critical path. (PERF-M14)
+	const contentQueriesEnabled = true;
 
 	const { data: articlesResponse, isPending: isArticlesLoading } = useQuery({
 		queryKey: queryKeys.articles.list({ limit: HOME_ARTICLES_LIMIT }),
@@ -526,15 +509,17 @@ export function HomePage() {
 								className="h-full"
 							>
 								<div className="rounded-xl overflow-hidden border border-stone-200 shadow-elegant bg-brand-surface h-full">
-									<div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
-										<iframe
-											title="Peta Lokasi Pura Ngesti Dharma"
-											src={GOOGLE_MAPS_EMBED_URL}
-											loading="lazy"
-											referrerPolicy="no-referrer-when-downgrade"
-											className="absolute inset-0 h-full w-full"
-										/>
-									</div>
+					<div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
+						{/* LazyGoogleMap defers loading the 433 KB of Google Maps scripts until
+						    the user clicks "Tampilkan Peta". This prevents Maps from inflating
+						    Speed Index by continuing to load map tiles up to 4 s after navigation.
+						    The iframe is kept here inside the same container; only the src is
+						    swapped in on user interaction. (PERF-M13) */}
+						<LazyGoogleMap
+							src={GOOGLE_MAPS_EMBED_URL}
+							title="Peta Lokasi Pura Ngesti Dharma"
+						/>
+					</div>
 								</div>
 							</motion.div>
 

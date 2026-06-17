@@ -24,7 +24,7 @@ const MAX_LIMIT = 50;
 const MAX_RELATED_LIMIT = 12;
 
 // Cache TTL constants (seconds)
-const CACHE_TTL_LIST = 60; // 1 min for article list (can change with new posts)
+const CACHE_TTL_LIST = 300; // 5 min for article list — edge-cached to reduce D1 latency on HomePage (PERF-M15)
 const CACHE_TTL_DETAIL = 300; // 5 min for article detail (rarely changes)
 
 export function articleRoutes(app: Hono<{ Bindings: Env }>) {

@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 // lucide-react v1 removed brand icons — using inline SVGs instead
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 
-const SITE_ICON = "https://img.ngesti-dharma.com/body/Icon-Site-Gold.png";
+// Route through the worker-backed apex domain so Cloudflare Image Transformations
+// can serve a properly-sized WebP/AVIF variant instead of the 128×128 PNG.
+const SITE_ICON = "https://ngesti-dharma.com/cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/https://ngesti-dharma.com/body/Icon-Site-Gold.png";
 function SiteFooter() {
 	return (
 		<>

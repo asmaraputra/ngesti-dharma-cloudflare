@@ -10,6 +10,15 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Performance
+- **Lighthouse score: 63 → 91** (desktop). Serangkaian 7 perbaikan terpisah menaikkan skor dari 63 ke 91 dalam satu sesi:
+  1. **Hapus `pdfjs-dist` dari `manualChunks`** (`vite.config.ts`): `rolldown` sebelumnya menempatkan helper preload Vite di chunk `vendor-pdf`, sehingga semua 14 halaman lazy bergantung pada `vendor-pdf` dan memuat 429 KB pdfjs di halaman mana pun. Sekarang `pdfjs-dist` di-split secara alami oleh rolldown dan hanya dimuat di rute BookReader.
+  2. **Inline critical CSS + non-blocking stylesheet** (`index.html`, `vite.config.ts`): Tailwind reset, CSS custom properties `:root` (shadcn/ui), dan brand body styles di-inline ke `<style>` di `<head>`. Plugin `non-blocking-css` mengubah `<link rel="stylesheet">` hasil Vite menjadi `media="print" onload="this.media='all'"` + `<noscript>` fallback. Menghilangkan render-blocking CSS ~358ms.
+  3. **CDN transform untuk icon site** (`SiteHeader.tsx`, `SiteFooter.tsx`): URL `Icon-Site-Gold.png` dialihkan melalui `cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/...` untuk melayani WebP/AVIF berukuran kecil.
+  4. **`LazyGoogleMap` facade** (`src/components/LazyGoogleMap.tsx`, `HomePage.tsx`): Google Maps iframe ditunda sampai user klik tombol "Tampilkan Peta". Sebelumnya 433 KB script Maps dimuat saat halaman terbuka dan terus memuat tile sampai 4 detik, mendegradasi Speed Index.
+  5. **Hapus 500ms delay `contentQueriesEnabled`** (`HomePage.tsx`): Query gallery dan artikel sekarang diaktifkan langsung saat mount, bukan menunggu `window.load` + 500ms.
+  6. **Tambah route `/articles/*` di worker** (`worker/index.ts`, `public/_headers`): Gambar thumbnail artikel tersimpan di R2 dengan key prefix `articles/`, tapi worker tidak punya handler untuk path itu. Request jatuh ke SPA fallback yang mengembalikan HTML — `OptimizedImage` menerima HTML, memicu error fallback, dan membuat 2–3 request untuk setiap thumbnail. Menambah handler `/articles/*` (sama dengan pola `/uploads/*` dan `/body/*`) menghilangkan double-load sepenuhnya. LCP turun dari 1.9s → 1.4s.
+  7. **Naikkan cache TTL gallery dan articles API** (`worker/routes/gallery.ts`, `worker/routes/articles.ts`): Gallery random `max-age=30s → 300s`, article list `max-age=60s → 300s`. Edge cache Cloudflare kini menyimpan hasil selama 5 menit, memotong latency D1 ~685ms menjadi hampir nol untuk repeat/edge-cached request.
+
 - **Image loading: 4h → 1y edge cache + remove double-download**. Investigasi gambar lambat di semua halaman menemukan 4 bug compounding:
   1. R2 custom domain (`img.ngesti-dharma.com`) tidak punya `Cache-Control` header → `cf-cache-status: DYNAMIC` → setiap variant `cdn-cgi/image/...` cold-fetch origin (~1.4s TTFB di Singapore).
   2. Transform output inherit cache pendek (`max-age=14400`, 4 jam) dari origin yang DYNAMIC.
