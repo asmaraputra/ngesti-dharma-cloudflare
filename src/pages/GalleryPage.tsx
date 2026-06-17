@@ -4,8 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MasonryPhotoAlbum } from 'react-photo-album';
 import 'react-photo-album/masonry.css';
 
-import SiteHeader from '@/components/SiteHeader';
-import SiteFooter from '@/components/SiteFooter';
+import { Container } from '@/components/Container';
 import SectionHeading from '@/components/SectionHeading';
 import { SEO } from '@/components/SEO';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -146,13 +145,8 @@ export function GalleryPage() {
         description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."
         canonical="/gallery"
       />
-      <a href="#main-content" className="skip-to-content">
-        Skip to main content
-      </a>
-      <SiteHeader />
-      
       <main id="main-content" className="py-16 sm:py-20 md:py-28">
-        <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+        <Container>
           {/* Header */}
           <motion.div
             className="text-center mb-10 sm:mb-12 md:mb-16"
@@ -217,7 +211,7 @@ export function GalleryPage() {
               </div>
             ) : null}
           </div>
-        </div>
+        </Container>
       </main>
 
       {/* Lightbox */}
@@ -240,8 +234,6 @@ export function GalleryPage() {
           />
         </Suspense>
       ) : null}
-
-      <SiteFooter />
     </div>
   );
 }

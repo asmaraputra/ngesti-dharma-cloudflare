@@ -10,8 +10,7 @@ import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -47,7 +46,7 @@ const ZoomLightbox = lazy(() => import("@/components/media/ZoomLightbox"));
 const ArticlePageSkeleton = () => (
 	<div>
 		<Skeleton className="w-full h-96 rounded-lg mb-8" />
-		<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+		<Container>
 			<Skeleton className="h-10 w-1/4 mb-4" />
 			<Skeleton className="h-12 md:h-16 w-full mb-4" />
 			<Skeleton className="h-6 w-3/4 mb-8" />
@@ -56,7 +55,7 @@ const ArticlePageSkeleton = () => (
 				<Skeleton className="h-6 w-full" />
 				<Skeleton className="h-6 w-5/6" />
 			</div>
-		</div>
+		</Container>
 	</div>
 );
 export function ArticlePage() {
@@ -233,7 +232,7 @@ export function ArticlePage() {
 				animate={{ opacity: 1 }}
 				transition={{ duration: 0.7 }}
 			>
-				<div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 pt-4 pb-12">
+				<Container className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pt-4 pb-12">
 					<div className="lg:col-span-8">
 						<Button
 							asChild
@@ -344,7 +343,7 @@ export function ArticlePage() {
 							/>
 						</div>
 					</aside>
-				</div>
+				</Container>
 
 				<style>{`
           /* Headings - consistent with editor */
@@ -540,14 +539,9 @@ export function ArticlePage() {
 					/>
 				</>
 			)}
-			<a href="#main-content" className="skip-to-content">
-				Skip to main content
-			</a>
-			<SiteHeader />
 			<main id="main-content" className="py-10 md:py-24">
 				{renderContent()}
 			</main>
-			<SiteFooter />
 
 			{/* Lightbox */}
 			{lightboxOpen ? (

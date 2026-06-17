@@ -66,8 +66,12 @@ export default {
 	        'brand-text-muted': '#65574B',
 	        'brand-accent': '#B88A1F',
 	        'brand-accent-hover': '#9B7317',
-	        'brand-primary': '#780000',
-	        'brand-primary-hover': '#5E0000',
+		        'brand-primary': '#780000',
+		        'brand-primary-hover': '#5E0000',
+		        // Cultural maximalist tokens (R5): deep maroon ink, saffron accent, immersive maroon panel
+		        'brand-ink': '#780000',
+		        'brand-saffron': '#C26A1B',
+		        'brand-deep': '#4A0A0A',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			muted: {

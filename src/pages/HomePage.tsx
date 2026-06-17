@@ -11,8 +11,7 @@ import { LazyGoogleMap } from "@/components/LazyGoogleMap";
 import { motion, Transition } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Camera, MapPin, Check } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { Button } from "@/components/ui/button";
@@ -168,10 +167,6 @@ export function HomePage() {
 				canonical="/"
 			/>
 			<JsonLd data={organizationSchema()} />
-			<a href="#main-content" className="skip-to-content">
-				Skip to main content
-			</a>
-			<SiteHeader />
 			<section
 				id="hero"
 				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
@@ -200,7 +195,7 @@ export function HomePage() {
 					/>
 				</div>
 
-				<div className="relative z-20 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+				<Container className="relative z-20">
 					<div className="max-w-[640px] lg:max-w-[760px] rounded-2xl border border-white/20 bg-black/22 backdrop-blur-sm px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
 						<h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[1.05] sm:leading-[0.95] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
@@ -235,7 +230,7 @@ export function HomePage() {
 							</Button>
 						</div>
 					</div>
-				</div>
+				</Container>
 
 				{/* Scroll Indicator — hidden on small screens to avoid overlap with hero CTA */}
 				<motion.div
@@ -266,7 +261,7 @@ export function HomePage() {
 			{/* About Section */}
 			<main id="main-content">
 				<section className="py-20 md:py-28" aria-label="Tentang Pura Kami">
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-10 md:gap-12 items-center">
+					<Container className="grid md:grid-cols-2 gap-10 md:gap-12 items-center">
 						<motion.div {...fadeInProps} transition={fadeInTransition}>
 							<OptimizedImage
 								src={`${R2_BASE_URL}/body/hero-image3.jpg`}
@@ -306,14 +301,14 @@ export function HomePage() {
 								</Link>
 							</Button>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 				{/* Articles Preview */}
 				<section
 					className="py-20 md:py-28 bg-brand-surface-muted/55"
 					aria-labelledby="articles-heading"
 				>
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
@@ -400,14 +395,14 @@ export function HomePage() {
 								</Link>
 							</Button>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 				{/* Gallery Preview - Masonry */}
 				<section
 					className="py-20 md:py-28 bg-gradient-to-b from-brand-background to-brand-surface/45"
 					aria-labelledby="gallery-heading"
 				>
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
@@ -479,7 +474,7 @@ export function HomePage() {
 								</Link>
 							</Button>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 
 				{/* Location Section */}
@@ -487,7 +482,7 @@ export function HomePage() {
 					className="py-20 md:py-28 bg-brand-surface-muted/55"
 					aria-labelledby="location-heading"
 				>
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
@@ -583,7 +578,7 @@ export function HomePage() {
 								</div>
 							</motion.div>
 						</div>
-					</div>
+					</Container>
 				</section>
 			</main>
 
@@ -597,7 +592,6 @@ export function HomePage() {
 				/>
 			</Suspense>
 
-			<SiteFooter />
 		</div>
 	);
 }

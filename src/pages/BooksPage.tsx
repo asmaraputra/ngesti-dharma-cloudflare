@@ -12,8 +12,7 @@ import {
 	Search,
 	X,
 } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import SectionHeading from "@/components/SectionHeading";
 import { SEO } from "@/components/SEO";
@@ -107,8 +106,7 @@ export function BooksPage() {
 				description="Koleksi buku digital ajaran Hindu yang dapat dibaca online maupun tersedia untuk akses offline di Pura Ngesti Dharma."
 				canonical="/buku"
 			/>
-			<SiteHeader />
-			<main>
+			<main id="main-content">
 				<section className="relative overflow-hidden bg-[#241f1b] py-14 text-white sm:py-20">
 					<div className="absolute inset-0 opacity-35">
 						<img
@@ -118,7 +116,7 @@ export function BooksPage() {
 						/>
 					</div>
 					<div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/10" />
-					<div className="relative z-10 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container className="relative z-10">
 						<motion.div
 							initial={{ opacity: 0, y: 16 }}
 							animate={{ opacity: 1, y: 0 }}
@@ -137,7 +135,7 @@ export function BooksPage() {
 								untuk desktop dan mobile.
 							</p>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 
 				<section className="w-full px-4 py-10 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
@@ -373,7 +371,6 @@ export function BooksPage() {
 					)}
 				</section>
 			</main>
-			<SiteFooter />
 		</div>
 	);
 }

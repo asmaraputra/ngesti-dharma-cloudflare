@@ -3,8 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, ArrowRight } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -172,10 +171,6 @@ export function BlogPage() {
 				description="Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi."
 				canonical="/blog"
 			/>
-			<a href="#main-content" className="skip-to-content">
-				Skip to main content
-			</a>
-			<SiteHeader />
 
 			<main id="main-content">
 				{/* Hero Section */}
@@ -198,7 +193,7 @@ export function BlogPage() {
 					<div className="absolute inset-0 z-0 bg-gradient-to-r from-black/55 via-black/28 to-black/10" />
 					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
+					<Container className="relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
 						<motion.div
 							initial={{ opacity: 0, x: -20 }}
 							animate={{ opacity: 1, x: 0 }}
@@ -216,13 +211,13 @@ export function BlogPage() {
 
 						{/* Empty right column to show the image clearly */}
 						<div className="hidden md:block"></div>
-					</div>
+					</Container>
 
 					{/* Subtle texture overlay */}
 					<div className="absolute inset-0 bg-[url('/noise.png')] opacity-5 pointer-events-none mix-blend-overlay"></div>
 				</section>
 
-				<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-8 sm:py-10 md:py-12">
+				<Container className="py-8 sm:py-10 md:py-12">
 					{/* Search & Filter Bar */}
 					<div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between rounded-2xl border border-stone-200/70 bg-brand-surface/75 p-4 sm:p-5 shadow-soft">
 						{/* Search */}
@@ -423,10 +418,9 @@ export function BlogPage() {
 							</div>
 						)}
 					</motion.div>
-				</div>
+				</Container>
 			</main>
 
-			<SiteFooter />
 		</div>
 	);
 }
