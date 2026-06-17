@@ -6,19 +6,17 @@ export default {
 	  	extend: {
   		fontFamily: {
   			sans: [
-  				'Inter',
-  				'-apple-system',
-  				'BlinkMacSystemFont',
-  				'Segoe UI',
-  				'Roboto',
-  				'sans-serif'
+  				'Lora',
+  				'Georgia',
+  				'Cambria',
+  				'Times New Roman',
+  				'serif'
   			],
   			display: [
-          'Playfair Display',
-  				'Cal Sans',
-  				'Inter',
-  				'system-ui',
-  				'sans-serif'
+  				'Cormorant Garamond',
+  				'Playfair Display',
+  				'Georgia',
+  				'serif'
   			],
   			mono: [
   				'JetBrains Mono',

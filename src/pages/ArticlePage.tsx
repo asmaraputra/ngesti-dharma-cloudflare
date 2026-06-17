@@ -348,7 +348,7 @@ export function ArticlePage() {
 				<style>{`
           /* Headings - consistent with editor */
           .prose h1 {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Cormorant Garamond', serif;
             font-size: 2.3rem;
             line-height: 2.75rem;
             margin-top: 2rem;
@@ -357,7 +357,7 @@ export function ArticlePage() {
             font-weight: 800;
           }
           .prose h2 {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Cormorant Garamond', serif;
             font-size: 1.9rem;
             line-height: 2.25rem;
             margin-top: 2rem;
@@ -439,7 +439,6 @@ export function ArticlePage() {
           .prose b {
             font-weight: 700 !important;
             color: #2f261f;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           }
           
           /* Italic/Emphasis */
