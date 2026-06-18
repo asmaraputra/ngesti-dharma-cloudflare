@@ -196,8 +196,9 @@ export function HomePage() {
 							<span className="block">Jantung Banyuwangi.</span>
 						</h1>
 						<p className="mt-2 sm:mt-2.5 text-[11px] sm:text-sm text-white/85 drop-shadow-sm leading-snug">
-							Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian,
-							pelajari tradisi, dan jadilah bagian dari komunitas kami.
+							Tempat suci umat Hindu di Sumberjo, Banyuwangi.<br />
+							Temukan kedamaian, pelajari tradisi, dan jadilah bagian<br />
+							dari komunitas kami.
 						</p>
 
 						<div className="mt-3 flex flex-wrap items-center gap-2">
