@@ -140,7 +140,7 @@ export function GalleryPage() {
   }, []);
 
   return (
-    <div className="bg-gradient-to-b from-brand-background via-brand-background to-brand-surface-muted/45 font-sans min-h-screen">
+    <div className="bg-brand-background font-sans min-h-screen">
       <SEO
         title="Galeri Foto"
         description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."

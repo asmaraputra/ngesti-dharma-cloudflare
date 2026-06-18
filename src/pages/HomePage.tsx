@@ -368,7 +368,7 @@ export function HomePage() {
 				</section>
 				{/* Gallery Preview - Masonry */}
 				<section
-					className="py-20 md:py-28 bg-gradient-to-b from-brand-background to-brand-surface/45"
+					className="py-20 md:py-28 bg-brand-background"
 					aria-labelledby="gallery-heading"
 				>
 					<Container>
