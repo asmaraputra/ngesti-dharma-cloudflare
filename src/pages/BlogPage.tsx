@@ -303,7 +303,7 @@ export function BlogPage() {
 												</Link>
 											</div>
 											<div className="md:col-span-5 space-y-3 sm:space-y-4 pr-0 sm:pr-2 md:pr-4">
-												<div className="inline-block px-2.5 sm:px-3 py-1 bg-brand-surface-muted text-brand-text-muted text-[10px] sm:text-xs font-bold tracking-wider uppercase rounded-md whitespace-nowrap">
+												<div className="inline-block px-2.5 sm:px-3 py-1 border border-brand-saffron/40 text-brand-saffron text-[10px] sm:text-xs font-bold tracking-wider uppercase rounded-sm whitespace-nowrap">
 													{featuredArticle.category || "UMUM"}
 												</div>
 												<Link to={`/blog/${featuredArticle.slug}`}>
@@ -359,7 +359,7 @@ export function BlogPage() {
 
 												<div className="p-4 sm:p-5 md:p-6 flex flex-col flex-1">
 													<div className="mb-2 sm:mb-3">
-														<span className="inline-block px-2 py-1 bg-brand-surface-muted/70 text-brand-text-muted text-[10px] font-bold tracking-wider uppercase rounded whitespace-nowrap">
+														<span className="inline-block px-2 py-1 border border-brand-saffron/40 text-brand-saffron text-[10px] font-bold tracking-wider uppercase rounded-sm whitespace-nowrap">
 															{article.category || "UMUM"}
 														</span>
 													</div>
