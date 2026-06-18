@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { motion, Transition } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
   Carousel,
@@ -9,13 +9,10 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
+import { fadeUp, entranceTransition } from '@/lib/motion';
 
-const fadeInTransition: Transition = { duration: 0.6, ease: 'easeOut' };
-const fadeInProps = {
-  initial: { opacity: 0, y: 20 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.3 },
-};
+const fadeInTransition = entranceTransition;
+const fadeInProps = fadeUp;
 
 interface HolyDay {
   name: string;

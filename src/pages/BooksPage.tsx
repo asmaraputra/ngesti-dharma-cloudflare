@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { fadeUp, entranceTransition } from "@/lib/motion";
 import { useQuery } from "@tanstack/react-query";
 import {
 	AlertCircle,
@@ -116,12 +117,11 @@ export function BooksPage() {
 						/>
 					</div>
 					<div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/10" />
-					<Container className="relative z-10">
-						<motion.div
-							initial={{ opacity: 0, y: 16 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ duration: 0.55 }}
-							className="max-w-2xl"
+				<Container className="relative z-10">
+					<motion.div
+						{...fadeUp}
+						transition={entranceTransition}
+						className="max-w-2xl"
 						>
 							<div className="mb-4 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm backdrop-blur">
 								<BookOpen className="mr-2 h-4 w-4 text-brand-accent" />
@@ -220,15 +220,14 @@ export function BooksPage() {
 								const isCached = cachedSlugs.has(book.slug);
 								const dimmed = !online && !isCached;
 								return (
-									<motion.article
-										key={book.slug}
-										initial={{ opacity: 0, y: 16 }}
-										animate={{ opacity: 1, y: 0 }}
-										transition={{ duration: 0.45, delay: index * 0.04 }}
-										className={cn(
-											"group relative overflow-hidden rounded-xl border border-stone-200/80 bg-white shadow-soft transition-transform hover:-translate-y-1",
-											dimmed && "opacity-60",
-										)}
+							<motion.article
+								key={book.slug}
+								{...fadeUp}
+								transition={{ ...entranceTransition, delay: index * 0.04 }}
+								className={cn(
+									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-transform hover:-translate-y-1",
+									dimmed && "opacity-60",
+								)}
 									>
 										<Link to={`/buku/${book.slug}`} className="block">
 											<div className="relative aspect-[3/4] overflow-hidden bg-stone-100">

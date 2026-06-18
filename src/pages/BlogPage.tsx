@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { staggerContainer as containerVariants, staggerItem as itemVariants } from "@/lib/motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, ArrowRight } from "lucide-react";
 import { Container } from "@/components/Container";
@@ -22,27 +23,6 @@ const STATIC_CATEGORIES = [
 	"Pembangunan",
 ];
 
-const containerVariants = {
-	hidden: { opacity: 0 },
-	visible: {
-		opacity: 1,
-		transition: {
-			staggerChildren: 0.1,
-		},
-	},
-};
-
-const itemVariants = {
-	hidden: { y: 20, opacity: 0 },
-	visible: {
-		y: 0,
-		opacity: 1,
-		transition: {
-			duration: 0.5,
-			ease: "easeOut" as const,
-		},
-	},
-};
 
 const formatDate = (dateStr: string) => {
 	const date = new Date(dateStr);

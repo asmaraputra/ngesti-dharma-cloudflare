@@ -8,7 +8,8 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import { LazyGoogleMap } from "@/components/LazyGoogleMap";
-import { motion, Transition } from "framer-motion";
+import { motion } from "framer-motion";
+import { fadeUp, entranceTransition, staggerContainer, staggerItem } from "@/lib/motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Camera, MapPin, Check } from "lucide-react";
 import { Container } from "@/components/Container";
@@ -39,12 +40,9 @@ const GOOGLE_MAPS_EMBED_URL =
 	"https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed";
 const heroImage = `${R2_BASE_URL}/body/Sunrise-NgestiDharma.webp`;
 const HOME_ARTICLES_LIMIT = 4;
-const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
-const fadeInProps = {
-	initial: { opacity: 0, y: 20 },
-	whileInView: { opacity: 1, y: 0 },
-	viewport: { once: true, amount: 0.3 },
-};
+// Aliases for local usage — consumed from shared motion lib.
+const fadeInTransition = entranceTransition;
+const fadeInProps = fadeUp;
 
 const HOME_GALLERY_MASONRY = [
 	// Left top

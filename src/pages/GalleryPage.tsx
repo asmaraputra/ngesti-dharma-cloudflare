@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useCallback, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { fadeDown, entranceTransition } from '@/lib/motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MasonryPhotoAlbum } from 'react-photo-album';
 import 'react-photo-album/masonry.css';
@@ -150,9 +151,8 @@ export function GalleryPage() {
           {/* Header */}
           <motion.div
             className="text-center mb-10 sm:mb-12 md:mb-16"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
+            {...fadeDown}
+            transition={entranceTransition}
           >
             <SectionHeading as="h1" center className="text-4xl sm:text-5xl md:text-6xl">
               Galeri Pura Ngesti Dharma
