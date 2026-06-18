@@ -35,13 +35,13 @@ export function SocialShare({ title, url }: SocialShareProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-gray-600 font-medium">Share:</span>
+      <span className="text-sm text-brand-text-muted font-medium">Share:</span>
       <div className="flex gap-2">
         <Button
           size="sm"
           variant="outline"
           onClick={() => handleShare('facebook')}
-          className="text-blue-600 border-blue-200 hover:bg-blue-50"
+          className="text-blue-600 border-brand-accent/20 hover:bg-brand-surface-muted"
         >
           <Share2 className="h-4 w-4" />
         </Button>
@@ -49,7 +49,7 @@ export function SocialShare({ title, url }: SocialShareProps) {
           size="sm"
           variant="outline"
           onClick={() => handleShare('twitter')}
-          className="text-blue-400 border-blue-200 hover:bg-blue-50"
+          className="text-blue-400 border-brand-accent/20 hover:bg-brand-surface-muted"
         >
           <Share2 className="h-4 w-4" />
         </Button>
@@ -57,7 +57,7 @@ export function SocialShare({ title, url }: SocialShareProps) {
           size="sm"
           variant="outline"
           onClick={() => handleShare('whatsapp')}
-          className="text-green-600 border-green-200 hover:bg-green-50"
+          className="text-green-600 border-brand-accent/20 hover:bg-brand-surface-muted"
         >
           <Share2 className="h-4 w-4" />
         </Button>
@@ -65,7 +65,7 @@ export function SocialShare({ title, url }: SocialShareProps) {
           size="sm"
           variant="outline"
           onClick={handleCopyLink}
-          className="text-gray-600 border-gray-200 hover:bg-gray-50"
+          className="text-brand-text-muted border-brand-accent/20 hover:bg-brand-surface-muted"
         >
           {copied ? (
             <Check className="h-4 w-4 text-green-600" />

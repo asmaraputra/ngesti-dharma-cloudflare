@@ -57,14 +57,14 @@ export function HinduCalendarWidget() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-gray-500">Data kalender sedang diperbarui...</p>
+          <p className="text-sm text-brand-text-muted">Data kalender sedang diperbarui...</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="border border-gray-200 bg-gradient-to-br from-amber-50 to-orange-50 overflow-hidden">
+    <Card className="border border-brand-accent/15 bg-brand-surface overflow-hidden">
       <CardHeader className="pb-2">
         <CardTitle className="text-lg font-display flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-amber-600" />
@@ -73,14 +73,14 @@ export function HinduCalendarWidget() {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Featured Next Holy Day */}
-        <div className="bg-white rounded-lg p-4 shadow-sm border border-amber-200">
+        <div className="bg-brand-surface-muted/60 rounded-lg p-4 shadow-soft border border-brand-saffron/30">
           <div className="flex items-start gap-3">
             <span className="text-3xl">{nextHolyDay.icon}</span>
             <div className="flex-1">
               <h3 className="font-display font-semibold text-amber-900">
                 {nextHolyDay.name}
               </h3>
-              <p className="text-xs text-gray-600 mb-2">{nextHolyDay.description}</p>
+              <p className="text-xs text-brand-text-muted mb-2">{nextHolyDay.description}</p>
               <div className="flex items-center gap-1 text-xs text-amber-700">
                 <Calendar className="h-3 w-3" />
                 <span>{formatDate(nextHolyDay.date)}</span>
@@ -92,7 +92,7 @@ export function HinduCalendarWidget() {
         {/* Upcoming Holy Days */}
         {upcomingHolyDays.length > 1 && (
           <div>
-            <h4 className="text-xs font-medium text-gray-500 mb-2">Mendatang</h4>
+            <h4 className="text-xs font-medium text-brand-text-muted mb-2">Mendatang</h4>
             <div className="space-y-2">
               {upcomingHolyDays.slice(1, 4).map((day, index) => (
                 <div 
@@ -100,9 +100,9 @@ export function HinduCalendarWidget() {
                   className="flex items-center gap-2 text-sm"
                 >
                   <span className="text-base">{day.icon}</span>
-                  <span className="font-medium text-gray-800">{day.name}</span>
-                  <span className="text-gray-400">-</span>
-                  <span className="text-gray-600 text-xs">
+                  <span className="font-medium text-brand-text">{day.name}</span>
+                  <span className="text-brand-text-muted/50">-</span>
+                  <span className="text-brand-text-muted text-xs">
                     {formatDate(day.date)}
                   </span>
                 </div>

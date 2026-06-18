@@ -75,7 +75,7 @@ function EventCard({ event, index }: EventCardProps) {
           <h3 className="font-display text-lg font-semibold text-brand-text leading-tight line-clamp-2">
             {event.name}
           </h3>
-          <p className="mt-1 text-sm text-gray-500 line-clamp-2">
+          <p className="mt-1 text-sm text-brand-text-muted line-clamp-2">
             {event.description}
           </p>
         </div>
@@ -129,7 +129,7 @@ export function UpcomingEventsSection() {
           <h2 id="events-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">
             Agenda & Upacara Terdekat
           </h2>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+          <p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
             Jadwal kegiatan dan upacara yang akan datang di Pura Ngesti Dharma.
           </p>
         </motion.div>

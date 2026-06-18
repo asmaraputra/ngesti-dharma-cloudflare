@@ -353,7 +353,7 @@ export function ArticlePage() {
             line-height: 2.75rem;
             margin-top: 2rem;
             margin-bottom: 1.5rem;
-            color: #231c15;
+            color: var(--color-brand-text, #231c15);
             font-weight: 800;
           }
           .prose h2 {
@@ -362,7 +362,7 @@ export function ArticlePage() {
             line-height: 2.25rem;
             margin-top: 2rem;
             margin-bottom: 1.25rem;
-            color: #2f261f;
+            color: var(--color-brand-text, #2f261f);
             font-weight: 700;
           }
           .prose h3 {
@@ -370,7 +370,7 @@ export function ArticlePage() {
             line-height: 1.75rem;
             margin-top: 1.5rem;
             margin-bottom: 1rem;
-            color: #3b3027;
+            color: var(--color-brand-text, #3b3027);
             font-weight: 600;
           }
           .prose h4 {
@@ -378,7 +378,7 @@ export function ArticlePage() {
             line-height: 1.5rem;
             margin-top: 1.25rem;
             margin-bottom: 0.75rem;
-            color: #4a3d31;
+            color: var(--color-brand-text, #4a3d31);
             font-weight: 600;
           }
           
@@ -386,7 +386,7 @@ export function ArticlePage() {
           .prose p {
             font-size: 1.0625rem;
             line-height: 1.8;
-            color: #65574b;
+            color: var(--color-brand-text-muted, #65574b);
             margin-bottom: 0.5rem;
           }
           .prose p:has(+ h2),
@@ -417,7 +417,7 @@ export function ArticlePage() {
             display: list-item;
           }
           .prose li::marker {
-            color: #8b7c6e;
+            color: var(--color-brand-text-muted, #8b7c6e);
           }
           /* Nested lists */
           .prose ul ul, .prose ol ol, .prose ul ol, .prose ol ul {
@@ -427,18 +427,18 @@ export function ArticlePage() {
           
           /* Links */
           .prose a {
-            color: #b88a1f;
+            color: var(--color-brand-saffron, #b88a1f);
             text-decoration: underline;
           }
           .prose a:hover {
-            color: #9b7317;
+            color: var(--color-brand-saffron, #9b7317);
           }
           
           /* Bold/Strong */
           .prose strong,
           .prose b {
             font-weight: 700 !important;
-            color: #2f261f;
+            color: var(--color-brand-text, #2f261f);
           }
           
           /* Italic/Emphasis */
@@ -454,23 +454,23 @@ export function ArticlePage() {
           
           /* Blockquote */
           .prose blockquote {
-            border-left: 4px solid #b88a1f;
+            border-left: 4px solid var(--color-brand-saffron, #b88a1f);
             padding-left: 1rem;
             margin-left: 0;
             margin-right: 0;
             margin-top: 1.25rem;
             margin-bottom: 1.25rem;
             font-style: italic;
-            color: #7b6c5f;
+            color: var(--color-brand-text-muted, #7b6c5f);
           }
           
           /* Code */
           .prose code {
-            background-color: #f4ecdc;
+            background-color: var(--color-brand-surface-muted, #f4ecdc);
             padding: 0.25rem 0.5rem;
             border-radius: 0.25rem;
             font-size: 0.9em;
-            color: #8a5a14;
+            color: var(--color-brand-saffron, #8a5a14);
           }
           .prose pre {
             background-color: #1f2937;
