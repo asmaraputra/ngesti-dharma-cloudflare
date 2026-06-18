@@ -172,16 +172,9 @@ export function HomePage() {
 				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
 				aria-label="Hero section"
 			>
+				{/* Two-layer gradient vignette: side-to-side for readability, bottom-up for depth */}
 				<div className="absolute inset-0 bg-gradient-to-r from-black/78 via-black/42 to-black/8 z-10" />
-				<div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-black/12 z-10" />
-				<div
-					className="absolute -left-28 top-20 h-64 w-64 rounded-full bg-brand-accent/20 blur-3xl z-10"
-					aria-hidden="true"
-				/>
-				<div
-					className="absolute -right-20 bottom-12 h-56 w-56 rounded-full bg-brand-primary/20 blur-3xl z-10"
-					aria-hidden="true"
-				/>
+				<div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15 z-10" />
 				<div className="absolute inset-0">
 					<OptimizedImage
 						src={heroImage}
@@ -196,7 +189,10 @@ export function HomePage() {
 				</div>
 
 				<Container className="relative z-20">
-					<div className="max-w-[640px] lg:max-w-[760px] rounded-2xl border border-white/20 bg-black/22 backdrop-blur-sm px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
+					{/* Solid dark panel — deliberately opaque to read as a card grounded in the
+					     image rather than floating over it. Border-left saffron accent gives the
+					     kultural 'frame' quality without the generic glassmorphism look. */}
+					<div className="max-w-[640px] lg:max-w-[760px] rounded-none sm:rounded-xl border-l-4 border-l-brand-saffron border border-white/10 bg-brand-deep/85 px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
 						<h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[1.05] sm:leading-[0.95] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
 							<span className="block">Jantung Banyuwangi.</span>
@@ -218,7 +214,7 @@ export function HomePage() {
 								asChild
 								size="lg"
 								variant="outline"
-								className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-7 backdrop-blur-sm"
+								className="rounded-full border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white px-7"
 							>
 								<a
 									href={GOOGLE_MAPS_URL}
@@ -232,31 +228,6 @@ export function HomePage() {
 					</div>
 				</Container>
 
-				{/* Scroll Indicator — hidden on small screens to avoid overlap with hero CTA */}
-				<motion.div
-					className="hidden sm:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1"
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={{ delay: 1.2, duration: 0.6 }}
-				>
-					<span className="text-white/60 text-xs tracking-widest uppercase font-light">
-						Scroll
-					</span>
-					<motion.div
-						className="w-5 h-8 rounded-full border-2 border-white/40 flex justify-center pt-1.5"
-						aria-hidden="true"
-					>
-						<motion.div
-							className="w-1 h-2 bg-white/70 rounded-full"
-							animate={{ y: [0, 8, 0] }}
-							transition={{
-								duration: 1.8,
-								repeat: Infinity,
-								ease: "easeInOut",
-							}}
-						/>
-					</motion.div>
-				</motion.div>
 			</section>
 			{/* About Section */}
 			<main id="main-content">
