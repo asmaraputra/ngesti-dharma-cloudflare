@@ -167,12 +167,12 @@ export function HomePage() {
 			<JsonLd data={organizationSchema()} />
 			<section
 				id="hero"
-				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-end justify-start text-left text-white overflow-hidden"
+				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-start justify-start text-left text-white overflow-hidden"
 				aria-label="Hero section"
 			>
-				{/* Gradient vignette: bottom-up heavier so teks terbaca di sudut kiri bawah */}
-				<div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent z-10" />
-				<div className="absolute inset-0 bg-gradient-to-r from-black/30 via-transparent to-transparent z-10" />
+				{/* Vignette ringan: cukup untuk teks terbaca di kiri atas, foto terbuka di kanan & bawah */}
+				<div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent z-10" />
+				<div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent z-10" />
 				<div className="absolute inset-0">
 					<OptimizedImage
 						src={heroImage}
@@ -186,31 +186,30 @@ export function HomePage() {
 					/>
 				</div>
 
-				{/* Panel diletakkan di pojok kiri bawah, ukuran compact, frosted glass tipis */}
-				<Container className="relative z-20 pb-8 sm:pb-10 md:pb-14">
-					<div className="max-w-[480px] sm:max-w-[520px] rounded-xl border-l-4 border-l-brand-saffron border border-white/15 bg-black/40 backdrop-blur-sm px-4 py-4 sm:px-6 sm:py-5 shadow-floating">
-						<h1 className="text-2xl sm:text-4xl md:text-5xl font-display font-bold leading-[1.08] tracking-tight drop-shadow-sm">
+				{/* Panel kecil di pojok kiri atas — frosted glass tipis + saffron accent */}
+				<Container className="relative z-20 pt-6 sm:pt-8 md:pt-10">
+					<div className="max-w-[360px] sm:max-w-[400px] rounded-lg border-l-4 border-l-brand-saffron border border-white/15 bg-black/35 backdrop-blur-sm px-3 py-3 sm:px-5 sm:py-4 shadow-floating">
+						<h1 className="text-xl sm:text-2xl md:text-3xl font-display font-bold leading-[1.1] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
 							<span className="block">Jantung Banyuwangi.</span>
 						</h1>
-						<p className="mt-2 sm:mt-3 max-w-[420px] text-xs sm:text-base md:text-lg text-white/90 drop-shadow-sm leading-relaxed">
-							Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian,
-							pelajari tradisi, dan jadilah bagian dari komunitas kami.
+						<p className="mt-1.5 sm:mt-2 max-w-[340px] text-[11px] sm:text-sm text-white/85 drop-shadow-sm leading-snug">
+							Tempat suci umat Hindu di Sumberjo, Banyuwangi.
 						</p>
 
-						<div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-3">
+						<div className="mt-3 flex flex-wrap items-center gap-2">
 							<Button
 								asChild
 								size="sm"
-								className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-5 shadow-floating text-xs sm:text-sm"
+								className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-4 h-7 text-[11px] sm:text-xs shadow-floating"
 							>
-								<Link to="/about">Lihat Jadwal Sembahyang</Link>
+								<Link to="/about">Jadwal Sembahyang</Link>
 							</Button>
 							<Button
 								asChild
 								size="sm"
 								variant="outline"
-								className="rounded-full border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white px-5 text-xs sm:text-sm"
+								className="rounded-full border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white px-4 h-7 text-[11px] sm:text-xs"
 							>
 								<a
 									href={GOOGLE_MAPS_URL}
