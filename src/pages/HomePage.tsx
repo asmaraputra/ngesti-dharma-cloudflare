@@ -188,13 +188,16 @@ export function HomePage() {
 
 				{/* Panel kecil di pojok kiri atas — frosted glass tipis + saffron accent */}
 				<Container className="relative z-20 pt-6 sm:pt-8 md:pt-10">
-					<div className="max-w-[360px] sm:max-w-[400px] rounded-lg border-l-4 border-l-brand-saffron border border-white/15 bg-black/35 backdrop-blur-sm px-3 py-3 sm:px-5 sm:py-4 shadow-floating">
-						<h1 className="text-xl sm:text-2xl md:text-3xl font-display font-bold leading-[1.1] tracking-tight drop-shadow-sm">
+					{/* Panel lebar mengikuti teks deskripsi (max-w-[420px]); heading
+					     diperbesar agar line-width-nya setara dengan paragraf di bawah. */}
+					<div className="max-w-[420px] sm:max-w-[460px] rounded-lg border-l-4 border-l-brand-saffron border border-white/15 bg-black/35 backdrop-blur-sm px-3 py-3 sm:px-5 sm:py-4 shadow-floating">
+						<h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold leading-[1.08] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
 							<span className="block">Jantung Banyuwangi.</span>
 						</h1>
-						<p className="mt-1.5 sm:mt-2 max-w-[340px] text-[11px] sm:text-sm text-white/85 drop-shadow-sm leading-snug">
-							Tempat suci umat Hindu di Sumberjo, Banyuwangi.
+						<p className="mt-2 sm:mt-2.5 text-[11px] sm:text-sm text-white/85 drop-shadow-sm leading-snug">
+							Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian,
+							pelajari tradisi, dan jadilah bagian dari komunitas kami.
 						</p>
 
 						<div className="mt-3 flex flex-wrap items-center gap-2">
