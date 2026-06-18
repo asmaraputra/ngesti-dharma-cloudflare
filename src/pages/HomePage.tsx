@@ -189,7 +189,7 @@ export function HomePage() {
 				{/* Panel kecil di pojok kiri atas — frosted glass tipis + saffron accent */}
 				<Container className="relative z-20 pt-6 sm:pt-8 md:pt-10">
 					{/* Panel compact — lebar dibatasi konten heading, bukan deskripsi */}
-					<div className="max-w-[300px] sm:max-w-[340px] rounded-lg border-l-4 border-l-brand-saffron border border-white/15 bg-black/35 backdrop-blur-sm px-3 py-3 sm:px-5 sm:py-4 shadow-floating">
+					<div className="max-w-[360px] sm:max-w-[400px] rounded-lg border-l-4 border-l-brand-saffron border border-white/15 bg-black/35 backdrop-blur-sm px-3 py-3 sm:px-5 sm:py-4 shadow-floating">
 						<h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold leading-[1.08] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
 							<span className="block">Jantung Banyuwangi.</span>
