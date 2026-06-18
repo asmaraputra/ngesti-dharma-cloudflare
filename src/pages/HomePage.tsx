@@ -167,12 +167,12 @@ export function HomePage() {
 			<JsonLd data={organizationSchema()} />
 			<section
 				id="hero"
-				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
+				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-end justify-start text-left text-white overflow-hidden"
 				aria-label="Hero section"
 			>
-				{/* Two-layer gradient vignette: side-to-side for readability, bottom-up for depth */}
-				<div className="absolute inset-0 bg-gradient-to-r from-black/78 via-black/42 to-black/8 z-10" />
-				<div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15 z-10" />
+				{/* Gradient vignette: bottom-up heavier so teks terbaca di sudut kiri bawah */}
+				<div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent z-10" />
+				<div className="absolute inset-0 bg-gradient-to-r from-black/30 via-transparent to-transparent z-10" />
 				<div className="absolute inset-0">
 					<OptimizedImage
 						src={heroImage}
@@ -186,33 +186,31 @@ export function HomePage() {
 					/>
 				</div>
 
-				<Container className="relative z-20">
-					{/* Solid dark panel — deliberately opaque to read as a card grounded in the
-					     image rather than floating over it. Border-left saffron accent gives the
-					     kultural 'frame' quality without the generic glassmorphism look. */}
-					<div className="max-w-[640px] lg:max-w-[760px] rounded-none sm:rounded-xl border-l-4 border-l-brand-saffron border border-white/10 bg-brand-deep/85 px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
-						<h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[1.05] sm:leading-[0.95] tracking-tight drop-shadow-sm">
+				{/* Panel diletakkan di pojok kiri bawah, ukuran compact, frosted glass tipis */}
+				<Container className="relative z-20 pb-8 sm:pb-10 md:pb-14">
+					<div className="max-w-[480px] sm:max-w-[520px] rounded-xl border-l-4 border-l-brand-saffron border border-white/15 bg-black/40 backdrop-blur-sm px-4 py-4 sm:px-6 sm:py-5 shadow-floating">
+						<h1 className="text-2xl sm:text-4xl md:text-5xl font-display font-bold leading-[1.08] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
 							<span className="block">Jantung Banyuwangi.</span>
 						</h1>
-						<p className="mt-4 max-w-[560px] text-sm sm:text-lg md:text-xl text-white/90 drop-shadow-sm leading-relaxed">
+						<p className="mt-2 sm:mt-3 max-w-[420px] text-xs sm:text-base md:text-lg text-white/90 drop-shadow-sm leading-relaxed">
 							Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian,
 							pelajari tradisi, dan jadilah bagian dari komunitas kami.
 						</p>
 
-						<div className="mt-7 flex flex-wrap items-center gap-4">
+						<div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-3">
 							<Button
 								asChild
-								size="lg"
-								className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-7 shadow-floating"
+								size="sm"
+								className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-5 shadow-floating text-xs sm:text-sm"
 							>
 								<Link to="/about">Lihat Jadwal Sembahyang</Link>
 							</Button>
 							<Button
 								asChild
-								size="lg"
+								size="sm"
 								variant="outline"
-								className="rounded-full border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white px-7"
+								className="rounded-full border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white px-5 text-xs sm:text-sm"
 							>
 								<a
 									href={GOOGLE_MAPS_URL}
