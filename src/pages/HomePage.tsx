@@ -247,7 +247,7 @@ export function HomePage() {
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
-							className="rounded-2xl border border-stone-200/80 bg-brand-surface/70 p-6 sm:p-8 shadow-soft"
+							className="rounded-xl border border-brand-accent/15 bg-brand-surface p-6 sm:p-8 shadow-soft"
 						>
 							<SectionHeading>Tentang Pura Kami</SectionHeading>
 							<p className="text-lg text-brand-text-muted mb-4 leading-relaxed">
@@ -311,7 +311,7 @@ export function HomePage() {
 										{...fadeInProps}
 										transition={{ ...fadeInTransition, delay: index * 0.1 }}
 									>
-										<Card className="overflow-hidden h-full flex flex-col group transition-[transform,box-shadow] duration-300 hover:shadow-floating hover:-translate-y-1 border border-stone-200/70 bg-brand-surface rounded-2xl">
+										<Card className="overflow-hidden h-full flex flex-col group transition-[transform,box-shadow] duration-300 hover:shadow-elegant hover:-translate-y-1 border border-brand-accent/15 bg-brand-surface rounded-none sm:rounded-xl">
 											<CardHeader className="p-0">
 												<OptimizedImage
 													src={article.imageUrl}
@@ -394,7 +394,7 @@ export function HomePage() {
 									{HOME_GALLERY_MASONRY.map((layout, index) => (
 										<div
 											key={layout}
-											className={`relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${layout}`}
+											className={`relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${layout}`}
 											aria-hidden="true"
 										>
 											<Skeleton className="absolute inset-0" />
@@ -412,7 +412,7 @@ export function HomePage() {
 											type="button"
 											onClick={() => handleImageClick(index)}
 											aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-											className={`group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
+											className={`group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
 										>
 											<OptimizedImage
 												src={image.src}
@@ -474,7 +474,7 @@ export function HomePage() {
 								transition={fadeInTransition}
 								className="h-full"
 							>
-								<div className="rounded-xl overflow-hidden border border-stone-200 shadow-elegant bg-brand-surface h-full">
+								<div className="rounded-xl overflow-hidden border border-brand-accent/15 shadow-elegant bg-brand-surface h-full">
 					<div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
 						{/* LazyGoogleMap defers loading the 433 KB of Google Maps scripts until
 						    the user clicks "Tampilkan Peta". This prevents Maps from inflating
@@ -494,7 +494,7 @@ export function HomePage() {
 								transition={{ ...fadeInTransition, delay: 0.1 }}
 								className="h-full"
 							>
-								<div className="bg-brand-surface rounded-xl border border-stone-200 shadow-elegant p-6 md:p-8 h-full flex flex-col">
+								<div className="bg-brand-surface rounded-xl border border-brand-accent/15 shadow-elegant p-6 md:p-8 h-full flex flex-col">
 									<div className="space-y-8">
 										<div>
 											<h3 className="text-2xl font-display text-brand-text mb-3">

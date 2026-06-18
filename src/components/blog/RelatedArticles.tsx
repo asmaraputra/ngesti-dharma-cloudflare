@@ -60,7 +60,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 					{data.items.map((article) => (
 						<article
 							key={article.slug}
-							className="group flex flex-col overflow-hidden rounded-xl border border-stone-200/80 bg-white shadow-soft transition-transform hover:-translate-y-1"
+							className="group flex flex-col overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-elegant"
 						>
 							<Link to={`/blog/${article.slug}`} className="block">
 								<div className="relative aspect-[4/3] overflow-hidden bg-stone-100">

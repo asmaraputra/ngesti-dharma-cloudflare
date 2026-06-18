@@ -60,14 +60,14 @@ function EventCard({ event, index }: EventCardProps) {
     <motion.div
       {...fadeInProps}
       transition={{ ...fadeInTransition, delay: index * 0.1 }}
-      className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow duration-300 p-5 flex flex-col h-full"
+      className="bg-brand-surface rounded-xl border border-brand-accent/20 shadow-soft hover:shadow-elegant transition-shadow duration-300 p-5 flex flex-col h-full"
     >
       <div className="flex items-start gap-4">
-        {/* Date Badge dengan tahun */}
-        <div className="flex-shrink-0 w-16 h-20 bg-brand-accent rounded-lg flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold text-white leading-none">{day}</span>
+        {/* Date badge — saffron border mirrors the hero panel accent language */}
+        <div className="flex-shrink-0 w-16 h-20 border-l-2 border-l-brand-saffron bg-brand-deep text-white rounded-lg flex flex-col items-center justify-center">
+          <span className="text-2xl font-bold leading-none">{day}</span>
           <span className="text-xs font-semibold text-white/90 uppercase tracking-wide">{month}</span>
-          <span className="text-xs font-medium text-white/80">{year}</span>
+          <span className="text-xs font-medium text-white/70">{year}</span>
         </div>
 
         {/* Event Details */}

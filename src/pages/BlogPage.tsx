@@ -284,9 +284,9 @@ export function BlogPage() {
 							<>
 								{/* Featured Article */}
 								{featuredArticle && (
-									<motion.article
-										variants={itemVariants}
-										className="bg-brand-surface rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-stone-200/70"
+						<motion.article
+							variants={itemVariants}
+							className="bg-brand-surface rounded-none sm:rounded-2xl md:rounded-3xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-brand-accent/15 border-l-4 border-l-brand-saffron"
 									>
 										<div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-8 items-center">
 											<div className="md:col-span-7 relative overflow-hidden rounded-xl sm:rounded-2xl aspect-video md:aspect-[16/9] h-full">
@@ -333,10 +333,10 @@ export function BlogPage() {
 								{gridArticles.length > 0 && (
 									<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
 										{gridArticles.map((article, index) => (
-											<motion.article
-												key={article.slug}
-												variants={itemVariants}
-												className="bg-brand-surface rounded-2xl sm:rounded-3xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-stone-200/70 group flex flex-col hover:-translate-y-1"
+								<motion.article
+									key={article.slug}
+									variants={itemVariants}
+									className="bg-brand-surface rounded-xl sm:rounded-2xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-brand-accent/15 group flex flex-col hover:-translate-y-1"
 											>
 												<div className="relative aspect-[4/3] overflow-hidden">
 													{/* Index Badge */}
