@@ -1,19 +1,14 @@
 import { motion } from "framer-motion";
 import { Target, Eye, Heart, HandHeart, Shield } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { SEO } from "@/components/SEO";
+import { fadeUp, entranceTransition } from "@/lib/motion";
 
 const R2_BASE_URL = "https://img.ngesti-dharma.com";
-const fadeInProps = {
-	initial: { opacity: 0, y: 20 },
-	whileInView: { opacity: 1, y: 0 },
-	transition: { duration: 0.6, ease: "easeOut" as const },
-	viewport: { once: true, amount: 0.3 },
-};
+const fadeInProps = fadeUp;
 export function AboutPage() {
 	return (
 		<div className="bg-brand-background font-sans">
@@ -22,10 +17,6 @@ export function AboutPage() {
 				description="Sejarah, visi misi, dan nilai-nilai Pura Ngesti Dharma Sumberjo, Banyuwangi - tempat suci umat Hindu yang menjadi pusat spiritual komunitas sejak 1980."
 				canonical="/about"
 			/>
-			<a href="#main-content" className="skip-to-content">
-				Skip to main content
-			</a>
-			<SiteHeader />
 			{/* Hero Section */}
 			<section
 				className="relative py-20 sm:py-28 md:py-40 lg:py-48 flex items-center justify-center text-center text-white bg-brand-text"
@@ -37,7 +28,7 @@ export function AboutPage() {
 						backgroundImage: `url('${R2_BASE_URL}/body/hero-image1.jpg')`,
 					}}
 				></div>
-				<div className="relative z-10 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+				<Container className="relative z-10">
 					<motion.h1
 						className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-display font-bold mb-4 leading-tight"
 						initial={{ opacity: 0, y: -20 }}
@@ -54,13 +45,13 @@ export function AboutPage() {
 					>
 						Menjaga Api Spiritualitas, Merawat Warisan Budaya.
 					</motion.p>
-				</div>
+				</Container>
 			</section>
 			{/* About Section padding scaled down on mobile */}
 			<main id="main-content">
 				{/* History Section */}
 				<section className="py-16 sm:py-20 md:py-28">
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-12 items-center">
+					<Container className="grid md:grid-cols-2 gap-12 items-center">
 						<motion.div {...fadeInProps}>
 							<SectionHeading as="h1">Sejarah Singkat</SectionHeading>
 							<div className="space-y-4 text-lg text-gray-700 leading-relaxed">
@@ -92,11 +83,11 @@ export function AboutPage() {
 								className="rounded-lg shadow-xl w-full h-auto"
 							/>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 				{/* Vision & Mission Section */}
 				<section className="py-16 sm:py-20 md:py-28 bg-stone-100">
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div {...fadeInProps} className="text-center mb-12">
 							<SectionHeading center>Visi & Misi Kami</SectionHeading>
 							<p className="text-lg text-gray-700 max-w-3xl mx-auto">
@@ -145,11 +136,11 @@ export function AboutPage() {
 								</div>
 							</motion.div>
 						</div>
-					</div>
+					</Container>
 				</section>
 				{/* Values Section */}
 				<section className="py-16 sm:py-20 md:py-28">
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 text-center">
+					<Container className="text-center">
 						<motion.div {...fadeInProps}>
 							<SectionHeading center>Nilai-Nilai Kami</SectionHeading>
 						</motion.div>
@@ -203,10 +194,9 @@ export function AboutPage() {
 								</div>
 							</motion.div>
 						</div>
-					</div>
+					</Container>
 				</section>
 			</main>
-			<SiteFooter />
 		</div>
 	);
 }

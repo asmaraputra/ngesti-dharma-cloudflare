@@ -8,11 +8,11 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import { LazyGoogleMap } from "@/components/LazyGoogleMap";
-import { motion, Transition } from "framer-motion";
+import { motion } from "framer-motion";
+import { fadeUp, entranceTransition, staggerContainer, staggerItem } from "@/lib/motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Camera, MapPin, Check } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { Button } from "@/components/ui/button";
@@ -40,12 +40,9 @@ const GOOGLE_MAPS_EMBED_URL =
 	"https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed";
 const heroImage = `${R2_BASE_URL}/body/Sunrise-NgestiDharma.webp`;
 const HOME_ARTICLES_LIMIT = 4;
-const fadeInTransition: Transition = { duration: 0.6, ease: "easeOut" };
-const fadeInProps = {
-	initial: { opacity: 0, y: 20 },
-	whileInView: { opacity: 1, y: 0 },
-	viewport: { once: true, amount: 0.3 },
-};
+// Aliases for local usage — consumed from shared motion lib.
+const fadeInTransition = entranceTransition;
+const fadeInProps = fadeUp;
 
 const HOME_GALLERY_MASONRY = [
 	// Left top
@@ -168,25 +165,14 @@ export function HomePage() {
 				canonical="/"
 			/>
 			<JsonLd data={organizationSchema()} />
-			<a href="#main-content" className="skip-to-content">
-				Skip to main content
-			</a>
-			<SiteHeader />
 			<section
 				id="hero"
-				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-center justify-start text-left text-white overflow-hidden"
+				className="relative h-[56vh] sm:h-[68vh] md:h-[82vh] min-h-[420px] sm:min-h-[520px] md:min-h-[620px] flex items-start justify-start text-left text-white overflow-hidden"
 				aria-label="Hero section"
 			>
-				<div className="absolute inset-0 bg-gradient-to-r from-black/78 via-black/42 to-black/8 z-10" />
-				<div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-black/12 z-10" />
-				<div
-					className="absolute -left-28 top-20 h-64 w-64 rounded-full bg-brand-accent/20 blur-3xl z-10"
-					aria-hidden="true"
-				/>
-				<div
-					className="absolute -right-20 bottom-12 h-56 w-56 rounded-full bg-brand-primary/20 blur-3xl z-10"
-					aria-hidden="true"
-				/>
+				{/* Vignette ringan: cukup untuk teks terbaca di kiri atas, foto terbuka di kanan & bawah */}
+				<div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent z-10" />
+				<div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent z-10" />
 				<div className="absolute inset-0">
 					<OptimizedImage
 						src={heroImage}
@@ -200,30 +186,33 @@ export function HomePage() {
 					/>
 				</div>
 
-				<div className="relative z-20 w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
-					<div className="max-w-[640px] lg:max-w-[760px] rounded-2xl border border-white/20 bg-black/22 backdrop-blur-sm px-5 py-6 sm:px-7 sm:py-8 shadow-floating">
-						<h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[1.05] sm:leading-[0.95] tracking-tight drop-shadow-sm">
+				{/* Panel kecil di pojok kiri atas — frosted glass tipis + saffron accent */}
+				<Container className="relative z-20 pt-6 sm:pt-8 md:pt-10">
+					{/* Panel compact — lebar dibatasi konten heading, bukan deskripsi */}
+					<div className="max-w-[360px] sm:max-w-[400px] rounded-lg border-l-4 border-l-brand-saffron border border-white/15 bg-black/35 backdrop-blur-sm px-3 py-3 sm:px-5 sm:py-4 shadow-floating">
+						<h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold leading-[1.08] tracking-tight drop-shadow-sm">
 							<span className="block">Harmoni Spiritual di</span>
 							<span className="block">Jantung Banyuwangi.</span>
 						</h1>
-						<p className="mt-4 max-w-[560px] text-sm sm:text-lg md:text-xl text-white/90 drop-shadow-sm leading-relaxed">
-							Tempat suci umat Hindu di Sumberjo, Banyuwangi. Temukan kedamaian,
-							pelajari tradisi, dan jadilah bagian dari komunitas kami.
+						<p className="mt-2 sm:mt-2.5 text-[11px] sm:text-sm text-white/85 drop-shadow-sm leading-snug">
+							Tempat suci umat Hindu di Sumberjo, Banyuwangi.<br />
+							Temukan kedamaian, pelajari tradisi, dan jadilah<br />
+							bagian dari komunitas kami.
 						</p>
 
-						<div className="mt-7 flex flex-wrap items-center gap-4">
+						<div className="mt-3 flex flex-wrap items-center gap-2">
 							<Button
 								asChild
-								size="lg"
-								className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-7 shadow-floating"
+								size="sm"
+								className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover transition-colors rounded-full px-4 h-7 text-[11px] sm:text-xs shadow-floating"
 							>
-								<Link to="/about">Lihat Jadwal Sembahyang</Link>
+								<Link to="/about">Jadwal Sembahyang</Link>
 							</Button>
 							<Button
 								asChild
-								size="lg"
+								size="sm"
 								variant="outline"
-								className="rounded-full border-white/40 bg-black/35 text-white hover:bg-black/45 hover:text-white px-7 backdrop-blur-sm"
+								className="rounded-full border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white px-4 h-7 text-[11px] sm:text-xs"
 							>
 								<a
 									href={GOOGLE_MAPS_URL}
@@ -235,38 +224,13 @@ export function HomePage() {
 							</Button>
 						</div>
 					</div>
-				</div>
+				</Container>
 
-				{/* Scroll Indicator — hidden on small screens to avoid overlap with hero CTA */}
-				<motion.div
-					className="hidden sm:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1"
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={{ delay: 1.2, duration: 0.6 }}
-				>
-					<span className="text-white/60 text-xs tracking-widest uppercase font-light">
-						Scroll
-					</span>
-					<motion.div
-						className="w-5 h-8 rounded-full border-2 border-white/40 flex justify-center pt-1.5"
-						aria-hidden="true"
-					>
-						<motion.div
-							className="w-1 h-2 bg-white/70 rounded-full"
-							animate={{ y: [0, 8, 0] }}
-							transition={{
-								duration: 1.8,
-								repeat: Infinity,
-								ease: "easeInOut",
-							}}
-						/>
-					</motion.div>
-				</motion.div>
 			</section>
 			{/* About Section */}
 			<main id="main-content">
 				<section className="py-20 md:py-28" aria-label="Tentang Pura Kami">
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 grid md:grid-cols-2 gap-10 md:gap-12 items-center">
+					<Container className="grid md:grid-cols-2 gap-10 md:gap-12 items-center">
 						<motion.div {...fadeInProps} transition={fadeInTransition}>
 							<OptimizedImage
 								src={`${R2_BASE_URL}/body/hero-image3.jpg`}
@@ -281,7 +245,7 @@ export function HomePage() {
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
-							className="rounded-2xl border border-stone-200/80 bg-brand-surface/70 p-6 sm:p-8 shadow-soft"
+							className="rounded-xl border border-brand-accent/15 bg-brand-surface p-6 sm:p-8 shadow-soft"
 						>
 							<SectionHeading>Tentang Pura Kami</SectionHeading>
 							<p className="text-lg text-brand-text-muted mb-4 leading-relaxed">
@@ -306,14 +270,14 @@ export function HomePage() {
 								</Link>
 							</Button>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 				{/* Articles Preview */}
 				<section
 					className="py-20 md:py-28 bg-brand-surface-muted/55"
 					aria-labelledby="articles-heading"
 				>
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
@@ -345,7 +309,7 @@ export function HomePage() {
 										{...fadeInProps}
 										transition={{ ...fadeInTransition, delay: index * 0.1 }}
 									>
-										<Card className="overflow-hidden h-full flex flex-col group transition-[transform,box-shadow] duration-300 hover:shadow-floating hover:-translate-y-1 border border-stone-200/70 bg-brand-surface rounded-2xl">
+										<Card className="overflow-hidden h-full flex flex-col group transition-[transform,box-shadow] duration-300 hover:shadow-elegant hover:-translate-y-1 border border-brand-accent/15 bg-brand-surface rounded-none sm:rounded-xl">
 											<CardHeader className="p-0">
 												<OptimizedImage
 													src={article.imageUrl}
@@ -400,14 +364,14 @@ export function HomePage() {
 								</Link>
 							</Button>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 				{/* Gallery Preview - Masonry */}
 				<section
-					className="py-20 md:py-28 bg-gradient-to-b from-brand-background to-brand-surface/45"
+					className="py-20 md:py-28 bg-brand-background"
 					aria-labelledby="gallery-heading"
 				>
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
@@ -428,7 +392,7 @@ export function HomePage() {
 									{HOME_GALLERY_MASONRY.map((layout, index) => (
 										<div
 											key={layout}
-											className={`relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${layout}`}
+											className={`relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${layout}`}
 											aria-hidden="true"
 										>
 											<Skeleton className="absolute inset-0" />
@@ -446,7 +410,7 @@ export function HomePage() {
 											type="button"
 											onClick={() => handleImageClick(index)}
 											aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-											className={`group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
+											className={`group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 aspect-[16/10] md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
 										>
 											<OptimizedImage
 												src={image.src}
@@ -479,7 +443,7 @@ export function HomePage() {
 								</Link>
 							</Button>
 						</motion.div>
-					</div>
+					</Container>
 				</section>
 
 				{/* Location Section */}
@@ -487,7 +451,7 @@ export function HomePage() {
 					className="py-20 md:py-28 bg-brand-surface-muted/55"
 					aria-labelledby="location-heading"
 				>
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+					<Container>
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
@@ -508,7 +472,7 @@ export function HomePage() {
 								transition={fadeInTransition}
 								className="h-full"
 							>
-								<div className="rounded-xl overflow-hidden border border-stone-200 shadow-elegant bg-brand-surface h-full">
+								<div className="rounded-xl overflow-hidden border border-brand-accent/15 shadow-elegant bg-brand-surface h-full">
 					<div className="relative aspect-[16/10] w-full lg:aspect-auto lg:h-full lg:min-h-[420px]">
 						{/* LazyGoogleMap defers loading the 433 KB of Google Maps scripts until
 						    the user clicks "Tampilkan Peta". This prevents Maps from inflating
@@ -528,7 +492,7 @@ export function HomePage() {
 								transition={{ ...fadeInTransition, delay: 0.1 }}
 								className="h-full"
 							>
-								<div className="bg-brand-surface rounded-xl border border-stone-200 shadow-elegant p-6 md:p-8 h-full flex flex-col">
+								<div className="bg-brand-surface rounded-xl border border-brand-accent/15 shadow-elegant p-6 md:p-8 h-full flex flex-col">
 									<div className="space-y-8">
 										<div>
 											<h3 className="text-2xl font-display text-brand-text mb-3">
@@ -583,7 +547,7 @@ export function HomePage() {
 								</div>
 							</motion.div>
 						</div>
-					</div>
+					</Container>
 				</section>
 			</main>
 
@@ -597,7 +561,6 @@ export function HomePage() {
 				/>
 			</Suspense>
 
-			<SiteFooter />
 		</div>
 	);
 }

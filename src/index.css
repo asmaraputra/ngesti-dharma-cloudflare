@@ -66,9 +66,8 @@
 		background-color: #f9f5ee;
 		color: #231c15;
 		font-family:
-			"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-			sans-serif;
-		font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+			"Lora", Georgia, Cambria, "Times New Roman", serif;
+		font-feature-settings: "kern", "liga";
 		text-rendering: optimizeLegibility;
 		line-height: 1.6;
 		background-image:
@@ -93,7 +92,7 @@
 	h4,
 	h5,
 	h6 {
-		font-family: "Playfair Display", "Georgia", "Times New Roman", serif;
+		font-family: "Cormorant Garamond", "Playfair Display", "Georgia", "Times New Roman", serif;
 		text-wrap: balance;
 	}
 

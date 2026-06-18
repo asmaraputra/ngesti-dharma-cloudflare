@@ -9,6 +9,60 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — Frontend Redesign: Cultural Maximalist
+
+Redesign visual menyeluruh (8 batch + iterasi hero) untuk arah estetika *cultural maximalist* Bali/Hindu.
+
+#### Batch 1 — Fondasi struktural
+- **Token warna kultural baru** di `tailwind.config.js`: `brand-ink` (`#780000`), `brand-saffron` (`#C26A1B`), `brand-deep` (`#4A0A0A`).
+- **Komponen `<Container>`** (`src/components/Container.tsx`): satu sumber kebenaran untuk gutter responsif halaman, menggantikan 14 string padding manual tersebar di halaman publik.
+- **`RootLayout`** kini memiliki `SiteHeader`, `SiteFooter`, dan skip-link (sebelumnya diduplikasi per halaman). Render dikondisikan: di-exclude pada `/admin` (punya sidebar sendiri) dan `/buku/:slug` (immersive reader).
+- `BooksPage` & `OfflineBooksPage` mendapat `id="main-content"` yang sebelumnya tidak ada (target skip-link).
+
+#### Batch 2 — Tipografi
+- **Body font**: Inter → **Lora** (serif kontemporer, nuansa editorial).
+- **Display/heading font**: Playfair Display → **Cormorant Garamond** (high-contrast klasik, manuskrip Bali).
+- Diperbarui di: `tailwind.config.js`, `index.html` (Google Fonts URL + inline `<style>`), `index.css`, `ArticlePage` prose styles, dan `MobilePreview`.
+
+#### Batch 3 — Hero homepage
+- Hapus dua blur-orb dekoratif (`blur-3xl`) yang bersaing dengan foto.
+- Panel hero: `bg-black/22 backdrop-blur-sm` glass generik → `bg-brand-deep/85` solid dengan `border-l-4 border-l-brand-saffron`.
+- Hapus scroll-mouse indicator.
+
+#### Batch 4 — Card system
+- Ganti kombinasi `border-stone-200 bg-white shadow-sm` generik → `border-brand-accent/15 bg-brand-surface` konsisten di seluruh card publik (HomePage artikel, gallery tiles, BlogPage featured & grid, EventCard, RelatedArticles, ArticleSidebar).
+- `EventCard` date badge: `bg-brand-accent` → `bg-brand-deep` + `border-l-2 border-l-brand-saffron`.
+- BlogPage featured article: tambah `border-l-4 border-l-brand-saffron`.
+
+#### Batch 5 — Ornamen Padma & eyebrow kultural
+- **`SectionHeading`**: underline dot generik → `PadmaOrnament` inline SVG 8-petal lotus, warna `brand-saffron`.
+- **`OrnamentalDivider`**: diperkuat ke 32×32 viewBox, tambah inner diamond ring + centre circle untuk layering mandala. `brand-accent` → `brand-saffron`.
+- Category pills di BlogPage & RelatedArticles: badge solid → outline `border-brand-saffron/40 text-brand-saffron`.
+
+#### Batch 6 — Konsistensi token warna
+- Hapus semua `text-gray-*` / `text-stone-*` di komponen publik, diganti token brand (`text-brand-text-muted`, `text-brand-text`).
+- `ArticlePage` prose inline hex → `var(--color-brand-*, #fallback)` untuk mendukung perubahan tema di masa depan.
+- `HinduCalendarWidget`: amber/orange gradient → `brand-surface`; `border-amber-200` → `border-brand-saffron/30`.
+- `ArticleNavigation` & `SocialShare`: `gray-200/gray-50` → `brand-accent/20 / brand-surface-muted`.
+
+#### Batch 7 — Motion terpusat
+- **`src/lib/motion.ts`** (baru): ekspor `fadeUp`, `fadeDown`, `entranceTransition`, `staggerContainer`, `staggerItem`. Satu definisi, semua halaman sinkron.
+- Hapus 5 definisi `fadeInProps`/`containerVariants` lokal yang tersebar di `HomePage`, `BlogPage`, `AboutPage`, `GalleryPage`, `UpcomingEventsSection`, `BooksPage`.
+
+#### Batch 8 — Cleanup & polish
+- Hapus `gradient-rainbow` (purple/pink noise) dan `gradient-mesh` (multi-stop radial) dari `tailwind.config.js` — tidak dipakai setelah redesign.
+- `ErrorFallback`: `bg-gradient-rainbow opacity-5` → `bg-brand-accent/5`.
+- GalleryPage & HomePage gallery section: gradient dekoratif → solid `bg-brand-background`.
+
+#### Hero panel — iterasi lanjutan
+- Panel dipindah ke **pojok kiri atas** (`items-start`).
+- Frosted glass tipis: `bg-black/35 backdrop-blur-sm` + `border-l-4 border-l-brand-saffron`.
+- Ukuran compact: `max-w-360px` (sm: `400px`), heading `md:text-4xl`.
+- Gradient vignette disesuaikan: berat di atas-kiri, foto pura terbuka penuh di kanan & bawah.
+- Teks deskripsi dengan line break eksplisit untuk kontrol tipografi.
+
+---
+
 ### Performance
 - **Lighthouse score: 63 → 91** (desktop). Serangkaian 7 perbaikan terpisah menaikkan skor dari 63 ke 91 dalam satu sesi:
   1. **Hapus `pdfjs-dist` dari `manualChunks`** (`vite.config.ts`): `rolldown` sebelumnya menempatkan helper preload Vite di chunk `vendor-pdf`, sehingga semua 14 halaman lazy bergantung pada `vendor-pdf` dan memuat 429 KB pdfjs di halaman mana pun. Sekarang `pdfjs-dist` di-split secara alami oleh rolldown dan hanya dimuat di rute BookReader.

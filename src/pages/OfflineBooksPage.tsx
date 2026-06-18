@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, BookOpen, CloudOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
@@ -147,8 +146,7 @@ export function OfflineBooksPage() {
 				canonical="/buku/offline"
 				noindex
 			/>
-			<SiteHeader />
-			<main className="flex-1">
+			<main id="main-content" className="flex-1">
 				<section className="w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
 					<Button variant="ghost" asChild className="-ml-2 mb-4">
 						<Link to="/buku">
@@ -281,7 +279,6 @@ export function OfflineBooksPage() {
 					)}
 				</section>
 			</main>
-			<SiteFooter />
 
 			<AlertDialog
 				open={pendingDelete !== null}

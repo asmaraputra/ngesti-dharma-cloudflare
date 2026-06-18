@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { motion, Transition } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
   Carousel,
@@ -9,13 +9,10 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
+import { fadeUp, entranceTransition } from '@/lib/motion';
 
-const fadeInTransition: Transition = { duration: 0.6, ease: 'easeOut' };
-const fadeInProps = {
-  initial: { opacity: 0, y: 20 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.3 },
-};
+const fadeInTransition = entranceTransition;
+const fadeInProps = fadeUp;
 
 interface HolyDay {
   name: string;
@@ -60,14 +57,14 @@ function EventCard({ event, index }: EventCardProps) {
     <motion.div
       {...fadeInProps}
       transition={{ ...fadeInTransition, delay: index * 0.1 }}
-      className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow duration-300 p-5 flex flex-col h-full"
+      className="bg-brand-surface rounded-xl border border-brand-accent/20 shadow-soft hover:shadow-elegant transition-shadow duration-300 p-5 flex flex-col h-full"
     >
       <div className="flex items-start gap-4">
-        {/* Date Badge dengan tahun */}
-        <div className="flex-shrink-0 w-16 h-20 bg-brand-accent rounded-lg flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold text-white leading-none">{day}</span>
+        {/* Date badge — saffron border mirrors the hero panel accent language */}
+        <div className="flex-shrink-0 w-16 h-20 border-l-2 border-l-brand-saffron bg-brand-deep text-white rounded-lg flex flex-col items-center justify-center">
+          <span className="text-2xl font-bold leading-none">{day}</span>
           <span className="text-xs font-semibold text-white/90 uppercase tracking-wide">{month}</span>
-          <span className="text-xs font-medium text-white/80">{year}</span>
+          <span className="text-xs font-medium text-white/70">{year}</span>
         </div>
 
         {/* Event Details */}
@@ -75,7 +72,7 @@ function EventCard({ event, index }: EventCardProps) {
           <h3 className="font-display text-lg font-semibold text-brand-text leading-tight line-clamp-2">
             {event.name}
           </h3>
-          <p className="mt-1 text-sm text-gray-500 line-clamp-2">
+          <p className="mt-1 text-sm text-brand-text-muted line-clamp-2">
             {event.description}
           </p>
         </div>
@@ -124,12 +121,12 @@ export function UpcomingEventsSection() {
 
   return (
     <section className="py-12 md:py-16 bg-stone-100" aria-labelledby="events-heading">
-      <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+      <Container>
         <motion.div {...fadeInProps} transition={fadeInTransition} className="text-center mb-12">
           <h2 id="events-heading" className="text-4xl md:text-5xl font-display text-brand-text mb-4">
             Agenda & Upacara Terdekat
           </h2>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+          <p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
             Jadwal kegiatan dan upacara yang akan datang di Pura Ngesti Dharma.
           </p>
         </motion.div>
@@ -176,7 +173,7 @@ export function UpcomingEventsSection() {
             );
           })}
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

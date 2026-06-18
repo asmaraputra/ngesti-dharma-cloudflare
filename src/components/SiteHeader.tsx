@@ -1,6 +1,7 @@
 import { useState, useEffect, memo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { PrefetchLink } from '@/components/PrefetchLink';
+import { Container } from '@/components/Container';
 import { motion } from 'framer-motion';
 import { Menu } from 'lucide-react';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
@@ -68,7 +69,7 @@ function SiteHeader() {
       animate={{ y: isVisible ? '0%' : '-100%' }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
     >
-      <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+      <Container>
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2 text-2xl font-bold font-display text-brand-text" aria-label="Pura Ngesti Dharma - Kembali ke Beranda">
             <img src={SITE_ICON} alt="" width="28" height="28" className="h-7 w-7" aria-hidden="true" />
@@ -145,7 +146,7 @@ function SiteHeader() {
             </Sheet>
           </div>
         </div>
-      </div>
+      </Container>
     </motion.header>
   );
 }

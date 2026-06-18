@@ -6,19 +6,17 @@ export default {
 	  	extend: {
   		fontFamily: {
   			sans: [
-  				'Inter',
-  				'-apple-system',
-  				'BlinkMacSystemFont',
-  				'Segoe UI',
-  				'Roboto',
-  				'sans-serif'
+  				'Lora',
+  				'Georgia',
+  				'Cambria',
+  				'Times New Roman',
+  				'serif'
   			],
   			display: [
-          'Playfair Display',
-  				'Cal Sans',
-  				'Inter',
-  				'system-ui',
-  				'sans-serif'
+  				'Cormorant Garamond',
+  				'Playfair Display',
+  				'Georgia',
+  				'serif'
   			],
   			mono: [
   				'JetBrains Mono',
@@ -66,8 +64,12 @@ export default {
 	        'brand-text-muted': '#65574B',
 	        'brand-accent': '#B88A1F',
 	        'brand-accent-hover': '#9B7317',
-	        'brand-primary': '#780000',
-	        'brand-primary-hover': '#5E0000',
+		        'brand-primary': '#780000',
+		        'brand-primary-hover': '#5E0000',
+		        // Cultural maximalist tokens (R5): deep maroon ink, saffron accent, immersive maroon panel
+		        'brand-ink': '#780000',
+		        'brand-saffron': '#C26A1B',
+		        'brand-deep': '#4A0A0A',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			muted: {
@@ -184,9 +186,7 @@ export default {
   			marquee: 'marquee 30s linear infinite'
   		},
   		backgroundImage: {
-  			'gradient-rainbow': 'linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #4facfe 100%)',
   			'gradient-primary': 'linear-gradient(135deg, #C5A028, #A1821D)',
-  			'gradient-mesh': 'radial-gradient(at 40% 20%, hsla(28,100%,74%,1) 0px, transparent 50%), radial-gradient(at 80% 0%, hsla(189,100%,56%,1) 0px, transparent 50%), radial-gradient(at 0% 50%, hsla(355,100%,93%,1) 0px, transparent 50%), radial-gradient(at 80% 50%, hsla(340,100%,76%,1) 0px, transparent 50%), radial-gradient(at 0% 100%, hsla(22,100%,77%,1) 0px, transparent 50%), radial-gradient(at 80% 100%, hsla(242,100%,70%,1) 0px, transparent 50%), radial-gradient(at 0% 0%, hsla(343,100%,76%,1) 0px, transparent 50%)'
   		}
   	}
   },

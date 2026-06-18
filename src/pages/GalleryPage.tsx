@@ -1,11 +1,11 @@
 import { lazy, Suspense, useState, useCallback, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { fadeDown, entranceTransition } from '@/lib/motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MasonryPhotoAlbum } from 'react-photo-album';
 import 'react-photo-album/masonry.css';
 
-import SiteHeader from '@/components/SiteHeader';
-import SiteFooter from '@/components/SiteFooter';
+import { Container } from '@/components/Container';
 import SectionHeading from '@/components/SectionHeading';
 import { SEO } from '@/components/SEO';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -140,25 +140,19 @@ export function GalleryPage() {
   }, []);
 
   return (
-    <div className="bg-gradient-to-b from-brand-background via-brand-background to-brand-surface-muted/45 font-sans min-h-screen">
+    <div className="bg-brand-background font-sans min-h-screen">
       <SEO
         title="Galeri Foto"
         description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."
         canonical="/gallery"
       />
-      <a href="#main-content" className="skip-to-content">
-        Skip to main content
-      </a>
-      <SiteHeader />
-      
       <main id="main-content" className="py-16 sm:py-20 md:py-28">
-        <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48">
+        <Container>
           {/* Header */}
           <motion.div
             className="text-center mb-10 sm:mb-12 md:mb-16"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
+            {...fadeDown}
+            transition={entranceTransition}
           >
             <SectionHeading as="h1" center className="text-4xl sm:text-5xl md:text-6xl">
               Galeri Pura Ngesti Dharma
@@ -217,7 +211,7 @@ export function GalleryPage() {
               </div>
             ) : null}
           </div>
-        </div>
+        </Container>
       </main>
 
       {/* Lightbox */}
@@ -240,8 +234,6 @@ export function GalleryPage() {
           />
         </Suspense>
       ) : null}
-
-      <SiteFooter />
     </div>
   );
 }

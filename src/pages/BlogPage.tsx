@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { staggerContainer as containerVariants, staggerItem as itemVariants } from "@/lib/motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, ArrowRight } from "lucide-react";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
+import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -23,27 +23,6 @@ const STATIC_CATEGORIES = [
 	"Pembangunan",
 ];
 
-const containerVariants = {
-	hidden: { opacity: 0 },
-	visible: {
-		opacity: 1,
-		transition: {
-			staggerChildren: 0.1,
-		},
-	},
-};
-
-const itemVariants = {
-	hidden: { y: 20, opacity: 0 },
-	visible: {
-		y: 0,
-		opacity: 1,
-		transition: {
-			duration: 0.5,
-			ease: "easeOut" as const,
-		},
-	},
-};
 
 const formatDate = (dateStr: string) => {
 	const date = new Date(dateStr);
@@ -172,10 +151,6 @@ export function BlogPage() {
 				description="Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi."
 				canonical="/blog"
 			/>
-			<a href="#main-content" className="skip-to-content">
-				Skip to main content
-			</a>
-			<SiteHeader />
 
 			<main id="main-content">
 				{/* Hero Section */}
@@ -198,7 +173,7 @@ export function BlogPage() {
 					<div className="absolute inset-0 z-0 bg-gradient-to-r from-black/55 via-black/28 to-black/10" />
 					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
-					<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
+					<Container className="relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
 						<motion.div
 							initial={{ opacity: 0, x: -20 }}
 							animate={{ opacity: 1, x: 0 }}
@@ -216,13 +191,13 @@ export function BlogPage() {
 
 						{/* Empty right column to show the image clearly */}
 						<div className="hidden md:block"></div>
-					</div>
+					</Container>
 
 					{/* Subtle texture overlay */}
 					<div className="absolute inset-0 bg-[url('/noise.png')] opacity-5 pointer-events-none mix-blend-overlay"></div>
 				</section>
 
-				<div className="w-full px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-8 sm:py-10 md:py-12">
+				<Container className="py-8 sm:py-10 md:py-12">
 					{/* Search & Filter Bar */}
 					<div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between rounded-2xl border border-stone-200/70 bg-brand-surface/75 p-4 sm:p-5 shadow-soft">
 						{/* Search */}
@@ -289,9 +264,9 @@ export function BlogPage() {
 							<>
 								{/* Featured Article */}
 								{featuredArticle && (
-									<motion.article
-										variants={itemVariants}
-										className="bg-brand-surface rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-stone-200/70"
+						<motion.article
+							variants={itemVariants}
+							className="bg-brand-surface rounded-none sm:rounded-2xl md:rounded-3xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-brand-accent/15 border-l-4 border-l-brand-saffron"
 									>
 										<div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-8 items-center">
 											<div className="md:col-span-7 relative overflow-hidden rounded-xl sm:rounded-2xl aspect-video md:aspect-[16/9] h-full">
@@ -308,7 +283,7 @@ export function BlogPage() {
 												</Link>
 											</div>
 											<div className="md:col-span-5 space-y-3 sm:space-y-4 pr-0 sm:pr-2 md:pr-4">
-												<div className="inline-block px-2.5 sm:px-3 py-1 bg-brand-surface-muted text-brand-text-muted text-[10px] sm:text-xs font-bold tracking-wider uppercase rounded-md whitespace-nowrap">
+												<div className="inline-block px-2.5 sm:px-3 py-1 border border-brand-saffron/40 text-brand-saffron text-[10px] sm:text-xs font-bold tracking-wider uppercase rounded-sm whitespace-nowrap">
 													{featuredArticle.category || "UMUM"}
 												</div>
 												<Link to={`/blog/${featuredArticle.slug}`}>
@@ -338,10 +313,10 @@ export function BlogPage() {
 								{gridArticles.length > 0 && (
 									<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
 										{gridArticles.map((article, index) => (
-											<motion.article
-												key={article.slug}
-												variants={itemVariants}
-												className="bg-brand-surface rounded-2xl sm:rounded-3xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-stone-200/70 group flex flex-col hover:-translate-y-1"
+								<motion.article
+									key={article.slug}
+									variants={itemVariants}
+									className="bg-brand-surface rounded-xl sm:rounded-2xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-brand-accent/15 group flex flex-col hover:-translate-y-1"
 											>
 												<div className="relative aspect-[4/3] overflow-hidden">
 													{/* Index Badge */}
@@ -364,7 +339,7 @@ export function BlogPage() {
 
 												<div className="p-4 sm:p-5 md:p-6 flex flex-col flex-1">
 													<div className="mb-2 sm:mb-3">
-														<span className="inline-block px-2 py-1 bg-brand-surface-muted/70 text-brand-text-muted text-[10px] font-bold tracking-wider uppercase rounded whitespace-nowrap">
+														<span className="inline-block px-2 py-1 border border-brand-saffron/40 text-brand-saffron text-[10px] font-bold tracking-wider uppercase rounded-sm whitespace-nowrap">
 															{article.category || "UMUM"}
 														</span>
 													</div>
@@ -423,10 +398,9 @@ export function BlogPage() {
 							</div>
 						)}
 					</motion.div>
-				</div>
+				</Container>
 			</main>
 
-			<SiteFooter />
 		</div>
 	);
 }

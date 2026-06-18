@@ -17,7 +17,7 @@ interface RankedListProps {
 function RankedList({ title, articles }: RankedListProps) {
 	if (articles.length === 0) return null;
 	return (
-		<Card className="border border-stone-200/80 shadow-soft bg-brand-surface">
+		<Card className="border border-brand-accent/15 shadow-soft bg-brand-surface">
 			<CardHeader>
 				<CardTitle className="text-lg font-display">{title}</CardTitle>
 			</CardHeader>
@@ -56,7 +56,7 @@ function ArticleSidebar({
 		<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-6">
 			<RankedList title="What's New" articles={latestArticles} />
 			<RankedList title="Trending" articles={trendingArticles} />
-			<Card className="border border-stone-200/80 bg-gradient-to-br from-brand-accent/12 to-brand-surface-muted shadow-soft sm:col-span-2 lg:col-span-1">
+			<Card className="border border-brand-accent/15 bg-brand-surface shadow-soft sm:col-span-2 lg:col-span-1">
 				<CardHeader>
 					<CardTitle className="text-lg font-display">Tentang Pura</CardTitle>
 				</CardHeader>

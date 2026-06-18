@@ -97,7 +97,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                   {/* Title */}
                   <h1 
                     className="font-display font-bold text-lg leading-tight text-gray-900 mb-3"
-                    style={{ fontFamily: "'Playfair Display', serif" }}
+                    style={{ fontFamily: "'Cormorant Garamond', serif" }}
                   >
                     {data.title || 'Judul Artikel'}
                   </h1>
