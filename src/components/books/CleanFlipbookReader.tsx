@@ -39,6 +39,10 @@ interface CleanFlipbookReaderProps {
 // budget so the canvas is rendered at (not below) its on-screen resolution.
 const PORTRAIT_TARGET_PX = 1500;
 const LANDSCAPE_TARGET_PX = 2600;
+// Mobile-adaptive targets: phone screens max ~430 CSS px, so 800 device px
+// is plenty for retina (2×). Saves ~50% JPEG size vs desktop targets.
+const MOBILE_PORTRAIT_TARGET_PX = 800;
+const MOBILE_LANDSCAPE_TARGET_PX = 1200;
 // Memory guards: cap how far we upscale a low-DPI source and the absolute
 // canvas width. A landscape A4 at 3× ≈ 2.5k×1.8k px / ~250 KB JPEG — fine even
 // across a 50-page book since blobs are small.
@@ -53,7 +57,14 @@ const DEFAULT_PAGE_RATIO = 1.41; // A4-ish height/width — used before PDF load
 const LANDSCAPE_RATIO_THRESHOLD = 1.0; // below this → force single-page mode
 const BOOK_PAD = 16; // breathing space around the book
 const BOTTOM_TOOLBAR_HEIGHT = 44;
+// Eager pages: how many to render before yielding to the browser. On desktop
+// we render all pages eagerly (background loop). On mobile we only render a
+// window around the current page to avoid CPU/memory pressure on phones.
 const INITIAL_EAGER_PAGES = 4;
+const MOBILE_INITIAL_EAGER = 2;
+// Windowed render: on mobile, only keep this many pages rasterised around the
+// current page. Pages outside the window have their blob URLs evicted.
+const MOBILE_RENDER_WINDOW = 8; // current ± 4
 // Inline zoom level steps applied via CSS transform scale on the book
 // wrapper. 1× is the natural fit; we cap at 2× because beyond that the
 // book overflows the stage hard. Users who want pinch/pan should use the
@@ -160,7 +171,13 @@ export function CleanFlipbookReader({
 
 	const flipBookRef = useRef<FlipBookHandle>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
-	const blobUrlsRef = useRef<string[]>([]);
+	const blobUrlsRef = useRef<Map<number, string>>(new Map());
+	// Stored pdf.js document handle for windowed rendering on mobile.
+	// Type is the resolved value of pdfjs.getDocument().promise.
+	const pdfRef = useRef<{ numPages: number; getPage: (n: number) => Promise<unknown> } | null>(null);
+	// Stored render function from the main effect, reused by the windowed
+	// render effect so we don't duplicate the canvas → JPEG pipeline.
+	const renderPageRef = useRef<((pageNum: number, captureRatio?: boolean, isMobile?: boolean) => Promise<boolean>) | null>(null);
 
 	// Imperative page-image registry.
 	//
@@ -359,7 +376,7 @@ export function CleanFlipbookReader({
 
 		// Revoke any leftover URLs from previous load
 		blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-		blobUrlsRef.current = [];
+		blobUrlsRef.current.clear();
 
 		(async () => {
 			try {
@@ -387,6 +404,7 @@ export function CleanFlipbookReader({
 						: { url: pdfUrl, ...fontConfig },
 				);
 				const pdf = await task.promise;
+				pdfRef.current = pdf;
 				if (cancelled) return;
 
 				const total = pdf.numPages;
@@ -405,6 +423,7 @@ export function CleanFlipbookReader({
 				const renderPage = async (
 					pageNum: number,
 					captureRatio = false,
+					isMobile = false,
 				): Promise<boolean> => {
 					if (cancelled) return false;
 					const page = await pdf.getPage(pageNum);
@@ -422,11 +441,15 @@ export function CleanFlipbookReader({
 
 					// Per-page orientation check (independent of the page-1 ratio used
 					// for layout) so mixed-orientation books still rasterise every page
-					// at the right resolution.
+					// at the right resolution. Mobile uses lower targets (P2).
 					const isLandscapePage = baseViewport.width > baseViewport.height;
-					const targetPx = isLandscapePage
-						? LANDSCAPE_TARGET_PX
-						: PORTRAIT_TARGET_PX;
+					const targetPx = isMobile
+						? (isLandscapePage
+							? MOBILE_LANDSCAPE_TARGET_PX
+							: MOBILE_PORTRAIT_TARGET_PX)
+						: (isLandscapePage
+							? LANDSCAPE_TARGET_PX
+							: PORTRAIT_TARGET_PX);
 					const scale = Math.min(
 						targetPx / baseViewport.width,
 						MAX_PIXEL_WIDTH / baseViewport.width,
@@ -463,13 +486,16 @@ export function CleanFlipbookReader({
 					}
 					if (cancelled) return false;
 
+					// Adaptive JPEG quality: mobile screens are smaller so lower
+					// quality is imperceptible, saves ~30% per page (P5).
+					const jpegQuality = isMobile ? 0.72 : 0.88;
 					const blob = await new Promise<Blob | null>((resolve) =>
-						canvas.toBlob(resolve, "image/jpeg", 0.88),
+						canvas.toBlob(resolve, "image/jpeg", jpegQuality),
 					);
 					if (!blob || cancelled) return false;
 
 					const url = URL.createObjectURL(blob);
-					blobUrlsRef.current.push(url);
+					blobUrlsRef.current.set(pageNum, url);
 
 					// Single write path: updates the imperative registry + mirrors
 					// state for the zoom view. When a flip is active, this call queues
@@ -479,18 +505,30 @@ export function CleanFlipbookReader({
 					return true;
 				};
 
+				// Store render function for the mobile windowed effect.
+				renderPageRef.current = renderPage;
+
+				// Detect mobile inside the async effect (can't rely on state
+				// which updates asynchronously).
+				const isMobile =
+					containerRef.current !== null &&
+					containerRef.current.clientWidth < MOBILE_BREAKPOINT;
+
 				// Eagerly render first few pages (for immediate cover visibility).
 				// Yield after each one so the layout/loading overlay can paint.
 				// Same flip-aware pause as the main loop: if the user starts flipping
 				// while eager rendering is still catching up, yield the main thread.
-				const eagerCount = Math.min(INITIAL_EAGER_PAGES, total);
+				const eagerCount = Math.min(
+					isMobile ? MOBILE_INITIAL_EAGER : INITIAL_EAGER_PAGES,
+					total,
+				);
 				for (let i = 1; i <= eagerCount; i++) {
 					if (cancelled) break;
 					while (isFlippingRef.current && !cancelled) {
 						await nextFrame();
 					}
 					if (cancelled) break;
-					const ok = await renderPage(i, i === 1);
+					const ok = await renderPage(i, i === 1, isMobile);
 					if (!ok && !cancelled) {
 						// Cancelled by an in-flight flip; retry this page on the next pass.
 						i--;
@@ -500,31 +538,30 @@ export function CleanFlipbookReader({
 					await nextFrame();
 				}
 
-				// Render the rest yielding to the browser between pages.
-				//
-				// Pause the loop while the user is actively flipping. pdfjs's
-				// page.render() runs on the main canvas thread; letting it fire
-				// mid-flip burns 50–300 ms of main-thread time and visibly drops
-				// frames from the 500 ms flip animation.
-				for (let i = eagerCount + 1; i <= total; i++) {
-					if (cancelled) break;
-					while (isFlippingRef.current && !cancelled) {
+				// Desktop: render remaining pages in background (existing behavior).
+				// Mobile: stop here — a separate effect handles windowed rendering
+				// around the current page to avoid CPU/memory pressure on phones.
+				if (!isMobile) {
+					for (let i = eagerCount + 1; i <= total; i++) {
+						if (cancelled) break;
+						while (isFlippingRef.current && !cancelled) {
+							await nextFrame();
+						}
+						await new Promise<void>((resolve) => scheduleIdle(resolve));
+						if (cancelled) break;
+						if (isFlippingRef.current) {
+							// A flip started while we were idle-waiting — back off one iteration.
+							i--;
+							continue;
+						}
+						const ok = await renderPage(i, false, false);
+						if (!ok && !cancelled) {
+							i--;
+							continue;
+						}
+						updateProgress(i);
 						await nextFrame();
 					}
-					await new Promise<void>((resolve) => scheduleIdle(resolve));
-					if (cancelled) break;
-					if (isFlippingRef.current) {
-						// A flip started while we were idle-waiting — back off one iteration.
-						i--;
-						continue;
-					}
-					const ok = await renderPage(i);
-					if (!ok && !cancelled) {
-						i--;
-						continue;
-					}
-					updateProgress(i);
-					await nextFrame();
 				}
 			} catch (err) {
 				if (!cancelled) {
@@ -536,6 +573,8 @@ export function CleanFlipbookReader({
 
 		return () => {
 			cancelled = true;
+			pdfRef.current = null;
+			renderPageRef.current = null;
 			activeRenderTaskRef.current?.cancel();
 			activeRenderTaskRef.current = null;
 		};
@@ -543,11 +582,65 @@ export function CleanFlipbookReader({
 
 	// Revoke blob URLs on unmount
 	useEffect(() => {
+		const urls = blobUrlsRef.current;
 		return () => {
-			blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-			blobUrlsRef.current = [];
+			urls.forEach((url) => URL.revokeObjectURL(url));
+			urls.clear();
 		};
 	}, []);
+
+	// ── Mobile windowed render (P1 + P4) ──
+	//
+	// On mobile we don't render all pages eagerly. Instead, this effect
+	// renders a window around `currentPage` whenever it changes. Pages
+	// outside the window have their blob URLs evicted to save memory.
+	useEffect(() => {
+		if (!isMobileViewport) return;
+		const pdf = pdfRef.current;
+		const renderPage = renderPageRef.current;
+		if (!pdf || !renderPage) return;
+
+		let cancelled = false;
+
+		const halfWindow = Math.floor(MOBILE_RENDER_WINDOW / 2);
+		const startPage = Math.max(1, currentPage + 1 - halfWindow);
+		const endPage = Math.min(numPages, currentPage + 1 + halfWindow);
+
+		// Render pages in the window that aren't already rendered.
+		(async () => {
+			for (let i = startPage; i <= endPage; i++) {
+				if (cancelled) break;
+				if (blobUrlsRef.current.has(i)) continue; // already rendered
+				while (isFlippingRef.current && !cancelled) {
+					await nextFrame();
+				}
+				if (cancelled) break;
+				const ok = await renderPage(i, false, true);
+				if (!ok && !cancelled) {
+					i--;
+					continue;
+				}
+				await nextFrame();
+			}
+		})();
+
+		// Evict blob URLs outside the window (P4).
+		// Uses a microtask so eviction runs after the render loop yields.
+		queueMicrotask(() => {
+			if (cancelled) return;
+			for (const [pageNum, url] of blobUrlsRef.current.entries()) {
+				if (pageNum < startPage || pageNum > endPage) {
+					URL.revokeObjectURL(url);
+					blobUrlsRef.current.delete(pageNum);
+					notifyPage(pageNum, null);
+				}
+			}
+		});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [currentPage, isMobileViewport, numPages, notifyPage]);
 
 	const handleFlip = useCallback(
 		(page: number) => {

@@ -50,6 +50,7 @@ interface PinchAnchor {
 	pan: Point;
 	focal: Point;
 	viewport: Size;
+	content: Size;
 }
 
 /**
@@ -63,6 +64,18 @@ interface PinchAnchor {
  * Gesture math lives in `./mobile-gesture.ts` (pure, unit-tested). This file
  * owns only DOM wiring + transient state (active pointers, pinch anchor,
  * double-tap detector).
+ *
+ * ## Performance model (G1/G2/G3)
+ *
+ * During active gestures (pinch/pan) we write transforms **imperatively** to
+ * the DOM via `requestAnimationFrame` — React state (`scale`/`pan`) is only
+ * synced at gesture END so toolbar labels + scrubber update once, not 60×/sec.
+ *
+ * `getBoundingClientRect()` is cached at pointerDown and reused for the
+ * duration of the gesture (G2), avoiding layout thrashing per pointermove.
+ *
+ * All gesture callbacks read `scale`/`pan` from refs (G3) so their dependency
+ * arrays are empty — no cascade re-creation of closures during movement.
  */
 export function MobilePageReader({
 	pageImages,
@@ -73,14 +86,25 @@ export function MobilePageReader({
 	onJumpToPage,
 	extraToolbarSlot,
 }: MobilePageReaderProps) {
+	// ── React state: drives toolbar labels + scrubber, NOT the transform ──
 	const [scale, setScale] = useState(MIN_SCALE);
 	const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
 	const [isGesturing, setIsGesturing] = useState(false);
 	const [isScrubbing, setIsScrubbing] = useState(false);
 
+	// ── Refs for imperative transform (G1) ──
 	const stageRef = useRef<HTMLDivElement>(null);
 	const imgRef = useRef<HTMLImageElement>(null);
 	const scrubberRef = useRef<HTMLDivElement>(null);
+
+	// Mirror of `scale`/`pan` state, updated synchronously so gesture
+	// handlers always read the latest value without depending on state.
+	const scaleRef = useRef(MIN_SCALE);
+	const panRef = useRef<Point>({ x: 0, y: 0 });
+
+	// Pending rAF handle — coalesces multiple pointermove events into one
+	// DOM write per animation frame.
+	const rafRef = useRef(0);
 
 	const pointersRef = useRef<Map<number, Point>>(new Map());
 	const lastSinglePointerRef = useRef<Point | null>(null);
@@ -89,10 +113,40 @@ export function MobilePageReader({
 		null,
 	);
 
+	// Cached getBoundingClientRect values for the current gesture (G2).
+	// Invalidated on resize; populated at pointerDown.
+	const cachedViewportRef = useRef<Size>({ width: 0, height: 0 });
+	const cachedContentRef = useRef<Size>({ width: 0, height: 0 });
+
+	/** Apply the current transform ref to the stage element via rAF. */
+	const applyTransform = useCallback(() => {
+		if (rafRef.current) return; // already scheduled
+		rafRef.current = requestAnimationFrame(() => {
+			rafRef.current = 0;
+			const el = stageRef.current;
+			if (!el) return;
+			const { x, y } = panRef.current;
+			el.style.transform = `translate(${x}px, ${y}px) scale(${scaleRef.current})`;
+		});
+	}, []);
+
+	/** Sync ref values back to React state (called at gesture end). */
+	const syncState = useCallback(() => {
+		setScale(scaleRef.current);
+		setPan({ ...panRef.current });
+	}, []);
+
 	// Reset zoom + pan on every page change. Clears any in-flight gesture
 	// bookkeeping so a stale pinch anchor from the previous page can't hijack
 	// the next page's first gesture.
 	useEffect(() => {
+		// Cancel any pending rAF transform
+		if (rafRef.current) {
+			cancelAnimationFrame(rafRef.current);
+			rafRef.current = 0;
+		}
+		scaleRef.current = MIN_SCALE;
+		panRef.current = { x: 0, y: 0 };
 		setScale(MIN_SCALE);
 		setPan({ x: 0, y: 0 });
 		pointersRef.current.clear();
@@ -100,31 +154,50 @@ export function MobilePageReader({
 		pinchAnchorRef.current = null;
 		lastTapRef.current = null;
 		setIsGesturing(false);
+		// Clear imperative transform
+		const el = stageRef.current;
+		if (el) el.style.transform = "";
 	}, [currentPage]);
 
-	const stageViewport = useCallback((): Size => {
-		const el = stageRef.current;
-		if (!el) return { width: 0, height: 0 };
-		const rect = el.getBoundingClientRect();
-		return { width: rect.width, height: rect.height };
-	}, []);
-
-	const stageContent = useCallback((): Size => {
+	// Cache viewport/content rects on mount and resize (G2).
+	// The gesture handlers read from these refs instead of calling
+	// getBoundingClientRect() on every pointermove.
+	const updateCachedRects = useCallback(() => {
+		const stage = stageRef.current;
 		const img = imgRef.current;
-		if (!img) return { width: 0, height: 0 };
-		const rect = img.getBoundingClientRect();
-		return { width: rect.width, height: rect.height };
+		if (stage) {
+			const r = stage.getBoundingClientRect();
+			cachedViewportRef.current = { width: r.width, height: r.height };
+		}
+		if (img) {
+			const r = img.getBoundingClientRect();
+			cachedContentRef.current = { width: r.width, height: r.height };
+		}
 	}, []);
 
-	const stageRelative = useCallback((clientX: number, clientY: number): Point => {
+	// Keep cached rects fresh on resize.
+	useEffect(() => {
 		const el = stageRef.current;
-		if (!el) return { x: 0, y: 0 };
-		const rect = el.getBoundingClientRect();
-		return {
-			x: clientX - (rect.left + rect.width / 2),
-			y: clientY - (rect.top + rect.height / 2),
-		};
-	}, []);
+		if (!el) return;
+		const obs = new ResizeObserver(() => updateCachedRects());
+		obs.observe(el);
+		return () => obs.disconnect();
+	}, [updateCachedRects]);
+
+	// ── Gesture helpers that read from refs (stable deps, G3) ──
+
+	const stageRelativeFromCached = useCallback(
+		(clientX: number, clientY: number): Point => {
+			const el = stageRef.current;
+			if (!el) return { x: 0, y: 0 };
+			const rect = el.getBoundingClientRect();
+			return {
+				x: clientX - (rect.left + rect.width / 2),
+				y: clientY - (rect.top + rect.height / 2),
+			};
+		},
+		[],
+	);
 
 	const handlePointerDown = useCallback(
 		(e: ReactPointerEvent<HTMLDivElement>) => {
@@ -141,6 +214,8 @@ export function MobilePageReader({
 			}
 
 			setIsGesturing(true);
+			// Snapshot rects at gesture start (G2).
+			updateCachedRects();
 
 			if (pointersRef.current.size === 1) {
 				lastSinglePointerRef.current = point;
@@ -150,16 +225,16 @@ export function MobilePageReader({
 				const mid = midpoint(p1, p2);
 				pinchAnchorRef.current = {
 					dist: pinchDistance(p1, p2),
-					scale,
-					pan,
-					focal: stageRelative(mid.x, mid.y),
-					viewport: stageViewport(),
-					content: stageContent(),
+					scale: scaleRef.current,
+					pan: panRef.current,
+					focal: stageRelativeFromCached(mid.x, mid.y),
+					viewport: cachedViewportRef.current,
+					content: cachedContentRef.current,
 				};
 				lastSinglePointerRef.current = null;
 			}
 		},
-		[pan, scale, stageRelative, stageViewport, stageContent],
+		[updateCachedRects, stageRelativeFromCached],
 	);
 
 	const handlePointerMove = useCallback(
@@ -175,7 +250,7 @@ export function MobilePageReader({
 				const newDist = pinchDistance(p1, p2);
 				if (newDist === 0) return;
 				const newMid = midpoint(p1, p2);
-				const currentFocal = stageRelative(newMid.x, newMid.y);
+				const currentFocal = stageRelativeFromCached(newMid.x, newMid.y);
 
 				const newScale = clampScale(anchor.scale * (newDist / anchor.dist));
 				// Pure scale-only adjustment: keep the start focal under start fingers.
@@ -196,30 +271,32 @@ export function MobilePageReader({
 					anchor.viewport,
 					anchor.content,
 				);
-				setScale(newScale);
-				setPan(clamped);
+				// Imperative write: no React re-render (G1).
+				scaleRef.current = newScale;
+				panRef.current = clamped;
+				applyTransform();
 				return;
 			}
 
 			if (
 				pointersRef.current.size === 1 &&
-				scale > MIN_SCALE &&
+				scaleRef.current > MIN_SCALE &&
 				lastSinglePointerRef.current
 			) {
 				const last = lastSinglePointerRef.current;
 				const dx = point.x - last.x;
 				const dy = point.y - last.y;
 				lastSinglePointerRef.current = point;
-				const viewport = stageViewport();
-				const content = stageContent();
-				setPan((prev) =>
-					clampPan(
-						{ x: prev.x + dx, y: prev.y + dy },
-						scale,
-						viewport,
-						content,
-					),
+				// Use cached rects from gesture start (G2).
+				const prev = panRef.current;
+				const clamped = clampPan(
+					{ x: prev.x + dx, y: prev.y + dy },
+					scaleRef.current,
+					cachedViewportRef.current,
+					cachedContentRef.current,
 				);
+				panRef.current = clamped;
+				applyTransform();
 				return;
 			}
 
@@ -229,25 +306,37 @@ export function MobilePageReader({
 				lastSinglePointerRef.current = point;
 			}
 		},
-		[scale, stageRelative, stageViewport, stageContent],
+		[stageRelativeFromCached, applyTransform],
 	);
 
 	const handleDoubleTapAt = useCallback(
 		(clientX: number, clientY: number) => {
-			const focal = stageRelative(clientX, clientY);
-			const newScale = nextDoubleTapScale(scale);
+			const focal = stageRelativeFromCached(clientX, clientY);
+			const curScale = scaleRef.current;
+			const curPan = panRef.current;
+			const newScale = nextDoubleTapScale(curScale);
 			if (newScale === MIN_SCALE) {
-				setScale(MIN_SCALE);
-				setPan({ x: 0, y: 0 });
+				scaleRef.current = MIN_SCALE;
+				panRef.current = { x: 0, y: 0 };
+				syncState();
+				// Clear imperative transform for reset
+				const el = stageRef.current;
+				if (el) el.style.transform = "";
 				return;
 			}
-			const adjusted = adjustPanForScale(pan, focal, scale, newScale);
-			const viewport = stageViewport();
-			const content = stageContent();
-			setScale(newScale);
-			setPan(clampPan(adjusted, newScale, viewport, content));
+			const adjusted = adjustPanForScale(curPan, focal, curScale, newScale);
+			const clamped = clampPan(
+				adjusted,
+				newScale,
+				cachedViewportRef.current,
+				cachedContentRef.current,
+			);
+			scaleRef.current = newScale;
+			panRef.current = clamped;
+			syncState();
+			applyTransform();
 		},
-		[pan, scale, stageRelative, stageViewport, stageContent],
+		[stageRelativeFromCached, syncState, applyTransform],
 	);
 
 	const handlePointerUp = useCallback(
@@ -280,6 +369,8 @@ export function MobilePageReader({
 				lastSinglePointerRef.current = null;
 				pinchAnchorRef.current = null;
 				setIsGesturing(false);
+				// Sync imperative refs → React state at gesture end.
+				syncState();
 			} else if (pointersRef.current.size === 1) {
 				// Pinch ended with one finger still down — drop into pan mode.
 				pinchAnchorRef.current = null;
@@ -287,32 +378,55 @@ export function MobilePageReader({
 				lastSinglePointerRef.current = remaining ?? null;
 			}
 		},
-		[handleDoubleTapAt],
+		[handleDoubleTapAt, syncState],
 	);
 
+	// ── Zoom buttons (read from refs for stability, G3) ──
+
 	const zoomIn = useCallback(() => {
-		const newScale = clampScale(scale + ZOOM_BUTTON_STEP);
-		if (newScale === scale) return;
-		const viewport = stageViewport();
-		const content = stageContent();
-		const adjusted = adjustPanForScale(pan, { x: 0, y: 0 }, scale, newScale);
-		setScale(newScale);
-		setPan(clampPan(adjusted, newScale, viewport, content));
-	}, [pan, scale, stageViewport, stageContent]);
+		const curScale = scaleRef.current;
+		const curPan = panRef.current;
+		const newScale = clampScale(curScale + ZOOM_BUTTON_STEP);
+		if (newScale === curScale) return;
+		const adjusted = adjustPanForScale(curPan, { x: 0, y: 0 }, curScale, newScale);
+		const clamped = clampPan(
+			adjusted,
+			newScale,
+			cachedViewportRef.current,
+			cachedContentRef.current,
+		);
+		scaleRef.current = newScale;
+		panRef.current = clamped;
+		syncState();
+		applyTransform();
+	}, [syncState, applyTransform]);
 
 	const zoomOut = useCallback(() => {
-		const newScale = clampScale(scale - ZOOM_BUTTON_STEP);
-		if (newScale === scale) return;
-		const viewport = stageViewport();
-		const content = stageContent();
-		const adjusted = adjustPanForScale(pan, { x: 0, y: 0 }, scale, newScale);
-		setScale(newScale);
-		setPan(clampPan(adjusted, newScale, viewport, content));
-	}, [pan, scale, stageViewport, stageContent]);
+		const curScale = scaleRef.current;
+		const curPan = panRef.current;
+		const newScale = clampScale(curScale - ZOOM_BUTTON_STEP);
+		if (newScale === curScale) return;
+		const adjusted = adjustPanForScale(curPan, { x: 0, y: 0 }, curScale, newScale);
+		const clamped = clampPan(
+			adjusted,
+			newScale,
+			cachedViewportRef.current,
+			cachedContentRef.current,
+		);
+		scaleRef.current = newScale;
+		panRef.current = clamped;
+		syncState();
+		applyTransform();
+	}, [syncState, applyTransform]);
 
 	const zoomReset = useCallback(() => {
+		scaleRef.current = MIN_SCALE;
+		panRef.current = { x: 0, y: 0 };
 		setScale(MIN_SCALE);
 		setPan({ x: 0, y: 0 });
+		// Clear imperative transform
+		const el = stageRef.current;
+		if (el) el.style.transform = "";
 	}, []);
 
 	// Scrubber wiring (mirrors FlipbookNormalView).
@@ -436,6 +550,7 @@ export function MobilePageReader({
 							className="max-h-full max-w-full object-contain select-none"
 							draggable={false}
 							decoding="async"
+							{...(currentPage === 0 ? { fetchpriority: "high" as const } : {})}
 						/>
 					) : (
 						<Loader2 className="h-8 w-8 animate-spin text-white/80" />
@@ -453,7 +568,7 @@ export function MobilePageReader({
 					disabled={atStart}
 					title="Halaman sebelumnya"
 					aria-label="Halaman sebelumnya"
-					className="h-8 w-8 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 				>
 					<ChevronLeft className="h-5 w-5" />
 				</Button>
@@ -471,7 +586,7 @@ export function MobilePageReader({
 					onPointerUp={handleScrubberPointerUp}
 					onPointerCancel={handleScrubberPointerUp}
 					onKeyDown={handleScrubberKeyDown}
-					className="group relative flex h-6 min-w-0 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 rounded-full"
+					className="group relative flex h-10 min-w-0 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 rounded-full"
 				>
 					<div className="pointer-events-none h-[3px] w-full rounded-full bg-white/15" />
 					<div
@@ -500,7 +615,7 @@ export function MobilePageReader({
 					disabled={atEnd}
 					title="Halaman berikutnya"
 					aria-label="Halaman berikutnya"
-					className="h-8 w-8 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 				>
 					<ChevronRight className="h-5 w-5" />
 				</Button>
@@ -515,7 +630,7 @@ export function MobilePageReader({
 					disabled={!canZoomOut}
 					title="Perkecil"
 					aria-label="Perkecil"
-					className="h-8 w-8 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 				>
 					<ZoomOut className="h-4 w-4" />
 				</Button>
@@ -528,7 +643,7 @@ export function MobilePageReader({
 					disabled={!canZoomIn}
 					title="Perbesar"
 					aria-label="Perbesar"
-					className="h-8 w-8 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 				>
 					<ZoomIn className="h-4 w-4" />
 				</Button>
@@ -541,7 +656,7 @@ export function MobilePageReader({
 					disabled={!isZoomed}
 					title="Reset zoom"
 					aria-label="Reset zoom"
-					className="h-8 w-8 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 				>
 					<RotateCcw className="h-4 w-4" />
 				</Button>

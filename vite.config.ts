@@ -171,7 +171,7 @@ export default ({ mode }: { mode: string }) => {
 				},
 			],
 		build: {
-			target: "es2020", // broad browser support (>98%) while still using modern syntax
+			target: "es2022", // modern mobile browsers (>95%); reduces polyfill output vs es2020
 			minify: "terser",
 			sourcemap: false,
 			terserOptions: {
