@@ -534,12 +534,11 @@ export function MobilePageReader({
 				onPointerCancel={handlePointerUp}
 			>
 				<div
-					className="absolute inset-0 flex items-center justify-center"
+					className="absolute inset-0 flex items-center justify-center will-change-[transform]"
 					style={{
 						transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
 						transformOrigin: "center center",
 						transition: isGesturing ? "none" : TRANSITION,
-						willChange: "transform",
 					}}
 				>
 					{src ? (
