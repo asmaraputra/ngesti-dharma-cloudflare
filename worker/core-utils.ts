@@ -3,20 +3,22 @@
  */
 import type { ApiResponse } from "@shared/types";
 import type { Context } from "hono";
-import type { D1Database } from "@cloudflare/workers-types";
-
-interface WorkersAIBinding {
-	run(model: string, input: unknown): Promise<unknown>;
-}
+import type { D1Database, R2Bucket, Fetcher, Ai } from "@cloudflare/workers-types";
 
 export interface Env {
 	DB: D1Database;
 	R2_IMAGES: R2Bucket;
-	AI: WorkersAIBinding;
+	AI: Ai;
 	ASSETS: Fetcher;
+	MIGRATIONS_DO: DurableObjectNamespace;
+
 	// Security: Admin password should be set via Cloudflare Workers environment variable
 	// Set via: wrangler secret put ADMIN_PASSWORD
 	ADMIN_PASSWORD?: string;
+
+	// Session secret for HMAC-signed cookies
+	// Set via: wrangler secret put SESSION_SECRET
+	SESSION_SECRET?: string;
 
 	// Google reCAPTCHA
 	RECAPTCHA_SECRET_KEY?: string;

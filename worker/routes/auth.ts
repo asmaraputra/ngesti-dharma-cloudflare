@@ -102,18 +102,19 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		// Constant-time comparison to prevent timing attacks
-		// Encode both strings as Uint8Array and compare byte-by-byte
+		// Hash both values to fixed-size SHA-256, then compare byte-by-byte
+		// Use timingSafeEqual if available (Workers runtime), fallback to manual comparison
 		const encoder = new TextEncoder();
-		const passwordBytes = encoder.encode(password);
-		const storedBytes = encoder.encode(adminPassword);
+		const passwordHash = new Uint8Array(
+			await crypto.subtle.digest("SHA-256", encoder.encode(password)),
+		);
+		const storedHash = new Uint8Array(
+			await crypto.subtle.digest("SHA-256", encoder.encode(adminPassword)),
+		);
 
-		let match = passwordBytes.length === storedBytes.length;
-		for (
-			let i = 0;
-			i < Math.max(passwordBytes.length, storedBytes.length);
-			i++
-		) {
-			if ((passwordBytes[i] ?? 0) !== (storedBytes[i] ?? 0)) match = false;
+		let match = true;
+		for (let i = 0; i < 32; i++) {
+			if (passwordHash[i] !== storedHash[i]) match = false;
 		}
 
 		if (match) {

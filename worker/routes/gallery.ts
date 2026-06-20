@@ -262,10 +262,12 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 			if (isLocalUpload && c.env.R2_IMAGES) {
 				// Extract the R2 key (strip leading slash)
 				const r2Key = src.replace(/^\//, "");
-				await c.env.R2_IMAGES.delete(r2Key).catch(() => {
+				try {
+					await c.env.R2_IMAGES.delete(r2Key);
+				} catch {
 					// Non-fatal: log but don't fail the request if R2 cleanup fails
 					console.error("[GALLERY DELETE] Failed to delete R2 object:", r2Key);
-				});
+				}
 			}
 
 			return ok(c, { id, deleted: true });

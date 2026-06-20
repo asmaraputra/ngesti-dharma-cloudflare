@@ -86,9 +86,9 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			// Use R2 custom domain in production, fallback to Worker API route in dev
 			// Check if request is from localhost (dev mode) - use local path for dev
-			const host = c.req.header("host") || "";
-			const isLocalDev =
-				host.includes("localhost") || host.includes("127.0.0.1");
+			// Use exact hostname check to prevent substring attacks (e.g. evil-localhost.com)
+			const hostname = new URL(c.req.url).hostname;
+			const isLocalDev = hostname === "localhost" || hostname === "127.0.0.1";
 			const r2PublicUrl = c.env.R2_PUBLIC_URL || "";
 			const imageUrl =
 				r2PublicUrl && !isLocalDev
@@ -124,13 +124,10 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			// Try to get from cache first
 			let response: Response | undefined;
 			const cacheKey = new Request(c.req.url.split("?")[0]); // Ignore query params for cache
-			// @ts-expect-error - caches is available in Workers environment
-			const cache = typeof caches !== "undefined" ? caches.default : null;
+			const cache = caches.default;
 
 			try {
-				if (cache) {
-					response = await cache.match(cacheKey);
-				}
+				response = await cache.match(cacheKey);
 			} catch (e) {
 				console.warn("[CACHE ERROR]", e);
 			}
@@ -163,9 +160,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			response = new Response(object.body, { headers });
 
 			try {
-				if (cache) {
-					c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
-				}
+				c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
 			} catch (e) {
 				console.warn("[CACHE PUT ERROR]", e);
 			}

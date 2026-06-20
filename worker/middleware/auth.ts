@@ -141,9 +141,9 @@ export function setSessionCookie(
 	c: Context<{ Bindings: Env }>,
 	token: string,
 ): void {
-	const isLocalhost =
-		c.req.header("Host")?.includes("localhost") ||
-		c.req.header("Host")?.includes("127.0.0.1");
+	// Use exact hostname check to prevent substring attacks (e.g. evil-localhost.com)
+	const hostname = new URL(c.req.url).hostname;
+	const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
 	const secureFlag = isLocalhost ? "" : " Secure;";
 
 	c.header(
@@ -156,9 +156,9 @@ export function setSessionCookie(
  * Clear session cookie (logout)
  */
 export function clearSessionCookie(c: Context<{ Bindings: Env }>): void {
-	const isLocalhost =
-		c.req.header("Host")?.includes("localhost") ||
-		c.req.header("Host")?.includes("127.0.0.1");
+	// Use exact hostname check to prevent substring attacks (e.g. evil-localhost.com)
+	const hostname = new URL(c.req.url).hostname;
+	const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
 	const secureFlag = isLocalhost ? "" : " Secure;";
 
 	c.header(
@@ -172,7 +172,7 @@ export function clearSessionCookie(c: Context<{ Bindings: Env }>): void {
  * SESSION_SECRET is required - no fallback to ADMIN_PASSWORD
  */
 function getSessionSecret(c: Context<{ Bindings: Env }>): string {
-	const secret = (c.env as { SESSION_SECRET?: string }).SESSION_SECRET;
+	const secret = c.env.SESSION_SECRET;
 	if (!secret) {
 		throw new Error(
 			"SESSION_SECRET environment variable is required but not set. Run: wrangler secret put SESSION_SECRET",
