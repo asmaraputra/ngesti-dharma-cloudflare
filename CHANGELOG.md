@@ -9,6 +9,14 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Reader: landscape flip, inline zoom pan, hi-res zoom overlay
+
+- **Landscape fullscreen flip** (`FlipbookZoomView`): pada buku landscape (orientasi horizontal) di mode Layar Penuh, tombol navigasi, swipe gesture, dan keyboard arrow tidak bisa kembali ke halaman sebelumnya. Akar masalah: `flipPrev()`/`flipNext()` adalah animasi corner-drag react-pageflip yang gagal di mode single-page landscape. Diganti dengan `turnToPage(currentPage ± step)` di semua jalur navigasi (toolbar, swipe, keyboard) — sama persis dengan pola yang sudah benar di `CleanFlipbookReader`. `navPrev`/`navNext` dideklarasikan sebelum pointer event handlers untuk menghindari TDZ crash. `atEnd` di ZoomView kini disable Next satu spread lebih awal di two-page mode (konsisten dengan `FlipbookNormalView`).
+- **Inline zoom drag-to-pan** (`FlipbookNormalView`): buku terpotong di atas/kiri saat inline zoom karena stage `overflow: auto` + flexbox centering — overflow ke atas/kiri tidak terjangkau. Solusi: ganti ke CSS `transform: scale()` pada wrapper element + drag-to-pan pointer handlers dengan imperative DOM write (zero React state churn per pointermove). `inlineScale` dihapus dari `HTMLFlipBook` key sehingga zoom tidak trigger remount.
+- **Hi-res zoom overlay** (`CleanFlipbookReader` + `FlipbookZoomView`): halaman blur saat diperbesar di Layar Penuh karena overlay memakai bitmap 1500/2600px yang di-CSS-upscale. Sekarang ketika zoom > 1.3×, halaman yang terlihat di-re-rasterisasi di 3000px via `requestHiRes()` dengan cache blob terpisah (`hiResBlobUrlsRef`) sehingga tidak mengganggu flipbook normal. Blob hi-res direvoke saat overlay ditutup.
+- **`MobilePageReader` missing dep**: `revealToolbar` ditambahkan ke dep array `resetPage` effect.
+- **error-reporter**: tambah `isVendorVersionNagMessage()` untuk menyaring pesan version nag dari library pihak ketiga agar tidak masuk error reporting.
+
 ### Fixed — Reader: TDZ crash, zoom gesture, toolbar layout
 
 Hasil audit buku offline menemukan 1 bug critical (sudah diperbaiki) + 3 bug UX di komponen reader. Semua diperbaiki dan terverifikasi via Playwright.

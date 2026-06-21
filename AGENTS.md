@@ -321,8 +321,8 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 ### FlipbookZoomView
 
 - **Mouse drag = pan, NOT flip**: `useMouseEvents={false}` + `showPageCorners={false}`. Navigate via toolbar chevrons, keyboard, or touch swipe
-- **Flexbox + overflow clips at zoom**: use `align-items: safe center` + `justify-content: safe center`
-- **Margin compensation when scaled**: add `margin: ${(H*(N-1))/2}px ${(W*(N-1))/2}px` to make scroll container read the inflated bounding box
+- **`flipPrev()`/`flipNext()` break in landscape single-page mode** — always use `turnToPage(currentPage ± step)` instead. `flipPrev/flipNext` are corner-drag animations that rely on page-flip's internal state and fail when the book renders in single-page mode (landscape PDFs). `turnToPage()` is the reliable imperative API
+- **GPU-composited pan/zoom**: `translate3d(tx,ty,0) scale(s)` on a single wrapper element — no scroll containers, no margin hacks, no timing mismatch between CSS transition and layout
 
 ### Wrangler CLI
 
