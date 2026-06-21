@@ -9,6 +9,21 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Reader: TDZ crash, zoom gesture, toolbar layout
+
+Hasil audit buku offline menemukan 1 bug critical (sudah diperbaiki) + 3 bug UX di komponen reader. Semua diperbaiki dan terverifikasi via Playwright.
+
+- **Critical — TDZ violation di `CleanFlipbookReader`**: `isMobileViewport` direferensikan di `useEffect` dependency array (line 643) sebelum deklarasinya (line 760). React eval dependency array saat render → `ReferenceError: Cannot access 'isMobileViewport' before initialization`. Memblokir **semua** pembacaan buku (online & offline). Diperbaiki dengan memindahkan deklarasi ke line 593.
+- **Fullscreen toolbar split 2 baris** (`FlipbookZoomView`): toolbar "Layar penuh" terbelah — zoom controls di baris 1, page nav + save offline di baris 2. Digabung menjadi 1 baris (`flex items-center gap-0.5`).
+- **Mobile toolbar terlalu mengganggu** (`MobilePageReader`): toolbar bawah selalu tampil dan menutupi area baca. Sekarang auto-hide setelah 3 detik idle, tap untuk toggle. Tidak auto-hide saat sedang zoom-in.
+- **Swipe gesture tidak disabled saat zoom in** (`FlipbookNormalView`): `react-pageflip` tetap menerima swipe/flip saat inline zoom > 1×, mencegah panning. Diperbaiki dengan `pointer-events: none` pada book wrapper + `overflow: auto` pada stage container. Scaling diubah dari `transform: scale()` ke width/height real agar scrollbar muncul di semua arah.
+
+### Added — Audit buku offline
+
+- **Dokumen temuan audit**: `docs/offline-books-findings.md` — 13 temuan (1 critical FIXED, 3 high, 5 medium, 4 low) dengan file/line reference, saran fix, dan prioritas pengerjaan.
+- **Laporan audit lengkap**: `docs/superpowers/specs/offline-books-audit-report.md` (749 baris) — code review 7 layer + 9 functional test via Playwright (semua PASS).
+- **Spesifikasi audit**: `docs/superpowers/specs/offline-books-audit-spec.md` (344 baris).
+
 ### Changed — Frontend Redesign: Cultural Maximalist
 
 Redesign visual menyeluruh (8 batch + iterasi hero) untuk arah estetika *cultural maximalist* Bali/Hindu.

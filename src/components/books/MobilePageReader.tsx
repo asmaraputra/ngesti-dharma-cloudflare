@@ -77,6 +77,8 @@ interface PinchAnchor {
  * All gesture callbacks read `scale`/`pan` from refs (G3) so their dependency
  * arrays are empty — no cascade re-creation of closures during movement.
  */
+const TOOLBAR_AUTO_HIDE_MS = 3000;
+
 export function MobilePageReader({
 	pageImages,
 	numPages,
@@ -91,6 +93,35 @@ export function MobilePageReader({
 	const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
 	const [isGesturing, setIsGesturing] = useState(false);
 	const [isScrubbing, setIsScrubbing] = useState(false);
+	// Toolbar auto-hide: visible by default, auto-hides after inactivity.
+	// Tapping the stage toggles visibility. Stays visible while zoomed so
+	// the user can access zoom-out / reset controls.
+	const [toolbarVisible, setToolbarVisible] = useState(true);
+	const toolbarHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const scheduleToolbarHide = useCallback(() => {
+		if (toolbarHideTimerRef.current) clearTimeout(toolbarHideTimerRef.current);
+		toolbarHideTimerRef.current = setTimeout(() => {
+			// Don't auto-hide while zoomed in — user needs zoom controls.
+			if (scaleRef.current <= MIN_SCALE) {
+				setToolbarVisible(false);
+			}
+		}, TOOLBAR_AUTO_HIDE_MS);
+	}, []);
+
+	const revealToolbar = useCallback(() => {
+		setToolbarVisible(true);
+		scheduleToolbarHide();
+	}, [scheduleToolbarHide]);
+
+	// Auto-hide timer: start on mount, reset on page change, clear on unmount.
+	useEffect(() => {
+		revealToolbar();
+		return () => {
+			if (toolbarHideTimerRef.current) clearTimeout(toolbarHideTimerRef.current);
+			if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+		};
+	}, [currentPage, revealToolbar]);
 
 	// ── Refs for imperative transform (G1) ──
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -112,6 +143,12 @@ export function MobilePageReader({
 	const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(
 		null,
 	);
+	// Tracks the pointer-down position so we can distinguish a tap (minimal
+	// movement) from a drag/pan gesture in handlePointerUp.
+	const pointerDownPosRef = useRef<Map<number, Point>>(new Map());
+	// Pending single-tap timer: if a second tap doesn't arrive within
+	// DOUBLE_TAP_MS, the first tap is treated as a single tap (toggle toolbar).
+	const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	// Cached getBoundingClientRect values for the current gesture (G2).
 	// Invalidated on resize; populated at pointerDown.
@@ -207,6 +244,7 @@ export function MobilePageReader({
 
 			const point: Point = { x: e.clientX, y: e.clientY };
 			pointersRef.current.set(e.pointerId, point);
+			pointerDownPosRef.current.set(e.pointerId, point);
 			try {
 				e.currentTarget.setPointerCapture(e.pointerId);
 			} catch {
@@ -353,19 +391,58 @@ export function MobilePageReader({
 			if (pointersRef.current.size === 0) {
 				// Tap / double-tap detection.
 				if (last) {
-					const now = Date.now();
-					const prev = lastTapRef.current;
-					if (
-						prev &&
-						now - prev.time < DOUBLE_TAP_MS &&
-						Math.hypot(last.x - prev.x, last.y - prev.y) < DOUBLE_TAP_PX
-					) {
-						handleDoubleTapAt(last.x, last.y);
-						lastTapRef.current = null;
+					// Determine if this was a tap (minimal movement from down to up).
+					const downPos = pointerDownPosRef.current.get(e.pointerId);
+					const isTap =
+						!downPos ||
+						Math.hypot(last.x - downPos.x, last.y - downPos.y) < DOUBLE_TAP_PX;
+
+					if (isTap) {
+						const now = Date.now();
+						const prev = lastTapRef.current;
+						if (
+							prev &&
+							now - prev.time < DOUBLE_TAP_MS &&
+							Math.hypot(last.x - prev.x, last.y - prev.y) < DOUBLE_TAP_PX
+						) {
+							// Double-tap: cancel pending single-tap and handle zoom.
+							if (singleTapTimerRef.current) {
+								clearTimeout(singleTapTimerRef.current);
+								singleTapTimerRef.current = null;
+							}
+							handleDoubleTapAt(last.x, last.y);
+							lastTapRef.current = null;
+						} else {
+							// Potential single-tap: wait to see if a double-tap follows.
+							// If not, toggle the toolbar.
+							lastTapRef.current = { time: now, x: last.x, y: last.y };
+							const tapX = last.x;
+							const tapY = last.y;
+							if (singleTapTimerRef.current)
+								clearTimeout(singleTapTimerRef.current);
+							singleTapTimerRef.current = setTimeout(() => {
+								singleTapTimerRef.current = null;
+								// Only toggle if no double-tap occurred.
+								if (
+									lastTapRef.current &&
+									lastTapRef.current.x === tapX &&
+									lastTapRef.current.y === tapY
+								) {
+									lastTapRef.current = null;
+									setToolbarVisible((v) => {
+										const next = !v;
+										if (next) scheduleToolbarHide();
+										return next;
+									});
+								}
+							}, DOUBLE_TAP_MS);
+						}
 					} else {
-						lastTapRef.current = { time: now, x: last.x, y: last.y };
+						// It was a drag/pan, not a tap. Reset tap tracking.
+						lastTapRef.current = null;
 					}
 				}
+				pointerDownPosRef.current.delete(e.pointerId);
 				lastSinglePointerRef.current = null;
 				pinchAnchorRef.current = null;
 				setIsGesturing(false);
@@ -378,12 +455,13 @@ export function MobilePageReader({
 				lastSinglePointerRef.current = remaining ?? null;
 			}
 		},
-		[handleDoubleTapAt, syncState],
+		[handleDoubleTapAt, syncState, scheduleToolbarHide],
 	);
 
 	// ── Zoom buttons (read from refs for stability, G3) ──
 
 	const zoomIn = useCallback(() => {
+		revealToolbar();
 		const curScale = scaleRef.current;
 		const curPan = panRef.current;
 		const newScale = clampScale(curScale + ZOOM_BUTTON_STEP);
@@ -399,9 +477,10 @@ export function MobilePageReader({
 		panRef.current = clamped;
 		syncState();
 		applyTransform();
-	}, [syncState, applyTransform]);
+	}, [syncState, applyTransform, revealToolbar]);
 
 	const zoomOut = useCallback(() => {
+		revealToolbar();
 		const curScale = scaleRef.current;
 		const curPan = panRef.current;
 		const newScale = clampScale(curScale - ZOOM_BUTTON_STEP);
@@ -417,9 +496,10 @@ export function MobilePageReader({
 		panRef.current = clamped;
 		syncState();
 		applyTransform();
-	}, [syncState, applyTransform]);
+	}, [syncState, applyTransform, revealToolbar]);
 
 	const zoomReset = useCallback(() => {
+		revealToolbar();
 		scaleRef.current = MIN_SCALE;
 		panRef.current = { x: 0, y: 0 };
 		setScale(MIN_SCALE);
@@ -557,8 +637,16 @@ export function MobilePageReader({
 				</div>
 			</div>
 
-			{/* Bottom toolbar */}
-			<div className="relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 px-2 backdrop-blur-sm">
+			{/* Bottom toolbar — auto-hides on tap, slides out when hidden.
+		    Stays visible while zoomed in so zoom controls remain accessible. */}
+			<div
+				className={cn(
+					"relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 px-2 backdrop-blur-sm transition-all duration-300",
+					toolbarVisible || isZoomed
+						? "translate-y-0 opacity-100"
+						: "translate-y-full opacity-0 pointer-events-none",
+				)}
+			>
 				<Button
 					type="button"
 					variant="ghost"

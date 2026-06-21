@@ -697,11 +697,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			</div>
 
 			{/* Floating toolbar — two rows on mobile, single row on sm+.
-					Row 1 (top): zoom controls + close.
-					Row 2 (bottom): page nav + optional extra slot.
-					pointer-events-none on shell so stage gestures pass through the gap. */}
-			<div className="pointer-events-none absolute inset-x-2 top-3 z-40 flex flex-col items-center gap-1.5">
-				{/* Row 1: zoom + close */}
+				Single-row toolbar: zoom controls + close + page nav + extra slot.
+				pointer-events-none on shell so stage gestures pass through the gap. */}
+			<div className="pointer-events-none absolute inset-x-2 top-3 z-40 flex justify-center">
 				<div
 					className={cn(
 						"pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10",
@@ -757,26 +755,6 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						type="button"
 						variant="ghost"
 						size="icon"
-						onClick={onExitZoom}
-						title="Keluar layar penuh"
-						aria-label="Keluar layar penuh"
-						className="h-8 w-8 rounded-full text-amber-300 hover:bg-white/10 hover:text-amber-200"
-					>
-						<X className="h-4 w-4" />
-					</Button>
-				</div>
-
-				{/* Row 2: page nav + optional extra slot */}
-				<div
-					className={cn(
-						"pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10",
-						"bg-stone-950/85 px-1.5 py-1 shadow-2xl backdrop-blur-md",
-					)}
-				>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
 						onClick={() => flipBookRef.current?.pageFlip().flipPrev()}
 						disabled={atStart}
 						title="Halaman sebelumnya"
@@ -801,6 +779,20 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 					>
 						<ChevronRight className="h-4 w-4" />
+					</Button>
+
+					<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={onExitZoom}
+						title="Keluar layar penuh"
+						aria-label="Keluar layar penuh"
+						className="h-8 w-8 rounded-full text-amber-300 hover:bg-white/10 hover:text-amber-200"
+					>
+						<X className="h-4 w-4" />
 					</Button>
 
 					{extraToolbarSlot ? (

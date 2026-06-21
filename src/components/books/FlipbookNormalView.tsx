@@ -275,32 +275,46 @@ export const FlipbookNormalView = memo(
 			// button must disable one spread earlier than in single-page mode —
 			// otherwise it stays enabled on the final spread and dead-clicks.
 			const atStart = currentPage <= 0;
-			const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
+		const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
+		const isInlineZoomed = inlineScale > 1;
 
-			return (
-				<div className="relative flex h-full w-full flex-col">
-					{/* Stage with book + side chevrons */}
-					<div className="relative flex min-h-0 flex-1 items-center justify-center py-3">
-						{/* Left ghost chevron */}
-						<button
-							type="button"
-							onClick={onFlipPrev}
-							disabled={atStart}
-							aria-label="Halaman sebelumnya"
-							className={cn(
-								"group absolute left-2 top-1/2 z-10 -translate-y-1/2 sm:left-4",
-								"flex h-16 w-10 items-center justify-center rounded-full",
-								"text-white/70 transition-all hover:bg-white/10 hover:text-white",
-								"disabled:pointer-events-none disabled:opacity-0",
-							)}
-						>
-							<ChevronLeft
-								className="h-10 w-10 drop-shadow"
-								strokeWidth={1.5}
-							/>
-						</button>
+		// When zoomed in, we scale the actual width/height (not CSS transform)
+		// so that the stage container's `overflow-auto` can scroll properly.
+		// CSS `transform: scale()` doesn't change layout dimensions, so the
+		// browser wouldn't know the content is larger than the viewport.
+		const scaledWidth = pageWidth * inlineScale * (isTwoPage ? 2 : 1);
+		const scaledHeight = pageHeight * inlineScale;
 
-						{/* The flipbook itself. White bg on the stage fills any sub-pixel
+		return (
+			<div className="relative flex h-full w-full flex-col">
+				{/* Stage with book + side chevrons */}
+				<div
+					className={cn(
+						"relative flex min-h-0 flex-1 items-center justify-center py-3",
+						isInlineZoomed && "overflow-auto",
+					)}
+				>
+					{/* Left ghost chevron — hidden while zoomed (pan mode) */}
+					<button
+						type="button"
+						onClick={onFlipPrev}
+						disabled={atStart}
+						aria-label="Halaman sebelumnya"
+						className={cn(
+							"group absolute left-2 top-1/2 z-10 -translate-y-1/2 sm:left-4",
+							"flex h-16 w-10 items-center justify-center rounded-full",
+							"text-white/70 transition-all hover:bg-white/10 hover:text-white",
+							"disabled:pointer-events-none disabled:opacity-0",
+							isInlineZoomed && "opacity-0 pointer-events-none",
+						)}
+					>
+						<ChevronLeft
+							className="h-10 w-10 drop-shadow"
+							strokeWidth={1.5}
+						/>
+					</button>
+
+					{/* The flipbook itself. White bg on the stage fills any sub-pixel
               transition gap during a flip so the dark reader background never
               flashes through between frames.
 
@@ -315,70 +329,80 @@ export const FlipbookNormalView = memo(
 
               We force a clean remount via `key={width}x{height}` whenever the
               effective page dimensions change. `startPage={currentPage}` keeps
-              the user on the same page across the remount. */}
-						<div
-							className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)] transition-transform duration-200 ease-out"
-							style={{
-								width: pageWidth * (isTwoPage ? 2 : 1),
-								height: pageHeight,
-								transform:
-									inlineScale === 1 ? undefined : `scale(${inlineScale})`,
-								transformOrigin: "center center",
-							}}
-						>
-							{/* @ts-expect-error react-pageflip exports lack proper ref types */}
-							<HTMLFlipBook
-								key={`${pageWidth}x${pageHeight}`}
-								ref={ref}
-								width={pageWidth}
-								height={pageHeight}
-								size="fixed"
-								minWidth={200}
-								maxWidth={2400}
-								minHeight={280}
-								maxHeight={3200}
-								drawShadow
-								maxShadowOpacity={0.18}
-								flippingTime={500}
-								usePortrait
-								startPage={currentPage}
-								startZIndex={0}
-								autoSize={false}
-								useMouseEvents
-								swipeDistance={30}
-								showPageCorners
-								disableFlipByClick
-								clickEventForward={false}
-								mobileScrollSupport={false}
-								renderOnlyPageLengthChange
-								onFlip={handleFlipEvent}
-								onChangeState={handleChangeStateEvent}
-								className=""
-								style={{}}
-							>
-								{pageElements}
-							</HTMLFlipBook>
-						</div>
+              the user on the same page across the remount.
 
-						{/* Right ghost chevron */}
-						<button
-							type="button"
-							onClick={onFlipNext}
-							disabled={atEnd}
-							aria-label="Halaman berikutnya"
-							className={cn(
-								"group absolute right-2 top-1/2 z-10 -translate-y-1/2 sm:right-4",
-								"flex h-16 w-10 items-center justify-center rounded-full",
-								"text-white/70 transition-all hover:bg-white/10 hover:text-white",
-								"disabled:pointer-events-none disabled:opacity-0",
-							)}
-						>
-							<ChevronRight
-								className="h-10 w-10 drop-shadow"
-								strokeWidth={1.5}
-							/>
-						</button>
+              When inline-zoomed, we also include the scale in the key so the
+              book remounts with larger page dimensions (real layout size, not
+              CSS transform) — this lets the stage's overflow-auto provide
+              proper scrolling/panning in all directions. */}
+				<div
+					className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)]"
+					style={{
+						width: scaledWidth,
+						height: scaledHeight,
+						cursor: isInlineZoomed ? "grab" : undefined,
+						// Block all pointer events from reaching HTMLFlipBook when zoomed
+						// so StPageFlip's swipe/flip handlers can't fire. The prop
+						// `useMouseEvents` alone is unreliable because StPageFlip
+						// attaches listeners at construction and may not respond to
+						// prop changes.
+						pointerEvents: isInlineZoomed ? "none" : undefined,
+					}}
+				>
+					{/* @ts-expect-error react-pageflip exports lack proper ref types */}
+					<HTMLFlipBook
+						key={`${pageWidth}x${pageHeight}x${inlineScale}`}
+						ref={ref}
+						width={pageWidth * inlineScale}
+						height={pageHeight * inlineScale}
+						size="fixed"
+						minWidth={200}
+						maxWidth={2400}
+						minHeight={280}
+						maxHeight={3200}
+						drawShadow
+						maxShadowOpacity={0.18}
+						flippingTime={500}
+						usePortrait
+						startPage={currentPage}
+						startZIndex={0}
+						autoSize={false}
+						useMouseEvents={!isInlineZoomed}
+						swipeDistance={30}
+						showPageCorners
+						disableFlipByClick
+						clickEventForward={false}
+						mobileScrollSupport={isInlineZoomed}
+						renderOnlyPageLengthChange
+						onFlip={handleFlipEvent}
+						onChangeState={handleChangeStateEvent}
+						className=""
+						style={{}}
+					>
+							{pageElements}
+						</HTMLFlipBook>
 					</div>
+
+					{/* Right ghost chevron — hidden while zoomed (pan mode) */}
+					<button
+						type="button"
+						onClick={onFlipNext}
+						disabled={atEnd}
+						aria-label="Halaman berikutnya"
+						className={cn(
+							"group absolute right-2 top-1/2 z-10 -translate-y-1/2 sm:right-4",
+							"flex h-16 w-10 items-center justify-center rounded-full",
+							"text-white/70 transition-all hover:bg-white/10 hover:text-white",
+							"disabled:pointer-events-none disabled:opacity-0",
+							isInlineZoomed && "opacity-0 pointer-events-none",
+						)}
+					>
+						<ChevronRight
+							className="h-10 w-10 drop-shadow"
+							strokeWidth={1.5}
+						/>
+					</button>
+				</div>
 
 					{/* Bottom toolbar */}
 					<div className="relative z-10 flex h-11 shrink-0 items-center gap-3 border-t border-white/5 bg-black/30 px-3 backdrop-blur-sm sm:px-4">

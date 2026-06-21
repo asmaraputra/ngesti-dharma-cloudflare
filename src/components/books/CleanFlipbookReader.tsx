@@ -589,6 +589,10 @@ export function CleanFlipbookReader({
 		};
 	}, []);
 
+	// Mobile viewport flag — must be declared before the effects that reference it.
+	const isMobileViewport =
+		containerSize.width > 0 && containerSize.width < MOBILE_BREAKPOINT;
+
 	// ── Mobile windowed render (P1 + P4) ──
 	//
 	// On mobile we don't render all pages eagerly. Instead, this effect
@@ -757,8 +761,6 @@ export function CleanFlipbookReader({
 	const firstPageReady = pageImages.length > 0 && pageImages[0] !== null;
 	const isRendering = pageImages.length > 0 && renderProgress < 100;
 	const layoutReady = containerSize.width > 0;
-	const isMobileViewport =
-		containerSize.width > 0 && containerSize.width < MOBILE_BREAKPOINT;
 
 	if (loadError) {
 		return (
