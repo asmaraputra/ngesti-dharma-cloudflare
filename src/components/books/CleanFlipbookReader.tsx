@@ -43,6 +43,12 @@ const LANDSCAPE_TARGET_PX = 2600;
 // is plenty for retina (2×). Saves ~50% JPEG size vs desktop targets.
 const MOBILE_PORTRAIT_TARGET_PX = 800;
 const MOBILE_LANDSCAPE_TARGET_PX = 1200;
+// High-resolution re-rasterisation targets for the fullscreen zoom overlay.
+// When the user zooms past HIRES_ZOOM_THRESHOLD in FlipbookZoomView, visible
+// pages are re-rendered at this width so text stays crisp at 3× zoom instead
+// of being CSS-upscaled from the 1500/2600px bitmap the normal view uses.
+// Capped by MAX_PIXEL_WIDTH below so we never exceed the canvas budget.
+const HIRES_TARGET_PX = 3000;
 // Memory guards: cap how far we upscale a low-DPI source and the absolute
 // canvas width. A landscape A4 at 3× ≈ 2.5k×1.8k px / ~250 KB JPEG — fine even
 // across a 50-page book since blobs are small.
@@ -206,6 +212,23 @@ export function CleanFlipbookReader({
 	// immediately — otherwise a 50–150 ms canvas draw lands inside the flip
 	// window and produces the most visible stutter spike.
 	const activeRenderTaskRef = useRef<{ cancel: () => void } | null>(null);
+
+	// ─── Fullscreen hi-res re-rasterisation ─────────────────────────────
+	// Separate blob cache for the zoom overlay. The normal-view blob URLs in
+	// `blobUrlsRef`/`pageImages` MUST stay untouched (they're shared with the
+	// flipbook registry and revoking them mid-session blanks the page). These
+	// hi-res blobs live only while the overlay is open and are revoked on exit.
+	const [hiResImages, setHiResImages] = useState<Map<number, string>>(
+		() => new Map(),
+	);
+	const hiResBlobUrlsRef = useRef<Map<number, string>>(new Map());
+	// Tracked separately from activeRenderTaskRef so cancelling a hi-res
+	// render (e.g. on page change) doesn't abort the normal-view render loop,
+	// and vice-versa.
+	const hiResRenderTaskRef = useRef<{ cancel: () => void } | null>(null);
+	// Pages already requested in the current zoom session — prevents
+	// re-submitting the same page when the effect re-fires.
+	const hiResRequestedRef = useRef<Set<number>>(new Set());
 
 	const flushPendingNotifies = useCallback(() => {
 		const queued = pendingNotifiesRef.current;
@@ -663,12 +686,12 @@ export function CleanFlipbookReader({
 	// so we never crash at the book boundaries.
 	const flipNext = useCallback(() => {
 		const step = isTwoPage ? 2 : 1;
-		flipBookRef.current?.pageFlip().turnToPage(currentPage + step);
+		flipBookRef.current?.pageFlip()?.turnToPage(currentPage + step);
 	}, [currentPage, isTwoPage]);
 
 	const flipPrev = useCallback(() => {
 		const step = isTwoPage ? 2 : 1;
-		flipBookRef.current?.pageFlip().turnToPage(currentPage - step);
+		flipBookRef.current?.pageFlip()?.turnToPage(currentPage - step);
 	}, [currentPage, isTwoPage]);
 
 	// Mobile-safe navigation. The desktop flip*/jumpToPage helpers above call
@@ -708,7 +731,7 @@ export function CleanFlipbookReader({
 	const jumpToPage = useCallback(
 		(page: number) => {
 			const clamped = Math.max(0, Math.min(Math.max(0, numPages - 1), page));
-			flipBookRef.current?.pageFlip().turnToPage(clamped);
+			flipBookRef.current?.pageFlip()?.turnToPage(clamped);
 		},
 		[numPages],
 	);
@@ -720,6 +743,136 @@ export function CleanFlipbookReader({
 		setIsZoomed(true);
 	}, []);
 	const exitZoom = useCallback(() => setIsZoomed(false), []);
+
+	// ─── Fullscreen hi-res re-rasterisation ─────────────────────────────
+	// Revoke every hi-res blob URL and clear the caches. Called on exit-zoom
+	// and on unmount so we never leak object URLs across sessions. Safe to
+	// call repeatedly — it's a no-op once the maps are empty.
+	const clearHiRes = useCallback(() => {
+		hiResRenderTaskRef.current?.cancel();
+		hiResRenderTaskRef.current = null;
+		hiResRequestedRef.current.clear();
+		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+		hiResBlobUrlsRef.current.clear();
+		setHiResImages(new Map());
+	}, []);
+
+	// Re-render the given (1-indexed) pages at HIRES_TARGET_PX and feed the
+	// resulting blob URLs to the zoom overlay. Idempotent: pages already in
+	// `hiResBlobUrlsRef` (or already requested this session) are skipped, so
+	// the overlay's effect can fire on every page change without re-rendering.
+	//
+	// Uses its own render-task ref so a cancel here never aborts the normal
+	// render loop. Renders are serialised one page at a time: a new request
+	// cancels the in-flight page and re-queues the remaining pages, keeping
+	// the visible page responsive at the front of the queue.
+	const requestHiRes = useCallback(
+		(pages: number[]) => {
+			const pdf = pdfRef.current;
+			if (!pdf) return;
+			// Filter out pages already cached or in-flight this session.
+			const todo = pages.filter(
+				(p) =>
+					!hiResBlobUrlsRef.current.has(p) &&
+					!hiResRequestedRef.current.has(p),
+			);
+			if (todo.length === 0) return;
+			for (const p of todo) hiResRequestedRef.current.add(p);
+
+			// Cancel any in-flight hi-res render before starting the next.
+			hiResRenderTaskRef.current?.cancel();
+			hiResRenderTaskRef.current = null;
+
+			void (async () => {
+				for (const pageNum of todo) {
+					// Bail if the overlay closed mid-loop (clearHiRes ran).
+					if (!hiResRequestedRef.current.has(pageNum)) return;
+					// Defer while a flip animates — same gate as the main loop.
+					while (isFlippingRef.current && hiResRequestedRef.current.has(pageNum)) {
+						await nextFrame();
+					}
+					if (!hiResRequestedRef.current.has(pageNum)) return;
+
+					try {
+						// The pdfjs page type is opaque through pdfRef's narrowed
+						// signature; cast to the minimal shape renderPage needs.
+						const page = (await pdf.getPage(pageNum)) as {
+							getViewport: (opts: { scale: number }) => { width: number; height: number };
+							render: (opts: {
+								canvasContext: CanvasRenderingContext2D;
+								viewport: { width: number; height: number };
+								canvas: HTMLCanvasElement;
+								background: string;
+							}) => { cancel: () => void; promise: Promise<unknown> };
+						};
+						const baseViewport = page.getViewport({ scale: 1 });
+						if (baseViewport.width <= 0) continue;
+
+						const scale = Math.min(
+							HIRES_TARGET_PX / baseViewport.width,
+							MAX_PIXEL_WIDTH / baseViewport.width,
+							MAX_RENDER_SCALE,
+						);
+						const viewport = page.getViewport({ scale });
+						const canvas = document.createElement("canvas");
+						canvas.width = Math.floor(viewport.width);
+						canvas.height = Math.floor(viewport.height);
+						const ctx = canvas.getContext("2d");
+						if (!ctx) continue;
+
+						const renderTask = page.render({
+							canvasContext: ctx,
+							viewport,
+							canvas,
+							background: "#ffffff",
+						});
+						hiResRenderTaskRef.current = renderTask;
+						try {
+							await renderTask.promise;
+						} catch (err) {
+							const name = (err as { name?: string } | null)?.name;
+							if (name === "RenderingCancelledException") continue;
+							throw err;
+						} finally {
+							if (hiResRenderTaskRef.current === renderTask) {
+								hiResRenderTaskRef.current = null;
+							}
+						}
+						// Bail again after the (awaitable) render — overlay may
+						// have closed while we were rendering.
+						if (!hiResRequestedRef.current.has(pageNum)) continue;
+
+						const blob = await new Promise<Blob | null>((resolve) =>
+							canvas.toBlob(resolve, "image/jpeg", 0.9),
+						);
+						if (!blob || !hiResRequestedRef.current.has(pageNum)) continue;
+
+						const url = URL.createObjectURL(blob);
+						hiResBlobUrlsRef.current.set(pageNum, url);
+						setHiResImages((prev) => {
+							const next = new Map(prev);
+							next.set(pageNum, url);
+							return next;
+						});
+					} catch (err) {
+						console.warn(
+							`[CleanFlipbookReader] hi-res render failed for page ${pageNum}`,
+							err,
+						);
+					}
+				}
+			})();
+		},
+		[],
+	);
+
+	// Clean up hi-res blobs when the overlay closes or the reader unmounts.
+	// `clearHiRes` is stable, so this also runs exactly once on unmount.
+	useEffect(() => {
+		if (!isZoomed) clearHiRes();
+		return () => clearHiRes();
+	}, [isZoomed, clearHiRes]);
+
 
 	// Inline (in-place) zoom for the bottom toolbar. Applied to the book
 	// wrapper via CSS transform; we keep page-flip's internal coordinates
@@ -872,6 +1025,8 @@ export function CleanFlipbookReader({
 					numPages={numPages}
 					containerSize={containerSize}
 					pageAspectRatio={pageAspectRatio}
+					onRequestHiRes={requestHiRes}
+					hiResImages={hiResImages}
 					onFlip={handleFlip}
 					onChangeState={handleChangeState}
 					onExitZoom={exitZoom}

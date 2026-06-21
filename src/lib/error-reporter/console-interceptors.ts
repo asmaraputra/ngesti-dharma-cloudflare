@@ -10,7 +10,7 @@ import type {
   ErrorContext,
   ImmediatePayload 
 } from './types';
-import { categorize, isReactRouterFutureFlagMessage, isDeprecatedReactWarningMessage } from './categorizer';
+import { categorize, isReactRouterFutureFlagMessage, isDeprecatedReactWarningMessage, isVendorVersionNagMessage } from './categorizer';
 import { globalDeduplication } from './deduplication';
 import { sendImmediateError } from './transport';
 
@@ -98,6 +98,9 @@ export function shouldReportImmediate(context: ErrorContext): boolean {
 
   // Skip deprecated React lifecycle warnings
   if (level === "warning" && isDeprecatedReactWarningMessage(message)) return false;
+
+  // Skip third-party package version nags (e.g. "react-grab is outdated")
+  if (isVendorVersionNagMessage(message)) return false;
 
   // Skip noisy transient image loading logs.
   // OptimizedImage may emit retries/timeouts/fallback/exhausted events that are expected and recoverable.

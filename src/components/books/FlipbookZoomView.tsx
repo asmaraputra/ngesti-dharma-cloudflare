@@ -27,6 +27,19 @@ interface FlipbookZoomViewProps {
 	currentPage: number;
 	numPages: number;
 	containerSize: { width: number; height: number };
+	/** Page height/width ratio captured from page 1 of the PDF. Drives the
+	 * landscape detection so landscape books render single-page (not squeezed
+	 * into a portrait two-page spread). Mirrors CleanFlipbookReader's layout. */
+	pageAspectRatio: number;
+	/** Request a high-resolution re-render of the given (1-indexed) page
+	 * numbers. Triggered by the zoom view when the user zooms past the crisp
+	 * threshold so text stays sharp instead of being upscaled from the
+	 * low-res raster used by the normal view. */
+	onRequestHiRes: (pages: number[]) => void;
+	/** Map of 1-indexed page number → high-res blob URL, produced by the
+	 * parent's `onRequestHiRes`. The zoom view prefers these over
+	 * `pageImages` when present so visible pages stay crisp at high zoom. */
+	hiResImages: Map<number, string>;
 	onFlip: (page: number) => void;
 	onChangeState?: (state: string) => void;
 	onExitZoom: () => void;
@@ -43,9 +56,19 @@ interface FlipBookHandle {
 	};
 }
 
-const PAGE_RATIO = 1.41;
+const DEFAULT_PAGE_RATIO = 1.41; // A4-ish height/width — used before PDF loads
 const ZOOM_PAD = 32;
 const TWO_PAGE_THRESHOLD = 800;
+// Landscape pages (width > height) have ratio < 1.0. Force single-page mode
+// so a landscape image fills the available width instead of being letterboxed
+// into a portrait two-page slot (which made it look like 4 tiny pages).
+// Mirrors LANDSCAPE_RATIO_THRESHOLD in CleanFlipbookReader.
+const LANDSCAPE_RATIO_THRESHOLD = 1.0;
+// When the user zooms past this scale in the fullscreen overlay, ask the
+// parent to re-rasterise the visible pages at a higher pixel resolution so
+// text stays crisp instead of being CSS-upscaled from the low-res bitmap
+// the normal view uses. Below this scale the low-res image is sharp enough.
+const HIRES_ZOOM_THRESHOLD = 1.3;
 // Discrete zoom steps for the toolbar buttons. Pinch gives continuous zoom
 // between MIN_SCALE and MAX_SCALE; buttons snap to these values.
 const ZOOM_STEPS = [1, 1.5, 2, 2.5, 3] as readonly number[];
@@ -66,28 +89,36 @@ interface Layout {
 	pageHeight: number;
 }
 
-function computeZoomLayout(W: number, H: number): Layout {
+function computeZoomLayout(
+	W: number,
+	H: number,
+	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
+): Layout {
 	if (!W) return { isTwoPage: false, pageWidth: 480, pageHeight: 677 };
 	const availW = Math.max(400, W - ZOOM_PAD * 2);
 	const availH = Math.max(500, H - ZOOM_PAD * 2);
-	const isTwoPage = availW >= TWO_PAGE_THRESHOLD;
+	// Landscape books render single-page; portrait books use two pages when
+	// the container is wide enough. Same rule as CleanFlipbookReader.computeLayout
+	// so fullscreen and normal mode agree on the spread.
+	const isLandscape = pageAspectRatio < LANDSCAPE_RATIO_THRESHOLD;
+	const isTwoPage = !isLandscape && availW >= TWO_PAGE_THRESHOLD;
 	if (isTwoPage) {
 		const halfW = Math.floor(availW / 2);
-		const hFromW = Math.floor(halfW * PAGE_RATIO);
+		const hFromW = Math.floor(halfW * pageAspectRatio);
 		if (hFromW <= availH)
 			return { isTwoPage, pageWidth: halfW, pageHeight: hFromW };
 		return {
 			isTwoPage,
-			pageWidth: Math.floor(availH / PAGE_RATIO),
+			pageWidth: Math.floor(availH / pageAspectRatio),
 			pageHeight: availH,
 		};
 	}
-	const hFromW = Math.floor(availW * PAGE_RATIO);
+	const hFromW = Math.floor(availW * pageAspectRatio);
 	if (hFromW <= availH)
 		return { isTwoPage, pageWidth: availW, pageHeight: hFromW };
 	return {
 		isTwoPage,
-		pageWidth: Math.floor(availH / PAGE_RATIO),
+		pageWidth: Math.floor(availH / pageAspectRatio),
 		pageHeight: availH,
 	};
 }
@@ -133,14 +164,46 @@ function focalTranslate(
 
 interface ZoomFlipPageProps {
 	pageNumber: number;
-	src: string | null;
+	registry: ZoomPageImageRegistry;
+}
+
+/**
+ * Subscription contract between the zoom view and each ZoomFlipPage.
+ *
+ * Mirrors the `PageImageRegistry` pattern in FlipbookNormalView: the parent
+ * pushes image URLs imperatively via this registry so that HTMLFlipBook's
+ * `children` reference stays STABLE across image loads. Any churn in the
+ * children array causes react-pageflip's first effect to re-run, which resets
+ * `childRef.current` and — with `renderOnlyPageLengthChange` — skips the
+ * `setPages` call when the page count is unchanged, leaving `pages` empty and
+ * PageFlip never initialising (no `.stf__parent`, flip dead). Keeping the
+ * children array tied only to `numPages` avoids that churn.
+ */
+export type ZoomPageSrcSubscriber = (src: string | null) => void;
+export interface ZoomPageImageRegistry {
+	/** Subscribe a page; returns a teardown fn. */
+	subscribe: (pageNumber: number, setSrc: ZoomPageSrcSubscriber) => () => void;
+	/** Snapshot read for initial mount. */
+	getInitialSrc: (pageNumber: number) => string | null;
 }
 
 const ZoomFlipPage = memo(
 	forwardRef<HTMLDivElement, ZoomFlipPageProps>(function ZoomFlipPage(
-		{ pageNumber, src },
+		{ pageNumber, registry },
 		ref,
 	) {
+		const [src, setSrc] = useState<string | null>(() =>
+			registry.getInitialSrc(pageNumber),
+		);
+
+		useEffect(() => {
+			// Immediate read in case a URL arrived between render and effect.
+			const snap = registry.getInitialSrc(pageNumber);
+			if (snap && snap !== src) setSrc(snap);
+			return registry.subscribe(pageNumber, setSrc);
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, [pageNumber, registry]);
+
 		return (
 			<div ref={ref} className="relative overflow-hidden bg-white">
 				{src ? (
@@ -168,6 +231,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	currentPage,
 	numPages,
 	containerSize,
+	pageAspectRatio,
+	onRequestHiRes,
+	hiResImages,
 	onFlip,
 	onChangeState,
 	onExitZoom,
@@ -212,10 +278,65 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		raf: 0,
 	});
 
+	// ─── page-image registry (subscription pattern) ───────────────────
+	// `pageImages` (low-res) and `hiResImages` (high-res) are kept in refs so
+	// the registry can resolve the current URL for a page without forcing
+	// `pageElements` to re-create. This keeps HTMLFlipBook's `children` array
+	// stable across image loads — essential for react-pageflip's init effect
+	// (see ZoomFlipPage docs above). When either source changes we fan the
+	// new URL out to the subscribed page(s).
+	const pageImagesRef = useRef<Array<string | null>>(pageImages);
+	const hiResImagesRef = useRef<Map<number, string>>(hiResImages);
+	const pageSubscribersRef = useRef<Map<number, ZoomPageSrcSubscriber>>(new Map());
+
+	// Keep the refs in sync with props so the registry snapshot (getInitialSrc)
+	// and the effect fan-out below always read the latest values.
+	pageImagesRef.current = pageImages;
+	hiResImagesRef.current = hiResImages;
+
+	// Fan out updated URLs to each subscribed ZoomFlipPage after commit.
+	//
+	// This MUST NOT run during render — calling a child's setSrc setter while
+	// the parent is rendering triggers React's "Cannot update a component while
+	// rendering a different component" invariant, and also causes the
+	// `removeChild: not a child` NotFoundError from react-pageflip seeing a
+	// mid-reconciliation DOM state. useEffect defers the fan-out to after
+	// React has committed all mutations, so the DOM is stable when we call
+	// the setters. O(subscribed pages), not O(all pages).
+	useEffect(() => {
+		for (const [pn, sub] of pageSubscribersRef.current) {
+			const url =
+				hiResImagesRef.current.get(pn) ?? pageImagesRef.current[pn - 1] ?? null;
+			sub(url);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [pageImages, hiResImages]);
+
+	const registry = useMemo<ZoomPageImageRegistry>(
+		() => ({
+			subscribe: (pageNumber, setSrc) => {
+				pageSubscribersRef.current.set(pageNumber, setSrc);
+				return () => {
+					const current = pageSubscribersRef.current.get(pageNumber);
+					if (current === setSrc)
+						pageSubscribersRef.current.delete(pageNumber);
+				};
+			},
+			getInitialSrc: (pageNumber) =>
+				hiResImagesRef.current.get(pageNumber) ??
+				pageImagesRef.current[pageNumber - 1] ??
+				null,
+		}),
+		// Registry identity must be stable so `pageElements` (which depends on
+		// it) doesn't churn. It only closes over refs + a stable Map, so [] is
+		// correct.
+		[],
+	);
+
 	// ─── layout ────────────────────────────────────────────────────────
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
-		() => computeZoomLayout(containerSize.width, containerSize.height),
-		[containerSize.width, containerSize.height],
+		() => computeZoomLayout(containerSize.width, containerSize.height, pageAspectRatio),
+		[containerSize.width, containerSize.height, pageAspectRatio],
 	);
 	const bookW = pageWidth * (isTwoPage ? 2 : 1);
 	const bookH = pageHeight;
@@ -274,6 +395,20 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		a: { x: number; y: number },
 		b: { x: number; y: number },
 	): number => Math.hypot(b.x - a.x, b.y - a.y);
+
+	// Navigate by one SPREAD via turnToPage — not flipPrev()/flipNext().
+	// The flip* methods are corner-drag animations that break in single-page
+	// landscape mode; turnToPage() is the reliable imperative API.
+	// Same logic as CleanFlipbookReader.flipNext / flipPrev.
+	const navPrev = useCallback(() => {
+		const step = isTwoPage ? 2 : 1;
+		flipBookRef.current?.pageFlip()?.turnToPage(currentPage - step);
+	}, [currentPage, isTwoPage]);
+
+	const navNext = useCallback(() => {
+		const step = isTwoPage ? 2 : 1;
+		flipBookRef.current?.pageFlip()?.turnToPage(currentPage + step);
+	}, [currentPage, isTwoPage]);
 
 	// ─── pointer event handlers ───────────────────────────────────────
 	const handlePointerDown = useCallback(
@@ -401,11 +536,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					Math.abs(dx) > SWIPE_THRESHOLD &&
 					Math.abs(dx) > Math.abs(dy) * 1.4
 				) {
-					const api = flipBookRef.current?.pageFlip();
-					if (api) {
-						if (dx < 0) api.flipNext();
-						else api.flipPrev();
-					}
+				if (dx < 0) navNext();
+				else navPrev();
 				}
 			}
 
@@ -433,7 +565,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				g.startTy = g.ty;
 			}
 		},
-		[applyTransform],
+		[applyTransform, navPrev, navNext],
 	);
 
 	// ─── double-tap detection ─────────────────────────────────────────
@@ -555,10 +687,10 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			}
 			if (e.key === "ArrowLeft") {
 				e.preventDefault();
-				flipBookRef.current?.pageFlip().flipPrev();
+				navPrev();
 			} else if (e.key === "ArrowRight") {
 				e.preventDefault();
-				flipBookRef.current?.pageFlip().flipNext();
+				navNext();
 			} else if ((e.key === "+" || e.key === "=") && !e.ctrlKey && !e.metaKey) {
 				handleZoomIn();
 			} else if (e.key === "-" && !e.ctrlKey && !e.metaKey) {
@@ -569,7 +701,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [onExitZoom, handleZoomIn, handleZoomOut, handleZoomReset]);
+	}, [onExitZoom, handleZoomIn, handleZoomOut, handleZoomReset, navPrev, navNext]);
 
 	// ─── flipbook callbacks ────────────────────────────────────────────
 	const handleFlipEvent = useCallback(
@@ -582,7 +714,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	);
 
 	const atStart = currentPage <= 0;
-	const atEnd = currentPage >= numPages - 1;
+	// In two-page mode disable Next one spread earlier (same rule as FlipbookNormalView).
+	const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
 
 	const pageLabel = useMemo(() => {
 		if (numPages === 0) return "—";
@@ -598,11 +731,33 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				<ZoomFlipPage
 					key={idx}
 					pageNumber={idx + 1}
-					src={pageImages[idx] ?? null}
+					registry={registry}
 				/>
 			)),
-		[numPages, pageImages],
+		// Depends ONLY on numPages + registry identity — NOT on pageImages or
+		// hiResImages. Image URLs are pushed imperatively through the registry
+		// so the children array stays stable, which is what lets react-pageflip
+		// finish initialising PageFlip (see ZoomFlipPage docs).
+		[numPages, registry],
 	);
+
+	// Ask the parent for a high-resolution re-rasterisation of the pages
+	// currently in view whenever the zoom level crosses the crisp threshold.
+	// Only the visible spread (1 or 2 pages) is requested — cheap even on
+	// thick books. Re-runs when the page changes (flip) or spread toggles.
+	// `hiResImages` is intentionally NOT a dependency: the parent's
+	// onRequestHiRes is idempotent (skips pages already cached), so including
+	// it would just re-fire the (no-op) request every time a render resolves.
+	useEffect(() => {
+		if (scale <= HIRES_ZOOM_THRESHOLD) return;
+		// `currentPage` is 0-indexed; parent expects 1-indexed page numbers.
+		const visiblePages = isTwoPage
+			? [currentPage + 1, currentPage + 2]
+			: [currentPage + 1];
+		const valid = visiblePages.filter((p) => p >= 1 && p <= numPages);
+		if (valid.length === 0) return;
+		onRequestHiRes(valid);
+	}, [scale, currentPage, isTwoPage, numPages, onRequestHiRes]);
 
 	const layoutReady = containerSize.width > 0;
 
@@ -755,8 +910,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						type="button"
 						variant="ghost"
 						size="icon"
-						onClick={() => flipBookRef.current?.pageFlip().flipPrev()}
-						disabled={atStart}
+					onClick={navPrev}
+					disabled={atStart}
 						title="Halaman sebelumnya"
 						aria-label="Halaman sebelumnya"
 						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
@@ -772,8 +927,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						type="button"
 						variant="ghost"
 						size="icon"
-						onClick={() => flipBookRef.current?.pageFlip().flipNext()}
-						disabled={atEnd}
+					onClick={navNext}
+					disabled={atEnd}
 						title="Halaman berikutnya"
 						aria-label="Halaman berikutnya"
 						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"

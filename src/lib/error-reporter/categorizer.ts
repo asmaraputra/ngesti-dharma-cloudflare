@@ -50,3 +50,17 @@ export function isDeprecatedReactWarningMessage(message: string): boolean {
   ];
   return deprecatedPatterns.some((p) => p.test(message));
 }
+
+/**
+ * Check if message is a third-party package version nag (should be ignored).
+ * These originate from vendor code and carry no actionable signal for our app.
+ */
+export function isVendorVersionNagMessage(message: string): boolean {
+  const nagPatterns = [
+    /is outdated.*latest/i,
+    /run.*upgrade/i,
+    /npx.*upgrade/i,
+    /new version available/i,
+  ];
+  return nagPatterns.some((p) => p.test(message));
+}

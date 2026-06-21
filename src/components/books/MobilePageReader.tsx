@@ -507,7 +507,7 @@ export function MobilePageReader({
 		// Clear imperative transform
 		const el = stageRef.current;
 		if (el) el.style.transform = "";
-	}, []);
+	}, [revealToolbar]);
 
 	// Scrubber wiring (mirrors FlipbookNormalView).
 	const progressRatio =
