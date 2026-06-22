@@ -81,6 +81,11 @@ interface FlipbookNormalViewProps {
 interface FlipPageProps {
 	pageNumber: number;
 	registry: PageImageRegistry;
+	/** Optional hi-res src override registry. When present, a sharper URL
+	 * pushed here replaces the standard-res src so text stays crisp at
+	 * inline zoom levels above 1×. */
+	hiResRegistry?: { sub: Map<number, (s: string) => void> };
+
 }
 
 /**
@@ -90,7 +95,7 @@ interface FlipPageProps {
  */
 const FlipPage = memo(
 	forwardRef<HTMLDivElement, FlipPageProps>(function FlipPage(
-		{ pageNumber, registry },
+		{ pageNumber, registry, hiResRegistry },
 		ref,
 	) {
 		const [src, setSrc] = useState<string | null>(() =>
@@ -104,6 +109,19 @@ const FlipPage = memo(
 			return registry.subscribe(pageNumber, setSrc);
 			// eslint-disable-next-line react-hooks/exhaustive-deps
 		}, [pageNumber, registry]);
+
+		// Subscribe to hi-res upgrades. When a sharper blob URL arrives for
+		// this page, override the img src directly without touching the normal
+		// registry — so zooming out and losing hi-res blobs falls back cleanly
+		// to the standard-res bitmap already in src state.
+		useEffect(() => {
+			if (!hiResRegistry) return;
+			hiResRegistry.sub.set(pageNumber, setSrc);
+			return () => {
+				if (hiResRegistry.sub.get(pageNumber) === setSrc)
+					hiResRegistry.sub.delete(pageNumber);
+			};
+		}, [pageNumber, hiResRegistry]);
 
 		return (
 			<div ref={ref} className="relative overflow-hidden bg-white">
@@ -148,6 +166,9 @@ export const FlipbookNormalView = memo(
 				canInlineZoomOut,
 				onInlineZoomIn,
 				onInlineZoomOut,
+				onRequestHiRes,
+				hiResImages,
+				pendingHiResPages,
 				extraToolbarSlot,
 			},
 			ref,
@@ -259,6 +280,13 @@ export const FlipbookNormalView = memo(
 				return `${currentPage + 1}–${Math.min(currentPage + 2, numPages)} / ${numPages}`;
 			}, [currentPage, numPages, isTwoPage]);
 
+			// Imperative hi-res subscriber map. Declared BEFORE pageElements so
+			// the useMemo closure can reference hiResRegistryRef without a TDZ error.
+			const hiResSubscribersRef = useRef<Map<number, (src: string) => void>>(new Map());
+			const hiResRegistryRef = useRef<{ sub: Map<number, (s: string) => void> }>(
+				{ sub: hiResSubscribersRef.current },
+			);
+
 			// Stable across progressive page-image loads. Depends ONLY on the total
 			// page count + the registry reference; not on individual page URLs.
 			// This is what makes HTMLFlipBook's `children` prop reference stable and
@@ -266,10 +294,37 @@ export const FlipbookNormalView = memo(
 			const pageElements = useMemo(
 				() =>
 					Array.from({ length: numPages }, (_, idx) => (
-						<FlipPage key={idx} pageNumber={idx + 1} registry={registry} />
+						<FlipPage key={idx} pageNumber={idx + 1} registry={registry} hiResRegistry={hiResRegistryRef.current} />
 					)),
 				[numPages, registry],
 			);
+
+			// When the inline zoom crosses the crisp threshold, request hi-res
+			// re-rasterisation of the visible pages so text stays sharp instead
+			// of being CSS-upscaled from the standard-resolution bitmap.
+			const INLINE_HIRES_THRESHOLD = 1.0;
+			useEffect(() => {
+				if (!onRequestHiRes || inlineScale <= INLINE_HIRES_THRESHOLD) return;
+				const visiblePages = isTwoPage
+					? [currentPage + 1, currentPage + 2]
+					: [currentPage + 1];
+				const valid = visiblePages.filter((p) => p >= 1 && p <= numPages);
+				if (valid.length > 0) onRequestHiRes(valid, inlineScale);
+			}, [inlineScale, currentPage, isTwoPage, numPages, onRequestHiRes]);
+
+			// When hi-res images arrive, push the updated URLs to each subscribed
+			// FlipPage via a local imperative subscriber map — mirrors the pattern
+			// used by CleanFlipbookReader.notifyPage / the zoom-overlay registry.
+			// We keep a ref-based write map so the FlipPages receive sharper
+			// bitmaps without rebuilding pageElements (which would jitter).
+
+			useEffect(() => {
+				if (!hiResImages || hiResImages.size === 0) return;
+				for (const [pageNum, url] of hiResImages) {
+					const cb = hiResRegistryRef.current.sub.get(pageNum);
+					if (cb) cb(url);
+				}
+			}, [hiResImages]);
 
 		// In two-page mode the last spread starts at numPages-2, so the Next
 		// button must disable one spread earlier than in single-page mode —

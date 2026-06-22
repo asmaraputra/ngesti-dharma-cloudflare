@@ -35,11 +35,14 @@ interface FlipbookZoomViewProps {
 	 * numbers. Triggered by the zoom view when the user zooms past the crisp
 	 * threshold so text stays sharp instead of being upscaled from the
 	 * low-res raster used by the normal view. */
-	onRequestHiRes: (pages: number[]) => void;
+	onRequestHiRes: (pages: number[], currentZoomFactor: number) => void;
 	/** Map of 1-indexed page number → high-res blob URL, produced by the
 	 * parent's `onRequestHiRes`. The zoom view prefers these over
 	 * `pageImages` when present so visible pages stay crisp at high zoom. */
 	hiResImages: Map<number, string>;
+	/** Pages currently being rasterised at hi-res. Show a thin loading
+	 * affordance so the transition from low-res to sharp is smooth. */
+	pendingHiResPages?: Set<number>;
 	onFlip: (page: number) => void;
 	onChangeState?: (state: string) => void;
 	onExitZoom: () => void;
@@ -68,7 +71,10 @@ const LANDSCAPE_RATIO_THRESHOLD = 1.0;
 // parent to re-rasterise the visible pages at a higher pixel resolution so
 // text stays crisp instead of being CSS-upscaled from the low-res bitmap
 // the normal view uses. Below this scale the low-res image is sharp enough.
-const HIRES_ZOOM_THRESHOLD = 1.3;
+// Trigger hi-res immediately when the overlay opens (scale starts at 1.0).
+// The low-res bitmap used by the normal view blurs at any zoom level because
+// it was rasterised to fit a smaller screen — not the overlay dimensions.
+const HIRES_ZOOM_THRESHOLD = 1.0;
 // Discrete zoom steps for the toolbar buttons. Pinch gives continuous zoom
 // between MIN_SCALE and MAX_SCALE; buttons snap to these values.
 const ZOOM_STEPS = [1, 1.5, 2, 2.5, 3] as readonly number[];
@@ -234,6 +240,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	pageAspectRatio,
 	onRequestHiRes,
 	hiResImages,
+	pendingHiResPages,
 	onFlip,
 	onChangeState,
 	onExitZoom,
@@ -739,6 +746,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		// so the children array stays stable, which is what lets react-pageflip
 		// finish initialising PageFlip (see ZoomFlipPage docs).
 		[numPages, registry],
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	);
 
 	// Ask the parent for a high-resolution re-rasterisation of the pages
@@ -756,7 +764,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			: [currentPage + 1];
 		const valid = visiblePages.filter((p) => p >= 1 && p <= numPages);
 		if (valid.length === 0) return;
-		onRequestHiRes(valid);
+		// Pass current zoom factor so the parent can compute a sharp
+		// render scale = baseScale × scale × devicePixelRatio.
+		onRequestHiRes(valid, scale);
 	}, [scale, currentPage, isTwoPage, numPages, onRequestHiRes]);
 
 	const layoutReady = containerSize.width > 0;

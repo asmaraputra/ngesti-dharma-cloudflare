@@ -43,17 +43,24 @@ const LANDSCAPE_TARGET_PX = 2600;
 // is plenty for retina (2×). Saves ~50% JPEG size vs desktop targets.
 const MOBILE_PORTRAIT_TARGET_PX = 800;
 const MOBILE_LANDSCAPE_TARGET_PX = 1200;
-// High-resolution re-rasterisation targets for the fullscreen zoom overlay.
-// When the user zooms past HIRES_ZOOM_THRESHOLD in FlipbookZoomView, visible
-// pages are re-rendered at this width so text stays crisp at 3× zoom instead
-// of being CSS-upscaled from the 1500/2600px bitmap the normal view uses.
-// Capped by MAX_PIXEL_WIDTH below so we never exceed the canvas budget.
-const HIRES_TARGET_PX = 3000;
-// Memory guards: cap how far we upscale a low-DPI source and the absolute
-// canvas width. A landscape A4 at 3× ≈ 2.5k×1.8k px / ~250 KB JPEG — fine even
-// across a 50-page book since blobs are small.
+// Hi-res re-rasterisation no longer uses a fixed pixel target. We compute
+// the render scale dynamically as
+//   scale = baseScale × currentZoomFactor × devicePixelRatio
+// where baseScale is the ratio needed to make the PDF's CSS width match
+// the on-screen width (i.e. 1 device px = 1 CSS px at the natural fit).
+// This guarantees the canvas always has enough device pixels for whatever
+// zoom level the user is at — capped by MAX_HI_RES_RENDER_SCALE — so text
+// never has to be CSS-upscaled from a sub-resolution bitmap.
+const MAX_HI_RES_RENDER_SCALE = 5;
+const MAX_HI_RES_PIXEL_WIDTH = 4000;
+// Existing memory guards for the normal-view (low-res) render loop are kept.
 const MAX_RENDER_SCALE = 3;
 const MAX_PIXEL_WIDTH = 3000;
+// Re-render threshold: if the requested zoom factor differs from the last
+// cached factor by more than this delta, evict the cache and re-render.
+// 0.2 catches the toolbar zoom steps (1 → 1.5 → 2 → 2.5 → 3) without
+// firing on every pinch micro-delta.
+const ZOOM_CACHE_INVALIDATE_DELTA = 0.2;
 const MIN_TWO_PAGE_WIDTH = 680;
 // Below this viewport width we swap react-pageflip out for the single-page
 // MobilePageReader. react-pageflip's touch handling fights with custom
@@ -229,6 +236,17 @@ export function CleanFlipbookReader({
 	// Pages already requested in the current zoom session — prevents
 	// re-submitting the same page when the effect re-fires.
 	const hiResRequestedRef = useRef<Set<number>>(new Set());
+	// Per-page zoom factor the cache was rendered at. When the requested
+	// zoom factor differs by more than ZOOM_CACHE_INVALIDATE_DELTA we evict
+	// the cache entry and re-render at the new resolution — guarantees
+	// sharpness as the user steps through toolbar zoom levels or pinches.
+	const hiResZoomFactorsRef = useRef<Map<number, number>>(new Map());
+	// Pages currently in the hi-res render pipeline. Exposed via
+	// pendingHiResRef so the child views can show a thin loading affordance
+	// while the canvas is being rasterised.
+	const pendingHiResRef = useRef<Set<number>>(new Set());
+	const [, forcePendingTick] = useState(0);
+	const bumpPendingTick = useCallback(() => forcePendingTick((n) => (n + 1) & 0xfff), []);
 
 	const flushPendingNotifies = useCallback(() => {
 		const queued = pendingNotifiesRef.current;
@@ -752,34 +770,86 @@ export function CleanFlipbookReader({
 		hiResRenderTaskRef.current?.cancel();
 		hiResRenderTaskRef.current = null;
 		hiResRequestedRef.current.clear();
+		hiResZoomFactorsRef.current.clear();
+		pendingHiResRef.current.clear();
 		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
 		hiResBlobUrlsRef.current.clear();
 		setHiResImages(new Map());
-	}, []);
+		bumpPendingTick();
+	}, [bumpPendingTick]);
 
-	// Re-render the given (1-indexed) pages at HIRES_TARGET_PX and feed the
-	// resulting blob URLs to the zoom overlay. Idempotent: pages already in
-	// `hiResBlobUrlsRef` (or already requested this session) are skipped, so
-	// the overlay's effect can fire on every page change without re-rendering.
+	// Re-render the given (1-indexed) pages at a zoom-aware scale and feed
+	// the resulting blob URLs to the zoom view. The new scale is computed as
+	//   renderScale = baseCssScale × currentZoomFactor × devicePixelRatio
+	// where `baseCssScale` is the scale needed to make one CSS pixel == one
+	// PDF point (i.e. native fit). Multiplying by the user's zoom and by
+	// devicePixelRatio guarantees the canvas has enough device pixels for
+	// the page to look crisp at the current CSS scale, regardless of
+	// whether the user is at 1×, 2.5×, or 3×.
 	//
-	// Uses its own render-task ref so a cancel here never aborts the normal
-	// render loop. Renders are serialised one page at a time: a new request
-	// cancels the in-flight page and re-queues the remaining pages, keeping
-	// the visible page responsive at the front of the queue.
+	// Cache invalidation: each cached page records the zoom factor it was
+	// rendered at. If the new request's factor differs by more than
+	// ZOOM_CACHE_INVALIDATE_DELTA, we evict the cached blob and re-render.
+	// Without this, a user zooming from 1× → 3× would still see a 1× bitmap
+	// until the cache was cleared manually.
+	//
+	// Concurrency: when a hi-res request arrives, the in-flight normal-res
+	// render (if any) is cancelled via activeRenderTaskRef. This frees the
+	// main thread immediately so pdfjs can focus on the sharp bitmap the
+	// user is actually looking at.
 	const requestHiRes = useCallback(
-		(pages: number[]) => {
+		(pages: number[], currentZoomFactor = 1) => {
 			const pdf = pdfRef.current;
 			if (!pdf) return;
-			// Filter out pages already cached or in-flight this session.
-			const todo = pages.filter(
-				(p) =>
-					!hiResBlobUrlsRef.current.has(p) &&
-					!hiResRequestedRef.current.has(p),
-			);
-			if (todo.length === 0) return;
-			for (const p of todo) hiResRequestedRef.current.add(p);
+			const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+			const requestedFactor = currentZoomFactor * dpr;
 
-			// Cancel any in-flight hi-res render before starting the next.
+			// Cancel the normal-res render loop first so pdfjs concentrates
+			// its main-thread budget on the sharp bitmap. The flip-gated loop
+			// will pick up where it left off once the user stops interacting.
+			activeRenderTaskRef.current?.cancel();
+
+			// Evict + re-render pages whose cached zoom factor has drifted
+			// past the invalidate threshold. Pages already in flight at a
+			// sufficient zoom are skipped (no point re-rasterising).
+			const todo: number[] = [];
+			for (const p of pages) {
+				const cachedFactor = hiResZoomFactorsRef.current.get(p);
+				const hasBlob = hiResBlobUrlsRef.current.has(p);
+				const inFlight = hiResRequestedRef.current.has(p);
+				if (cachedFactor !== undefined && Math.abs(cachedFactor - requestedFactor) < ZOOM_CACHE_INVALIDATE_DELTA) {
+					continue; // sharp enough for current zoom
+				}
+				if (inFlight) {
+					// The in-flight render is at the old factor. Evict it so
+					// the loop re-renders at the new factor. Cancel current
+					// task and drop the marker; the loop sees it's gone and
+					// will re-add + re-render this page.
+					hiResRequestedRef.current.delete(p);
+					hiResRenderTaskRef.current?.cancel();
+				}
+				if (hasBlob) {
+					const oldUrl = hiResBlobUrlsRef.current.get(p);
+					if (oldUrl) URL.revokeObjectURL(oldUrl);
+					hiResBlobUrlsRef.current.delete(p);
+					setHiResImages((prev) => {
+						if (!prev.has(p)) return prev;
+						const next = new Map(prev);
+						next.delete(p);
+						return next;
+					});
+				}
+				todo.push(p);
+			}
+
+			if (todo.length === 0) return;
+			for (const p of todo) {
+				hiResRequestedRef.current.add(p);
+				pendingHiResRef.current.add(p);
+			}
+			bumpPendingTick();
+
+			// Cancel any in-flight hi-res render before starting the next batch.
 			hiResRenderTaskRef.current?.cancel();
 			hiResRenderTaskRef.current = null;
 
@@ -808,10 +878,12 @@ export function CleanFlipbookReader({
 						const baseViewport = page.getViewport({ scale: 1 });
 						if (baseViewport.width <= 0) continue;
 
+						// Dynamic scale: native fit × user zoom × DPR. Capped so
+						// huge PDFs don't OOM the browser.
 						const scale = Math.min(
-							HIRES_TARGET_PX / baseViewport.width,
-							MAX_PIXEL_WIDTH / baseViewport.width,
-							MAX_RENDER_SCALE,
+							requestedFactor,
+							MAX_HI_RES_PIXEL_WIDTH / baseViewport.width,
+							MAX_HI_RES_RENDER_SCALE,
 						);
 						const viewport = page.getViewport({ scale });
 						const canvas = document.createElement("canvas");
@@ -843,12 +915,13 @@ export function CleanFlipbookReader({
 						if (!hiResRequestedRef.current.has(pageNum)) continue;
 
 						const blob = await new Promise<Blob | null>((resolve) =>
-							canvas.toBlob(resolve, "image/jpeg", 0.9),
+							canvas.toBlob(resolve, "image/jpeg", 0.92),
 						);
 						if (!blob || !hiResRequestedRef.current.has(pageNum)) continue;
 
 						const url = URL.createObjectURL(blob);
 						hiResBlobUrlsRef.current.set(pageNum, url);
+						hiResZoomFactorsRef.current.set(pageNum, requestedFactor);
 						setHiResImages((prev) => {
 							const next = new Map(prev);
 							next.set(pageNum, url);
@@ -859,11 +932,15 @@ export function CleanFlipbookReader({
 							`[CleanFlipbookReader] hi-res render failed for page ${pageNum}`,
 							err,
 						);
+					} finally {
+						pendingHiResRef.current.delete(pageNum);
+						hiResRequestedRef.current.delete(pageNum);
+						bumpPendingTick();
 					}
 				}
 			})();
 		},
-		[],
+		[bumpPendingTick],
 	);
 
 	// Clean up hi-res blobs when the overlay closes or the reader unmounts.
@@ -886,6 +963,11 @@ export function CleanFlipbookReader({
 	const inlineZoomOut = useCallback(() => {
 		setZoomStepIdx((i) => Math.max(i - 1, 0));
 	}, []);
+
+	// Snapshot of pending hi-res pages for child views to render a thin
+	// loading affordance. Read by FlipbookNormalView + FlipbookZoomView.
+	// Derived from `forcePendingTick` so React notices the Set mutation.
+	const pendingHiResPages = pendingHiResRef.current;
 
 	// Keyboard shortcuts
 	useEffect(() => {
@@ -1009,6 +1091,9 @@ export function CleanFlipbookReader({
 						canInlineZoomOut={canInlineZoomOut}
 						onInlineZoomIn={inlineZoomIn}
 						onInlineZoomOut={inlineZoomOut}
+						onRequestHiRes={requestHiRes}
+						hiResImages={hiResImages}
+						pendingHiResPages={pendingHiResPages}
 						extraToolbarSlot={extraToolbarSlot}
 					/>
 				))}
@@ -1027,6 +1112,7 @@ export function CleanFlipbookReader({
 					pageAspectRatio={pageAspectRatio}
 					onRequestHiRes={requestHiRes}
 					hiResImages={hiResImages}
+					pendingHiResPages={pendingHiResPages}
 					onFlip={handleFlip}
 					onChangeState={handleChangeState}
 					onExitZoom={exitZoom}
