@@ -222,8 +222,8 @@ const ZoomFlipPage = memo(
 						decoding="async"
 					/>
 				) : (
-					<div className="flex h-full w-full items-center justify-center bg-white">
-						<Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+					<div className="flex h-full w-full items-center justify-center bg-[#444]/80">
+						<Loader2 className="h-6 w-6 animate-spin text-white/40" />
 					</div>
 				)}
 			</div>
@@ -750,14 +750,16 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	);
 
 	// Ask the parent for a high-resolution re-rasterisation of the pages
-	// currently in view whenever the zoom level crosses the crisp threshold.
-	// Only the visible spread (1 or 2 pages) is requested — cheap even on
-	// thick books. Re-runs when the page changes (flip) or spread toggles.
+	// currently in view. Fires on overlay mount (scale starts at 1.0) even when
+	// `pageImages` still has null entries — requestHiRes rasterises directly from
+	// the PDF so the overlay isn't stuck on spinners while background rendering
+	// catches up. Re-runs when zoom crosses the crisp threshold, on page flip,
+	// or when spread toggles.
 	// `hiResImages` is intentionally NOT a dependency: the parent's
 	// onRequestHiRes is idempotent (skips pages already cached), so including
 	// it would just re-fire the (no-op) request every time a render resolves.
 	useEffect(() => {
-		if (scale <= HIRES_ZOOM_THRESHOLD) return;
+		if (scale < HIRES_ZOOM_THRESHOLD) return;
 		// `currentPage` is 0-indexed; parent expects 1-indexed page numbers.
 		const visiblePages = isTwoPage
 			? [currentPage + 1, currentPage + 2]

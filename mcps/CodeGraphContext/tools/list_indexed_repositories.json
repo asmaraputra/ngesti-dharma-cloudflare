@@ -1,0 +1,8 @@
+{
+  "name": "list_indexed_repositories",
+  "description": "List all indexed repositories.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  }
+}

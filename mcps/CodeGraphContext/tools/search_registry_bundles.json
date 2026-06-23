@@ -1,0 +1,16 @@
+{
+  "name": "search_registry_bundles",
+  "description": "Search registry bundles.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "unique_only": {
+        "type": "boolean",
+        "default": false
+      }
+    }
+  }
+}

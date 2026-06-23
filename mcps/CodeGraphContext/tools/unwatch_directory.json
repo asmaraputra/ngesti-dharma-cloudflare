@@ -1,0 +1,15 @@
+{
+  "name": "unwatch_directory",
+  "description": "Stop watching a directory.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "repo_path"
+    ]
+  }
+}

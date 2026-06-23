@@ -1,0 +1,16 @@
+{
+  "name": "delete_repository",
+  "description": "Delete a repository from the graph.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "The path of the repository to delete."
+      }
+    },
+    "required": [
+      "repo_path"
+    ]
+  }
+}

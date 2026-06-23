@@ -182,6 +182,9 @@ export function CleanFlipbookReader({
 	// landscape PDFs automatically.
 	const [pageAspectRatio, setPageAspectRatio] = useState(DEFAULT_PAGE_RATIO);
 
+	// Ref to track the previous initialPage so we can detect prop changes.
+	const prevInitialPageRef = useRef(initialPage);
+
 	const flipBookRef = useRef<FlipBookHandle>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const blobUrlsRef = useRef<Map<number, string>>(new Map());
@@ -346,6 +349,17 @@ export function CleanFlipbookReader({
 		[],
 	);
 
+	// Sync currentPage whenever initialPage changes (e.g. user navigates to a
+	// different book while the reader stays mounted). useState only applies the
+	// initial value once; without this sync the reader would open at the wrong
+	// page or attempt to flip beyond the new book's page count.
+	useEffect(() => {
+		if (initialPage !== prevInitialPageRef.current) {
+			prevInitialPageRef.current = initialPage;
+			setCurrentPage(initialPage);
+		}
+	}, [initialPage]);
+
 	// Observe container size for responsive layout.
 	// Debounced via rAF batching so rapid resize events don't cascade re-renders
 	// into the flipbook during a flip animation (primary jitter source).
@@ -415,9 +429,24 @@ export function CleanFlipbookReader({
 		// Reset the imperative page registry alongside state.
 		pageImagesRef.current = [];
 
-		// Revoke any leftover URLs from previous load
+		// Revoke any leftover low-res URLs from previous load.
 		blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
 		blobUrlsRef.current.clear();
+
+		// Revoke hi-res blob URLs from the previous book session. These are only
+		// cleaned up by clearHiRes() on exit-zoom / unmount — but when the user
+		// switches books without closing the overlay the hi-res blobs from the
+		// old book would linger until unmount, leaking up to ~4000px JPEGs.
+		hiResRenderTaskRef.current?.cancel();
+		hiResRenderTaskRef.current = null;
+		hiResRequestedRef.current.clear();
+		hiResZoomFactorsRef.current.clear();
+		pendingHiResRef.current.clear();
+		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+		hiResBlobUrlsRef.current.clear();
+		setHiResImages(new Map());
+		// Close the overlay so it doesn't reopen over a half-loaded book.
+		setIsZoomed(false);
 
 		(async () => {
 			try {
@@ -449,12 +478,16 @@ export function CleanFlipbookReader({
 				if (cancelled) return;
 
 				const total = pdf.numPages;
+				if (total === 0) throw new Error("PDF has no pages");
 				setNumPages(total);
 				setPageImages(Array<string | null>(total).fill(null));
 				pageImagesRef.current = Array<string | null>(total).fill(null);
 
 				let lastProgressPercent = 0;
 				const updateProgress = (current: number) => {
+					// Guard against a corrupt PDF that somehow reports 0 pages after the
+					// check above (belt-and-suspenders — avoids NaN in renderProgress).
+					if (total === 0) return;
 					const percent = Math.round((current / total) * 100);
 					if (percent === lastProgressPercent) return;
 					lastProgressPercent = percent;
@@ -685,7 +718,12 @@ export function CleanFlipbookReader({
 		return () => {
 			cancelled = true;
 		};
-	}, [currentPage, isMobileViewport, numPages, notifyPage]);
+	// `pdfUrl` is included so the effect re-runs when the book changes even if
+	// numPages and currentPage happen to be identical across books. Without it,
+	// renderPageRef.current is null during the new load and the effect bails
+	// early, leaving pages around currentPage unrendered until the user flips.
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [currentPage, isMobileViewport, numPages, notifyPage, pdfUrl]);
 
 	const handleFlip = useCallback(
 		(page: number) => {

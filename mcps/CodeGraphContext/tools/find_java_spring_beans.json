@@ -1,0 +1,23 @@
+{
+  "name": "find_java_spring_beans",
+  "description": "Find Spring beans.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "stereotype": {
+        "type": "string",
+        "enum": [
+          "CONTROLLER",
+          "REST_CONTROLLER",
+          "SERVICE",
+          "REPOSITORY",
+          "COMPONENT",
+          "CONFIGURATION"
+        ]
+      },
+      "repo_path": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "add_code_to_graph",
+  "description": "Performs a one-time scan of a local folder to add its code to the graph. Ideal for indexing libraries, dependencies, or projects not being actively modified. Returns a job ID for background processing.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "Path to the repository root"
+      },
+      "is_dependency": {
+        "type": "boolean",
+        "description": "Whether this code is a dependency.",
+        "default": false
+      }
+    },
+    "required": [
+      "repo_path"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "watch_directory",
+  "description": "Continuously monitors a directory and keeps graph updated.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "repo_path": {
+        "type": "string",
+        "description": "Path to repository root"
+      }
+    },
+    "required": [
+      "repo_path"
+    ]
+  }
+}

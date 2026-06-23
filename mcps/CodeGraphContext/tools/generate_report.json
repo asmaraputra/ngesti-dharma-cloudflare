@@ -1,0 +1,28 @@
+{
+  "name": "generate_report",
+  "description": "Generate codegraph report.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "output_path": {
+        "type": "string"
+      },
+      "include_java": {
+        "type": "boolean",
+        "default": false
+      },
+      "god_node_limit": {
+        "type": "integer",
+        "default": 15
+      },
+      "complexity_limit": {
+        "type": "integer",
+        "default": 15
+      },
+      "cross_module_limit": {
+        "type": "integer",
+        "default": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "list_jobs",
+  "description": "List all background jobs and their current status.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  }
+}

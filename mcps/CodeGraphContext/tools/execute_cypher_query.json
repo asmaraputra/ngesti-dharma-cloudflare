@@ -1,0 +1,16 @@
+{
+  "name": "execute_cypher_query",
+  "description": "Run a read-only Cypher query against the code graph.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "cypher_query": {
+        "type": "string",
+        "description": "The Cypher query to execute"
+      }
+    },
+    "required": [
+      "cypher_query"
+    ]
+  }
+}

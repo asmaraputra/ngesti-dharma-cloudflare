@@ -16,6 +16,21 @@ React frontend on Cloudflare Workers (Hono) + Tailwind CSS v3 + shadcn/ui + Zust
 - ✅ Put explanations in commit messages
 - ✅ Update `README.md` ONLY for new features or setup changes
 
+### ✅ Exceptions — root-level reference docs (approved)
+
+Three root-level files are maintained as the single source of truth for project context. They are **not** covered by the "no documentation files" rule above and must be kept in sync as the project evolves:
+
+| File | Purpose | When to update |
+|------|---------|----------------|
+| `ARCHITECTURE.md` | Stack, folder structure, data flow (FE↔BE), auth flow, book reader engine, PWA/offline, security layers, deployment | On new major module, new API route group, new binding/service, auth flow change, or new state store |
+| `SCHEMA.md` | All D1 tables (columns, types, constraints, indexes), R2 storage layout, migration history | On every new migration (`migrations/schema/*.sql`) or R2 key-prefix change |
+| `CHANGELOG.md` | Versioned changelog following Keep a Changelog format | On every shipped change — one entry per change under `[Unreleased]`, then moved under a new versioned section on release |
+
+**Rules for these files:**
+- Do **not** rename, move, or split them further (no `*_SUMMARY.md` / `*_partN.md` derivatives).
+- Other agents and humans rely on them as the entry point — read them first before answering questions about the project.
+- Keep entries terse, factual, and reference file paths/line numbers where useful.
+
 ### 🔴 DO NOT RUN DEV SERVER
 **Never execute these:**
 ```

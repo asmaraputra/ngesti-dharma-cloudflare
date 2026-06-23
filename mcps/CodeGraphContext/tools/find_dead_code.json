@@ -1,0 +1,19 @@
+{
+  "name": "find_dead_code",
+  "description": "Find potentially unused functions.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "exclude_decorated_with": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "default": []
+      },
+      "repo_path": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "find_most_complex_functions",
+  "description": "Find most complex functions.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "limit": {
+        "type": "integer",
+        "default": 10
+      },
+      "repo_path": {
+        "type": "string"
+      }
+    }
+  }
+}
