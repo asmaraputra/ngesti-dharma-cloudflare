@@ -2,6 +2,8 @@
 
 React frontend on Cloudflare Workers (Hono) + Tailwind CSS v3 + shadcn/ui + Zustand.
 
+**Before architecture or schema questions:** read `ARCHITECTURE.md` and `SCHEMA.md` first — do not duplicate their content here.
+
 ## ⚠️ CRITICAL RULES — MUST FOLLOW
 
 ### 🔴 NO DOCUMENTATION FILES — NEVER!
@@ -57,6 +59,8 @@ vite
 | DB import | `bun run db:import` |
 | DB pull (prod → local) | `bun run db:pull` (lihat [Sinkronisasi data](#sinkronisasi-data-production--lokal)) |
 
+Deploy workflow detail → `ARCHITECTURE.md` § Deployment Flow. Never use `wrangler deploy` directly.
+
 ## Sinkronisasi Data (Production → Lokal)
 
 `bun run db:pull` menarik konten production ke environment lokal (arah **kebalikan** dari `db:export`/`db:import`). Berguna saat dev lokal ketinggalan dari production, mis. admin menambah buku baru di production dan Anda ingin melihatnya secara lokal.
@@ -97,92 +101,59 @@ bun run test -- --run # → all tests pass
 - For UI changes: manual QA on device or DevTools (dev server is forbidden)
 - For logic changes: failing test first, then fix makes it pass
 
+## Git Workflow
+
+```bash
+git checkout main
+git pull
+git checkout -b feature/<slug>   # or fix/<slug>
+```
+
+1. Run `bun lint` before every commit
+2. Force pushes only on feature branches: `git push --force-with-lease`
+3. Atomic commits with prefixes: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`
+
 ---
 
-## Project Layout
+## Deep Reference (read on demand)
 
-```
-src/                          → React frontend
-├─ components/books/          → Flipbook reader components (see architecture below)
-├─ components/blog/           → Blog components (CommentSection, etc.)
-├─ components/admin/          → Admin UI (MobilePreview, editors)
-├─ components/ui/             → shadcn/ui primitives
-├─ lib/                       → Shared logic (offline-books, book-progress, image-transform)
-├─ hooks/                     → Custom React hooks
-├─ pages/                     → Route components
-└─ sw.ts                      → Service worker (Workbox injectManifest)
+| Topic | Source |
+|-------|--------|
+| Folder structure, stack versions | `ARCHITECTURE.md` § Stack Overview, § Folder Structure |
+| FE/BE data flow, auth, images | `ARCHITECTURE.md` § Frontend Data Flow … § Image URL Flow |
+| Book reader engine, PWA/offline | `ARCHITECTURE.md` § Book Reader … § Offline Reading & PWA |
+| D1 tables, R2 keys, migrations | `SCHEMA.md` |
+| State management rules | `ARCHITECTURE.md` § State Management Rules |
 
-worker/                       → Hono backend (Cloudflare Workers)
-├─ index.ts                   → App entry, CORS, SPA fallback, security headers
-├─ middleware/auth.ts         → Session + CSRF middleware
-├─ core-utils.ts              → verifyImageMagicBytes, sanitizeHtml
-└─ routes/                    → API route files
+**Book reader agent work:** read `ARCHITECTURE.md` § Book Reader first; operational traps live in [Known Gotchas](#known-gotchas) below (react-pageflip, FlipbookZoomView, Offline & PWA).
 
-shared/                       → Shared TypeScript interfaces
-migrations/                   → D1 SQL migrations (0001–0010+)
-scripts/                      → Deploy & utility scripts
-```
+## CodeGraphContext MCP (token-efficient analysis)
 
-## Book Reader Architecture
+This repo is indexed in **CodeGraphContext** (`ladybugdb`). The graph is **not** auto-loaded — call MCP tools **before** reading large files or launching broad explore subagents.
 
-**Engine switch (in `CleanFlipbookReader.tsx`):**
+**Prefer CGC when:**
+- Tracing callers/callees or module dependencies
+- Finding where a symbol is defined or used
+- Scoping impact before a refactor or bugfix
+- Locating high-complexity hotspots (`CleanFlipbookReader`, reader routes, etc.)
 
-```
-containerSize.width < 768  →  MobilePageReader  (single-page, pinch-zoom, pan)
-containerSize.width >= 768 →  FlipbookNormalView (react-pageflip, two-page spread)
-                              + FlipbookZoomView  (overlay, desktop only)
-```
+**Primary tools** (server: `CodeGraphContext`):
 
-### Key files
-
-| File | Purpose |
+| Tool | Use for |
 |------|---------|
-| `CleanFlipbookReader.tsx` | Orchestrator: PDF load, render pipeline, engine switch, blob URL management |
-| `FlipbookNormalView.tsx` | Desktop reader: `HTMLFlipBook` + toolbar + subscription pattern (`PageImageRegistry`) |
-| `FlipbookZoomView.tsx` | Desktop zoom overlay: own `HTMLFlipBook`, drag-to-pan, Ctrl+wheel zoom |
-| `MobilePageReader.tsx` | Mobile reader: single `<img>`, pointer events, pinch-zoom + pan + double-tap |
-| `mobile-gesture.ts` | Pure functions: `clampScale`, `clampPan`, `adjustPanForScale`, `nextDoubleTapScale` (unit-tested) |
+| `analyze_code_relationships` | `find_callers`, `find_callees`, `find_importers`, `call_chain` |
+| `find_code` | Symbol / string search with ranked hits |
+| `find_most_complex_functions` | Prioritize review targets |
+| `find_dead_code` | Unused symbols after refactors |
 
-### Unused dependencies (removed)
+**Token-saving workflow:**
+1. CGC query first → get file path + function name.
+2. `Read` only the matched file/line range — not whole directories.
+3. Full-file read only when editing or CGC result is ambiguous.
 
-Three.js dependencies (`three`, `@react-three/fiber`, `@react-three/drei`) and several other packages were removed alongside the dead code above — they were never imported anywhere in the codebase.
-
-### Jitter-prevention patterns (CleanFlipbookReader)
-
-- **Subscription pattern (`PageImageRegistry`)**: `FlipPage` self-manages `src` via `subscribe()`. `pageImages` state only drives zoom overlay + gating, never flows into `HTMLFlipBook` children → prevents mid-flip layout shift.
-- **Flip-activity gate (`isFlippingRef`)**: listen `onChangeState` from page-flip, pause render loop while state ≠ `'read'`, cancel in-flight pdfjs render via `activeRenderTaskRef.current?.cancel()`.
-- **Post-flip flush**: queued subscriber notifications spread over `requestAnimationFrame` batches (4/frame), not burst at once.
-
-### MobilePageReader gesture model
-
-- `clampPan` must receive the **image's rendered bounding box** (`imgRef.getBoundingClientRect()`), NOT the stage size — `<img>` uses `object-contain` so its actual bbox < stage in at least one axis.
-- `nextDoubleTapScale` uses `SCALE_EPSILON` (1e-6) tolerance for floating-point comparisons after zoom-button resets.
-- Page navigation: **buttons only** (no swipe) — prevents gesture conflicts between pinch/pan and page changes.
+**Keep index fresh:** after major refactors or new modules, run `cgc index` (retry if `ladybugdb` lock Error 33 — close other CGC processes first). Tool descriptors live in `mcps/CodeGraphContext/`.
 
 ---
-
-## Tech Stack
-
-| Layer | Technology | Version |
-|-------|-----------|---------|
-| Frontend framework | React | 18.3.1 |
-| Routing | React Router | v6.30 |
-| Server state | TanStack Query | v5 |
-| Client state | Zustand | v5 |
-| UI components | shadcn/ui (Radix UI) | — |
-| Animations | Framer Motion | v12 |
-| Styling | Tailwind CSS | v3.4 (V3 only — V4 not compatible) |
-| Forms | React Hook Form v7 + Zod | — |
-| Flipbook | react-pageflip | — |
-| PDF rendering | pdfjs-dist | — |
-| Service worker | Workbox injectManifest + vite-plugin-pwa | — |
-| Backend | Hono on Cloudflare Workers | v4.8+ |
-| Database | Cloudflare D1 (SQLite) | — |
-| File storage | Cloudflare R2 (binding: `R2_IMAGES`) | — |
-| AI | Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct`) | — |
-| Comments | Disqus (`disqus-react`) | — |
-| Rich text editor | TinyMCE | — |
-| Package manager | Bun | — |
 
 ## Development Patterns
 
@@ -221,40 +192,6 @@ Three.js dependencies (`three`, `@react-three/fiber`, `@react-three/drei`) and s
 - Responsive padding: `px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48` (never fixed units like `px-[5cm]`)
 - Body text on light backgrounds: `text-gray-700`
 
-## Git Workflow
-
-```bash
-git checkout main
-git pull
-git checkout -b feature/<slug>   # or fix/<slug>
-```
-
-1. Run `bun lint` before every commit
-2. Force pushes only on feature branches: `git push --force-with-lease`
-3. Atomic commits with prefixes: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`
-
-## Deployment
-
-⚠️ Never use `wrangler deploy` directly. Use version-based workflow:
-
-### Code-only deploy (recommended)
-
-```bash
-bun run deploy:code       # Windows (PowerShell)
-bun run deploy:code:sh    # Linux/Mac
-```
-
-### Deploy with data sync
-
-Use when articles or gallery images changed locally:
-
-```bash
-bun run deploy:full:win   # Windows
-bun run deploy:full       # Linux/Mac
-```
-
-Data sync **appends** to production D1 (doesn't replace). Duplicate IDs will error — that's expected. For updating existing content, use the admin panel.
-
 ## External Services
 
 | Service | Config Location | Notes |
@@ -274,7 +211,7 @@ Data sync **appends** to production D1 (doesn't replace). Duplicate IDs will err
 
 ## Security Patterns (Worker)
 
-Established during the v0.8.1 security audit. Deviating from these re-introduces audited bug classes.
+Established during the v0.8.1 security audit. Deviating from these re-introduces audited bug classes. Summary table → `ARCHITECTURE.md` § Security Layers.
 
 ### Auth on mutating routes
 All `POST/PUT/PATCH/DELETE` under `/api/v1/*` must use `requireAuthCompat` from `worker/middleware/auth.ts`. Enforces session validation + CSRF Origin/Referer check (mutating method + wrong Origin → 403).
@@ -319,6 +256,7 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 - **`react-pageflip` must NOT be split into its own vendor chunk** in `vite.config.ts → manualChunks` — triggers Rollup TDZ error. Safe to chunk: `vendor-react`, `vendor-radix`, `vendor-query`, `vendor-motion`, `vendor-pdf`, `vendor-image-compression`
 - **`bun run dev:all` port 9229 conflict**: fixed via `cloudflare({ inspectorPort: false })` in `vite.config.ts`
 - **PWA dev mode disabled**: `vite-plugin-pwa` has `devOptions.enabled: false` — SW only in production/preview builds
+- **Three.js removed** — do not re-add `three` / `@react-three/fiber` / `@react-three/drei`; dead code was deleted
 
 ### Database
 
