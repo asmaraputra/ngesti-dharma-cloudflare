@@ -1,0 +1,392 @@
+# Design System — Pura Ngesti Dharma
+
+Single source of truth for brand identity, design tokens, information architecture, motion language, and SEO baseline. Read this before any design or UI work.
+
+## Contents
+
+1. [Brand Tokens](#brand-tokens)
+2. [Information Architecture](#information-architecture)
+3. [Patterns to Preserve](#patterns-to-preserve)
+4. [Motion Language](#motion-language)
+5. [SEO Baseline](#seo-baseline)
+6. [Dial Readings](#dial-readings)
+7. [Known Issues](#known-issues)
+
+---
+
+## Brand Tokens
+
+### Colors — Tailwind Brand Tokens (`tailwind.config.js`)
+
+| Token | Hex | Usage |
+|-------|-----|-------|
+| `brand-background` | `#F9F5EE` | Body background (warm beige) |
+| `brand-surface` | `#FFFCF6` | Cards, panels, header on scroll |
+| `brand-surface-muted` | `#F2E9D9` | Alt section background |
+| `brand-text` | `#231C15` | Body text (charcoal-brown) |
+| `brand-text-muted` | `#65574B` | Secondary text |
+| `brand-primary` | `#780000` | Deep maroon — cultural maximalist |
+| `brand-primary-hover` | `#5E0000` | Maroon hover |
+| `brand-accent` | `#B88A1F` | Gold/saffron — CTA, links, ornaments |
+| `brand-accent-hover` | `#9B7317` | Gold hover |
+| `brand-saffron` | `#C26A1B` | Padma ornament, dividers |
+| `brand-deep` | `#4A0A0A` | Immersive maroon panel |
+| `brand-ink` | `#780000` | Alias for `brand-primary` |
+
+### Colors — CSS Variables (`src/index.css`)
+
+| Variable | HSL | Maps to |
+|----------|-----|---------|
+| `--background` | `60 33% 96%` | Beige (shadcn `background`) |
+| `--foreground` | `0 0% 13%` | Charcoal (shadcn `foreground`) |
+| `--primary` | `45 68% 52%` | Gold (shadcn `primary`) |
+| `--primary-foreground` | `0 0% 13%` | Charcoal on gold |
+| `--ring` | `45 68% 52%` | Focus ring (gold) |
+| `--radius` | `0.5rem` | Base border radius |
+| `--muted` | `0 0% 96.1%` | Muted background |
+| `--muted-foreground` | `0 0% 45.1%` | Muted text |
+| `--border` | `0 0% 89.8%` | Border color |
+| `--card` | `0 0% 100%` | Card background |
+| `--destructive` | `0 84.2% 60.2%` | Error/destructive |
+
+**Dark mode**: `.dark` variables defined but `ThemeProvider` is locked to `light` (`defaultTheme="light"`, `enableColorScheme={false}`).
+
+### Typography
+
+| Stack | Font Family | Usage |
+|-------|-------------|-------|
+| `font-sans` (body) | Lora, Georgia, Cambria, Times New Roman, serif | All body text, UI labels |
+| `font-display` | Cormorant Garamond, Playfair Display, Georgia, serif | Headings, logo, section titles |
+| `font-mono` | JetBrains Mono, Fira Code, Consolas, monospace | Code blocks only |
+
+Body: `line-height: 1.6`, `font-feature-settings: "kern", "liga"`, `text-rendering: optimizeLegibility`.
+
+### Custom Font Sizes
+
+| Token | Size | Line Height | Letter Spacing |
+|-------|------|-------------|----------------|
+| `text-2xs` | 0.625rem | 0.75rem | — |
+| `text-3xl` | 1.875rem | 2.25rem | -0.02em |
+| `text-4xl` | 2.25rem | 2.5rem | -0.02em |
+| `text-5xl` | 3rem | 1.1 | -0.02em |
+| `text-6xl` | 3.75rem | 1.1 | -0.02em |
+| `text-7xl` | 4.5rem | 1.1 | -0.02em |
+| `text-8xl` | 6rem | 1 | -0.03em |
+| `text-9xl` | 8rem | 1 | -0.03em |
+
+### Radii
+
+| Token | Value |
+|-------|-------|
+| `--radius` | `0.5rem` (shadcn base) |
+| `rounded-sm` | `calc(var(--radius) - 4px)` |
+| `rounded-md` | `calc(var(--radius) - 2px)` |
+| `rounded-lg` | `var(--radius)` |
+| `rounded-4xl` | `2rem` |
+| `rounded-5xl` | `2.5rem` |
+
+### Spacing
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| `spacing-18` | 4.5rem | Large section gap |
+| `spacing-72` | 18rem | Max sidebar width |
+| `spacing-84` | 21rem | |
+| `spacing-96` | 24rem | |
+| `spacing-128` | 32rem | |
+| `spacing-touch` | 44px | Min touch target |
+| `min-h-touch` | 44px | Button min height |
+| `min-w-touch` | 44px | Button min width |
+
+### Container
+
+Single source: `src/components/Container.tsx`
+
+```
+px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48
+```
+
+Always use `<Container>` — never re-type padding per section.
+
+### Background Treatment
+
+Body uses layered radial gradients (gold + maroon) with `background-attachment: fixed`:
+
+```css
+background-image:
+  radial-gradient(circle at 12% -8%, rgba(184, 138, 31, 0.14), transparent 40%),
+  radial-gradient(circle at 92% 0%, rgba(120, 0, 0, 0.06), transparent 34%),
+  linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
+```
+
+Falls back to `scroll` on screens < 1366px wide.
+
+---
+
+## Information Architecture
+
+### Page Tree & Routes (`src/main.tsx`)
+
+| Route | Page | Layout |
+|-------|------|--------|
+| `/` | HomePage | Public (header + footer) |
+| `/blog` | BlogPage | Public |
+| `/blog/:slug` | ArticlePage | Public |
+| `/gallery` | GalleryPage | Public |
+| `/buku` | BooksPage | Public |
+| `/buku/offline` | OfflineBooksPage | Public |
+| `/buku/:slug` | BookReaderPage | Immersive (no header/footer) |
+| `/about` | AboutPage | Public |
+| `/admin/login` | AdminLoginPage | Public |
+| `/admin/` | AdminDashboardPage | Protected + admin layout |
+| `/admin/dashboard` | AdminDashboardPage | Protected + admin layout |
+| `/admin/new-article` | ArticleEditorPage | Protected + admin layout |
+| `/admin/edit-article/:slug` | ArticleEditorPage | Protected + admin layout |
+| `/admin/gallery` | AdminGalleryPage | Protected + admin layout |
+| `/admin/books` | AdminBooksPage | Protected + admin layout |
+| `/admin/analytics` | AdminAnalyticsPage | Protected + admin layout |
+
+### Navigation Labels (`src/components/SiteHeader.tsx`)
+
+These labels **must not change** without explicit approval:
+
+| Label | Route |
+|-------|-------|
+| Home | `/` |
+| Blog | `/blog` |
+| Gallery | `/gallery` |
+| Buku | `/buku` |
+| About | `/about` |
+
+### Header Behavior
+
+- Sticky, hides on scroll-down, shows on scroll-up
+- On scroll > 10px: background blur + border + shadow
+- Mobile: Sheet (drawer) with `text-xl` nav links
+- Active link: `bg-brand-accent/15 text-brand-text font-semibold`
+- Site icon via Cloudflare Image Transform: `Icon-Site-Gold.png`
+
+### Footer (`src/components/SiteFooter.tsx`)
+
+- Logo + tagline: "Menjaga tradisi, merawat spiritualitas."
+- Social: Twitter/X, Instagram, Facebook (inline SVG, no brand icon lib)
+- Contact: address, `sekretariat@ngesti-dharma.com`, Google Maps link
+- Copyright: dynamic year
+
+### Immersive Mode
+
+`/buku/:slug` and `/admin/*` bypass `SiteHeader` and `SiteFooter` (see `RootLayout.tsx` `isImmersive`).
+
+### Conversion Paths
+
+1. **Home -> About**: Hero CTA "Pelajari Lebih Lanjut" -> `/about`
+2. **Home -> Article**: Section "Artikel & Wawasan" -> `/blog/:slug`
+3. **Home -> Gallery**: Masonry preview -> lightbox -> "Lihat Galeri Selengkapnya" -> `/gallery`
+4. **Home -> Location**: Map section -> "Buka Rute di Google Maps"
+5. **Home -> Buku**: "Pustaka Digital" section (compact thumbnail grid) -> `/buku`
+
+---
+
+## Patterns to Preserve
+
+### A. Padma (Lotus) Ornament
+
+The 8-petal lotus motif is the **signature visual identity** of this site. It appears in:
+
+- **`SectionHeading`** (`src/components/SectionHeading.tsx`): Small lotus SVG flanked by `bg-brand-saffron/50` lines under heading text
+- **`OrnamentalDivider`** (`src/components/OrnamentalDivider.tsx`):
+  - `variant="ornate"`: Full lotus mandala (32x32 viewBox) with outer 8 petals, inner diamond ring, centre circle
+  - `variant="simple"`: Diamond + line pattern
+
+### B. Hero Sunrise
+
+- Homepage hero: `Sunrise-NgestiDharma.webp` from R2
+- Preloaded with `fetchpriority="high"` via Vite preload tag
+- Responsive srcset via Cloudflare Image Transformations
+- Hero text: `font-display`, `text-7xl/8xl/9xl`, motion fade-in-up
+- Tagline voice: puitis, formal Indonesian
+
+### C. Masonry Gallery Grid
+
+- Custom 12-column grid with 7 asymmetric tile positions (`HOME_GALLERY_MASONRY` in `HomePage.tsx`)
+- Click -> lazy-loaded `HomeLightbox`
+- Pattern is dynamic and non-generic — preserve
+
+### D. Copy Voice
+
+- **Headings/taglines**: Formal-puitis Indonesian ("Menjaga Api Spiritualitas, Merawat Warisan Budaya")
+- **UI labels**: Casual Indonesian ("Muat Lebih Banyak", "Pelajari Lebih Lanjut", "Coba Lagi")
+- **Cultural vocabulary**: "Dharma", "Ida Sang Hyang Widhi Wasa", "Satya", "Dana", "Bhakti", "gotong royong"
+
+### E. OptimizedImage + Cloudflare Transform
+
+- All images through `OptimizedImage` (`src/components/OptimizedImage.tsx`)
+- Auto format (AVIF/WebP), responsive srcset, lazy loading, blur placeholder
+- Priority images: eager load + `fetchpriority="high"` (lowercase for React 18)
+- Fallback timeout: 3s (priority) / 8s (lazy)
+- Max retries: 2
+
+### F. Section Heading Pattern
+
+```tsx
+<SectionHeading as="h2" center decorated>
+  Heading Text
+</SectionHeading>
+```
+
+- Default: `text-4xl md:text-5xl font-display text-brand-text mb-3 tracking-tight leading-[1.06]`
+- Padma ornament auto-appended when `decorated=true`
+
+---
+
+## Motion Language
+
+All motion defined in `src/lib/motion.ts`. **Do not introduce new motion patterns** without updating this file.
+
+| Export | Type | Details |
+|--------|------|---------|
+| `entranceTransition` | `Transition` | `{ duration: 0.6, ease: 'easeOut' }` — global standard |
+| `fadeUp` | Variants | `opacity 0->1, y 20->0, viewport once, amount 0.25` |
+| `fadeDown` | Variants | `opacity 0->1, y -20->0, viewport once, amount 0.3` |
+| `staggerContainer` | Variants | `staggerChildren: 0.1` |
+| `staggerItem` | Variants | `y 20->0, opacity 0->1, duration 0.5, easeOut` |
+
+### Rules
+
+- Duration: always 600ms for entrances, 500ms for stagger items
+- Easing: `easeOut` only (no spring, no custom bezier unless approved)
+- Viewport: `once: true` — animations do not replay on scroll-back
+- Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
+
+### Custom Animations (`tailwind.config.js`)
+
+| Name | Duration | Usage |
+|------|----------|-------|
+| `fade-in` | 0.6s ease-out | Generic |
+| `fade-in-up` | 0.8s cubic-bezier(0.16,1,0.3,1) | Hero entrance |
+| `slide-up` | 0.4s ease-out | |
+| `scale-in` | 0.3s ease-out | |
+| `shimmer` | 2s infinite | Skeleton loaders |
+| `glow` | 2s ease-in-out infinite | Widget accent |
+| `float` | 4s ease-in-out infinite | Widget accent |
+| `marquee` | 30s linear infinite | (if used) |
+
+---
+
+## SEO Baseline
+
+### Configuration (`src/lib/seo-config.ts`)
+
+| Constant | Value |
+|----------|-------|
+| `SITE_URL` | `https://ngesti-dharma.com` |
+| `SITE_NAME` | `Pura Ngesti Dharma` |
+| `TITLE_SUFFIX` | ` — Pura Ngesti Dharma` (em-dash) |
+| `DEFAULT_DESCRIPTION` | "Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami." |
+| `DEFAULT_OG_IMAGE` | `https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp` |
+| `DEFAULT_LOCALE` | `id_ID` |
+
+### Title Pattern
+
+```
+{Page Title} — Pura Ngesti Dharma
+```
+
+**Known issue**: `index.html` uses hyphen (`-`) instead of em-dash (`—`) in title tag. See [Known Issues](#known-issues).
+
+### Canonical URLs
+
+- Built via `buildCanonical(path)` in `src/lib/seo-config.ts`
+- Root `/` stays as `/`
+- All other paths: trailing slashes stripped
+
+### Structured Data (JSON-LD)
+
+| Schema | Factory | Location |
+|--------|---------|----------|
+| Organization + PlaceOfWorship | `organizationSchema()` | HomePage |
+| BlogPosting | `articleSchema()` | ArticlePage |
+| Book | `bookSchema()` | BookReaderPage |
+| BreadcrumbList | `breadcrumbSchema()` | ArticlePage, BookReaderPage |
+
+### Ranking Routes (must not change URL structure)
+
+| Route | Primary Keywords |
+|-------|-----------------|
+| `/` | "Pura Ngesti Dharma", "pura Banyuwangi" |
+| `/blog` | Blog landing, artikel kategori |
+| `/blog/:slug` | Long-tail artikel (kegiatan, budaya, renungan) |
+| `/gallery` | Image search, galeri pura |
+| `/buku` | Koleksi buku Hindu |
+| `/buku/:slug` | Individual book SEO |
+| `/about` | Entity info, E-E-A-T signal |
+
+### Anchor Text (must not change)
+
+- Nav: "Home", "Blog", "Gallery", "Buku", "About"
+- CTA: "Pelajari Lebih Lanjut", "Muat Lebih Banyak", "Muat Lebih Banyak Artikel", "Buka Rute di Google Maps", "Lihat Galeri Selengkapnya", "Coba Lagi"
+- Footer tagline: "Menjaga tradisi, merawat spiritualitas."
+- Skip link: "Lompat ke konten utama"
+
+### Robots
+
+- Default: `index, follow`
+- Offline page (`/buku/offline`): `noindex, nofollow`
+
+### `<SEO>` Component (`src/components/SEO.tsx`)
+
+Drop-in usage at top of any page:
+
+```tsx
+<SEO
+  title="Page Title"
+  description="Page description"
+  canonical="/page-path"
+  ogImage="https://..."
+  ogType="website"
+/>
+```
+
+---
+
+## Dial Readings
+
+Inferred from current codebase state. Use as baseline for design decisions.
+
+| Dial | Reading | Notes |
+|------|---------|-------|
+| `DESIGN_VARIANCE` | 6/10 (Moderate-High) | Strong unique identity (Padma, cultural tokens, serif stack) but mixed with unaligned shadcn defaults |
+| `MOTION_INTENSITY` | 4/10 (Low-Moderate) | Fade-up/down + stagger + scroll-reveal on new sections. Appropriate for religious/spiritual audience — do not increase further |
+| `VISUAL_DENSITY` | 5/10 (Moderate) | Homepage has 6 sections (hero, articles, buku, gallery, location, lightbox) with generous spacing. Gallery masonry is visually dense but each tile breathes |
+
+---
+
+## Known Issues
+
+Issues identified during Section 11.B audit. Issues marked **[RESOLVED]** were fixed in Step 2.
+
+| # | Issue | Severity | Location |
+|---|-------|----------|----------|
+| 1 | Token conflict: shadcn `primary` (gold `45 68% 52%`) vs Tailwind `brand-primary` (maroon `#780000`) — two different "primary" systems | High | `tailwind.config.js`, `src/index.css` |
+| ~~2~~ | ~~`index.html` title uses hyphen (`-`), `seo-config.ts` TITLE_SUFFIX uses em-dash (`—`) — inconsistent~~ **[RESOLVED]** | ~~Medium~~ | `index.html`, `src/lib/seo-config.ts` |
+| ~~3~~ | ~~AboutPage uses `text-gray-700` / `text-gray-200` instead of `brand-text-muted` / brand tokens~~ **[RESOLVED]** | ~~Medium~~ | `src/pages/AboutPage.tsx` |
+| 4 | Button default variant (`bg-primary`) and Card default (`rounded-xl`) not aligned with brand — requires manual override on every usage | Medium | `src/components/ui/button.tsx`, `src/components/ui/card.tsx` |
+| 5 | Section spacing inconsistent: `py-20 md:py-28`, `py-16 sm:py-20 md:py-28`, `py-20 sm:py-28 md:py-40 lg:py-48` — no standard token | Low | All pages |
+| 6 | Dark mode half-baked: CSS variables defined, ThemeToggle exists, but ThemeProvider locked to light | Low | `src/main.tsx`, `src/index.css` |
+| ~~7~~ | ~~Footer Google Maps URL `https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7` looks like placeholder (repetitive `JvJvJv`)~~ **[RESOLVED]** — URL diperbaiki ke `https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA` | ~~Medium~~ | `src/components/SiteFooter.tsx`, `src/pages/HomePage.tsx` |
+| ~~8~~ | ~~No "Buku" section on homepage — gap in conversion path from home to books~~ **[RESOLVED]** — "Pustaka Digital" section ditambahkan ke HomePage | ~~Low~~ | `src/pages/HomePage.tsx` |
+| 9 | 45 shadcn/ui components installed — many likely unused (resizable, calendar, command, etc.) | Low | `src/components/ui/` |
+
+---
+
+## Maintenance
+
+**When to update this file:**
+- Brand color, font, or token changes
+- New page route added or route renamed
+- Navigation labels changed
+- Motion language modified (`src/lib/motion.ts`)
+- SEO pattern changed (title suffix, canonical rules, structured data)
+- Known issue resolved or new issue discovered
+
+**Do not** create separate `DESIGN_*.md` files. This is the single source — update in place.

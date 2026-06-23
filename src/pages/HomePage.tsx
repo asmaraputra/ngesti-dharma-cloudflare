@@ -11,7 +11,7 @@ import { LazyGoogleMap } from "@/components/LazyGoogleMap";
 import { motion } from "framer-motion";
 import { fadeUp, entranceTransition, staggerContainer, staggerItem } from "@/lib/motion";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Camera, MapPin, Check } from "lucide-react";
+import { ArrowRight, BookOpen, Camera, MapPin, Check, Library } from "lucide-react";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
@@ -31,15 +31,16 @@ import { organizationSchema } from "@/lib/structured-data";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 
-import type { Article, ArticleListResponse, GalleryImage } from "@shared/types";
+import type { Article, ArticleListResponse, GalleryImage, BookListResponse } from "@shared/types";
 
 const HomeLightbox = lazy(() => import("@/components/home/HomeLightbox"));
 const R2_BASE_URL = "https://img.ngesti-dharma.com";
-const GOOGLE_MAPS_URL = "https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7";
+const GOOGLE_MAPS_URL = "https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA";
 const GOOGLE_MAPS_EMBED_URL =
 	"https://www.google.com/maps?q=Pura%20Ngesti%20Dharma%20Dusun%20Sumberjo%20Desa%20Jambewangi%20Sempu%20Banyuwangi&output=embed";
 const heroImage = `${R2_BASE_URL}/body/Sunrise-NgestiDharma.webp`;
 const HOME_ARTICLES_LIMIT = 4;
+const HOME_BOOKS_LIMIT = 4;
 // Aliases for local usage — consumed from shared motion lib.
 const fadeInTransition = entranceTransition;
 const fadeInProps = fadeUp;
@@ -136,7 +137,15 @@ export function HomePage() {
 		enabled: contentQueriesEnabled,
 	});
 
+	const { data: booksResponse, isPending: isBooksLoading } = useQuery({
+		queryKey: queryKeys.books.list({ page: 1, limit: 4 }),
+		queryFn: () => api<BookListResponse>("/api/v1/books?limit=4"),
+		staleTime: 5 * 60 * 1000,
+		enabled: contentQueriesEnabled,
+	});
+
 	const articles = articlesResponse?.items ?? [];
+	const homeBooks = booksResponse?.items ?? [];
 
 	const masonryTiles = useMemo(
 		() => buildHomeMasonryTiles(galleryPreview),
@@ -365,9 +374,91 @@ export function HomePage() {
 						</motion.div>
 					</Container>
 				</section>
-				{/* Gallery Preview - Masonry */}
+				{/* Books Preview */}
 				<section
 					className="py-20 md:py-28 bg-brand-background"
+					aria-labelledby="books-heading"
+				>
+					<Container>
+						<motion.div
+							{...fadeInProps}
+							transition={fadeInTransition}
+							className="text-center mb-12"
+						>
+							<SectionHeading id="books-heading" center>
+								Pustaka Digital
+							</SectionHeading>
+							<p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
+								Koleksi buku dan kitab suci untuk dibaca secara daring maupun luring.
+							</p>
+						</motion.div>
+						<div
+							className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"
+							aria-busy={isBooksLoading}
+							aria-live="polite"
+						>
+							{!contentQueriesEnabled || isBooksLoading ? (
+								<>
+									{Array.from({ length: 4 }, (_, index) => (
+										<Skeleton key={index} className="aspect-[3/4] rounded-xl" />
+									))}
+								</>
+							) : (
+								books.slice(0, 4).map((book, index) => (
+									<motion.div
+										key={book.slug}
+										{...fadeInProps}
+										transition={{ ...fadeInTransition, delay: index * 0.08 }}
+									>
+										<Link
+											to={`/buku/${book.slug}`}
+											className="group block overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-transform hover:-translate-y-1"
+										>
+											<div className="relative aspect-[3/4] overflow-hidden bg-stone-100">
+												<OptimizedImage
+													src={book.coverUrl}
+													alt={book.title}
+													className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+													objectFit="cover"
+													priority={index < 2}
+												/>
+											</div>
+											<div className="p-3 md:p-4">
+												<h3 className="font-display text-sm md:text-base font-bold text-brand-text line-clamp-2 leading-tight">
+													{book.title}
+												</h3>
+												{book.author && (
+													<p className="text-xs text-brand-text-muted mt-1 line-clamp-1">
+														{book.author}
+													</p>
+												)}
+											</div>
+										</Link>
+									</motion.div>
+								))
+							)}
+						</div>
+						<motion.div
+							{...fadeInProps}
+							transition={fadeInTransition}
+							className="text-center mt-12"
+						>
+							<Button
+								asChild
+								size="lg"
+								variant="outline"
+								className="border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text transition-colors duration-300"
+							>
+								<Link to="/buku">
+									<BookOpen className="mr-2 h-5 w-5" /> Jelajahi Pustaka
+								</Link>
+							</Button>
+						</motion.div>
+					</Container>
+				</section>
+				{/* Gallery Preview - Masonry */}
+				<section
+					className="py-20 md:py-28 bg-brand-surface-muted/55"
 					aria-labelledby="gallery-heading"
 				>
 					<Container>

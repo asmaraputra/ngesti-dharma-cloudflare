@@ -2,7 +2,7 @@
 
 React frontend on Cloudflare Workers (Hono) + Tailwind CSS v3 + shadcn/ui + Zustand.
 
-**Before architecture or schema questions:** read `ARCHITECTURE.md` and `SCHEMA.md` first — do not duplicate their content here.
+**Before architecture, schema, or design questions:** read `ARCHITECTURE.md`, `SCHEMA.md`, and `DESIGN.md` first — do not duplicate their content here.
 
 ## ⚠️ CRITICAL RULES — MUST FOLLOW
 
@@ -20,12 +20,13 @@ React frontend on Cloudflare Workers (Hono) + Tailwind CSS v3 + shadcn/ui + Zust
 
 ### ✅ Exceptions — root-level reference docs (approved)
 
-Three root-level files are maintained as the single source of truth for project context. They are **not** covered by the "no documentation files" rule above and must be kept in sync as the project evolves:
+Four root-level files are maintained as the single source of truth for project context. They are **not** covered by the "no documentation files" rule above and must be kept in sync as the project evolves:
 
 | File | Purpose | When to update |
 |------|---------|----------------|
 | `ARCHITECTURE.md` | Stack, folder structure, data flow (FE↔BE), auth flow, book reader engine, PWA/offline, security layers, deployment | On new major module, new API route group, new binding/service, auth flow change, or new state store |
 | `SCHEMA.md` | All D1 tables (columns, types, constraints, indexes), R2 storage layout, migration history | On every new migration (`migrations/schema/*.sql`) or R2 key-prefix change |
+| `DESIGN.md` | Brand tokens (colors, typography, radii), information architecture, patterns to preserve/retire, motion language, SEO baseline, dial readings, known design issues | On brand token change, new route/nav label, new design pattern, motion language change, or SEO structural change |
 | `CHANGELOG.md` | Versioned changelog following Keep a Changelog format | On every shipped change — one entry per change under `[Unreleased]`, then moved under a new versioned section on release |
 
 **Rules for these files:**

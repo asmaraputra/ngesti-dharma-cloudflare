@@ -38,7 +38,7 @@ export function AboutPage() {
 						Tentang Pura Ngesti Dharma
 					</motion.h1>
 					<motion.p
-						className="text-base sm:text-lg md:text-xl max-w-2xl mx-auto text-gray-200 leading-relaxed"
+						className="text-base sm:text-lg md:text-xl max-w-2xl mx-auto text-brand-background/80 leading-relaxed"
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.8, delay: 0.2 }}
@@ -53,7 +53,7 @@ export function AboutPage() {
 					<Container className="grid md:grid-cols-2 gap-12 items-center">
 						<motion.div {...fadeInProps}>
 							<SectionHeading as="h1">Sejarah Singkat</SectionHeading>
-							<div className="space-y-4 text-lg text-gray-700 leading-relaxed">
+							<div className="space-y-4 text-lg text-brand-text-muted leading-relaxed">
 								<p>
 									Pura Ngesti Dharma didirikan pada tahun 1980 oleh para tetua
 									masyarakat dengan visi untuk menciptakan sebuah pusat
@@ -85,11 +85,11 @@ export function AboutPage() {
 					</Container>
 				</section>
 				{/* Vision & Mission Section */}
-				<section className="py-16 sm:py-20 md:py-28 bg-stone-100">
+				<section className="py-16 sm:py-20 md:py-28 bg-brand-surface-muted/50">
 					<Container>
 						<motion.div {...fadeInProps} className="text-center mb-12">
 							<SectionHeading center>Visi & Misi Kami</SectionHeading>
-							<p className="text-lg text-gray-700 max-w-3xl mx-auto">
+							<p className="text-lg text-brand-text-muted max-w-3xl mx-auto">
 								Menjadi mercusuar spiritual yang menyinari jalan Dharma,
 								mempromosikan keharmonisan, dan melayani umat dengan tulus.
 							</p>
