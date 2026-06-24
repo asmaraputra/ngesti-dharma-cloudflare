@@ -356,8 +356,8 @@ Inferred from current codebase state. Use as baseline for design decisions.
 | Dial | Reading | Notes |
 |------|---------|-------|
 | `DESIGN_VARIANCE` | 6/10 (Moderate-High) | Strong unique identity (Padma, cultural tokens, serif stack) but mixed with unaligned shadcn defaults |
-| `MOTION_INTENSITY` | 4/10 (Low-Moderate) | Fade-up/down + stagger + scroll-reveal on new sections. Appropriate for religious/spiritual audience — do not increase further |
-| `VISUAL_DENSITY` | 5/10 (Moderate) | Homepage has 6 sections (hero, articles, buku, gallery, location, lightbox) with generous spacing. Gallery masonry is visually dense but each tile breathes |
+| `MOTION_INTENSITY` | 4/10 (Low-Moderate) | Fade-up/down + stagger + scroll-reveal applied consistently across all public pages. Appropriate for religious/spiritual audience — do not increase further |
+| `VISUAL_DENSITY` | 5/10 (Moderate) | Homepage has 6 sections (hero, articles, buku, gallery, location, lightbox) with consistent 3-tier spacing. Gallery masonry is visually dense but each tile breathes |
 
 ---
 
@@ -371,7 +371,7 @@ Issues identified during Section 11.B audit. Issues marked **[RESOLVED]** were f
 | ~~2~~ | ~~`index.html` title uses hyphen (`-`), `seo-config.ts` TITLE_SUFFIX uses em-dash (`—`) — inconsistent~~ **[RESOLVED]** | ~~Medium~~ | `index.html`, `src/lib/seo-config.ts` |
 | ~~3~~ | ~~AboutPage uses `text-gray-700` / `text-gray-200` instead of `brand-text-muted` / brand tokens~~ **[RESOLVED]** | ~~Medium~~ | `src/pages/AboutPage.tsx` |
 | 4 | Button default variant (`bg-primary`) and Card default (`rounded-xl`) not aligned with brand — requires manual override on every usage | Medium | `src/components/ui/button.tsx`, `src/components/ui/card.tsx` |
-| 5 | Section spacing inconsistent: `py-20 md:py-28`, `py-16 sm:py-20 md:py-28`, `py-20 sm:py-28 md:py-40 lg:py-48` — no standard token | Low | All pages |
+| ~~5~~ | ~~Section spacing inconsistent: `py-20 md:py-28`, `py-16 sm:py-20 md:py-28`, `py-20 sm:py-28 md:py-40 lg:py-48` — no standard token~~ **[RESOLVED]** — Standardized ke 3-tier: hero `py-20 md:py-32`, standard `py-16 md:py-24`, compact `py-12 md:py-16` | ~~Low~~ | All pages |
 | 6 | Dark mode half-baked: CSS variables defined, ThemeToggle exists, but ThemeProvider locked to light | Low | `src/main.tsx`, `src/index.css` |
 | ~~7~~ | ~~Footer Google Maps URL `https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7` looks like placeholder (repetitive `JvJvJv`)~~ **[RESOLVED]** — URL diperbaiki ke `https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA` | ~~Medium~~ | `src/components/SiteFooter.tsx`, `src/pages/HomePage.tsx` |
 | ~~8~~ | ~~No "Buku" section on homepage — gap in conversion path from home to books~~ **[RESOLVED]** — "Pustaka Digital" section ditambahkan ke HomePage | ~~Low~~ | `src/pages/HomePage.tsx` |

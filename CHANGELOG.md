@@ -9,6 +9,28 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — Step 3: Targeted Evolution (Levers 1-4)
+
+**Lever 1 — Typography / Heading Semantics**
+- `AboutPage`: perbaiki `SectionHeading as="h1"` pada History section menjadi `as="h2"` — h1 sudah ada di hero, duplikasi melanggar semantik heading hierarchy.
+
+**Lever 2 — Spacing Standardization (3-tier)**
+- Standardisasi section padding ke 3 tier konsisten di semua halaman publik:
+  - Hero/featured: `py-20 md:py-32`
+  - Standard section: `py-16 md:py-24`
+  - Compact/article: `py-12 md:py-16`
+- File yang diubah: `HomePage.tsx` (4 sections), `AboutPage.tsx` (hero + 3 sections), `GalleryPage.tsx` (wrapper), `ArticlePage.tsx` (wrapper).
+
+**Lever 3 — Color Recalibration**
+- `AboutPage`: ganti semua `text-gray-700` → `text-brand-text-muted` di Visi/Misi/Nilai-Nilai cards — semua body text kini konsisten pakai brand token. *(Re-applied — edit sebelumnya tidak persist.)*
+- `SiteFooter`: perbaiki Google Maps URL yang broken (placeholder `YqKqH9JvJvVzJvJv7` → `1EJ7Ut9sCFP8bN2YA` yang sudah dipakai di HomePage).
+
+**Lever 4 — Motion Layer (scroll-reveal)**
+- `GalleryPage`: tambah `fadeUp` + `entranceTransition` `whileInView` pada gallery container (sebelumnya tidak ada scroll-reveal).
+- `ArticlePage`: perbaiki entrance animation dari `opacity 0→1 (700ms)` ke `fadeUp` `y:20→0 opacity 0→1 (600ms easeOut)` — konsisten dengan global `entranceTransition`.
+- `BooksPage` & `AboutPage`: sudah memiliki `fadeUp` per-card; tidak ada perubahan diperlukan.
+- `BlogPage`: sudah pakai `staggerContainer/staggerItem`; tidak ada perubahan diperlukan.
+
 ### Fixed — Reader: landscape flip, inline zoom pan, hi-res zoom overlay
 
 - **Landscape fullscreen flip** (`FlipbookZoomView`): pada buku landscape (orientasi horizontal) di mode Layar Penuh, tombol navigasi, swipe gesture, dan keyboard arrow tidak bisa kembali ke halaman sebelumnya. Akar masalah: `flipPrev()`/`flipNext()` adalah animasi corner-drag react-pageflip yang gagal di mode single-page landscape. Diganti dengan `turnToPage(currentPage ± step)` di semua jalur navigasi (toolbar, swipe, keyboard) — sama persis dengan pola yang sudah benar di `CleanFlipbookReader`. `navPrev`/`navNext` dideklarasikan sebelum pointer event handlers untuk menghindari TDZ crash. `atEnd` di ZoomView kini disable Next satu spread lebih awal di two-page mode (konsisten dengan `FlipbookNormalView`).
