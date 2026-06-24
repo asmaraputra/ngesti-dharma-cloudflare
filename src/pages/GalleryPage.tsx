@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useCallback, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { fadeDown, entranceTransition } from '@/lib/motion';
+import { fadeDown, fadeUp, entranceTransition } from '@/lib/motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MasonryPhotoAlbum } from 'react-photo-album';
 import 'react-photo-album/masonry.css';
@@ -146,7 +146,7 @@ export function GalleryPage() {
         description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."
         canonical="/gallery"
       />
-      <div className="py-16 sm:py-20 md:py-28">
+      <div className="py-16 md:py-24">
         <Container>
           {/* Header */}
           <motion.div
@@ -168,7 +168,11 @@ export function GalleryPage() {
           </motion.div>
 
           {/* Gallery */}
-          <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-brand-surface/80 p-3 sm:p-5 md:p-6 shadow-elegant backdrop-blur-sm">
+          <motion.div
+            className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-brand-surface/80 p-3 sm:p-5 md:p-6 shadow-elegant backdrop-blur-sm"
+            {...fadeUp}
+            transition={entranceTransition}
+          >
             {isPending && page === 1 ? (
               <GallerySkeleton />
             ) : error ? (
@@ -210,7 +214,7 @@ export function GalleryPage() {
                 </Button>
               </div>
             ) : null}
-          </div>
+          </motion.div>
         </Container>
       </div>
 

@@ -228,9 +228,9 @@ export function ArticlePage() {
 
 		return (
 			<motion.div
-				initial={{ opacity: 0 }}
-				animate={{ opacity: 1 }}
-				transition={{ duration: 0.7 }}
+				initial={{ opacity: 0, y: 20 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ duration: 0.6, ease: 'easeOut' }}
 			>
 				<Container className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pt-4 pb-12">
 					<div className="lg:col-span-8">
@@ -538,7 +538,7 @@ export function ArticlePage() {
 					/>
 				</>
 			)}
-			<div className="py-10 md:py-24">
+			<div className="py-12 md:py-16">
 				{renderContent()}
 			</div>
 

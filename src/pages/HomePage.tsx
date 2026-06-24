@@ -237,7 +237,7 @@ export function HomePage() {
 
 			</section>
 			{/* About Section */}
-				<section className="py-20 md:py-28" aria-label="Tentang Pura Kami">
+				<section className="py-16 md:py-24" aria-label="Tentang Pura Kami">
 					<Container className="grid md:grid-cols-2 gap-10 md:gap-12 items-center">
 						<motion.div {...fadeInProps} transition={fadeInTransition}>
 							<OptimizedImage
@@ -282,7 +282,7 @@ export function HomePage() {
 				</section>
 				{/* Articles Preview */}
 				<section
-					className="py-20 md:py-28 bg-brand-surface-muted/55"
+					className="py-16 md:py-24 bg-brand-surface-muted/55"
 					aria-labelledby="articles-heading"
 				>
 					<Container>
@@ -376,7 +376,7 @@ export function HomePage() {
 				</section>
 				{/* Books Preview */}
 				<section
-					className="py-20 md:py-28 bg-brand-background"
+					className="py-16 md:py-24 bg-brand-background"
 					aria-labelledby="books-heading"
 				>
 					<Container>
@@ -458,7 +458,7 @@ export function HomePage() {
 				</section>
 				{/* Gallery Preview - Masonry */}
 				<section
-					className="py-20 md:py-28 bg-brand-surface-muted/55"
+					className="py-16 md:py-24 bg-brand-surface-muted/55"
 					aria-labelledby="gallery-heading"
 				>
 					<Container>
@@ -538,7 +538,7 @@ export function HomePage() {
 
 				{/* Location Section */}
 				<section
-					className="py-20 md:py-28 bg-brand-surface-muted/55"
+					className="py-16 md:py-24 bg-brand-surface-muted/55"
 					aria-labelledby="location-heading"
 				>
 					<Container>
