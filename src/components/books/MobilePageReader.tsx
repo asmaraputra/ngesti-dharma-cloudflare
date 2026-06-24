@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
+import { toolbarTransitionStyle } from "@/components/books/toolbar-motion";
 import { cn } from "@/lib/utils";
 import {
 	adjustPanForScale,
@@ -616,9 +617,13 @@ export function MobilePageReader({
 			<div
 				className={cn(
 					"relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 backdrop-blur-sm",
-					"transition-[padding] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+					"transition-[padding] motion-reduce:transition-none",
 					toolbarExpanded ? "justify-start px-2" : "justify-center px-2",
 				)}
+				style={{
+					...toolbarTransitionStyle,
+					transitionProperty: "padding",
+				}}
 			>
 				<Button
 					type="button"
@@ -634,9 +639,13 @@ export function MobilePageReader({
 				>
 					<ChevronUp
 						className={cn(
-							"h-5 w-5 transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+							"h-5 w-5 transition-transform motion-reduce:transition-none",
 							toolbarExpanded && "rotate-180",
 						)}
+						style={{
+							...toolbarTransitionStyle,
+							transitionProperty: "transform",
+						}}
 					/>
 				</Button>
 

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
+import { toolbarTransitionStyle } from "@/components/books/toolbar-motion";
 import { cn } from "@/lib/utils";
 
 interface FlipbookZoomViewProps {
@@ -875,9 +876,13 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					className={cn(
 						"pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10",
 						"bg-stone-950/85 px-1.5 py-1 shadow-2xl backdrop-blur-md",
-						"transition-[padding,box-shadow] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+						"transition-[padding,box-shadow] motion-reduce:transition-none",
 						toolbarExpanded && "px-2",
 					)}
+					style={{
+						...toolbarTransitionStyle,
+						transitionProperty: "padding, box-shadow",
+					}}
 				>
 					<Button
 						type="button"
@@ -893,9 +898,13 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					>
 						<ChevronDown
 							className={cn(
-								"h-4 w-4 transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+								"h-4 w-4 transition-transform motion-reduce:transition-none",
 								toolbarExpanded && "rotate-180",
 							)}
+							style={{
+								...toolbarTransitionStyle,
+								transitionProperty: "transform",
+							}}
 						/>
 					</Button>
 
@@ -993,9 +1002,13 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 
 					<div
 						className={cn(
-							"mx-0.5 h-4 w-px bg-white/15 transition-opacity duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+							"mx-0.5 h-4 w-px bg-white/15 transition-opacity motion-reduce:transition-none",
 							toolbarExpanded ? "opacity-100" : "opacity-70",
 						)}
+						style={{
+							...toolbarTransitionStyle,
+							transitionProperty: "opacity",
+						}}
 						aria-hidden="true"
 					/>
 

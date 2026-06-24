@@ -1,8 +1,6 @@
 import { type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-
-const TOOLBAR_TRANSITION_MS = 360;
-const TOOLBAR_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+import { TOOLBAR_EASE, TOOLBAR_TRANSITION_MS } from "./toolbar-motion";
 
 interface CollapsibleToolbarPanelProps {
 	expanded: boolean;
