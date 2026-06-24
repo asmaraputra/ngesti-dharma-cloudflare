@@ -9,12 +9,14 @@ import {
 import {
 	ChevronLeft,
 	ChevronRight,
+	ChevronUp,
 	Loader2,
 	RotateCcw,
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
 import { cn } from "@/lib/utils";
 import {
 	adjustPanForScale,
@@ -71,14 +73,15 @@ interface PinchAnchor {
  * the DOM via `requestAnimationFrame` — React state (`scale`/`pan`) is only
  * synced at gesture END so toolbar labels + scrubber update once, not 60×/sec.
  *
+ * The bottom toolbar is collapsed by default; expand/collapse is explicit via
+ * the chevron button. Pinch-zoom and double-tap zoom work without expanding.
+ *
  * `getBoundingClientRect()` is cached at pointerDown and reused for the
  * duration of the gesture (G2), avoiding layout thrashing per pointermove.
  *
  * All gesture callbacks read `scale`/`pan` from refs (G3) so their dependency
  * arrays are empty — no cascade re-creation of closures during movement.
  */
-const TOOLBAR_AUTO_HIDE_MS = 3000;
-
 export function MobilePageReader({
 	pageImages,
 	numPages,
@@ -93,35 +96,16 @@ export function MobilePageReader({
 	const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
 	const [isGesturing, setIsGesturing] = useState(false);
 	const [isScrubbing, setIsScrubbing] = useState(false);
-	// Toolbar auto-hide: visible by default, auto-hides after inactivity.
-	// Tapping the stage toggles visibility. Stays visible while zoomed so
-	// the user can access zoom-out / reset controls.
-	const [toolbarVisible, setToolbarVisible] = useState(true);
-	const toolbarHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	// Bottom toolbar starts collapsed; expand reveals nav + zoom controls.
+	const [toolbarExpanded, setToolbarExpanded] = useState(false);
 
-	const scheduleToolbarHide = useCallback(() => {
-		if (toolbarHideTimerRef.current) clearTimeout(toolbarHideTimerRef.current);
-		toolbarHideTimerRef.current = setTimeout(() => {
-			// Don't auto-hide while zoomed in — user needs zoom controls.
-			if (scaleRef.current <= MIN_SCALE) {
-				setToolbarVisible(false);
-			}
-		}, TOOLBAR_AUTO_HIDE_MS);
-	}, []);
-
-	const revealToolbar = useCallback(() => {
-		setToolbarVisible(true);
-		scheduleToolbarHide();
-	}, [scheduleToolbarHide]);
-
-	// Auto-hide timer: start on mount, reset on page change, clear on unmount.
+	// Collapse toolbar on page change so reading stays unobstructed.
 	useEffect(() => {
-		revealToolbar();
+		setToolbarExpanded(false);
 		return () => {
-			if (toolbarHideTimerRef.current) clearTimeout(toolbarHideTimerRef.current);
 			if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
 		};
-	}, [currentPage, revealToolbar]);
+	}, [currentPage]);
 
 	// ── Refs for imperative transform (G1) ──
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -414,7 +398,6 @@ export function MobilePageReader({
 							lastTapRef.current = null;
 						} else {
 							// Potential single-tap: wait to see if a double-tap follows.
-							// If not, toggle the toolbar.
 							lastTapRef.current = { time: now, x: last.x, y: last.y };
 							const tapX = last.x;
 							const tapY = last.y;
@@ -422,18 +405,12 @@ export function MobilePageReader({
 								clearTimeout(singleTapTimerRef.current);
 							singleTapTimerRef.current = setTimeout(() => {
 								singleTapTimerRef.current = null;
-								// Only toggle if no double-tap occurred.
 								if (
 									lastTapRef.current &&
 									lastTapRef.current.x === tapX &&
 									lastTapRef.current.y === tapY
 								) {
 									lastTapRef.current = null;
-									setToolbarVisible((v) => {
-										const next = !v;
-										if (next) scheduleToolbarHide();
-										return next;
-									});
 								}
 							}, DOUBLE_TAP_MS);
 						}
@@ -455,13 +432,12 @@ export function MobilePageReader({
 				lastSinglePointerRef.current = remaining ?? null;
 			}
 		},
-		[handleDoubleTapAt, syncState, scheduleToolbarHide],
+		[handleDoubleTapAt, syncState],
 	);
 
 	// ── Zoom buttons (read from refs for stability, G3) ──
 
 	const zoomIn = useCallback(() => {
-		revealToolbar();
 		const curScale = scaleRef.current;
 		const curPan = panRef.current;
 		const newScale = clampScale(curScale + ZOOM_BUTTON_STEP);
@@ -477,10 +453,9 @@ export function MobilePageReader({
 		panRef.current = clamped;
 		syncState();
 		applyTransform();
-	}, [syncState, applyTransform, revealToolbar]);
+	}, [syncState, applyTransform]);
 
 	const zoomOut = useCallback(() => {
-		revealToolbar();
 		const curScale = scaleRef.current;
 		const curPan = panRef.current;
 		const newScale = clampScale(curScale - ZOOM_BUTTON_STEP);
@@ -496,10 +471,9 @@ export function MobilePageReader({
 		panRef.current = clamped;
 		syncState();
 		applyTransform();
-	}, [syncState, applyTransform, revealToolbar]);
+	}, [syncState, applyTransform]);
 
 	const zoomReset = useCallback(() => {
-		revealToolbar();
 		scaleRef.current = MIN_SCALE;
 		panRef.current = { x: 0, y: 0 };
 		setScale(MIN_SCALE);
@@ -507,7 +481,7 @@ export function MobilePageReader({
 		// Clear imperative transform
 		const el = stageRef.current;
 		if (el) el.style.transform = "";
-	}, [revealToolbar]);
+	}, []);
 
 	// Scrubber wiring (mirrors FlipbookNormalView).
 	const progressRatio =
@@ -637,123 +611,153 @@ export function MobilePageReader({
 				</div>
 			</div>
 
-			{/* Bottom toolbar — auto-hides on tap, slides out when hidden.
-		    Stays visible while zoomed in so zoom controls remain accessible. */}
+			{/* Bottom toolbar — collapsed by default; expand reveals nav + zoom.
+			    Pinch / double-tap zoom still work while collapsed. */}
 			<div
 				className={cn(
-					"relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 px-2 backdrop-blur-sm transition-all duration-300",
-					toolbarVisible || isZoomed
-						? "translate-y-0 opacity-100"
-						: "translate-y-full opacity-0 pointer-events-none",
+					"relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 backdrop-blur-sm",
+					"transition-[padding] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+					toolbarExpanded ? "justify-start px-2" : "justify-center px-2",
 				)}
 			>
 				<Button
 					type="button"
 					variant="ghost"
 					size="icon"
-					onClick={onFlipPrev}
-					disabled={atStart}
-					title="Halaman sebelumnya"
-					aria-label="Halaman sebelumnya"
-					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					onClick={() => setToolbarExpanded((expanded) => !expanded)}
+					title={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
+					aria-label={
+						toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"
+					}
+					aria-expanded={toolbarExpanded}
+					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
 				>
-					<ChevronLeft className="h-5 w-5" />
-				</Button>
-
-				<div
-					ref={scrubberRef}
-					role="slider"
-					aria-label="Progres halaman"
-					aria-valuemin={1}
-					aria-valuemax={Math.max(1, numPages)}
-					aria-valuenow={currentPage + 1}
-					tabIndex={0}
-					onPointerDown={handleScrubberPointerDown}
-					onPointerMove={handleScrubberPointerMove}
-					onPointerUp={handleScrubberPointerUp}
-					onPointerCancel={handleScrubberPointerUp}
-					onKeyDown={handleScrubberKeyDown}
-					className="group relative flex h-10 min-w-0 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 rounded-full"
-				>
-					<div className="pointer-events-none h-[3px] w-full rounded-full bg-white/15" />
-					<div
-						className="pointer-events-none absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/60"
-						style={{ width: `${Math.max(2, progressRatio * 100)}%` }}
-					/>
-					<div
+					<ChevronUp
 						className={cn(
-							"pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white shadow",
-							"transition-transform group-hover:scale-125",
-							isScrubbing && "scale-125",
+							"h-5 w-5 transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+							toolbarExpanded && "rotate-180",
 						)}
-						style={{ left: `calc(${progressRatio * 100}% - 6px)` }}
 					/>
-				</div>
-
-				<span className="shrink-0 text-xs tabular-nums text-white/70 min-w-[56px] text-center">
-					{pageLabel}
-				</span>
-
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					onClick={onFlipNext}
-					disabled={atEnd}
-					title="Halaman berikutnya"
-					aria-label="Halaman berikutnya"
-					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-				>
-					<ChevronRight className="h-5 w-5" />
 				</Button>
 
-				<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
-
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					onClick={zoomOut}
-					disabled={!canZoomOut}
-					title="Perkecil"
-					aria-label="Perkecil"
-					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+				<CollapsibleToolbarPanel
+					expanded={toolbarExpanded}
+					className={toolbarExpanded ? "flex-1" : undefined}
+					innerClassName="min-w-0 flex-1 gap-1.5"
 				>
-					<ZoomOut className="h-4 w-4" />
-				</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={onFlipPrev}
+						disabled={atStart}
+						tabIndex={toolbarExpanded ? 0 : -1}
+						title="Halaman sebelumnya"
+						aria-label="Halaman sebelumnya"
+						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ChevronLeft className="h-5 w-5" />
+					</Button>
 
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					onClick={zoomIn}
-					disabled={!canZoomIn}
-					title="Perbesar"
-					aria-label="Perbesar"
-					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-				>
-					<ZoomIn className="h-4 w-4" />
-				</Button>
+					<div
+						ref={scrubberRef}
+						role="slider"
+						aria-label="Progres halaman"
+						aria-valuemin={1}
+						aria-valuemax={Math.max(1, numPages)}
+						aria-valuenow={currentPage + 1}
+						tabIndex={toolbarExpanded ? 0 : -1}
+						onPointerDown={handleScrubberPointerDown}
+						onPointerMove={handleScrubberPointerMove}
+						onPointerUp={handleScrubberPointerUp}
+						onPointerCancel={handleScrubberPointerUp}
+						onKeyDown={handleScrubberKeyDown}
+						className="group relative flex h-10 min-w-0 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 rounded-full"
+					>
+						<div className="pointer-events-none h-[3px] w-full rounded-full bg-white/15" />
+						<div
+							className="pointer-events-none absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/60"
+							style={{ width: `${Math.max(2, progressRatio * 100)}%` }}
+						/>
+						<div
+							className={cn(
+								"pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white shadow",
+								"transition-transform group-hover:scale-125",
+								isScrubbing && "scale-125",
+							)}
+							style={{ left: `calc(${progressRatio * 100}% - 6px)` }}
+						/>
+					</div>
 
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					onClick={zoomReset}
-					disabled={!isZoomed}
-					title="Reset zoom"
-					aria-label="Reset zoom"
-					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-				>
-					<RotateCcw className="h-4 w-4" />
-				</Button>
+					<span className="shrink-0 text-xs tabular-nums text-white/70 min-w-[56px] text-center">
+						{pageLabel}
+					</span>
 
-				{extraToolbarSlot ? (
-					<>
-						<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
-						{extraToolbarSlot}
-					</>
-				) : null}
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={onFlipNext}
+						disabled={atEnd}
+						tabIndex={toolbarExpanded ? 0 : -1}
+						title="Halaman berikutnya"
+						aria-label="Halaman berikutnya"
+						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ChevronRight className="h-5 w-5" />
+					</Button>
+
+					<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={zoomOut}
+						disabled={!canZoomOut}
+						tabIndex={toolbarExpanded ? 0 : -1}
+						title="Perkecil"
+						aria-label="Perkecil"
+						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ZoomOut className="h-4 w-4" />
+					</Button>
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={zoomIn}
+						disabled={!canZoomIn}
+						tabIndex={toolbarExpanded ? 0 : -1}
+						title="Perbesar"
+						aria-label="Perbesar"
+						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<ZoomIn className="h-4 w-4" />
+					</Button>
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						onClick={zoomReset}
+						disabled={!isZoomed}
+						tabIndex={toolbarExpanded ? 0 : -1}
+						title="Reset zoom"
+						aria-label="Reset zoom"
+						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					>
+						<RotateCcw className="h-4 w-4" />
+					</Button>
+
+					{extraToolbarSlot ? (
+						<>
+							<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+							{extraToolbarSlot}
+						</>
+					) : null}
+				</CollapsibleToolbarPanel>
 			</div>
 		</div>
 	);

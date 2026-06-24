@@ -404,7 +404,7 @@ export function HomePage() {
 									))}
 								</>
 							) : (
-								books.slice(0, 4).map((book, index) => (
+								homeBooks.map((book, index) => (
 									<motion.div
 										key={book.slug}
 										{...fadeInProps}

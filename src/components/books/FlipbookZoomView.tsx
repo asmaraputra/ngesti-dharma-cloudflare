@@ -11,6 +11,7 @@ import {
 } from "react";
 import HTMLFlipBook from "react-pageflip";
 import {
+	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
 	Loader2,
@@ -20,6 +21,7 @@ import {
 	ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
 import { cn } from "@/lib/utils";
 
 interface FlipbookZoomViewProps {
@@ -258,6 +260,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	// True while an active gesture (pan/pinch) is in flight. Disables the
 	// CSS transition so pointer updates feel instant.
 	const [isGesturing, setIsGesturing] = useState(false);
+	// Fullscreen toolbar starts collapsed so the reading area stays unobstructed.
+	const [toolbarExpanded, setToolbarExpanded] = useState(false);
 
 	// Ref-mirrored gesture state so pointermove never reads stale React state.
 	const gestureRef = useRef({
@@ -863,92 +867,137 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				)}
 			</div>
 
-			{/* Floating toolbar — two rows on mobile, single row on sm+.
-				Single-row toolbar: zoom controls + close + page nav + extra slot.
+			{/* Floating toolbar — collapsed by default; expand reveals zoom + nav.
+				Exit stays visible so users can leave fullscreen without the keyboard.
 				pointer-events-none on shell so stage gestures pass through the gap. */}
 			<div className="pointer-events-none absolute inset-x-2 top-3 z-40 flex justify-center">
 				<div
 					className={cn(
 						"pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10",
 						"bg-stone-950/85 px-1.5 py-1 shadow-2xl backdrop-blur-md",
+						"transition-[padding,box-shadow] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+						toolbarExpanded && "px-2",
 					)}
 				>
 					<Button
 						type="button"
 						variant="ghost"
 						size="icon"
-						onClick={handleZoomOut}
-						disabled={!canZoomOut}
-						title="Perkecil"
-						aria-label="Perkecil"
-						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						onClick={() => setToolbarExpanded((expanded) => !expanded)}
+						title={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
+						aria-label={
+							toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"
+						}
+						aria-expanded={toolbarExpanded}
+						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
 					>
-						<ZoomOut className="h-4 w-4" />
+						<ChevronDown
+							className={cn(
+								"h-4 w-4 transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+								toolbarExpanded && "rotate-180",
+							)}
+						/>
 					</Button>
 
-					<span className="min-w-[38px] text-center text-xs tabular-nums text-white/70">
-						{Math.round(scale * 100)}%
-					</span>
-
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						onClick={handleZoomIn}
-						disabled={!canZoomIn}
-						title="Perbesar"
-						aria-label="Perbesar"
-						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+					<CollapsibleToolbarPanel
+						expanded={toolbarExpanded}
+						innerClassName="gap-0.5"
 					>
-						<ZoomIn className="h-4 w-4" />
-					</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							onClick={handleZoomOut}
+							disabled={!canZoomOut}
+							tabIndex={toolbarExpanded ? 0 : -1}
+							title="Perkecil"
+							aria-label="Perkecil"
+							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						>
+							<ZoomOut className="h-4 w-4" />
+						</Button>
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						onClick={handleZoomReset}
-						disabled={!canZoomOut}
-						title="Reset zoom"
-						aria-label="Reset zoom"
-						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-					>
-						<RotateCcw className="h-3.5 w-3.5" />
-					</Button>
+						<span className="min-w-[38px] text-center text-xs tabular-nums text-white/70">
+							{Math.round(scale * 100)}%
+						</span>
 
-					<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							onClick={handleZoomIn}
+							disabled={!canZoomIn}
+							tabIndex={toolbarExpanded ? 0 : -1}
+							title="Perbesar"
+							aria-label="Perbesar"
+							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						>
+							<ZoomIn className="h-4 w-4" />
+						</Button>
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-					onClick={navPrev}
-					disabled={atStart}
-						title="Halaman sebelumnya"
-						aria-label="Halaman sebelumnya"
-						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-					>
-						<ChevronLeft className="h-4 w-4" />
-					</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							onClick={handleZoomReset}
+							disabled={!canZoomOut}
+							tabIndex={toolbarExpanded ? 0 : -1}
+							title="Reset zoom"
+							aria-label="Reset zoom"
+							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						>
+							<RotateCcw className="h-3.5 w-3.5" />
+						</Button>
 
-					<span className="min-w-[80px] text-center text-xs tabular-nums text-white/70">
-						{pageLabel}
-					</span>
+						<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-					onClick={navNext}
-					disabled={atEnd}
-						title="Halaman berikutnya"
-						aria-label="Halaman berikutnya"
-						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-					>
-						<ChevronRight className="h-4 w-4" />
-					</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							onClick={navPrev}
+							disabled={atStart}
+							tabIndex={toolbarExpanded ? 0 : -1}
+							title="Halaman sebelumnya"
+							aria-label="Halaman sebelumnya"
+							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						>
+							<ChevronLeft className="h-4 w-4" />
+						</Button>
 
-					<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+						<span className="min-w-[80px] text-center text-xs tabular-nums text-white/70">
+							{pageLabel}
+						</span>
+
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							onClick={navNext}
+							disabled={atEnd}
+							tabIndex={toolbarExpanded ? 0 : -1}
+							title="Halaman berikutnya"
+							aria-label="Halaman berikutnya"
+							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						>
+							<ChevronRight className="h-4 w-4" />
+						</Button>
+
+						{extraToolbarSlot ? (
+							<>
+								<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+								{extraToolbarSlot}
+							</>
+						) : null}
+					</CollapsibleToolbarPanel>
+
+					<div
+						className={cn(
+							"mx-0.5 h-4 w-px bg-white/15 transition-opacity duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+							toolbarExpanded ? "opacity-100" : "opacity-70",
+						)}
+						aria-hidden="true"
+					/>
 
 					<Button
 						type="button"
@@ -961,13 +1010,6 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					>
 						<X className="h-4 w-4" />
 					</Button>
-
-					{extraToolbarSlot ? (
-						<>
-							<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
-							{extraToolbarSlot}
-						</>
-					) : null}
 				</div>
 			</div>
 		</div>
