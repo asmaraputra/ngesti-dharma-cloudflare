@@ -149,7 +149,7 @@ function SiteFooter() {
 										</a>
 									</p>
 									<a
-										href="https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7"
+										href="https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA"
 										target="_blank"
 										rel="noopener noreferrer"
 										className="text-brand-accent hover:text-yellow-400 transition-colors text-sm inline-flex items-center gap-1 mt-2 font-medium"

@@ -19,7 +19,7 @@ export function AboutPage() {
 			/>
 			{/* Hero Section */}
 			<section
-				className="relative py-20 sm:py-28 md:py-40 lg:py-48 flex items-center justify-center text-center text-white bg-brand-text"
+				className="relative py-20 md:py-32 flex items-center justify-center text-center text-white bg-brand-text"
 				aria-label="Hero section"
 			>
 				<div
@@ -49,7 +49,7 @@ export function AboutPage() {
 			</section>
 			{/* About Section padding scaled down on mobile */}
 				{/* History Section */}
-				<section className="py-16 sm:py-20 md:py-28">
+				<section className="py-16 md:py-24">
 					<Container className="grid md:grid-cols-2 gap-12 items-center">
 						<motion.div {...fadeInProps}>
 							<SectionHeading as="h1">Sejarah Singkat</SectionHeading>
@@ -85,7 +85,7 @@ export function AboutPage() {
 					</Container>
 				</section>
 				{/* Vision & Mission Section */}
-				<section className="py-16 sm:py-20 md:py-28 bg-brand-surface-muted/50">
+				<section className="py-16 md:py-24 bg-brand-surface-muted/50">
 					<Container>
 						<motion.div {...fadeInProps} className="text-center mb-12">
 							<SectionHeading center>Visi & Misi Kami</SectionHeading>
@@ -105,7 +105,7 @@ export function AboutPage() {
 											Visi
 										</h3>
 									</div>
-									<p className="text-gray-700 leading-relaxed">
+									<p className="text-brand-text-muted leading-relaxed">
 										Terwujudnya komunitas Hindu yang religius, berbudaya, dan
 										harmonis, yang berlandaskan pada ajaran Tri Hita Karana.
 									</p>
@@ -124,7 +124,7 @@ export function AboutPage() {
 											Misi
 										</h3>
 									</div>
-									<ul className="list-disc list-inside text-gray-700 space-y-2 leading-relaxed">
+									<ul className="list-disc list-inside text-brand-text-muted space-y-2 leading-relaxed">
 										<li>Menyelenggarakan upacara keagamaan secara rutin.</li>
 										<li>
 											Menjadi pusat pendidikan dan pelestarian budaya Hindu.
@@ -138,7 +138,7 @@ export function AboutPage() {
 					</Container>
 				</section>
 				{/* Values Section */}
-				<section className="py-16 sm:py-20 md:py-28">
+				<section className="py-16 md:py-24">
 					<Container className="text-center">
 						<motion.div {...fadeInProps}>
 							<SectionHeading center>Nilai-Nilai Kami</SectionHeading>
@@ -152,7 +152,7 @@ export function AboutPage() {
 									<h3 className="text-2xl font-display text-brand-accent mb-3">
 										Bhakti (Devosi)
 									</h3>
-									<p className="text-gray-700 leading-relaxed">
+									<p className="text-brand-text-muted leading-relaxed">
 										Menumbuhkan rasa cinta dan pengabdian yang tulus kepada Ida
 										Sang Hyang Widhi Wasa.
 									</p>
@@ -169,7 +169,7 @@ export function AboutPage() {
 									<h3 className="text-2xl font-display text-brand-accent mb-3">
 										Sewa (Pelayanan)
 									</h3>
-									<p className="text-gray-700 leading-relaxed">
+									<p className="text-brand-text-muted leading-relaxed">
 										Mengabdi kepada sesama dan lingkungan sebagai wujud
 										implementasi ajaran Dharma.
 									</p>
@@ -186,7 +186,7 @@ export function AboutPage() {
 									<h3 className="text-2xl font-display text-brand-accent mb-3">
 										Satya (Kebenaran)
 									</h3>
-									<p className="text-gray-700 leading-relaxed">
+									<p className="text-brand-text-muted leading-relaxed">
 										Menjunjung tinggi kejujuran dan kebenaran dalam pikiran,
 										perkataan, dan perbuatan.
 									</p>
