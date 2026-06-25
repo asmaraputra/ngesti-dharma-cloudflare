@@ -139,6 +139,37 @@ export interface AnalyticsTrendPoint {
   gallery: number;
 }
 
+export interface ErrorLog {
+  id: string;
+  message: string;
+  stack: string | null;
+  url: string | null;
+  user_agent: string | null;
+  timestamp: string;
+  severity: string;
+  component_stack: string | null;
+  source: string | null;
+  lineno: number | null;
+  colno: number | null;
+}
+
+export interface ErrorLogListResponse {
+  items: ErrorLog[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface ErrorLogSummary {
+  total: number;
+  errors: number;
+  warnings: number;
+  last24h: number;
+}
+
 export interface AnalyticsOverview {
   articles: {
     total: number;

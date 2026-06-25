@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2, BookText, Image, Home, Library, BarChart3 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, BookText, Image, Home, Library, BarChart3, Bug } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
@@ -106,6 +106,13 @@ export function AdminDashboardPage() {
                   <BarChart3 className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Dasbor Analitik</h3>
                   <p className="text-sm text-muted-foreground">Lihat statistik konten, kategori, dan tren pengunjung.</p>
+                </div>
+              </Link>
+              <Link to="/admin/errors" className="block">
+                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                  <Bug className="w-7 h-7 text-brand-accent mb-2" />
+                  <h3 className="font-semibold">Error Logs</h3>
+                  <p className="text-sm text-muted-foreground">Pantau error klien dan server yang tersimpan di database.</p>
                 </div>
               </Link>
             </CardContent>

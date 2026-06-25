@@ -9,6 +9,16 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added — Layer #12: Error Tracking & Logging
+
+- **Persistensi `error_logs` (D1)**: `POST /api/client-errors` kini menulis ke tabel `error_logs` (sebelumnya hanya `console.error` meski migrasi `0003` sudah ada di production). Field `level` klien dipetakan ke `severity`; `errorBoundary` → `source: error-boundary`.
+- **Server error capture**: `app.onError` Worker menyimpan unhandled server errors ke `error_logs` via `scheduleBackgroundTask()` + `executionCtx.waitUntil` (`source: server`).
+- **Retensi otomatis**: `pruneErrorLogs()` — hapus entri >90 hari dan cap 1000 baris terbaru setelah setiap insert (background, tanpa cron).
+- **Admin API** (auth required): `GET /api/v1/errors` (paginated + filter severity/search), `GET /api/v1/errors/summary`, `DELETE /api/v1/errors/:id`, `DELETE /api/v1/errors?olderThanDays=90`.
+- **Admin UI**: halaman `/admin/errors` dengan summary cards, tabel expandable stack trace, purge log lama. Link dari dashboard admin.
+- **Tests**: `worker/__tests__/errors.test.ts` — persistensi client error, validasi payload, auth gate, list paginated.
+- **Docs**: `ARCHITECTURE.md` § Error Tracking & Logging — alur capture → D1 → admin review.
+
 ### Changed — Step 3: Targeted Evolution (Levers 1-4)
 
 **Lever 1 — Typography / Heading Semantics**

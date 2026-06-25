@@ -14,7 +14,8 @@ Single source of truth for stack, data flow, auth, book reader, PWA, security, a
 8. [Offline Reading & PWA](#offline-reading--pwa)
 9. [State Management Rules](#state-management-rules)
 10. [Security Layers](#security-layers)
-11. [Deployment Flow](#deployment-flow)
+11. [Error Tracking & Logging](#error-tracking--logging)
+12. [Deployment Flow](#deployment-flow)
 
 ---
 
@@ -417,6 +418,46 @@ PDF fetched from R2 (Range request supported)
 | HTML | `sanitizeHtml()` worker-side (tripwire) + DOMPurify on frontend (real defense) |
 | URL validation | `isValidUrl(url, host)` — exact hostname match, no `String.includes` |
 | Cookie Secure | Checked via `new URL(c.req.url).hostname === 'localhost'` (exact) |
+
+---
+
+## Error Tracking & Logging
+
+Three-tier observability: client capture → D1 persistence → admin review. Cloudflare Workers Logs (`observability` in `wrangler.jsonc`, 10% head sampling) remain the platform layer; app-level errors are stored in D1 for searchable history.
+
+```
+Client (browser)
+    │
+    ├── ErrorBoundary / RouteErrorBoundary → errorReporter.report()
+    ├── window.onerror / unhandledrejection → errorReporter
+    └── console.error/warn interceptors → errorReporter
+            │
+            └── POST /api/client-errors (public, rate-limited 30/min/IP)
+                    │
+                    ├── validate + truncate fields (4000 chars)
+                    ├── INSERT INTO error_logs (D1)
+                    └── waitUntil → pruneErrorLogs (90d retention, max 1000 rows)
+
+Worker (server)
+    │
+    └── app.onError → console.error + waitUntil → INSERT error_logs (source: server)
+
+Admin
+    │
+    ├── GET /api/v1/errors          → paginated list (auth required)
+    ├── GET /api/v1/errors/summary  → totals + last 24h
+    ├── DELETE /api/v1/errors/:id   → single row
+    ├── DELETE /api/v1/errors       → purge olderThanDays (default 90)
+    └── /admin/errors               → React admin UI
+```
+
+| Component | Path |
+|-----------|------|
+| Client reporter | `src/lib/error-reporter/*` |
+| D1 helper | `worker/lib/error-log.ts` |
+| Routes | `worker/routes/errors.ts` |
+| Schema | `migrations/schema/0003_add_rate_limits_and_error_logs.sql` → `error_logs` table |
+| Admin UI | `src/pages/admin/AdminErrorsPage.tsx` |
 
 ---
 

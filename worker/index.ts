@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { cache } from "hono/cache";
 import { Env } from "./core-utils";
-import { checkRateLimit } from "./core-utils";
+
 import { setupApiDocs } from "./api-docs";
 import { authRoutes } from "./routes/auth";
 import { articleRoutes } from "./routes/articles";
@@ -14,6 +14,12 @@ import { categoryRoutes } from "./routes/categories";
 import { analyticsRoutes } from "./routes/analytics";
 import { bookRoutes } from "./routes/books";
 import { sitemapRoutes } from "./routes/sitemap";
+import { clientErrorRoutes, adminErrorRoutes } from "./routes/errors";
+import {
+	persistErrorLog,
+	pruneErrorLogs,
+	scheduleBackgroundTask,
+} from "./lib/error-log";
 import { resolveSeoMeta } from "./lib/seo-meta";
 import { injectSeoMeta } from "./lib/inject-seo";
 // Re-export Durable Object class (required by Cloudflare Workers)
@@ -43,6 +49,24 @@ app.onError((err, c) => {
 		error: err.message,
 		stack: err.stack,
 	});
+
+	const persistPromise = (async () => {
+		try {
+			await persistErrorLog(c.env.DB, {
+				message: err.message || "Unhandled server error",
+				stack: err.stack ?? null,
+				url: c.req.path,
+				userAgent: c.req.header("user-agent") ?? null,
+				severity: "error",
+				source: "server",
+			});
+			await pruneErrorLogs(c.env.DB);
+		} catch (persistErr) {
+			console.error("[ERROR LOG PERSIST]", persistErr);
+		}
+	})();
+
+	scheduleBackgroundTask(c, persistPromise);
 
 	// Determine if this is a "not found" type error
 	const isNotFound = err.message?.toLowerCase().includes("not found");
@@ -267,6 +291,7 @@ aiRoutes(v1);
 categoryRoutes(v1);
 analyticsRoutes(v1);
 bookRoutes(v1);
+adminErrorRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
 app.route("/api/v1", v1);
@@ -281,6 +306,7 @@ aiRoutes(legacyApi);
 categoryRoutes(legacyApi);
 analyticsRoutes(legacyApi);
 bookRoutes(legacyApi);
+adminErrorRoutes(legacyApi);
 
 // Mount legacy routes at /api prefix
 app.route("/api", legacyApi);
@@ -299,61 +325,7 @@ app.get(
 		}),
 );
 
-app.post("/api/client-errors", async (c) => {
-	try {
-		// Rate-limit & size cap to prevent log-flood DoS. Public endpoint, anyone
-		// can POST — attacker could otherwise spam Worker logs / billing.
-		const ip = c.req.header("CF-Connecting-IP") || "unknown";
-		const allowed = await checkRateLimit(
-			c.env.DB,
-			`client-error:${ip}`,
-			30,
-			60,
-			"open",
-		);
-		if (!allowed) {
-			return c.json({ success: false, error: "Too many error reports" }, 429);
-		}
-
-		// Cap request body to ~32KB. We don't read raw text first because that
-		// would force buffering even for small bodies; instead we trim each field
-		// after JSON parse below.
-		const raw = await c.req.json<unknown>();
-		const payload: Record<string, unknown> =
-			raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-
-		const MAX_FIELD = 4000;
-		const toNonEmptyStringOrNull = (value: unknown): string | null => {
-			if (typeof value !== "string") return null;
-			const trimmed = value.trim().slice(0, MAX_FIELD);
-			return trimmed.length > 0 ? trimmed : null;
-		};
-
-		const message = toNonEmptyStringOrNull(payload.message);
-		if (!message)
-			return c.json({ success: false, error: "Missing required fields" }, 400);
-
-		const stack = toNonEmptyStringOrNull(payload.stack);
-		const url = toNonEmptyStringOrNull(payload.url);
-		const userAgent =
-			toNonEmptyStringOrNull(payload.userAgent) ??
-			(c.req.header("user-agent")?.trim()?.slice(0, MAX_FIELD) || null);
-		const componentStack = toNonEmptyStringOrNull(payload.componentStack);
-
-		console.error("[CLIENT ERROR REPORT]", {
-			message,
-			stack,
-			url,
-			userAgent,
-			componentStack,
-		});
-
-		return c.json({ success: true });
-	} catch (error) {
-		console.error("Failed to report client error:", error);
-		return c.json({ success: false, error: "Processing failed" }, 500);
-	}
-});
+clientErrorRoutes(app);
 
 // ---------------------------------------------------------------------------
 // HTML CSP for SPA pages (index.html and any HTML response from ASSETS)

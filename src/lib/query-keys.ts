@@ -33,4 +33,14 @@ export const queryKeys = {
 	analytics: {
 		overview: ["analytics", "overview"] as const,
 	},
+	errorLogs: {
+		all: ["error-logs"] as const,
+		list: (params: {
+			page?: number;
+			limit?: number;
+			severity?: string;
+			search?: string;
+		}) => ["error-logs", "list", params] as const,
+		summary: ["error-logs", "summary"] as const,
+	},
 } as const;
