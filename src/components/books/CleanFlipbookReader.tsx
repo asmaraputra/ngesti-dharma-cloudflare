@@ -560,11 +560,11 @@ export function CleanFlipbookReader({
 					}
 					if (cancelled) return false;
 
-					// Adaptive JPEG quality: mobile screens are smaller so lower
-					// quality is imperceptible, saves ~30% per page (P5).
-					const jpegQuality = isMobile ? 0.72 : 0.88;
+					// Adaptive WebP quality (better text fidelity than JPEG at similar sizes).
+					// Bumped higher because text sharpness was reported as poor after rasterisation.
+					const webpQuality = isMobile ? 0.85 : 0.93;
 					const blob = await new Promise<Blob | null>((resolve) =>
-						canvas.toBlob(resolve, "image/jpeg", jpegQuality),
+						canvas.toBlob(resolve, "image/webp", webpQuality),
 					);
 					if (!blob || cancelled) return false;
 
@@ -953,7 +953,7 @@ export function CleanFlipbookReader({
 						if (!hiResRequestedRef.current.has(pageNum)) continue;
 
 						const blob = await new Promise<Blob | null>((resolve) =>
-							canvas.toBlob(resolve, "image/jpeg", 0.92),
+							canvas.toBlob(resolve, "image/jpeg", 0.95),
 						);
 						if (!blob || !hiResRequestedRef.current.has(pageNum)) continue;
 

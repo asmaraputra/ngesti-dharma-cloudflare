@@ -44,9 +44,9 @@ export interface ConvertedPageImageResult {
 const PAGE_MAX_WIDTH = 1699;
 const HQ_MAX_WIDTH = 2400;
 const THUMB_MAX_WIDTH = 371;
-const PAGE_QUALITY = 0.88;
-const HQ_QUALITY = 0.92;
-const THUMB_QUALITY = 0.72;
+const PAGE_QUALITY = 0.95;
+const HQ_QUALITY = 0.96;
+const THUMB_QUALITY = 0.75;
 const RENDER_SCALE_CAP = 2.4;
 
 type Tier = 'thumb' | 'page' | 'hq';
