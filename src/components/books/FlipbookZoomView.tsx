@@ -220,6 +220,7 @@ const ZoomFlipPage = memo(
 						src={src}
 						alt={`Halaman ${pageNumber}`}
 						className="block h-full w-full object-contain select-none"
+						style={{ imageRendering: 'crisp-edges' }}
 						draggable={false}
 						loading="eager"
 						decoding="async"

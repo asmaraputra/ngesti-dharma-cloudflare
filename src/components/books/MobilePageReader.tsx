@@ -100,16 +100,20 @@ export function MobilePageReader({
 	// Bottom toolbar starts collapsed; expand reveals nav + zoom controls.
 	const [toolbarExpanded, setToolbarExpanded] = useState(false);
 
-	// Collapse toolbar on page change so reading stays unobstructed.
+	// Clear any pending single-tap timer on unmount only.
+	// NOTE: we intentionally do NOT auto-collapse on currentPage change.
+	// Page navigation (prev/next/scrubber) is driven from inside the toolbar,
+	// so forcing collapse would close the controls after every tap, forcing
+	// the user to re-expand on every page turn.
 	useEffect(() => {
-		setToolbarExpanded(false);
 		return () => {
 			if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
 		};
-	}, [currentPage]);
+	}, []);
 
 	// ── Refs for imperative transform (G1) ──
 	const stageRef = useRef<HTMLDivElement>(null);
+	const contentRef = useRef<HTMLDivElement>(null); // elemen yang menerima transform (translate + scale)
 	const imgRef = useRef<HTMLImageElement>(null);
 	const scrubberRef = useRef<HTMLDivElement>(null);
 
@@ -140,12 +144,12 @@ export function MobilePageReader({
 	const cachedViewportRef = useRef<Size>({ width: 0, height: 0 });
 	const cachedContentRef = useRef<Size>({ width: 0, height: 0 });
 
-	/** Apply the current transform ref to the stage element via rAF. */
+	/** Apply the current transform ref to the content layer via rAF (selama gesture). */
 	const applyTransform = useCallback(() => {
 		if (rafRef.current) return; // already scheduled
 		rafRef.current = requestAnimationFrame(() => {
 			rafRef.current = 0;
-			const el = stageRef.current;
+			const el = contentRef.current;
 			if (!el) return;
 			const { x, y } = panRef.current;
 			el.style.transform = `translate(${x}px, ${y}px) scale(${scaleRef.current})`;
@@ -176,9 +180,11 @@ export function MobilePageReader({
 		pinchAnchorRef.current = null;
 		lastTapRef.current = null;
 		setIsGesturing(false);
-		// Clear imperative transform
-		const el = stageRef.current;
-		if (el) el.style.transform = "";
+		// Clear imperative transform pada content layer + pastikan stage bersih
+		const contentEl = contentRef.current;
+		if (contentEl) contentEl.style.transform = "";
+		const stageEl = stageRef.current;
+		if (stageEl) stageEl.style.transform = "";
 	}, [currentPage]);
 
 	// Cache viewport/content rects on mount and resize (G2).
@@ -192,8 +198,13 @@ export function MobilePageReader({
 			cachedViewportRef.current = { width: r.width, height: r.height };
 		}
 		if (img) {
-			const r = img.getBoundingClientRect();
-			cachedContentRef.current = { width: r.width, height: r.height };
+			// Gunakan offsetWidth/offsetHeight agar mendapatkan ukuran dasar (pre-transform)
+			// Bukan getBoundingClientRect yang sudah termasuk scale visual.
+			// Ini penting supaya clampPan menghitung overflow dengan benar.
+			cachedContentRef.current = {
+				width: img.offsetWidth || 0,
+				height: img.offsetHeight || 0,
+			};
 		}
 	}, []);
 
@@ -343,8 +354,10 @@ export function MobilePageReader({
 				panRef.current = { x: 0, y: 0 };
 				syncState();
 				// Clear imperative transform for reset
-				const el = stageRef.current;
-				if (el) el.style.transform = "";
+				const contentEl = contentRef.current;
+				if (contentEl) contentEl.style.transform = "";
+				const stageEl = stageRef.current;
+				if (stageEl) stageEl.style.transform = "";
 				return;
 			}
 			const adjusted = adjustPanForScale(curPan, focal, curScale, newScale);
@@ -480,8 +493,10 @@ export function MobilePageReader({
 		setScale(MIN_SCALE);
 		setPan({ x: 0, y: 0 });
 		// Clear imperative transform
-		const el = stageRef.current;
-		if (el) el.style.transform = "";
+		const contentEl = contentRef.current;
+		if (contentEl) contentEl.style.transform = "";
+		const stageEl = stageRef.current;
+		if (stageEl) stageEl.style.transform = "";
 	}, []);
 
 	// Scrubber wiring (mirrors FlipbookNormalView).
@@ -589,6 +604,7 @@ export function MobilePageReader({
 				onPointerCancel={handlePointerUp}
 			>
 				<div
+					ref={contentRef}
 					className="absolute inset-0 flex items-center justify-center will-change-[transform]"
 					style={{
 						transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
@@ -602,6 +618,7 @@ export function MobilePageReader({
 							src={src}
 							alt={`Halaman ${currentPage + 1}`}
 							className="max-h-full max-w-full object-contain select-none"
+							style={{ imageRendering: 'crisp-edges' }}
 							draggable={false}
 							decoding="async"
 							{...(currentPage === 0 ? { fetchpriority: "high" as const } : {})}
