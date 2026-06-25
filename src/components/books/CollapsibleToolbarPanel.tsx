@@ -6,7 +6,7 @@ import {
 	useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { TOOLBAR_EASE } from "./toolbar-motion";
+import { TOOLBAR_EASE, TOOLBAR_TRANSITION_MS } from "./toolbar-motion";
 
 interface CollapsibleToolbarPanelProps {
 	expanded: boolean;
@@ -30,7 +30,8 @@ interface CollapsibleToolbarPanelProps {
  *
  * Inspired by the fluid-menu pattern (21st.dev).
  *
- * Collapse is instant (no delay) so the toolbar retracts immediately.
+ * Collapse mirrors expand with reverse stagger so items fan back in behind
+ * the chevron instead of snapping shut.
  */
 export function CollapsibleToolbarPanel({
 	expanded,
@@ -44,18 +45,37 @@ export function CollapsibleToolbarPanel({
 
 	/** Per-item stagger delay (ms) — clamped so long toolbars don't feel sluggish. */
 	const staggerStep = Math.min(45, totalChildren > 1 ? 360 / totalChildren : 0);
-	const dur = 300; // animation duration per item
+	const dur = TOOLBAR_TRANSITION_MS;
+	const collapseTotalMs =
+		(totalChildren > 0 ? (totalChildren - 1) * staggerStep : 0) + dur;
+
+	const [pointerEventsEnabled, setPointerEventsEnabled] = useState(expanded);
+
+	useEffect(() => {
+		if (expanded) {
+			setPointerEventsEnabled(true);
+			return;
+		}
+		const timer = window.setTimeout(
+			() => setPointerEventsEnabled(false),
+			collapseTotalMs,
+		);
+		return () => window.clearTimeout(timer);
+	}, [expanded, collapseTotalMs]);
 
 	return (
 		<div
 			className={cn(
 				"flex items-center motion-reduce:transition-none",
-				!expanded && "pointer-events-none",
+				!pointerEventsEnabled && "pointer-events-none",
 				className,
 			)}
 		>
 			{childArray.map((child, index) => {
-				const delay = expanded ? `${index * staggerStep}ms` : "0ms";
+				const staggerIndex = expanded
+					? index
+					: totalChildren - 1 - index;
+				const delay = `${staggerIndex * staggerStep}ms`;
 				return (
 					<CollapsibleItem
 						key={index}
@@ -104,21 +124,22 @@ function CollapsibleItem({
 
 	const openWidth = measured > 0 ? `${measured}px` : undefined;
 	const trDelay = measured > 0 ? delay : "0ms";
+	const isOpen = expanded && measured > 0;
 
 	return (
 		<div
+			className="motion-reduce:transition-none"
 			style={{
-				width: expanded && measured > 0 ? openWidth : "0px",
+				width: isOpen ? openWidth : "0px",
 				overflow: "hidden",
 				flexShrink: 0,
-				opacity: expanded && measured > 0 ? 1 : 0,
-				transform:
-					expanded && measured > 0 ? "translateX(0)" : "translateX(-10px)",
-				transitionProperty: "width, opacity, transform",
-				transitionDuration: `${duration}ms, ${duration}ms, ${duration}ms`,
-				transitionTimingFunction: `${TOOLBAR_EASE}, ${TOOLBAR_EASE}, ${TOOLBAR_EASE}`,
-				transitionDelay: trDelay,
-				marginRight,
+				opacity: isOpen ? 1 : 0,
+				transform: isOpen ? "translateX(0)" : "translateX(-10px)",
+				transitionProperty: "width, opacity, transform, margin-right",
+				transitionDuration: `${duration}ms, ${duration}ms, ${duration}ms, ${duration}ms`,
+				transitionTimingFunction: `${TOOLBAR_EASE}, ${TOOLBAR_EASE}, ${TOOLBAR_EASE}, ${TOOLBAR_EASE}`,
+				transitionDelay: `${trDelay}, ${trDelay}, ${trDelay}, ${trDelay}`,
+				marginRight: isOpen ? marginRight : "0px",
 			}}
 		>
 			<div
