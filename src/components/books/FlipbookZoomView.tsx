@@ -876,9 +876,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				<div
 					className={cn(
 						"pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10",
-						"bg-stone-950/85 px-1.5 py-1 shadow-2xl backdrop-blur-md",
+						"bg-stone-950/85 px-1 py-1 shadow-2xl backdrop-blur-md",
 						"transition-[padding,box-shadow] motion-reduce:transition-none",
-						toolbarExpanded && "px-2",
+						toolbarExpanded && "px-3.5",
 					)}
 					style={{
 						...toolbarTransitionStyle,
@@ -912,6 +912,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					<CollapsibleToolbarPanel
 						expanded={toolbarExpanded}
 						innerClassName="gap-0.5"
+						gap={0.5}
 					>
 						<Button
 							type="button"
@@ -1004,7 +1005,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					<div
 						className={cn(
 							"mx-0.5 h-4 w-px bg-white/15 transition-opacity motion-reduce:transition-none",
-							toolbarExpanded ? "opacity-100" : "opacity-70",
+							toolbarExpanded ? "opacity-100" : "opacity-30",
 						)}
 						style={{
 							...toolbarTransitionStyle,

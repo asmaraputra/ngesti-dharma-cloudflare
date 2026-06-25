@@ -669,7 +669,8 @@ export function MobilePageReader({
 				<CollapsibleToolbarPanel
 					expanded={toolbarExpanded}
 					className={toolbarExpanded ? "flex-1" : undefined}
-					innerClassName="min-w-0 flex-1 gap-1.5"
+					innerClassName="min-w-0 flex-1"
+					gap={1.5}
 				>
 					<Button
 						type="button"
