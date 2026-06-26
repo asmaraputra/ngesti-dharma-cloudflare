@@ -9,6 +9,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added — CodeGraphContext MCP integration
+
+- **MCP `codegraphcontext` di ZCode**: entry baru di `~/.zcode/v2/config.json` → `mcp.codegraphcontext` (type `local`, command `cgc mcp start`). Server sudah terverifikasi handshake JSON-RPC (`protocolVersion 2025-03-26`, list 25+ tools termasuk `find_code`, `analyze_code_relationships`, `find_dead_code`, `find_most_complex_functions`, `execute_cypher_query`).
+- **Dokumentasi** di `ARCHITECTURE.md` § CodeGraphContext MCP: setup, ZCode entry, known gotchas (ladybugdb lock Error 33, perlunya restart ZCode setelah edit config).
+- **Root-cause fix**: `cgc.exe` (PID 9988) + `python.exe` (PID 1892) stale dari sesi sebelumnya mengunci `ladybugdb` (Error 33). Kedua proses di-`Stop-Process -Force` agar `cgc mcp start` bisa inisialisasi DB.
+
 ### Added — Layer #12: Error Tracking & Logging
 
 - **Persistensi `error_logs` (D1)**: `POST /api/client-errors` kini menulis ke tabel `error_logs` (sebelumnya hanya `console.error` meski migrasi `0003` sudah ada di production). Field `level` klien dipetakan ke `severity`; `errorBoundary` → `source: error-boundary`.

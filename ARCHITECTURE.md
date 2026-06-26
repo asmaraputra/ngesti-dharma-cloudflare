@@ -461,6 +461,60 @@ Admin
 
 ---
 
+## CodeGraphContext MCP
+
+ZCode (Claude Code-style CLI/IDE) connects to a local **CodeGraphContext** MCP server to give the AI assistant token-efficient code-graph queries (`find_code`, `analyze_code_relationships`, `find_dead_code`, `find_most_complex_functions`, `execute_cypher_query`, dll).
+
+| Item | Value |
+|------|-------|
+| Package | `codegraphcontext` 0.5.x (pip) |
+| Python | 3.10+ (verified on 3.14.6) |
+| Command | `cgc mcp start` (stdio JSON-RPC) |
+| ZCode config | `~/.zcode/v2/config.json` → `mcp.codegraphcontext` (user scope) |
+| Database backend | `ladybugdb` (default — embedded, per `AGENTS.md` "Keep index fresh") |
+| CGC config | `~/.codegraphcontext/.env` (auto-loaded by `cgc`) |
+| DB path | `C:\Users\laptop-koperasi\.codegraphcontext\global\db\ladybugdb` |
+
+### ZCode MCP entry
+
+```json
+{
+  "mcp": {
+    "codegraphcontext": {
+      "type": "local",
+      "command": ["cgc", "mcp", "start"],
+      "enabled": true
+    }
+  }
+}
+```
+
+No `environment` block needed — CGC reads `~/.codegraphcontext/.env` on its own.
+
+### Setup commands (one-time)
+
+```bash
+pip install codegraphcontext ladybug   # CGC + LadybugDB backend
+cgc doctor                             # verify tree-sitter, parsers, DB
+cgc index .                            # index this repo
+```
+
+### Known gotchas
+
+- **`ladybugdb` lock Error 33**: stale `cgc.exe` / `python.exe` still holding the DB file. Fix: `Get-Process cgc,python | Stop-Process -Force`, then retry `cgc mcp start`. Mirrors the `AGENTS.md` warning about CGC indexing.
+- **Restart ZCode after editing `~/.zcode/v2/config.json`** — MCP servers are spawned at session start, not hot-reloaded.
+- **First `cgc mcp start` is slow** (~10–30 s) because it opens the LadybugDB and loads the code graph; subsequent calls are fast.
+- **Stdout must stay clean**: the server writes `"MCP Server is running..."` to stdout *before* the JSON-RPC loop, which some strict MCP clients reject. ZCode handles this fine.
+
+### When to use CGC vs. plain Grep/Explore
+
+- **Use CGC** when: tracing call graphs, finding dead code, scoping refactor impact, navigating unfamiliar modules (`find_callers` / `find_callees`).
+- **Use Grep/Explore** when: the file is small enough to read whole, the symbol is grep-friendly and localized, or the graph isn't indexed yet.
+
+Reference tool list: `mcps/CodeGraphContext/tools/*.json` (read-only docs of available tools — not a runtime config).
+
+---
+
 ## Deployment Flow
 
 ```

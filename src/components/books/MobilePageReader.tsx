@@ -11,7 +11,6 @@ import {
 	ChevronRight,
 	ChevronUp,
 	Loader2,
-	RotateCcw,
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
@@ -96,9 +95,8 @@ export function MobilePageReader({
 	const [scale, setScale] = useState(MIN_SCALE);
 	const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
 	const [isGesturing, setIsGesturing] = useState(false);
-	const [isScrubbing, setIsScrubbing] = useState(false);
-	// Bottom toolbar starts collapsed; expand reveals nav + zoom controls.
-	const [toolbarExpanded, setToolbarExpanded] = useState(false);
+	// Bottom toolbar expanded by default on mobile (user can collapse via chevron).
+	const [toolbarExpanded, setToolbarExpanded] = useState(true);
 
 	// Clear any pending single-tap timer on unmount only.
 	// NOTE: we intentionally do NOT auto-collapse on currentPage change.
@@ -115,7 +113,6 @@ export function MobilePageReader({
 	const stageRef = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null); // elemen yang menerima transform (translate + scale)
 	const imgRef = useRef<HTMLImageElement>(null);
-	const scrubberRef = useRef<HTMLDivElement>(null);
 
 	// Mirror of `scale`/`pan` state, updated synchronously so gesture
 	// handlers always read the latest value without depending on state.
@@ -487,110 +484,11 @@ export function MobilePageReader({
 		applyTransform();
 	}, [syncState, applyTransform]);
 
-	const zoomReset = useCallback(() => {
-		scaleRef.current = MIN_SCALE;
-		panRef.current = { x: 0, y: 0 };
-		setScale(MIN_SCALE);
-		setPan({ x: 0, y: 0 });
-		// Clear imperative transform
-		const contentEl = contentRef.current;
-		if (contentEl) contentEl.style.transform = "";
-		const stageEl = stageRef.current;
-		if (stageEl) stageEl.style.transform = "";
-	}, []);
-
-	// Scrubber wiring (mirrors FlipbookNormalView).
-	const progressRatio =
-		numPages > 0 ? currentPage / Math.max(1, numPages - 1) : 0;
-
-	const jumpFromClientX = useCallback(
-		(clientX: number) => {
-			const el = scrubberRef.current;
-			if (!el || numPages === 0) return;
-			const rect = el.getBoundingClientRect();
-			const ratio = Math.min(
-				1,
-				Math.max(0, (clientX - rect.left) / rect.width),
-			);
-			const target = Math.round(ratio * (numPages - 1));
-			onJumpToPage(target);
-		},
-		[numPages, onJumpToPage],
-	);
-
-	const handleScrubberPointerDown = useCallback(
-		(e: ReactPointerEvent<HTMLDivElement>) => {
-			e.preventDefault();
-			e.stopPropagation();
-			e.currentTarget.setPointerCapture(e.pointerId);
-			setIsScrubbing(true);
-			jumpFromClientX(e.clientX);
-		},
-		[jumpFromClientX],
-	);
-
-	const handleScrubberPointerMove = useCallback(
-		(e: ReactPointerEvent<HTMLDivElement>) => {
-			if (!isScrubbing) return;
-			jumpFromClientX(e.clientX);
-		},
-		[isScrubbing, jumpFromClientX],
-	);
-
-	const handleScrubberPointerUp = useCallback(
-		(e: ReactPointerEvent<HTMLDivElement>) => {
-			try {
-				e.currentTarget.releasePointerCapture(e.pointerId);
-			} catch {
-				// no-op
-			}
-			setIsScrubbing(false);
-		},
-		[],
-	);
-
-	const handleScrubberKeyDown = useCallback(
-		(e: React.KeyboardEvent) => {
-			if (numPages === 0) return;
-			const lastIndex = numPages - 1;
-			let target: number;
-			switch (e.key) {
-				case "ArrowLeft":
-				case "ArrowDown":
-					target = currentPage - 1;
-					break;
-				case "ArrowRight":
-				case "ArrowUp":
-					target = currentPage + 1;
-					break;
-				case "PageDown":
-					target = currentPage + Math.max(1, Math.round(numPages / 10));
-					break;
-				case "PageUp":
-					target = currentPage - Math.max(1, Math.round(numPages / 10));
-					break;
-				case "Home":
-					target = 0;
-					break;
-				case "End":
-					target = lastIndex;
-					break;
-				default:
-					return;
-			}
-			e.preventDefault();
-			onJumpToPage(Math.min(lastIndex, Math.max(0, target)));
-		},
-		[currentPage, numPages, onJumpToPage],
-	);
-
-	const atStart = currentPage <= 0;
+const atStart = currentPage <= 0;
 	const atEnd = currentPage >= numPages - 1;
 	const canZoomIn = scale < MAX_SCALE;
 	const canZoomOut = scale > MIN_SCALE;
-	const isZoomed = scale > MIN_SCALE;
 	const src = pageImages[currentPage] ?? null;
-	const pageLabel = numPages === 0 ? "—" : `${currentPage + 1} / ${numPages}`;
 
 	return (
 		<div className="relative flex h-full w-full flex-col">
@@ -629,7 +527,7 @@ export function MobilePageReader({
 				</div>
 			</div>
 
-			{/* Bottom toolbar — collapsed by default; expand reveals nav + zoom.
+			{/* Bottom toolbar — expanded by default on mobile. Chevron toggles collapse.
 			    Pinch / double-tap zoom still work while collapsed. */}
 			<div
 				className={cn(
@@ -686,40 +584,6 @@ export function MobilePageReader({
 						<ChevronLeft className="h-5 w-5" />
 					</Button>
 
-					<div
-						ref={scrubberRef}
-						role="slider"
-						aria-label="Progres halaman"
-						aria-valuemin={1}
-						aria-valuemax={Math.max(1, numPages)}
-						aria-valuenow={currentPage + 1}
-						tabIndex={toolbarExpanded ? 0 : -1}
-						onPointerDown={handleScrubberPointerDown}
-						onPointerMove={handleScrubberPointerMove}
-						onPointerUp={handleScrubberPointerUp}
-						onPointerCancel={handleScrubberPointerUp}
-						onKeyDown={handleScrubberKeyDown}
-						className="group relative flex h-10 min-w-0 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 rounded-full"
-					>
-						<div className="pointer-events-none h-[3px] w-full rounded-full bg-white/15" />
-						<div
-							className="pointer-events-none absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/60"
-							style={{ width: `${Math.max(2, progressRatio * 100)}%` }}
-						/>
-						<div
-							className={cn(
-								"pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white shadow",
-								"transition-transform group-hover:scale-125",
-								isScrubbing && "scale-125",
-							)}
-							style={{ left: `calc(${progressRatio * 100}% - 6px)` }}
-						/>
-					</div>
-
-					<span className="shrink-0 text-xs tabular-nums text-white/70 min-w-[56px] text-center">
-						{pageLabel}
-					</span>
-
 					<Button
 						type="button"
 						variant="ghost"
@@ -762,20 +626,6 @@ export function MobilePageReader({
 						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
 					>
 						<ZoomIn className="h-4 w-4" />
-					</Button>
-
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						onClick={zoomReset}
-						disabled={!isZoomed}
-						tabIndex={toolbarExpanded ? 0 : -1}
-						title="Reset zoom"
-						aria-label="Reset zoom"
-						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
-					>
-						<RotateCcw className="h-4 w-4" />
 					</Button>
 
 					{extraToolbarSlot ? (
