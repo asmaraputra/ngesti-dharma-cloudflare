@@ -156,9 +156,6 @@ export function OfflineBooksPage() {
 					</Button>
 
 					<div className="mb-8">
-						<p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-brand-accent">
-							Penyimpanan
-						</p>
 						<SectionHeading>Buku Tersimpan Offline</SectionHeading>
 						<p className="max-w-2xl text-brand-text-muted">
 							Buku-buku ini tersimpan di HP Anda dan bisa dibuka tanpa koneksi

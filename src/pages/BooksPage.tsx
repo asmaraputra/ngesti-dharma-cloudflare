@@ -141,9 +141,6 @@ export function BooksPage() {
 				<section className="w-full px-4 py-10 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
 					<div className="mb-8 flex flex-wrap items-end justify-between gap-4">
 						<div>
-							<p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-brand-accent">
-								Library
-							</p>
 							<SectionHeading>Koleksi Buku</SectionHeading>
 							<p className="max-w-2xl text-brand-text-muted">
 								Pilih buku untuk membuka reader publik dan membagikan linknya.

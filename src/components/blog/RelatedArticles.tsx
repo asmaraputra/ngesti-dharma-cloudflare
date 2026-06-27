@@ -77,7 +77,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 
 							<div className="flex flex-1 flex-col p-4">
 								{article.category && (
-									<span className="mb-2 inline-block w-fit rounded-sm border border-brand-saffron/40 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-saffron">
+									<span className="mb-2 inline-block w-fit rounded-full border border-brand-saffron/40 px-2 py-1 text-[10px] font-semibold text-brand-saffron">
 										{article.category}
 									</span>
 								)}

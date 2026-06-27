@@ -320,7 +320,7 @@ export function ArticlePage() {
 						<Suspense
 							fallback={
 								<section
-									className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700"
+									className="mt-12 pt-8 border-t border-brand-accent/15"
 									aria-hidden="true"
 								>
 									<Skeleton className="h-8 w-32 mb-6" />

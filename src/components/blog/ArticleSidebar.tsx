@@ -54,16 +54,16 @@ function ArticleSidebar({
 }: ArticleSidebarProps) {
 	return (
 		<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-6">
-			<RankedList title="What's New" articles={latestArticles} />
-			<RankedList title="Trending" articles={trendingArticles} />
+			<RankedList title="Artikel Terbaru" articles={latestArticles} />
+			<RankedList title="Sedang Dibaca" articles={trendingArticles} />
 			<Card className="border border-brand-accent/15 bg-brand-surface shadow-soft sm:col-span-2 lg:col-span-1">
 				<CardHeader>
 					<CardTitle className="text-lg font-display">Tentang Pura</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<p className="text-sm text-brand-text-muted mb-4">
-						Pura Ngesti Dharma adalah tempat suci yang menjadi sanctuary
-						spiritual bagi komunitas kami.
+						Pura Ngesti Dharma adalah tempat suci yang menjadi pusat
+						spiritual bagi komunitas umat Hindu di Banyuwangi.
 					</p>
 					<Button asChild variant="outline" className="w-full">
 						<Link to="/about">Selengkapnya</Link>

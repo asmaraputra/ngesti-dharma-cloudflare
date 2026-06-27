@@ -9,7 +9,7 @@ import type { Env } from "../core-utils";
 
 export const SITE_URL = "https://ngesti-dharma.com";
 export const SITE_NAME = "Pura Ngesti Dharma";
-const TITLE_SUFFIX = " — Pura Ngesti Dharma";
+const TITLE_SUFFIX = " - Pura Ngesti Dharma";
 const DEFAULT_DESCRIPTION =
 	"Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.";
 const DEFAULT_OG_IMAGE =

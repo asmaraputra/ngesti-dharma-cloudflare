@@ -96,9 +96,9 @@ export function AboutPage() {
 						</motion.div>
 						<div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
 							<motion.div {...fadeInProps}>
-								<div className="bg-white p-8 rounded-lg shadow-lg h-full">
-									<div className="flex items-center gap-4 mb-4">
-										<div className="bg-brand-accent/20 p-3 rounded-full">
+								<div className="h-full rounded-xl border border-brand-accent/15 bg-brand-surface p-8 shadow-soft">
+									<div className="mb-4 flex items-center gap-4">
+										<div className="rounded-full bg-brand-accent/20 p-3">
 											<Eye className="h-8 w-8 text-brand-accent" />
 										</div>
 										<h3 className="text-3xl font-display text-brand-text">
@@ -115,16 +115,16 @@ export function AboutPage() {
 								{...fadeInProps}
 								transition={{ ...fadeInProps.transition, delay: 0.2 }}
 							>
-								<div className="bg-white p-8 rounded-lg shadow-lg h-full">
-									<div className="flex items-center gap-4 mb-4">
-										<div className="bg-brand-accent/20 p-3 rounded-full">
+								<div className="h-full rounded-xl border border-brand-accent/15 bg-brand-surface p-8 shadow-soft">
+									<div className="mb-4 flex items-center gap-4">
+										<div className="rounded-full bg-brand-accent/20 p-3">
 											<Target className="h-8 w-8 text-brand-accent" />
 										</div>
 										<h3 className="text-3xl font-display text-brand-text">
 											Misi
 										</h3>
 									</div>
-									<ul className="list-disc list-inside text-brand-text-muted space-y-2 leading-relaxed">
+									<ul className="list-disc list-inside space-y-2 text-brand-text-muted leading-relaxed">
 										<li>Menyelenggarakan upacara keagamaan secara rutin.</li>
 										<li>
 											Menjadi pusat pendidikan dan pelestarian budaya Hindu.
@@ -139,59 +139,60 @@ export function AboutPage() {
 				</section>
 				{/* Values Section */}
 				<section className="py-16 md:py-24">
-					<Container className="text-center">
-						<motion.div {...fadeInProps}>
-							<SectionHeading center>Nilai-Nilai Kami</SectionHeading>
-						</motion.div>
-						<div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
-							<motion.div {...fadeInProps}>
-								<div className="bg-white p-8 rounded-lg shadow-lg h-full border border-stone-200/50 hover:shadow-xl transition-shadow duration-300">
-									<div className="bg-brand-accent/15 p-4 rounded-full w-fit mx-auto mb-4">
-										<Heart className="h-8 w-8 text-brand-accent" />
-									</div>
-									<h3 className="text-2xl font-display text-brand-accent mb-3">
-										Bhakti (Devosi)
-									</h3>
-									<p className="text-brand-text-muted leading-relaxed">
-										Menumbuhkan rasa cinta dan pengabdian yang tulus kepada Ida
-										Sang Hyang Widhi Wasa.
-									</p>
-								</div>
+					<Container>
+						<div className="grid items-start gap-10 lg:grid-cols-5 lg:gap-14">
+							<motion.div {...fadeInProps} className="lg:col-span-2">
+								<SectionHeading>Nilai-Nilai Kami</SectionHeading>
+								<p className="text-lg text-brand-text-muted leading-relaxed">
+									Tiga landasan yang menuntun setiap kegiatan dan hubungan
+									komunitas di Pura Ngesti Dharma.
+								</p>
 							</motion.div>
-							<motion.div
-								{...fadeInProps}
-								transition={{ ...fadeInProps.transition, delay: 0.15 }}
-							>
-								<div className="bg-white p-8 rounded-lg shadow-lg h-full border border-stone-200/50 hover:shadow-xl transition-shadow duration-300">
-									<div className="bg-brand-accent/15 p-4 rounded-full w-fit mx-auto mb-4">
-										<HandHeart className="h-8 w-8 text-brand-accent" />
-									</div>
-									<h3 className="text-2xl font-display text-brand-accent mb-3">
-										Sewa (Pelayanan)
-									</h3>
-									<p className="text-brand-text-muted leading-relaxed">
-										Mengabdi kepada sesama dan lingkungan sebagai wujud
-										implementasi ajaran Dharma.
-									</p>
-								</div>
-							</motion.div>
-							<motion.div
-								{...fadeInProps}
-								transition={{ ...fadeInProps.transition, delay: 0.3 }}
-							>
-								<div className="bg-white p-8 rounded-lg shadow-lg h-full border border-stone-200/50 hover:shadow-xl transition-shadow duration-300">
-									<div className="bg-brand-accent/15 p-4 rounded-full w-fit mx-auto mb-4">
-										<Shield className="h-8 w-8 text-brand-accent" />
-									</div>
-									<h3 className="text-2xl font-display text-brand-accent mb-3">
-										Satya (Kebenaran)
-									</h3>
-									<p className="text-brand-text-muted leading-relaxed">
-										Menjunjung tinggi kejujuran dan kebenaran dalam pikiran,
-										perkataan, dan perbuatan.
-									</p>
-								</div>
-							</motion.div>
+
+							<div className="space-y-6 lg:col-span-3">
+								{[
+									{
+										icon: Heart,
+										title: "Bhakti (Devosi)",
+										body: "Menumbuhkan rasa cinta dan pengabdian yang tulus kepada Ida Sang Hyang Widhi Wasa.",
+									},
+									{
+										icon: HandHeart,
+										title: "Sewa (Pelayanan)",
+										body: "Mengabdi kepada sesama dan lingkungan sebagai wujud implementasi ajaran Dharma.",
+									},
+									{
+										icon: Shield,
+										title: "Satya (Kebenaran)",
+										body: "Menjunjung tinggi kejujuran dan kebenaran dalam pikiran, perkataan, dan perbuatan.",
+									},
+								].map((value, index) => {
+									const Icon = value.icon;
+									return (
+										<motion.div
+											key={value.title}
+											{...fadeInProps}
+											transition={{
+												...fadeInProps.transition,
+												delay: index * 0.1,
+											}}
+											className="flex gap-5 border-l-4 border-l-brand-saffron py-2 pl-5"
+										>
+											<div className="mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-brand-accent/15">
+												<Icon className="h-5 w-5 text-brand-accent" />
+											</div>
+											<div>
+												<h3 className="font-display text-2xl text-brand-text mb-2">
+													{value.title}
+												</h3>
+												<p className="text-brand-text-muted leading-relaxed">
+													{value.body}
+												</p>
+											</div>
+										</motion.div>
+									);
+								})}
+							</div>
 						</div>
 					</Container>
 				</section>

@@ -44,8 +44,8 @@ export function CommentSection({ slug, title, url }: CommentSectionProps) {
   );
 
   return (
-    <section className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700">
-      <h3 className="text-2xl font-display font-bold mb-6 text-gray-900 dark:text-gray-100">
+    <section className="mt-12 pt-8 border-t border-brand-accent/15">
+      <h3 className="text-2xl font-display font-bold mb-6 text-brand-text">
         Komentar
       </h3>
       {/* sentinel + container: ref attached so the observer can watch it */}

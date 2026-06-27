@@ -30,6 +30,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { organizationSchema } from "@/lib/structured-data";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
+import { UpcomingEventsSection } from "@/components/home/UpcomingEventsSection";
 
 import type { Article, ArticleListResponse, GalleryImage, BookListResponse } from "@shared/types";
 
@@ -280,6 +281,9 @@ export function HomePage() {
 						</motion.div>
 					</Container>
 				</section>
+
+				<UpcomingEventsSection />
+
 				{/* Articles Preview */}
 				<section
 					className="py-16 md:py-24 bg-brand-surface-muted/55"
@@ -289,12 +293,12 @@ export function HomePage() {
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
-							className="text-center mb-12"
+							className="mb-12 text-center md:text-left"
 						>
-							<SectionHeading id="articles-heading" center>
+							<SectionHeading id="articles-heading">
 								Artikel & Wawasan
 							</SectionHeading>
-							<p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
+							<p className="text-lg text-brand-text-muted max-w-2xl md:mx-0 mx-auto">
 								Jelajahi tulisan-tulisan tentang filosofi, upacara, dan
 								kehidupan spiritual di Pura Ngesti Dharma.
 							</p>
