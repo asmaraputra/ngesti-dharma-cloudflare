@@ -17,7 +17,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **StorageUsageBar**: track bar `bg-brand-surface-muted`.
 - **ArticlePage**: hero image `border-brand-accent/15`; prose `pre` pakai `brand-deep`; komentar EN dihapus.
 - **BookReaderPage chrome**: `bg-brand-deep`, teks `white/*`; **OfflineFirstTimeHint** + **SaveOfflineButton** compact selaras token.
-- **Shared**: **ErrorFallback** + **RouteErrorBoundary** copy Indonesia; **FloatingScrollToTop** `brand-accent-hover`; **OptimizedImage** skeleton/error pakai brand; **SiteFooter** token + hak cipta ID; **AuthorCard** "menit baca"; **RelatedArticles** + **LazyGoogleMap** token brand.
+- **Shared**: **ErrorFallback** + **RouteErrorBoundary** copy Indonesia; **FloatingScrollToTop** `brand-accent-hover`; **OptimizedImage** skeleton/error pakai brand; **SiteFooter** teks/hak cipta ID (gradient cokelat gelap asli dipertahankan, bukan `brand-deep`); **AuthorCard** "menit baca"; **RelatedArticles** + **LazyGoogleMap** token brand.
 
 ### Fixed
 - **IDM / download manager intercept pada pembukaan buku**: User dengan ekstensi IDM sering gagal membuka reader karena popup download PDF mengganggu fetch in-page. Defense in depth:

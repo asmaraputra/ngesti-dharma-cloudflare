@@ -11,7 +11,7 @@ function SiteFooter() {
 	return (
 		<>
 			<OrnamentalDivider className="bg-brand-background" />
-			<footer className="bg-gradient-to-b from-brand-deep to-[#17120f] text-brand-background">
+			<footer className="bg-gradient-to-b from-[#1f1712] to-[#17120f] text-brand-background">
 				<Container className="py-14 sm:py-18">
 					<div className="max-w-7xl mx-auto">
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
