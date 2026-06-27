@@ -80,12 +80,19 @@ export function UpcomingEventsSection() {
 	useEffect(() => {
 		if (!api) return;
 
-		setCount(api.scrollSnapList().length);
-		setCurrent(api.selectedScrollSnap());
-
-		api.on("select", () => {
+		const syncCarouselState = () => {
+			setCount(api.scrollSnapList().length);
 			setCurrent(api.selectedScrollSnap());
-		});
+		};
+
+		syncCarouselState();
+		api.on("select", syncCarouselState);
+		api.on("reInit", syncCarouselState);
+
+		return () => {
+			api.off("select", syncCarouselState);
+			api.off("reInit", syncCarouselState);
+		};
 	}, [api]);
 
 	if (upcomingEvents.length === 0) return null;
@@ -99,23 +106,19 @@ export function UpcomingEventsSection() {
 				<motion.div
 					{...fadeInProps}
 					transition={fadeInTransition}
-					className="mb-10 max-w-2xl md:mb-12"
+					className="mb-10 md:mb-12"
 				>
-					<SectionHeading id="events-heading" as="h2">
+					<SectionHeading id="events-heading" as="h2" center>
 						Hari Raya Hindu Terdekat
 					</SectionHeading>
-					<p className="text-lg text-brand-text-muted leading-relaxed">
-						Kalender hari raya umat Hindu menurut penanggalan Bali, dirayakan
-						bersama di seluruh Indonesia. Umat di Pura Ngesti Dharma turut
-						memperingatinya dalam ibadah dan kegiatan komunitas.
-					</p>
 				</motion.div>
 
 				<Carousel
 					setApi={setApi}
 					opts={{
 						align: "start",
-						loop: upcomingEvents.length > 3,
+						loop: false,
+						containScroll: "trimSnaps",
 					}}
 					className="w-full"
 				>
@@ -134,24 +137,42 @@ export function UpcomingEventsSection() {
 				</Carousel>
 
 				{count > 1 && (
-					<div className="mt-6 flex items-center justify-center gap-1.5">
-						{Array.from({ length: count }).map((_, index) => {
-							const isActive = index === current;
+					<div
+						className="mt-6 flex flex-col items-center gap-3"
+						aria-live="polite"
+					>
+						<p className="text-sm font-medium tabular-nums text-brand-text-muted">
+							{current + 1} / {count}
+						</p>
+						<div
+							className="flex w-full max-w-xs items-center gap-1.5 sm:max-w-sm"
+							role="tablist"
+							aria-label="Posisi carousel"
+						>
+							{Array.from({ length: count }).map((_, index) => {
+								const isActive = index === current;
 
-							return (
-								<button
-									key={index}
-									type="button"
-									onClick={() => api?.scrollTo(index)}
-									className={`rounded-full transition-all duration-300 ${
-										isActive
-											? "h-1.5 w-4 bg-brand-accent md:h-2 md:w-6"
-											: "h-1.5 w-1.5 bg-brand-accent/25 hover:bg-brand-accent/40 md:h-2 md:w-2"
-									}`}
-									aria-label={`Ke slide ${index + 1}`}
-								/>
-							);
-						})}
+								return (
+									<button
+										key={index}
+										type="button"
+										role="tab"
+										aria-selected={isActive}
+										aria-label={`Ke halaman ${index + 1} dari ${count}`}
+										onClick={() => api?.scrollTo(index)}
+										className="group flex-1 py-2"
+									>
+										<span
+											className={`block h-1 rounded-full transition-all duration-300 ${
+												isActive
+													? "bg-brand-accent"
+													: "bg-brand-accent/25 group-hover:bg-brand-accent/45"
+											}`}
+										/>
+									</button>
+								);
+							})}
+						</div>
 					</div>
 				)}
 			</Container>
