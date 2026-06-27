@@ -336,9 +336,11 @@ git config --global core.autocrlf input
 | `bun run db:export` | Export local D1 to `migrations/backup.sql` |
 | `bun run db:import` | Import `backup.sql` ke production D1 |
 
-## Roadmap & Documentation
+## Documentation
 
-- **[ROADMAP.md](./ROADMAP.md)** — Rencana fitur ke depan (bookmark reader, full-text search, PWA, kalender piodalan, dll.)
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Stack, data flow, auth, book reader, PWA, security, deployment
+- **[SCHEMA.md](./SCHEMA.md)** — Tabel D1, layout R2, riwayat migrasi
+- **[DESIGN.md](./DESIGN.md)** — Brand tokens, information architecture, motion, SEO baseline
 - **[CHANGELOG.md](./CHANGELOG.md)** — Riwayat perubahan signifikan
 - **[AGENTS.md](./AGENTS.md)** — Panduan teknis untuk AI agents & contributor (development patterns, gotchas, deployment workflow)
 

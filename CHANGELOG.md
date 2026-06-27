@@ -20,7 +20,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Audit buku offline**: `docs/offline-books-findings.md`, `docs/superpowers/specs/offline-books-audit-{spec,report}.md`.
 
 ### Changed
-- **Docs sync**: `ARCHITECTURE.md` (PDF `/read` + IDM envelope, offline flow, `errors.ts`/`book-pdf.ts`, `queryKeys.errorLogs`); `DESIGN.md` (`/admin/errors`, admin shell, copy voice); `Agents.md` (IDM gotchas, admin UI, migrasi 0011).
+- **Docs sync**: `ARCHITECTURE.md` (PDF `/read` + IDM envelope, offline flow, `errors.ts`/`book-pdf.ts`, `queryKeys.errorLogs`); `DESIGN.md` (`/admin/errors`, admin shell, copy voice); `Agents.md` (IDM gotchas, admin UI, migrasi 0011); `README.md` hapus link `ROADMAP.md`, arahkan ke root reference docs.
 - **Admin audit** (`fix/admin-audit`): (1) kartu artikel → `<Link>` `#artikel`, nav Kembali ke Dashboard/Beranda; (2) lokalisasi ID halaman admin + uploaders/Zod; (3) `stone-*` → token brand, 6 halaman pakai `<Container>`; (4) `MobilePreview` on-brand.
 - **`brand-deep`**: `#4A0A0A` → `#1f1712` — `tailwind.config.js`, `DESIGN.md`, prose `pre` ArticlePage.
 - **Design audit Fase 2**: GalleryPage, BooksPage, OfflineBooksPage, ArticlePage, BookReaderPage chrome, shared (`ErrorFallback`, `SiteFooter`, `OptimizedImage`, dll.) — token brand + copy ID.
