@@ -54,7 +54,7 @@ ngesti-dharma-cloudflare/
 │   │   ├── admin/                # Admin UI (editors, MobilePreview)
 │   │   ├── home/                 # Homepage sections
 │   │   ├── media/                # Media-related components
-│   │   └── widgets/              # HinduCalendarWidget, VisitorCounter, etc.
+
 │   │   # Top-level shared components:
 │   │   # Container, RootLayout, SiteHeader, SiteFooter, OptimizedImage,
 │   │   # SectionHeading, OrnamentalDivider, SEO, JsonLd, ThemeToggle,
@@ -166,7 +166,6 @@ queryKeys.articles.detail(slug)       → GET /api/v1/articles/:slug
 queryKeys.articles.related(slug)      → GET /api/v1/articles/:slug/related
 queryKeys.books.list(params)          → GET /api/v1/books
 queryKeys.books.detail(slug)          → GET /api/v1/books/:slug
-queryKeys.books.related(slug)         → GET /api/v1/books/:slug/related
 queryKeys.gallery.list(params)        → GET /api/v1/gallery
 queryKeys.categories.list()           → GET /api/v1/categories
 queryKeys.analytics.overview()        → GET /api/v1/analytics

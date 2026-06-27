@@ -27,8 +27,6 @@ export const queryKeys = {
 			includePrivate?: boolean;
 		}) => ["books", "list", params] as const,
 		detail: (slug: string) => ["books", slug] as const,
-		related: (slug: string, limit?: number) =>
-			["books", slug, "related", limit ?? 4] as const,
 	},
 	analytics: {
 		overview: ["analytics", "overview"] as const,

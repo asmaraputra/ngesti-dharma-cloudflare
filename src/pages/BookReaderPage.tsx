@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowLeft,
@@ -144,35 +144,19 @@ export function BookReaderPage() {
 	const isOfflineNoCache = !online && offlineChecked && !pdfData;
 	const activeBook = book ?? cachedBook;
 
-	const [searchParams, setSearchParams] = useSearchParams();
-
 	const initialPage = useMemo(() => {
 		if (!slug) return 0;
-		const fromUrl = Number.parseInt(searchParams.get("page") ?? "", 10);
-		if (Number.isFinite(fromUrl) && fromUrl > 0) return fromUrl - 1;
 		const saved = getBookProgress(slug);
 		if (saved && saved.total > 0 && saved.page > 0) return saved.page;
 		return 0;
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [slug]);
 
 	const handlePageChange = useCallback(
 		(page: number, total: number) => {
 			if (slug) setBookProgress(slug, page, total);
-			setSearchParams(
-				(prev) => {
-					const next = new URLSearchParams(prev);
-					next.set("page", String(page + 1));
-					return next;
-				},
-				{ replace: true },
-			);
 		},
-		[slug, setSearchParams],
+		[slug],
 	);
-
-	// Memoize the toolbar slot so that `setSearchParams` re-renders on every
-	// flip do not churn CleanFlipbookReader / FlipbookNormalView memo checks.
 	const readerToolbarSlot = useMemo(
 		() =>
 			activeBook ? (

@@ -14,7 +14,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **CodeGraphContext MCP**: entry ZCode `mcp.codegraphcontext`; docs `ARCHITECTURE.md` § CodeGraphContext; fix ladybugdb lock Error 33.
 - **`db:pull`** (`scripts/db-pull.mjs`): sinkronisasi production → lokal (D1 + R2 cover/PDF, opsi `--with-pages`).
 - **Gallery lightbox judul foto**: migration `0011`, field admin, API POST/PUT, plugin Captions di `GalleryPage`/`HomePage`.
-- **Related content API**: `GET /api/v1/articles/:slug/related`, `GET /api/v1/books/:slug/related`; komponen `RelatedArticles` (mounted), `RelatedBooks` (siap, belum di reader).
+- **Related content API**: `GET /api/v1/articles/:slug/related`; komponen `RelatedArticles` (mounted).
 - **`MobilePageReader`** + `mobile-gesture.ts` (11 tests): engine mobile <768px di `CleanFlipbookReader`; pinch/double-tap/drag-pan; navigasi tombol + scrubber.
 - **Motion terpusat**: `src/lib/motion.ts` (`fadeUp`, `staggerContainer`, dll.).
 - **Audit buku offline**: `docs/offline-books-findings.md`, `docs/superpowers/specs/offline-books-audit-{spec,report}.md`.
@@ -44,6 +44,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Related articles/books di `routes.test.ts` (+4); total 54 passed (2 skipped) saat penambahan.
 
 ### Removed
+- **Dead code cleanup**: `GET /api/v1/books/:slug/related` + `queryKeys.books.related`; `SocialShare.tsx`; `widgets/` (`HinduCalendarWidget`, `VisitorCounterWidget`); deep link `?page=` di `BookReaderPage` (progress tetap via `localStorage`).
 - Dead code: `app-sidebar.tsx`, `AppLayout.tsx`, `ui/sidebar.tsx`; CSS `.book-flip`; gradient `rainbow`/`mesh` tailwind.
 
 ### Chores
