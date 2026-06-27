@@ -285,10 +285,10 @@ export function AdminBooksPage() {
             <h1 className="text-3xl font-display font-bold">Buku Digital</h1>
             <div className="mt-2 flex flex-wrap gap-2 -ml-4">
               <Button variant="ghost" asChild>
-                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
+                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard</Link>
               </Button>
               <Button variant="ghost" asChild>
-                <Link to="/"><Home className="mr-2 h-4 w-4" /> Home</Link>
+                <Link to="/"><Home className="mr-2 h-4 w-4" /> Beranda</Link>
               </Button>
             </div>
           </div>

@@ -66,10 +66,10 @@ export function AdminGalleryPage() {
             <h1 className="text-3xl font-display font-bold">Gallery Management</h1>
             <div className="flex gap-2 -ml-4 mt-2">
               <Button variant="ghost" asChild>
-                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Link>
+                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard</Link>
               </Button>
               <Button variant="ghost" asChild>
-                <Link to="/"><Home className="mr-2 h-4 w-4" /> Home</Link>
+                <Link to="/"><Home className="mr-2 h-4 w-4" /> Beranda</Link>
               </Button>
             </div>
           </div>

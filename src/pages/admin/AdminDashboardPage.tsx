@@ -80,13 +80,13 @@ export function AdminDashboardPage() {
               </div>
             </CardHeader>
             <CardContent className="grid sm:grid-cols-2 gap-4">
-              <div className="block">
+              <Link to="/admin/dashboard#artikel" className="block">
                 <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
                   <BookText className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Manajemen Artikel</h3>
                   <p className="text-sm text-muted-foreground">Buat, edit, dan hapus artikel blog.</p>
                 </div>
-              </div>
+              </Link>
               <Link to="/admin/gallery" className="block">
                 <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
                   <Image className="w-7 h-7 text-brand-accent mb-2" />
@@ -118,7 +118,7 @@ export function AdminDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-2">
+          <Card id="artikel" className="lg:col-span-2 scroll-mt-6">
             <CardHeader>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>

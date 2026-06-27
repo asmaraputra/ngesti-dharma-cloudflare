@@ -17,13 +17,6 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 **Dial (sama):** VARIANCE 6 / MOTION 4 / DENSITY 5.
 
-#### PR-1 — Bug & navigasi (prioritas tertinggi)
-
-| File | Tindakan |
-|------|----------|
-| `src/pages/admin/AdminDashboardPage.tsx` | Kartu "Manajemen Artikel" (L83–88) hanya `<div>` — bungkus `<Link>` ke `/admin/dashboard` (scroll ke tabel) atau hapus kartu duplikat; samakan pola Galeri/Buku/Analitik |
-| Semua halaman admin | "Back to Dashboard" → "Kembali ke Dashboard"; "Home" → "Beranda" (kecuali nav label publik DESIGN.md: Home/Blog/Gallery tetap di footer publik, admin boleh "Beranda") |
-
 #### PR-2 — Lokalisasi Indonesia (batch)
 
 | File | EN → ID |
@@ -64,6 +57,7 @@ Perhatian: `AdminLoginPage.test.tsx` akan perlu update assertion setelah lokalis
 ---
 
 ### Changed
+- **Admin audit PR-1 — bug & navigasi**: kartu "Manajemen Artikel" di `AdminDashboardPage` kini `<Link>` ke `#artikel` (scroll ke tabel); nav admin "Back to Dashboard" → "Kembali ke Dashboard" (`AdminGalleryPage`, `AdminBooksPage`, `AdminErrorsPage`); "Home" → "Beranda" (`AdminGalleryPage`, `AdminBooksPage`).
 - **`brand-deep` token**: `#4A0A0A` (maroon) → `#1f1712` (cokelat-arang) — selaras footer & panel gelap immersive; memperbarui `tailwind.config.js`, `DESIGN.md`, prose `pre` di ArticlePage.
 
 ### Changed — Design audit Fase 2 (Gallery, Buku, Offline)

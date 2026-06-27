@@ -256,7 +256,7 @@ export function AdminErrorsPage() {
             </Button>
             <Button asChild variant="outline">
               <Link to="/admin/dashboard">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Dashboard
+                <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard
               </Link>
             </Button>
           </div>
