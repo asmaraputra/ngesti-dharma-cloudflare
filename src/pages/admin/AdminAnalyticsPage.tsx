@@ -78,7 +78,7 @@ export function AdminAnalyticsPage() {
       <div className="w-full">
         <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold">Analytics Dashboard</h1>
+            <h1 className="text-3xl font-display font-bold">Dasbor Analitik</h1>
             <p className="text-sm text-stone-600">Ringkasan konten dan aktivitas pengunjung Pura Ngesti Dharma.</p>
           </div>
           <Button asChild variant="outline">
@@ -171,8 +171,8 @@ export function AdminAnalyticsPage() {
                     <Suspense fallback={<ChartFallback />}>
                       <StatusPieChart
                         data={[
-                          { name: 'Published', value: data.articles.published },
-                          { name: 'Draft', value: data.articles.draft },
+                          { name: 'Dipublikasikan', value: data.articles.published },
+                          { name: 'Draf', value: data.articles.draft },
                         ]}
                       />
                     </Suspense>
@@ -271,9 +271,9 @@ export function AdminAnalyticsPage() {
                             </p>
                           </div>
                           {article.status === 'draft' ? (
-                            <Badge variant="secondary" className="shrink-0">Draft</Badge>
+                            <Badge variant="secondary" className="shrink-0">Draf</Badge>
                           ) : (
-                            <Badge className="shrink-0 bg-emerald-600 hover:bg-emerald-700">Published</Badge>
+                            <Badge className="shrink-0 bg-emerald-600 hover:bg-emerald-700">Dipublikasikan</Badge>
                           )}
                         </li>
                       ))}

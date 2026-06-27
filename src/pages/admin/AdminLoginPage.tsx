@@ -30,7 +30,7 @@ export function AdminLoginPage() {
     e.preventDefault();
     
     if (!recaptchaToken) {
-      toast.error('Please complete the CAPTCHA verification.');
+      toast.error('Selesaikan verifikasi CAPTCHA.');
       return;
     }
 
@@ -40,11 +40,11 @@ export function AdminLoginPage() {
         method: 'POST',
         body: JSON.stringify({ password, recaptchaToken }),
       });
-      toast.success('Login successful!');
+      toast.success('Berhasil masuk!');
       login();
       navigate('/admin/dashboard');
     } catch (error) {
-      toast.error('Login failed. Please check your password and try again.');
+      toast.error('Gagal masuk. Periksa kata sandi dan coba lagi.');
       setRecaptchaToken(null);
       recaptchaRef.current?.reset();
     } finally {
@@ -56,13 +56,13 @@ export function AdminLoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-stone-100">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-display">Admin Login</CardTitle>
-          <CardDescription>Please complete the verification to continue.</CardDescription>
+          <CardTitle className="text-2xl font-display">Masuk Admin</CardTitle>
+          <CardDescription>Selesaikan verifikasi untuk melanjutkan.</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Kata Sandi</Label>
               <Input
                 id="password"
                 name="password"
@@ -74,15 +74,15 @@ export function AdminLoginPage() {
                   setPassword(e.target.value);
                   setFormActive(true);
                 }}
-                placeholder="Enter your password"
+                placeholder="Masukkan kata sandi"
                 required
               />
             </div>
             <div className="flex justify-center">
               {!siteKey ? (
                 <div className="text-center p-4 bg-red-50 border border-red-200 rounded text-red-700">
-                  <p className="font-semibold">CAPTCHA Configuration Error</p>
-                  <p className="text-sm">Site key not found. Check .env.local file.</p>
+                  <p className="font-semibold">Kesalahan Konfigurasi CAPTCHA</p>
+                  <p className="text-sm">Kunci situs tidak ditemukan. Periksa file .env.local.</p>
                 </div>
               ) : formActive ? (
                 <Suspense
@@ -105,7 +105,7 @@ export function AdminLoginPage() {
           </CardContent>
           <CardFooter>
             <Button type="submit" className="w-full" disabled={isLoading || !recaptchaToken}>
-              {isLoading ? 'Logging in…' : 'Login'}
+              {isLoading ? 'Sedang masuk…' : 'Masuk'}
             </Button>
           </CardFooter>
         </form>

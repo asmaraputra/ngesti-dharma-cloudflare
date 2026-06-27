@@ -239,7 +239,7 @@ export function AdminErrorsPage() {
       <div className="w-full">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold">Error Logs</h1>
+            <h1 className="text-3xl font-display font-bold">Log Kesalahan</h1>
             <p className="text-sm text-stone-600">
               Pantau error klien dan server yang tersimpan di D1.
             </p>
@@ -252,7 +252,7 @@ export function AdminErrorsPage() {
               disabled={isFetching}
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-              Refresh
+              Muat Ulang
             </Button>
             <Button asChild variant="outline">
               <Link to="/admin/dashboard">

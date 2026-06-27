@@ -13,8 +13,8 @@ export default function AdminArticlesChart({ articles }: AdminArticlesChartProps
     const maxTotal = Math.max(published, draft, 1);
 
     return [
-      { name: 'Published', total: published, percent: (published / maxTotal) * 100 },
-      { name: 'Draft', total: draft, percent: (draft / maxTotal) * 100 },
+      { name: 'Dipublikasikan', total: published, percent: (published / maxTotal) * 100 },
+      { name: 'Draf', total: draft, percent: (draft / maxTotal) * 100 },
     ];
   }, [articles]);
 

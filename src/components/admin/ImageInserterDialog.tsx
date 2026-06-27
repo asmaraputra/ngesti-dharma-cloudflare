@@ -7,11 +7,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { CompactImageUploader } from './CompactImageUploader';
 const imageSchema = z.object({
-  src: z.string().min(1, 'Please provide an image').refine(
+  src: z.string().min(1, 'Berikan gambar terlebih dahulu').refine(
     (val) => val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://'),
-    'Must be a valid image URL or path'
+    'Harus berupa URL atau path gambar yang valid'
   ),
-  alt: z.string().min(3, 'Alt text must be at least 3 characters long.'),
+  alt: z.string().min(3, 'Teks alt minimal 3 karakter.'),
 });
 type ImageInserterDialogProps = {
   open: boolean;
@@ -47,9 +47,9 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInser
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Insert Image</DialogTitle>
+          <DialogTitle>Sisipkan Gambar</DialogTitle>
           <DialogDescription>
-            Upload an image and provide a description. It will be inserted into the article content.
+            Unggah gambar dan berikan deskripsi. Gambar akan disisipkan ke konten artikel.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -59,12 +59,12 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInser
               name="src"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Image</FormLabel>
+                  <FormLabel>Gambar</FormLabel>
                   <FormControl>
                     <CompactImageUploader
                       value={field.value}
                       onChange={field.onChange}
-                      placeholder="Enter image URL or upload..."
+                      placeholder="Masukkan URL gambar atau unggah..."
                     />
                   </FormControl>
                   <FormMessage />
@@ -76,16 +76,16 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInser
               name="alt"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Alt Text (Description)</FormLabel>
+                  <FormLabel>Teks Alt (Deskripsi)</FormLabel>
                   <FormControl>
-                    <Input placeholder="A description of the image" {...field} />
+                    <Input placeholder="Deskripsi gambar" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <DialogFooter>
-              <Button type="submit">Insert Image</Button>
+              <Button type="submit">Sisipkan Gambar</Button>
             </DialogFooter>
           </form>
         </Form>

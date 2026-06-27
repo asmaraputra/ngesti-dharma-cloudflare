@@ -300,7 +300,7 @@ export function AdminBooksPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Library Management</CardTitle>
+            <CardTitle>Manajemen Perpustakaan</CardTitle>
             <CardDescription>Upload PDF, atur cover, status, dan link baca publik.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -311,7 +311,7 @@ export function AdminBooksPage() {
                     <TableHead>Buku</TableHead>
                     <TableHead className="hidden sm:table-cell">Status</TableHead>
                     <TableHead className="hidden md:table-cell">Halaman</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -343,7 +343,7 @@ export function AdminBooksPage() {
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">
                           <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
-                            {book.status === 'published' ? 'Published' : 'Private'}
+                            {book.status === 'published' ? 'Dipublikasikan' : 'Privat'}
                           </Badge>
                         </TableCell>
                         <TableCell className="hidden md:table-cell">{book.pageCount ?? '-'}</TableCell>
@@ -446,8 +446,8 @@ export function AdminBooksPage() {
                     <SelectValue placeholder="Pilih status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="private">Private</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="private">Privat</SelectItem>
+                    <SelectItem value="published">Dipublikasikan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

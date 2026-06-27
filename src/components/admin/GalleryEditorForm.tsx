@@ -8,11 +8,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import type { GalleryImage } from '@shared/types';
 import { CompactImageUploader } from './CompactImageUploader';
 const galleryImageSchema = z.object({
-  src: z.string().min(1, 'Please upload an image').refine(
+  src: z.string().min(1, 'Unggah gambar terlebih dahulu').refine(
     (val) => val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://'),
-    'Must be a valid image URL or path'
+    'Harus berupa URL atau path gambar yang valid'
   ),
-  alt: z.string().min(3, 'Alt text must be at least 3 characters long'),
+  alt: z.string().min(3, 'Teks alt minimal 3 karakter'),
   title: z.string().optional().default(''),
 });
 type GalleryEditorFormProps = {
@@ -46,12 +46,12 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
           name="src"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Image</FormLabel>
+              <FormLabel>Gambar</FormLabel>
               <FormControl>
                 <CompactImageUploader
                   value={field.value}
                   onChange={field.onChange}
-                  placeholder="Enter image URL or upload..."
+                  placeholder="Masukkan URL gambar atau unggah..."
                 />
               </FormControl>
               <FormMessage />
@@ -63,9 +63,9 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
           name="alt"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Alt Text (Description)</FormLabel>
+              <FormLabel>Teks Alt (Deskripsi)</FormLabel>
               <FormControl>
-                <Input placeholder="A description of the image" {...field} />
+                <Input placeholder="Deskripsi gambar" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -85,7 +85,7 @@ export function GalleryEditorForm({ onSubmit, initialData, isSubmitting }: Galle
           )}
         />
         <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Saving...' : 'Save Changes'}
+          {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
         </Button>
       </form>
     </Form>

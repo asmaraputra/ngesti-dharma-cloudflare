@@ -17,18 +17,6 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 **Dial (sama):** VARIANCE 6 / MOTION 4 / DENSITY 5.
 
-#### PR-2 — Lokalisasi Indonesia (batch)
-
-| File | EN → ID |
-|------|---------|
-| `AdminLoginPage.tsx` | Judul, deskripsi, placeholder, toast, tombol Login; update `__tests__/AdminLoginPage.test.tsx` (assertion teks ID) |
-| `AdminGalleryPage.tsx` | Judul, tombol, dialog, toast hapus/simpan |
-| `AdminBooksPage.tsx` | "Library Management", nav EN |
-| `AdminAnalyticsPage.tsx` | "Analytics Dashboard" → "Dasbor Analitik"; label chart "Draft" boleh tetap atau "Draf" |
-| `AdminErrorsPage.tsx` | "Error Logs" → "Log Kesalahan"; "Refresh" → "Muat Ulang" |
-| `ArticleEditorPage.tsx` | Badge "Published" → "Dipublikasikan" |
-| `src/components/admin/ImageUploader.tsx`, `CompactImageUploader.tsx`, `GalleryEditorForm.tsx`, `ImageInserterDialog.tsx` | Toast & pesan validasi Zod → Indonesia |
-
 #### PR-3 — Token ringan (opsional, low risk)
 
 - `bg-stone-100` halaman admin → `bg-brand-background`
@@ -57,6 +45,7 @@ Perhatian: `AdminLoginPage.test.tsx` akan perlu update assertion setelah lokalis
 ---
 
 ### Changed
+- **Admin audit PR-2 — lokalisasi Indonesia**: `AdminLoginPage` (+ test), `AdminGalleryPage`, `AdminBooksPage`, `AdminAnalyticsPage`, `AdminErrorsPage`, `ArticleEditorPage` badge, `ImageUploader`/`CompactImageUploader` toast, `GalleryEditorForm`/`ImageInserterDialog` validasi Zod; label status Draf/Dipublikasikan di dashboard & chart.
 - **Admin audit PR-1 — bug & navigasi**: kartu "Manajemen Artikel" di `AdminDashboardPage` kini `<Link>` ke `#artikel` (scroll ke tabel); nav admin "Back to Dashboard" → "Kembali ke Dashboard" (`AdminGalleryPage`, `AdminBooksPage`, `AdminErrorsPage`); "Home" → "Beranda" (`AdminGalleryPage`, `AdminBooksPage`).
 - **`brand-deep` token**: `#4A0A0A` (maroon) → `#1f1712` (cokelat-arang) — selaras footer & panel gelap immersive; memperbarui `tailwind.config.js`, `DESIGN.md`, prose `pre` di ArticlePage.
 

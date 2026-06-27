@@ -34,10 +34,10 @@ export function AdminGalleryPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/gallery/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('Image deleted successfully.');
+      toast.success('Gambar berhasil dihapus.');
       void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
     },
-    onError: () => toast.error('Failed to delete image.'),
+    onError: () => toast.error('Gagal menghapus gambar.'),
   });
 
   const submitMutation = useMutation({
@@ -46,11 +46,11 @@ export function AdminGalleryPage() {
         ? api(`/api/gallery/${editingImage.id}`, { method: 'PUT', body: JSON.stringify(values) })
         : api('/api/gallery', { method: 'POST', body: JSON.stringify(values) }),
     onSuccess: () => {
-      toast.success(editingImage ? 'Image updated successfully!' : 'Image added successfully!');
+      toast.success(editingImage ? 'Gambar berhasil diperbarui!' : 'Gambar berhasil ditambahkan!');
       void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
       setIsDialogOpen(false);
     },
-    onError: () => toast.error(`Failed to ${editingImage ? 'update' : 'add'} image.`),
+    onError: () => toast.error(editingImage ? 'Gagal memperbarui gambar.' : 'Gagal menambahkan gambar.'),
   });
 
   const handleOpenDialog = (image: GalleryImage | null = null) => {
@@ -63,7 +63,7 @@ export function AdminGalleryPage() {
       <div className="w-full">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-3xl font-display font-bold">Gallery Management</h1>
+            <h1 className="text-3xl font-display font-bold">Manajemen Galeri</h1>
             <div className="flex gap-2 -ml-4 mt-2">
               <Button variant="ghost" asChild>
                 <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard</Link>
@@ -74,7 +74,7 @@ export function AdminGalleryPage() {
             </div>
           </div>
           <Button type="button" onClick={() => handleOpenDialog()}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Add New Image
+            <PlusCircle className="mr-2 h-4 w-4" /> Tambah Gambar Baru
           </Button>
         </div>
         {isLoading ? (
@@ -134,10 +134,10 @@ export function AdminGalleryPage() {
           </div>
         ) : (
           <div className="text-center py-16 border-2 border-dashed rounded-lg">
-            <h3 className="text-xl font-semibold">No Images Found</h3>
-            <p className="text-muted-foreground mt-2">Get started by adding a new image to the gallery.</p>
+            <h3 className="text-xl font-semibold">Tidak Ada Gambar</h3>
+            <p className="text-muted-foreground mt-2">Mulai dengan menambahkan gambar baru ke galeri.</p>
             <Button type="button" className="mt-4" onClick={() => handleOpenDialog()}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Add New Image
+              <PlusCircle className="mr-2 h-4 w-4" /> Tambah Gambar Baru
             </Button>
           </div>
         )}
@@ -145,9 +145,9 @@ export function AdminGalleryPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingImage ? 'Edit Image' : 'Add New Image'}</DialogTitle>
+            <DialogTitle>{editingImage ? 'Edit Gambar' : 'Tambah Gambar Baru'}</DialogTitle>
             <DialogDescription>
-              {editingImage ? 'Update the details for this image.' : 'Provide a URL and description for the new image.'}
+              {editingImage ? 'Perbarui detail gambar ini.' : 'Berikan URL dan deskripsi untuk gambar baru.'}
             </DialogDescription>
           </DialogHeader>
           <GalleryEditorForm

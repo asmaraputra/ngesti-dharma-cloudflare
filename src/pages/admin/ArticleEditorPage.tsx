@@ -315,7 +315,7 @@ export function ArticleEditorPage() {
                   <CardTitle className="font-display text-2xl">{isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}</CardTitle>
                   {isEditMode && (
                     <Badge variant={articleStatus === 'draft' ? 'secondary' : 'default'}>
-                      {articleStatus === 'draft' ? 'Draft' : 'Published'}
+                      {articleStatus === 'draft' ? 'Draf' : 'Dipublikasikan'}
                     </Badge>
                   )}
                 </div>

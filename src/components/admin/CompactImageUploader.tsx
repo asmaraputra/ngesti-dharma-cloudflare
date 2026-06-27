@@ -37,14 +37,14 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Upload failed');
+      throw new Error(error.error || 'Gagal mengunggah');
     }
 
     const result = await response.json();
     if (result.success && result.data?.url) {
       return result.data.url;
     }
-    throw new Error('Invalid response from server');
+    throw new Error('Respons server tidak valid');
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,25 +59,25 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
 
     try {
       setIsUploading(true);
-      toast.info("Compressing image...", { duration: 2000 });
+      toast.info("Mengompres gambar...", { duration: 2000 });
       
       const compressedFile = await compressImage(file, {
         maxSizeMB: 0.5,
         maxWidthOrHeight: 1600,
       });
 
-      toast.info("Uploading...", { duration: 2000 });
+      toast.info("Mengunggah...", { duration: 2000 });
       const url = await uploadToR2(compressedFile);
       
       setLocalValue(url);
       onChange(url);
-      toast.success("Image uploaded successfully");
+      toast.success("Gambar berhasil diunggah");
       
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Upload failed");
+      toast.error(error instanceof Error ? error.message : "Gagal mengunggah");
     } finally {
       setIsUploading(false);
     }
@@ -121,7 +121,7 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
             ) : (
               <>
                 <Upload className="mr-2 h-4 w-4" />
-                Upload
+                Unggah
               </>
             )}
           </Button>

@@ -38,38 +38,38 @@ export function ImageUploader({
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Upload failed');
+        throw new Error(error.error || 'Gagal mengunggah');
       }
 
       const result = await response.json();
       if (result.success && result.data?.url) {
         return result.data.url;
       }
-      throw new Error('Invalid response from server');
+      throw new Error('Respons server tidak valid');
     };
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error('Pilih file gambar');
       return;
     }
 
     try {
       setIsUploading(true);
-      toast.info('Compressing image...', { duration: 2000 });
+      toast.info('Mengompres gambar...', { duration: 2000 });
 
       const compressedFile = await compressImage(file, {
         maxSizeMB: 0.5,
         maxWidthOrHeight: 1600,
       });
 
-      toast.info('Uploading...', { duration: 2000 });
+      toast.info('Mengunggah...', { duration: 2000 });
       const url = await uploadToR2(compressedFile as File);
       
       setImageUrl(url);
       onUploadSuccess(url);
-      toast.success('Image uploaded successfully');
+      toast.success('Gambar berhasil diunggah');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Upload failed');
+      toast.error(error instanceof Error ? error.message : 'Gagal mengunggah');
     } finally {
       setIsUploading(false);
     }
@@ -142,13 +142,13 @@ export function ImageUploader({
         {isUploading ? (
           <>
             <Loader2 className="h-10 w-10 text-muted-foreground animate-spin" />
-            <p className="text-sm text-muted-foreground">Uploading...</p>
+            <p className="text-sm text-muted-foreground">Mengunggah...</p>
           </>
         ) : (
           <>
             <Upload className="h-10 w-10 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              Drop image here or click to upload
+              Letakkan gambar di sini atau klik untuk unggah
             </p>
             <p className="text-xs text-muted-foreground/60">
               JPEG, PNG, GIF, WebP up to 5MB

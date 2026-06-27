@@ -111,7 +111,7 @@ export function AdminDashboardPage() {
               <Link to="/admin/errors" className="block">
                 <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
                   <Bug className="w-7 h-7 text-brand-accent mb-2" />
-                  <h3 className="font-semibold">Error Logs</h3>
+                  <h3 className="font-semibold">Log Kesalahan</h3>
                   <p className="text-sm text-muted-foreground">Pantau error klien dan server yang tersimpan di database.</p>
                 </div>
               </Link>
@@ -160,7 +160,7 @@ export function AdminDashboardPage() {
                             <div className="flex items-center gap-2">
                               {article.title}
                               {article.status === 'draft' && (
-                                <Badge variant="secondary" className="text-xs">Draft</Badge>
+                                <Badge variant="secondary" className="text-xs">Draf</Badge>
                               )}
                             </div>
                           </TableCell>

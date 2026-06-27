@@ -35,7 +35,7 @@ describe('AdminLoginPage', () => {
 
   it('mounts reCAPTCHA after the user types in the password field', async () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/kata sandi/i), {
       target: { value: 'x' },
     });
     // reCAPTCHA loads via React.lazy → the Suspense fallback resolves async.
@@ -44,7 +44,7 @@ describe('AdminLoginPage', () => {
 
   it('shows the configuration error when the site key is missing', () => {
     renderPage('');
-    expect(screen.getByText('CAPTCHA Configuration Error')).toBeInTheDocument();
+    expect(screen.getByText('Kesalahan Konfigurasi CAPTCHA')).toBeInTheDocument();
     expect(screen.queryByTestId('recaptcha')).not.toBeInTheDocument();
   });
 });
