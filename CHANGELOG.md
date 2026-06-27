@@ -10,7 +10,14 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
-- **IDM / download manager intercept pada pembukaan buku**: PDF reader kini fetch via `POST /api/v1/books/:slug/read` + header `X-Dharma-Reader` + body envelope `NDHARMA\0` (anti magic-byte sniff). GET `/read` selalu `application/octet-stream`; alias `/pdf` redirect 302 ke `/buku/:slug`. Helper terpusat `fetch-book-pdf.ts`; pesan troubleshooting IDM di error state reader. Mode `page-images` (hindari PDF) — branch terpisah.
+- **IDM / download manager intercept pada pembukaan buku**: User dengan ekstensi IDM sering gagal membuka reader karena popup download PDF mengganggu fetch in-page. Defense in depth:
+  - **POST `/api/v1/books/:slug/read`** (jalur utama): wajib header `X-Dharma-Reader: 1`; response `application/octet-stream` + prefix envelope `NDHARMA\0` sebelum bytes PDF — IDM tidak bisa sniff magic `%PDF-`.
+  - **GET `/read`**: selalu `application/octet-stream` (hapus fallback `application/pdf`); full body pakai envelope yang sama; Range request tetap tanpa envelope untuk offset byte-range.
+  - **GET `/pdf`**: redirect 302 ke `/buku/:slug` — bookmark/link lama tidak lagi serve file PDF langsung.
+  - **Client**: helper terpusat `src/lib/fetch-book-pdf.ts` + konstanta `shared/book-pdf.ts`; dipakai di `BookReaderPage`, `use-offline-book`, `SaveOfflineButton`, `use-offline-book-freshness`. `CleanFlipbookReader` wajib `pdfData` (hapus fallback `pdfUrl` ke pdf.js).
+  - **UX**: pesan troubleshooting IDM di error state "Gagal memuat buku" (`BookReaderPage`).
+  - **Tests**: `worker/__tests__/routes.test.ts`, `src/lib/__tests__/fetch-book-pdf.test.ts`, `shared/__tests__/book-pdf.test.ts`.
+  - Mode `page-images` (hindari PDF untuk buku WebP-ready) — rencana branch terpisah.
 
 ### Added — CodeGraphContext MCP integration
 
