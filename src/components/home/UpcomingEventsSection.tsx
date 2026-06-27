@@ -75,7 +75,7 @@ export function UpcomingEventsSection() {
 	const [current, setCurrent] = useState(0);
 	const [count, setCount] = useState(0);
 
-	const upcomingEvents = useMemo(() => getUpcomingHolyDays(9), []);
+	const upcomingEvents = useMemo(() => getUpcomingHolyDays(12), []);
 
 	useEffect(() => {
 		if (!api) return;
@@ -102,10 +102,12 @@ export function UpcomingEventsSection() {
 					className="mb-10 max-w-2xl md:mb-12"
 				>
 					<SectionHeading id="events-heading" as="h2">
-						Agenda & Upacara Terdekat
+						Hari Raya Hindu Terdekat
 					</SectionHeading>
 					<p className="text-lg text-brand-text-muted leading-relaxed">
-						Jadwal kegiatan dan upacara yang akan datang di Pura Ngesti Dharma.
+						Kalender hari raya umat Hindu menurut penanggalan Bali, dirayakan
+						bersama di seluruh Indonesia. Umat di Pura Ngesti Dharma turut
+						memperingatinya dalam ibadah dan kegiatan komunitas.
 					</p>
 				</motion.div>
 
