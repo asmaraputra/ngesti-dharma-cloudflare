@@ -5,6 +5,11 @@ import { createSession } from "../middleware/auth";
 import { authRoutes } from "../routes/auth";
 import { articleRoutes } from "../routes/articles";
 import { bookRoutes } from "../routes/books";
+import {
+	BOOK_PDF_ENVELOPE,
+	BOOK_PDF_READER_HEADER,
+	BOOK_PDF_READER_HEADER_VALUE,
+} from "@shared/book-pdf";
 
 interface TestArticle {
 	id: string;
@@ -452,6 +457,116 @@ describe("worker routes regressions", () => {
 		vi.useRealTimers();
 	});
 
+	it("redirects legacy /pdf URLs to the SPA reader", async () => {
+		const env = {
+			DB: new FakeDb([], []),
+			R2_IMAGES: new FakeR2Bucket(new Map()),
+			AI: { run: vi.fn() },
+			ASSETS: {},
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_ENABLED: "false",
+			SESSION_SECRET: "session-secret",
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book/pdf",
+			{},
+			env,
+		);
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("Location")).toBe("/buku/sample-book");
+	});
+
+	it("serves enveloped PDF bytes via POST /read with reader header", async () => {
+		const pdfBytes = new TextEncoder().encode("%PDF-1.4 sample");
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "sample-book",
+						slug: "sample-book",
+						title: "Sample Book",
+						coverKey: "books/covers/sample.webp",
+						pdfKey: "books/pdf/sample.pdf",
+						status: "published",
+						created_at: "2026-04-28 10:00:00",
+						updated_at: "2026-04-28 10:00:00",
+					},
+				],
+			),
+			R2_IMAGES: new FakeR2Bucket(
+				new Map([["books/pdf/sample.pdf", pdfBytes]]),
+			),
+			AI: { run: vi.fn() },
+			ASSETS: {},
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_ENABLED: "false",
+			SESSION_SECRET: "session-secret",
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book/read",
+			{
+				method: "POST",
+				headers: {
+					[BOOK_PDF_READER_HEADER]: BOOK_PDF_READER_HEADER_VALUE,
+				},
+			},
+			env,
+		);
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Content-Type")).toBe("application/octet-stream");
+		const body = new Uint8Array(await response.arrayBuffer());
+		expect(body.subarray(0, BOOK_PDF_ENVELOPE.byteLength)).toEqual(
+			BOOK_PDF_ENVELOPE,
+		);
+		expect(new TextDecoder().decode(body.subarray(BOOK_PDF_ENVELOPE.byteLength))).toBe(
+			"%PDF-1.4 sample",
+		);
+	});
+
+	it("rejects POST /read without the reader header", async () => {
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "sample-book",
+						slug: "sample-book",
+						title: "Sample Book",
+						coverKey: "books/covers/sample.webp",
+						pdfKey: "books/pdf/sample.pdf",
+						status: "published",
+						created_at: "2026-04-28 10:00:00",
+						updated_at: "2026-04-28 10:00:00",
+					},
+				],
+			),
+			R2_IMAGES: new FakeR2Bucket(
+				new Map([["books/pdf/sample.pdf", new TextEncoder().encode("%PDF-1.4")]]),
+			),
+			AI: { run: vi.fn() },
+			ASSETS: {},
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_ENABLED: "false",
+			SESSION_SECRET: "session-secret",
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book/read",
+			{ method: "POST" },
+			env,
+		);
+
+		expect(response.status).toBe(403);
+	});
+
 	it("serves PDF byte ranges with 206 responses", async () => {
 		const env = {
 			DB: new FakeDb(
@@ -481,12 +596,13 @@ describe("worker routes regressions", () => {
 
 		const { app } = createTestApp(env);
 		const response = await app.request(
-			"http://localhost/books/sample-book/pdf",
+			"http://localhost/books/sample-book/read",
 			{ headers: { Range: "bytes=0-2" } },
 			env,
 		);
 
 		expect(response.status).toBe(206);
+		expect(response.headers.get("Content-Type")).toBe("application/octet-stream");
 		expect(response.headers.get("Content-Range")).toBe("bytes 0-2/6");
 		expect(response.headers.get("Accept-Ranges")).toBe("bytes");
 		expect(await response.text()).toBe("abc");

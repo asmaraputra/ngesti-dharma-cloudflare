@@ -48,6 +48,7 @@ export function useOfflineBookFreshness(
 				credentials: "include",
 				cache: "no-store",
 				headers: {
+					"X-Dharma-Reader": "1",
 					"X-Requested-With": "XMLHttpRequest",
 				},
 			});

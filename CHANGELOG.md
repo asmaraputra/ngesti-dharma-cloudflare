@@ -9,6 +9,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **IDM / download manager intercept pada pembukaan buku**: PDF reader kini fetch via `POST /api/v1/books/:slug/read` + header `X-Dharma-Reader` + body envelope `NDHARMA\0` (anti magic-byte sniff). GET `/read` selalu `application/octet-stream`; alias `/pdf` redirect 302 ke `/buku/:slug`. Helper terpusat `fetch-book-pdf.ts`; pesan troubleshooting IDM di error state reader. Mode `page-images` (hindari PDF) — branch terpisah.
+
 ### Added — CodeGraphContext MCP integration
 
 - **MCP `codegraphcontext` di ZCode**: entry baru di `~/.zcode/v2/config.json` → `mcp.codegraphcontext` (type `local`, command `cgc mcp start`). Server sudah terverifikasi handshake JSON-RPC (`protocolVersion 2025-03-26`, list 25+ tools termasuk `find_code`, `analyze_code_relationships`, `find_dead_code`, `find_most_complex_functions`, `execute_cypher_query`).

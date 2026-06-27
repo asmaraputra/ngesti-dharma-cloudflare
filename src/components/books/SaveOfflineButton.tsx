@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { useOfflineBook } from "@/hooks/use-offline-book";
+import { BOOK_PDF_FETCH_HEADERS } from "@shared/book-pdf";
 import { useOnline } from "@/hooks/use-online";
 import { formatBytes, getStorageStats } from "@/lib/offline-books";
 import { cn } from "@/lib/utils";
@@ -53,9 +54,14 @@ export function SaveOfflineButton({
 
 		// Probe size + storage stats in parallel
 		const [head, stats] = await Promise.all([
-			fetch(book.pdfUrl, { method: "HEAD", credentials: "include" }).catch(
-				() => null,
-			),
+			fetch(book.pdfUrl, {
+				method: "HEAD",
+				credentials: "include",
+				headers: {
+					"X-Dharma-Reader": BOOK_PDF_FETCH_HEADERS["X-Dharma-Reader"],
+					"X-Requested-With": BOOK_PDF_FETCH_HEADERS["X-Requested-With"],
+				},
+			}).catch(() => null),
 			getStorageStats(),
 		]);
 		if (head?.ok) {

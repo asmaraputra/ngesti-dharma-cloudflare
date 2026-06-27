@@ -6,6 +6,7 @@ import {
 	saveBook,
 	subscribeOfflineBooks,
 } from "@/lib/offline-books";
+import { fetchBookPdfBytes } from "@/lib/fetch-book-pdf";
 import type { DigitalBook } from "@shared/types";
 
 export type CacheProgressMode = "idle" | "percent" | "indeterminate";
@@ -96,58 +97,32 @@ export function useOfflineBook(
 			try {
 				await requestPersistentStorage();
 
-				const pdfResponse = await fetch(book.pdfUrl, {
-					credentials: "include",
-					signal: controller.signal,
-					headers: {
-						// Same trick as BookReaderPage: hide from download manager
-						// extensions (IDM, etc.) that pattern-match PDF requests.
-						"X-Requested-With": "XMLHttpRequest",
-						Accept: "application/octet-stream",
-					},
-					cache: "no-store",
-				});
-				if (!pdfResponse.ok || !pdfResponse.body) {
-					throw new Error(
-						`PDF tidak dapat diunduh (status ${pdfResponse.status})`,
-					);
-				}
-
-				const lastModified = pdfResponse.headers.get("Last-Modified");
-				const contentLengthHeader = pdfResponse.headers.get("Content-Length");
-				const contentLength = contentLengthHeader
-					? Number(contentLengthHeader)
-					: 0;
-				const total = contentLength > 0 ? contentLength : (estimatedSize ?? 0);
+				const total =
+					estimatedSize && estimatedSize > 0 ? estimatedSize : 0;
 				const mode: CacheProgressMode = total > 0 ? "percent" : "indeterminate";
 
 				setProgress({ mode, loaded: 0, total, percent: 0 });
 
-				const reader = pdfResponse.body.getReader();
-				const chunks: Uint8Array[] = [];
-				let received = 0;
-
-				while (true) {
-					const { done, value } = await reader.read();
-					if (done) break;
-					if (value) {
-						chunks.push(value);
-						received += value.byteLength;
+				const pdfBytes = await fetchBookPdfBytes(book.pdfUrl, {
+					signal: controller.signal,
+					onProgress: (loaded, contentLength) => {
+						const progressTotal =
+							contentLength > 0 ? contentLength : total;
+						const progressMode: CacheProgressMode =
+							progressTotal > 0 ? "percent" : "indeterminate";
 						setProgress({
-							mode,
-							loaded: received,
-							total,
+							mode: progressMode,
+							loaded,
+							total: progressTotal,
 							percent:
-								mode === "percent" && total > 0
-									? Math.min(99, Math.round((received / total) * 100))
+								progressMode === "percent" && progressTotal > 0
+									? Math.min(99, Math.round((loaded / progressTotal) * 100))
 									: 0,
 						});
-					}
-				}
-
-				const blob = new Blob(chunks as BlobPart[], {
-					type: "application/pdf",
+					},
 				});
+
+				const blob = new Blob([pdfBytes], { type: "application/pdf" });
 				const size = blob.size;
 
 				// Fetch cover (best-effort, non-fatal)
@@ -173,8 +148,7 @@ export function useOfflineBook(
 					slug: book.slug,
 					blob,
 					size,
-					updatedAt:
-						lastModified || book.updated_at || new Date().toISOString(),
+					updatedAt: book.updated_at || new Date().toISOString(),
 					cachedAt: Date.now(),
 					lastReadAt: Date.now(),
 					title: book.title,

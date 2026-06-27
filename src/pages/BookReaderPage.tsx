@@ -31,6 +31,7 @@ import {
 	type CachedBook,
 } from "@/lib/offline-books";
 import { useOnline } from "@/hooks/use-online";
+import { fetchBookPdfBytes } from "@/lib/fetch-book-pdf";
 import type { DigitalBook } from "@shared/types";
 
 function cachedBookToDigitalBook(record: CachedBook): DigitalBook {
@@ -101,9 +102,8 @@ export function BookReaderPage() {
 		};
 	}, [slug]);
 
-	// Fetch PDF programmatically so download managers (IDM, etc.) cannot
-	// intercept the request. Browser navigation to application/pdf URLs is
-	// what triggers download managers — a fetch() call is invisible to them.
+	// POST + octet-stream envelope keeps download managers (IDM, etc.) from
+	// sniffing the PDF and hijacking the in-page fetch.
 	useEffect(() => {
 		if (!book?.pdfUrl || pdfData) return;
 		let cancelled = false;
@@ -115,34 +115,11 @@ export function BookReaderPage() {
 		}, PDF_FETCH_TIMEOUT_MS);
 		(async () => {
 			try {
-				const res = await fetch(book.pdfUrl, {
-					headers: {
-						"X-Requested-With": "XMLHttpRequest",
-						Accept: "application/octet-stream",
-					},
-					credentials: "same-origin",
-					cache: "no-store",
+				const bytes = await fetchBookPdfBytes(book.pdfUrl, {
 					signal: controller.signal,
 				});
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				const contentLength = res.headers.get("Content-Length");
-				const contentType = res.headers.get("Content-Type");
-				const buffer = await res.arrayBuffer();
 				if (cancelled) return;
-				if (buffer.byteLength === 0) {
-					throw new Error(
-						`Empty PDF response (Content-Length: ${contentLength}, Content-Type: ${contentType})`,
-					);
-				}
-				// Validate PDF magic bytes: %PDF-
-				const head = new Uint8Array(buffer, 0, Math.min(8, buffer.byteLength));
-				const magic = String.fromCharCode(...head.subarray(0, 5));
-				if (!magic.startsWith("%PDF-")) {
-					throw new Error(
-						`Invalid PDF (got bytes: ${Array.from(head).join(",")}, expected %PDF-)`,
-					);
-				}
-				setPdfData(new Uint8Array(buffer));
+				setPdfData(bytes);
 			} catch (err) {
 				// Cleanup-triggered aborts (component unmount, dependency change,
 				// React StrictMode double-mount) are normal flow — not failures.
@@ -341,6 +318,12 @@ export function BookReaderPage() {
 								Terjadi kesalahan saat mengunduh buku. Periksa koneksi internet
 								Anda dan coba lagi.
 							</p>
+							<p className="mt-3 text-sm text-stone-400">
+								Ekstensi download manager (mis. IDM) mungkin memblokir pembukaan
+								buku. Nonaktifkan ekstensi IDM untuk situs ini, atau tambahkan{" "}
+								<span className="text-stone-300">ngesti-dharma.com</span> ke
+								daftar pengecualian IDM, lalu muat ulang halaman.
+							</p>
 							<Button
 								className="mt-4"
 								onClick={() => {
@@ -352,7 +335,7 @@ export function BookReaderPage() {
 							</Button>
 						</div>
 					</div>
-				) : (
+				) : pdfData ? (
 					<div className="relative flex h-full flex-col">
 						{showStaleBanner && (
 							<StaleBookBanner
@@ -363,7 +346,7 @@ export function BookReaderPage() {
 						<div className="min-h-0 flex-1">
 							<CleanFlipbookReader
 								pdfUrl={activeBook.pdfUrl}
-								pdfData={pdfData ?? undefined}
+								pdfData={pdfData}
 								title={activeBook.title}
 								initialPage={initialPage}
 								onPageChange={handlePageChange}
@@ -372,7 +355,7 @@ export function BookReaderPage() {
 						</div>
 						<OfflineFirstTimeHint />
 					</div>
-				)}
+				) : null}
 			</div>
 		</div>
 	);

@@ -20,7 +20,7 @@ import { cloneForPdfJs } from "./pdf-buffer";
 
 interface CleanFlipbookReaderProps {
 	pdfUrl: string;
-	pdfData?: ArrayBuffer | Uint8Array;
+	pdfData: ArrayBuffer | Uint8Array;
 	title: string;
 	initialPage?: number;
 	onPageChange?: (page: number, totalPages: number) => void;
@@ -450,6 +450,10 @@ export function CleanFlipbookReader({
 
 		(async () => {
 			try {
+				if (!pdfData || (pdfData instanceof ArrayBuffer && pdfData.byteLength === 0)) {
+					throw new Error("Data PDF tidak tersedia");
+				}
+
 				const pdfjs = await import("pdfjs-dist");
 				const workerUrl = (
 					await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
@@ -468,11 +472,7 @@ export function CleanFlipbookReader({
 					cMapUrl: `${assetBase}/cmaps/`,
 					cMapPacked: true,
 				};
-				const task = pdfjs.getDocument(
-					sourceData
-						? { data: sourceData, ...fontConfig }
-						: { url: pdfUrl, ...fontConfig },
-				);
+				const task = pdfjs.getDocument({ data: sourceData, ...fontConfig });
 				const pdf = await task.promise;
 				pdfRef.current = pdf;
 				if (cancelled) return;

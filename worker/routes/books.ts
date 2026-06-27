@@ -19,6 +19,12 @@ import {
 	type BookRecord,
 } from "../book-utils";
 import type { BookPageImageManifest, BookStatus } from "@shared/types";
+import {
+	BOOK_PDF_ENVELOPE,
+	BOOK_PDF_ENVELOPE_LENGTH,
+	BOOK_PDF_READER_HEADER,
+	BOOK_PDF_READER_HEADER_VALUE,
+} from "@shared/book-pdf";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 12;
@@ -184,6 +190,88 @@ function getReturnedRange(
 		end: offset + length - 1,
 		length,
 	};
+}
+
+function buildBookPdfHeaders(
+	book: BookRecord,
+	contentLength: number,
+): Headers {
+	const headers = new Headers();
+	headers.set("Content-Type", "application/octet-stream");
+	headers.set("Content-Disposition", "inline");
+	headers.set(
+		"Cache-Control",
+		book.status === "published" ? "public, max-age=3600" : "private, no-store",
+	);
+	headers.set("X-Content-Type-Options", "nosniff");
+	headers.set("Accept-Ranges", "bytes");
+	const updatedAt = book.updated_at ?? book.created_at;
+	if (updatedAt) {
+		const date = new Date(updatedAt);
+		if (!Number.isNaN(date.getTime())) {
+			headers.set("Last-Modified", date.toUTCString());
+		}
+	}
+	headers.set("Content-Length", String(contentLength));
+	return headers;
+}
+
+function wrapPdfWithEnvelope(pdfBytes: ArrayBuffer): Uint8Array {
+	const wrapped = new Uint8Array(BOOK_PDF_ENVELOPE_LENGTH + pdfBytes.byteLength);
+	wrapped.set(BOOK_PDF_ENVELOPE, 0);
+	wrapped.set(new Uint8Array(pdfBytes), BOOK_PDF_ENVELOPE_LENGTH);
+	return wrapped;
+}
+
+async function readR2ObjectBytes(object: {
+	body: ReadableStream<Uint8Array> | null;
+	arrayBuffer?: () => Promise<ArrayBuffer>;
+}): Promise<ArrayBuffer> {
+	if (typeof object.arrayBuffer === "function") {
+		return object.arrayBuffer();
+	}
+	if (!object.body) {
+		throw new Error("Empty R2 object body");
+	}
+
+	const reader = object.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+
+	while (true) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		if (value) {
+			chunks.push(value);
+			total += value.byteLength;
+		}
+	}
+
+	const combined = new Uint8Array(total);
+	let offset = 0;
+	for (const chunk of chunks) {
+		combined.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return combined.buffer;
+}
+
+async function resolveBookPdfAccess(c: BookContext, slug: string) {
+	if (!isValidSlug(slug)) {
+		return { error: bad(c, "Invalid slug format") as Response };
+	}
+
+	const book = await getBookForAsset(c, slug);
+	if (!book) {
+		return { error: notFound(c, "Book not found") as Response };
+	}
+
+	const authenticated = await isAuthenticated(c);
+	if (!authenticated && !isBookVisibleToPublic(book)) {
+		return { error: notFound(c, "Book not found") as Response };
+	}
+
+	return { book };
 }
 
 async function uploadBookAsset(
@@ -799,96 +887,94 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 	});
 
-	// We use '/read' instead of '/pdf' so download manager extensions (IDM, etc.)
-	// that pattern-match URLs ending in '/pdf' don't intercept the request.
-	// '/pdf' is kept as an alias for backward compatibility with cached clients.
-	app.on(
-		["GET", "HEAD"],
-		["/books/:slug/read", "/books/:slug/pdf"],
-		async (c) => {
-			const slug = c.req.param("slug");
-			if (!isValidSlug(slug)) {
-				return bad(c, "Invalid slug format");
+	// Legacy '/pdf' URLs redirect to the SPA reader so download managers (IDM, etc.)
+	// never receive a direct PDF response from a bookmarked link.
+	app.get("/books/:slug/pdf", async (c) => {
+		const slug = c.req.param("slug");
+		if (!isValidSlug(slug)) {
+			return bad(c, "Invalid slug format");
+		}
+		return c.redirect(`/buku/${slug}`, 302);
+	});
+
+	// POST is the primary delivery path — IDM rarely intercepts POST responses.
+	app.post("/books/:slug/read", async (c) => {
+		const slug = c.req.param("slug");
+		if (c.req.header(BOOK_PDF_READER_HEADER) !== BOOK_PDF_READER_HEADER_VALUE) {
+			return c.json({ success: false, error: "Forbidden" }, 403);
+		}
+
+		try {
+			const access = await resolveBookPdfAccess(c, slug);
+			if ("error" in access && access.error) return access.error;
+			const { book } = access;
+
+			const object = await c.env.R2_IMAGES.get(book.pdfKey);
+			if (!object) {
+				return notFound(c, "PDF not found");
 			}
 
-			try {
-				const book = await getBookForAsset(c, slug);
-				if (!book) {
-					return notFound(c, "Book not found");
-				}
+			const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
+			const headers = buildBookPdfHeaders(book, body.byteLength);
+			return new Response(body, { headers });
+		} catch (error) {
+			return internalError(c, "Failed to serve book PDF", error);
+		}
+	});
 
-				const authenticated = await isAuthenticated(c);
-				if (!authenticated && !isBookVisibleToPublic(book)) {
-					return notFound(c, "Book not found");
-				}
+	// GET/HEAD kept for size probes (HEAD) and byte-range consumers. Full GET bodies
+	// include the anti-IDM envelope; Range requests skip it to preserve offsets.
+	app.on(["GET", "HEAD"], ["/books/:slug/read"], async (c) => {
+		const slug = c.req.param("slug");
 
-				const object = await c.env.R2_IMAGES.get(
-					book.pdfKey,
-					c.req.raw.headers.has("range")
-						? { range: c.req.raw.headers }
-						: undefined,
-				);
-				if (!object) {
-					return notFound(c, "PDF not found");
-				}
+		try {
+			const access = await resolveBookPdfAccess(c, slug);
+			if ("error" in access && access.error) return access.error;
+			const { book } = access;
 
-				// Detect programmatic fetch requests (from our reader) vs direct navigation.
-				// IDM and other download managers intercept browser navigation to application/pdf
-				// URLs. When the request comes from our JS fetch() call we serve as octet-stream
-				// so the download manager never recognises it as a downloadable PDF.
-				const isFetchRequest =
-					c.req.raw.headers.get("X-Requested-With") === "XMLHttpRequest" ||
-					c.req.raw.headers.get("Sec-Fetch-Dest") === "empty";
+			const hasRange = c.req.raw.headers.has("range");
+			const object = await c.env.R2_IMAGES.get(
+				book.pdfKey,
+				hasRange ? { range: c.req.raw.headers } : undefined,
+			);
+			if (!object) {
+				return notFound(c, "PDF not found");
+			}
 
-				const headers = new Headers();
+			const returnedRange = getReturnedRange(object, object.size);
+			const isRangedBody = Boolean(hasRange || returnedRange);
+			const headers = buildBookPdfHeaders(
+				book,
+				c.req.method === "HEAD" || isRangedBody
+					? (returnedRange?.length ?? object.size)
+					: object.size + BOOK_PDF_ENVELOPE_LENGTH,
+			);
+
+			if (returnedRange) {
 				headers.set(
-					"Content-Type",
-					isFetchRequest ? "application/octet-stream" : "application/pdf",
+					"Content-Range",
+					`bytes ${returnedRange.start}-${returnedRange.end}/${object.size}`,
 				);
-				// Avoid '.pdf' in filename so download managers don't sniff the response
-				// as a PDF download. Browsers still render it inline via Content-Type.
-				headers.set("Content-Disposition", "inline");
-				headers.set(
-					"Cache-Control",
-					book.status === "published"
-						? "public, max-age=3600"
-						: "private, no-store",
-				);
-				headers.set("X-Content-Type-Options", "nosniff");
-				headers.set("Accept-Ranges", "bytes");
-				// Last-Modified header lets the offline cache validate freshness (HEAD request)
-				const updatedAt = book.updated_at ?? book.created_at;
-				if (updatedAt) {
-					const date = new Date(updatedAt);
-					if (!Number.isNaN(date.getTime())) {
-						headers.set("Last-Modified", date.toUTCString());
-					}
-				}
-				const returnedRange = getReturnedRange(object, object.size);
-				if (returnedRange) {
-					headers.set(
-						"Content-Range",
-						`bytes ${returnedRange.start}-${returnedRange.end}/${object.size}`,
-					);
-					headers.set("Content-Length", String(returnedRange.length));
-				} else {
-					headers.set("Content-Length", String(object.size));
-				}
+				headers.set("Content-Length", String(returnedRange.length));
+			}
 
-				// For HEAD requests, return headers without buffering the body
-				if (c.req.method === "HEAD") {
-					return new Response(null, { headers });
-				}
+			if (c.req.method === "HEAD") {
+				return new Response(null, { headers });
+			}
 
+			if (isRangedBody) {
 				return new Response(object.body, {
 					headers,
 					status: returnedRange ? 206 : 200,
 				});
-			} catch (error) {
-				return internalError(c, "Failed to serve book PDF", error);
 			}
-		},
-	);
+
+			const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
+			return new Response(body, { headers });
+		} catch (error) {
+			return internalError(c, "Failed to serve book PDF", error);
+		}
+	});
 
 	app.post("/books", requireAuthCompat, async (c) => {
 		const payload = normalizeBookPayload(await c.req.json<BookPayload>());
