@@ -9,6 +9,13 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed — Design audit Fase 2 (Gallery, Buku, Offline)
+
+- **GalleryPage**: wrapper galeri pakai `border-brand-accent/15` + `shadow-soft`; alt fallback Indonesia; error state `text-destructive`.
+- **BooksPage**: hero selaras BlogPage (`bg-brand-deep`, `OptimizedImage`, tanpa pill eyebrow); konten pakai `<Container>`; `stone-*`/`bg-white` → token brand; hapus stagger delay per kartu; "Reset Filter" → "Hapus Filter".
+- **OfflineBooksPage**: `<Container>`; kartu/empty state pakai `bg-brand-surface`; skeleton loading; hapus `totalLabel` mati.
+- **StorageUsageBar**: track bar `bg-brand-surface-muted`.
+
 ### Fixed
 - **IDM / download manager intercept pada pembukaan buku**: User dengan ekstensi IDM sering gagal membuka reader karena popup download PDF mengganggu fetch in-page. Defense in depth:
   - **POST `/api/v1/books/:slug/read`** (jalur utama): wajib header `X-Dharma-Reader: 1`; response `application/octet-stream` + prefix envelope `NDHARMA\0` sebelum bytes PDF — IDM tidak bisa sniff magic `%PDF-`.

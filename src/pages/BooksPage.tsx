@@ -108,37 +108,41 @@ export function BooksPage() {
 				canonical="/buku"
 			/>
 			<div>
-				<section className="relative overflow-hidden bg-[#241f1b] py-14 text-white sm:py-20">
-					<div className="absolute inset-0 opacity-35">
-						<img
+				<section className="relative overflow-hidden bg-brand-deep text-brand-background min-h-[280px] sm:min-h-[360px] md:min-h-[400px] flex items-center">
+					<div className="absolute inset-0 z-0">
+						<OptimizedImage
 							src="https://img.ngesti-dharma.com/body/header_blog.webp"
 							alt=""
-							className="h-full w-full object-cover"
+							width={1920}
+							height={1080}
+							className="h-full w-full"
+							style={{
+								objectPosition: "right 61%",
+								width: "100%",
+								height: "100%",
+							}}
 						/>
 					</div>
-					<div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/10" />
-				<Container className="relative z-10">
-					<motion.div
-						{...fadeUp}
-						transition={entranceTransition}
-						className="max-w-2xl"
+					<div className="absolute inset-0 z-0 bg-gradient-to-r from-black/55 via-black/28 to-black/10" />
+					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
+					<Container className="relative z-10">
+						<motion.div
+							{...fadeUp}
+							transition={entranceTransition}
+							className="max-w-2xl py-8 sm:py-10 md:py-12"
 						>
-							<div className="mb-4 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm backdrop-blur">
-								<BookOpen className="mr-2 h-4 w-4 text-brand-accent" />
-								Buku Digital
-							</div>
-							<h1 className="font-display text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
+							<h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
 								Perpustakaan Pura Ngesti Dharma
 							</h1>
-							<p className="mt-4 max-w-xl text-base leading-relaxed text-stone-200 sm:text-lg">
-								Baca dokumen dan buku pilihan dalam format flipbook yang nyaman
-								untuk desktop dan mobile.
+							<p className="mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+								Baca dokumen dan buku pilihan dalam format digital yang nyaman
+								di desktop maupun ponsel.
 							</p>
 						</motion.div>
 					</Container>
 				</section>
 
-				<section className="w-full px-4 py-10 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
+				<Container className="py-10 sm:py-12 md:py-16">
 					<div className="mb-8 flex flex-wrap items-end justify-between gap-4">
 						<div>
 							<SectionHeading>Koleksi Buku</SectionHeading>
@@ -159,7 +163,7 @@ export function BooksPage() {
 					{!isPending && booksWithProgress.length > 0 && (
 						<div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
 							<div className="relative flex-1">
-								<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+								<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-text-muted" />
 								<Input
 									type="search"
 									value={searchQuery}
@@ -172,7 +176,7 @@ export function BooksPage() {
 									<button
 										type="button"
 										onClick={() => setSearchQuery("")}
-										className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+										className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-brand-text-muted hover:bg-brand-surface-muted hover:text-brand-text"
 										aria-label="Bersihkan pencarian"
 									>
 										<X className="h-4 w-4" />
@@ -220,14 +224,14 @@ export function BooksPage() {
 							<motion.article
 								key={book.slug}
 								{...fadeUp}
-								transition={{ ...entranceTransition, delay: index * 0.04 }}
+								transition={entranceTransition}
 								className={cn(
 									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-transform hover:-translate-y-1",
 									dimmed && "opacity-60",
 								)}
 									>
 										<Link to={`/buku/${book.slug}`} className="block">
-											<div className="relative aspect-[3/4] overflow-hidden bg-stone-100">
+											<div className="relative aspect-[3/4] overflow-hidden bg-brand-surface-muted">
 												<OptimizedImage
 													src={book.coverUrl}
 													alt={book.title}
@@ -238,7 +242,7 @@ export function BooksPage() {
 												<div className="absolute left-2 top-2 flex flex-col items-start gap-1">
 													{isCached && <OfflineIndicator />}
 													{dimmed && (
-														<span className="inline-flex items-center gap-1 rounded-full bg-stone-900/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
+														<span className="inline-flex items-center gap-1 rounded-full bg-brand-deep/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
 															<CloudOff className="h-3 w-3" /> Butuh internet
 														</span>
 													)}
@@ -249,7 +253,7 @@ export function BooksPage() {
 													</span>
 												)}
 												{progress > 0 && progress < 100 && (
-													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-stone-900/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
+													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
 														{progress}% dibaca
 													</span>
 												)}
@@ -282,7 +286,7 @@ export function BooksPage() {
 												<div className="flex items-center justify-between gap-2 pt-1 text-sm text-brand-text-muted">
 													<span className="inline-flex flex-wrap items-center gap-1">
 														{book.category && (
-															<span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
+															<span className="rounded-full bg-brand-surface-muted px-2 py-0.5 text-xs font-medium text-brand-text">
 																{book.category}
 															</span>
 														)}
@@ -304,7 +308,7 @@ export function BooksPage() {
 										</Link>
 										{progress > 0 && progress < 100 && (
 											<div
-												className="absolute inset-x-0 bottom-0 h-1 bg-stone-200"
+												className="absolute inset-x-0 bottom-0 h-1 bg-brand-surface-muted"
 												aria-hidden="true"
 											>
 												<div
@@ -318,7 +322,7 @@ export function BooksPage() {
 							})}
 						</div>
 					) : hasActiveFilter ? (
-						<div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center shadow-soft">
+						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
 							<Search className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
 							<h2 className="font-display text-2xl font-semibold">
 								Tidak ada hasil
@@ -334,7 +338,7 @@ export function BooksPage() {
 									setActiveCategory(ALL_CATEGORIES);
 								}}
 							>
-								Reset Filter
+								Hapus Filter
 							</Button>
 						</div>
 					) : isError ? (
@@ -352,7 +356,7 @@ export function BooksPage() {
 							</Button>
 						</div>
 					) : (
-						<div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center shadow-soft">
+						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
 							<BookOpen className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
 							<h2 className="font-display text-2xl font-semibold">
 								Belum ada buku publik
@@ -365,8 +369,8 @@ export function BooksPage() {
 							</Button>
 						</div>
 					)}
-					</section>
-				</div>
+				</Container>
 			</div>
-		);
-	}
+		</div>
+	);
+}

@@ -59,7 +59,7 @@ function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
       src: getTransformUrl(image.src, { width: DEFAULT_WIDTH, quality: 80, format: 'auto' }),
       width: DEFAULT_WIDTH,
       height: DEFAULT_HEIGHT,
-      alt: image.alt || 'Gallery image',
+      alt: image.alt || 'Foto galeri',
       srcSet,
     };
   }
@@ -124,7 +124,7 @@ export function GalleryPage() {
         src: shouldTransform 
           ? getTransformUrl(src, { width: 1920, quality: 85, format: 'auto' })
           : src,
-        alt: photos[index]?.alt || 'Gallery image',
+        alt: photos[index]?.alt || 'Foto galeri',
         title: img?.title || '',
         description: photos[index]?.alt || '',
         width: 1920,
@@ -169,14 +169,14 @@ export function GalleryPage() {
 
           {/* Gallery */}
           <motion.div
-            className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-brand-surface/80 p-3 sm:p-5 md:p-6 shadow-elegant backdrop-blur-sm"
+            className="rounded-2xl sm:rounded-3xl border border-brand-accent/15 bg-brand-surface p-3 sm:p-5 md:p-6 shadow-soft"
             {...fadeUp}
             transition={entranceTransition}
           >
             {isPending && page === 1 ? (
               <GallerySkeleton />
             ) : error ? (
-              <p className="text-center text-red-600 py-8">Gagal memuat foto. Silakan coba lagi.</p>
+              <p className="text-center text-destructive py-8">Gagal memuat foto. Silakan coba lagi.</p>
             ) : photos.length === 0 ? (
               <p className="text-center text-brand-text-muted py-8">
                 Belum ada foto di galeri

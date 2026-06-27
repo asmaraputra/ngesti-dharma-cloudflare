@@ -67,7 +67,7 @@ export function StorageUsageBar({ stats, className }: StorageUsageBarProps) {
 				</span>
 			</div>
 			<div
-				className="h-2 w-full overflow-hidden rounded-full bg-stone-200"
+				className="h-2 w-full overflow-hidden rounded-full bg-brand-surface-muted"
 				role="progressbar"
 				aria-valuenow={percent}
 				aria-valuemin={0}

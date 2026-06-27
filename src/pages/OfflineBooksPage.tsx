@@ -6,6 +6,7 @@ import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StorageUsageBar } from "@/components/books/StorageUsageBar";
 import {
 	AlertDialog,
@@ -121,16 +122,6 @@ export function OfflineBooksPage() {
 		}
 	};
 
-	const totalLabel = useMemo(() => {
-		if (!stats) return "";
-		const used = formatBytes(stats.totalBytes);
-		const free =
-			stats.quota > 0
-				? formatBytes(Math.max(0, stats.quota - stats.usage))
-				: null;
-		return free ? `${used} digunakan · ${free} tersedia` : `${used} digunakan`;
-	}, [stats]);
-
 	const evictCandidateCount = useMemo(
 		() => Math.max(1, Math.ceil(books.length / 3)),
 		[books.length],
@@ -146,8 +137,8 @@ export function OfflineBooksPage() {
 					canonical="/buku/offline"
 					noindex
 				/>
-				<div className="flex-1">
-				<section className="w-full px-4 py-8 sm:px-6 sm:py-12 lg:px-16 xl:px-32 2xl:px-48">
+				<div className="flex-1 py-8 sm:py-12 md:py-16">
+				<Container>
 					<Button variant="ghost" asChild className="-ml-2 mb-4">
 						<Link to="/buku">
 							<ArrowLeft className="mr-2 h-4 w-4" />
@@ -162,10 +153,10 @@ export function OfflineBooksPage() {
 							internet.
 						</p>
 						{stats && stats.count > 0 && (
-							<div className="mt-5 max-w-2xl rounded-xl border border-stone-200 bg-white p-4 shadow-soft">
+							<div className="mt-5 max-w-2xl rounded-xl border border-brand-accent/15 bg-brand-surface p-4 shadow-soft">
 								<StorageUsageBar stats={stats} />
 								{books.length >= 3 && (
-									<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
+									<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand-accent/10 pt-3">
 										<span className="text-xs text-brand-text-muted">
 											Butuh ruang? Hapus buku terlama dulu.
 										</span>
@@ -189,9 +180,20 @@ export function OfflineBooksPage() {
 					</div>
 
 					{loading ? (
-						<p className="text-brand-text-muted">Memuat...</p>
+						<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+							{Array.from({ length: 3 }).map((_, index) => (
+								<li key={index} className="flex gap-3 rounded-xl border border-brand-accent/15 bg-brand-surface p-3 shadow-soft">
+									<Skeleton className="aspect-[3/4] w-20 shrink-0 rounded-md" />
+									<div className="flex flex-1 flex-col gap-2 py-1">
+										<Skeleton className="h-5 w-4/5" />
+										<Skeleton className="h-3 w-1/2" />
+										<Skeleton className="mt-auto h-3 w-1/3" />
+									</div>
+								</li>
+							))}
+						</ul>
 					) : books.length === 0 ? (
-						<div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center shadow-soft">
+						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
 							<CloudOff className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
 							<h2 className="font-display text-2xl font-semibold">
 								Belum ada buku tersimpan
@@ -215,14 +217,14 @@ export function OfflineBooksPage() {
 								{books.map((book) => (
 									<li
 										key={book.slug}
-										className="group flex gap-3 sm:gap-3 overflow-hidden rounded-xl border border-stone-200 bg-white p-3 shadow-soft transition hover:-translate-y-0.5"
+										className="group flex gap-3 overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface p-3 shadow-soft transition hover:-translate-y-0.5"
 									>
 										<Link
 											to={`/buku/${book.slug}`}
 											className="flex flex-1 gap-3 min-w-0"
 											aria-label={`Baca ${book.title}`}
 										>
-											<div className="aspect-[3/4] w-14 sm:w-20 shrink-0 overflow-hidden rounded-md bg-stone-100">
+											<div className="aspect-[3/4] w-14 sm:w-20 shrink-0 overflow-hidden rounded-md bg-brand-surface-muted">
 												{coverUrls[book.slug] ? (
 													<img
 														src={coverUrls[book.slug]}
@@ -231,7 +233,7 @@ export function OfflineBooksPage() {
 													/>
 												) : (
 													<div className="flex h-full w-full items-center justify-center">
-														<BookOpen className="h-6 w-6 text-stone-400" />
+														<BookOpen className="h-6 w-6 text-brand-text-muted" />
 													</div>
 												)}
 											</div>
@@ -253,7 +255,7 @@ export function OfflineBooksPage() {
 										<button
 											type="button"
 											onClick={() => setPendingDelete(book)}
-											className="self-start rounded-md p-1.5 text-stone-400 transition hover:bg-red-50 hover:text-red-600"
+											className="self-start rounded-md p-1.5 text-brand-text-muted transition hover:bg-red-50 hover:text-red-600"
 											aria-label={`Hapus ${book.title} dari HP`}
 										>
 											<Trash2 className="h-4 w-4" />
@@ -274,7 +276,7 @@ export function OfflineBooksPage() {
 							</div>
 						</>
 					)}
-				</section>
+				</Container>
 				</div>
 
 			<AlertDialog
@@ -338,7 +340,7 @@ export function OfflineBooksPage() {
 							Anda. Anda tetap bisa menyimpan ulang ketika online.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
-					<ul className="max-h-48 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm">
+					<ul className="max-h-48 overflow-y-auto rounded-lg border border-brand-accent/15 bg-brand-surface-muted px-3 py-2 text-sm">
 						{[...books]
 							.sort((a, b) => a.lastReadAt - b.lastReadAt)
 							.slice(0, evictCandidateCount)
