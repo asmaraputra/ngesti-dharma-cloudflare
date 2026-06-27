@@ -9,6 +9,60 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Planned — Admin audit (eksekusi sesi berikutnya)
+
+**Branch:** `fix/admin-audit` dari `main` (setelah merge Fase 2 publik).
+
+**Konteks:** Fase 2 publik selesai & disetujui. Admin sengaja di luar scope Fase 2 — dashboard produk, `stone-100` + shadcn default **bukan slop**; fokus bug, lokalisasi ID, dan inkonsistensi navigasi.
+
+**Dial (sama):** VARIANCE 6 / MOTION 4 / DENSITY 5.
+
+#### PR-1 — Bug & navigasi (prioritas tertinggi)
+
+| File | Tindakan |
+|------|----------|
+| `src/pages/admin/AdminDashboardPage.tsx` | Kartu "Manajemen Artikel" (L83–88) hanya `<div>` — bungkus `<Link>` ke `/admin/dashboard` (scroll ke tabel) atau hapus kartu duplikat; samakan pola Galeri/Buku/Analitik |
+| Semua halaman admin | "Back to Dashboard" → "Kembali ke Dashboard"; "Home" → "Beranda" (kecuali nav label publik DESIGN.md: Home/Blog/Gallery tetap di footer publik, admin boleh "Beranda") |
+
+#### PR-2 — Lokalisasi Indonesia (batch)
+
+| File | EN → ID |
+|------|---------|
+| `AdminLoginPage.tsx` | Judul, deskripsi, placeholder, toast, tombol Login; update `__tests__/AdminLoginPage.test.tsx` (assertion teks ID) |
+| `AdminGalleryPage.tsx` | Judul, tombol, dialog, toast hapus/simpan |
+| `AdminBooksPage.tsx` | "Library Management", nav EN |
+| `AdminAnalyticsPage.tsx` | "Analytics Dashboard" → "Dasbor Analitik"; label chart "Draft" boleh tetap atau "Draf" |
+| `AdminErrorsPage.tsx` | "Error Logs" → "Log Kesalahan"; "Refresh" → "Muat Ulang" |
+| `ArticleEditorPage.tsx` | Badge "Published" → "Dipublikasikan" |
+| `src/components/admin/ImageUploader.tsx`, `CompactImageUploader.tsx`, `GalleryEditorForm.tsx`, `ImageInserterDialog.tsx` | Toast & pesan validasi Zod → Indonesia |
+
+#### PR-3 — Token ringan (opsional, low risk)
+
+- `bg-stone-100` halaman admin → `bg-brand-background`
+- `text-stone-*` → `text-brand-text` / `text-brand-text-muted`
+- `hover:bg-stone-50` kartu dashboard → `hover:bg-brand-surface-muted`
+- Pertimbangkan `<Container>` menggantikan padding manual (7 halaman admin)
+
+#### PR-4 — MobilePreview on-brand
+
+- `src/components/admin/MobilePreview.tsx`: `gray-*` → token brand; hapus eyebrow `uppercase tracking-wider`
+
+#### Di luar scope
+
+- Engine flipbook / toolbar reader canvas
+- Refactor layout admin shared (`AdminLayout`) — nice-to-have, bukan blocker
+- Redesign chart/analytics visual
+
+#### Verifikasi wajib
+
+```bash
+bun lint && bun run build && bun run test -- --run
+```
+
+Perhatian: `AdminLoginPage.test.tsx` akan perlu update assertion setelah lokalisasi.
+
+---
+
 ### Changed
 - **`brand-deep` token**: `#4A0A0A` (maroon) → `#1f1712` (cokelat-arang) — selaras footer & panel gelap immersive; memperbarui `tailwind.config.js`, `DESIGN.md`, prose `pre` di ArticlePage.
 
