@@ -293,12 +293,12 @@ export function HomePage() {
 						<motion.div
 							{...fadeInProps}
 							transition={fadeInTransition}
-							className="mb-12 text-center md:text-left"
+							className="mb-12 text-center"
 						>
-							<SectionHeading id="articles-heading">
+							<SectionHeading id="articles-heading" center>
 								Artikel & Wawasan
 							</SectionHeading>
-							<p className="text-lg text-brand-text-muted max-w-2xl md:mx-0 mx-auto">
+							<p className="text-lg text-brand-text-muted max-w-2xl mx-auto">
 								Jelajahi tulisan-tulisan tentang filosofi, upacara, dan
 								kehidupan spiritual di Pura Ngesti Dharma.
 							</p>
