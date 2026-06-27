@@ -28,8 +28,8 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
     <div className={`flex flex-col items-center ${className}`}>
       {/* Label */}
       <div className="mb-4 text-center">
-        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
-          Mobile Preview
+        <span className="text-xs font-medium text-brand-text-muted">
+          Pratinjau Mobile
         </span>
       </div>
 
@@ -69,8 +69,8 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)'
                   }}
                 >
-                  <div className="w-2 h-2 rounded-full bg-gray-800 ring-1 ring-gray-700" />
-                  <div className="w-3 h-3 rounded-full bg-gray-900 ring-1 ring-gray-700" />
+                  <div className="w-2 h-2 rounded-full bg-black/70 ring-1 ring-white/10" />
+                  <div className="w-3 h-3 rounded-full bg-black ring-1 ring-white/10" />
                 </div>
               </div>
 
@@ -87,7 +87,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                 {/* Article Preview Content */}
                 <div className="px-4 pb-8">
                   {/* Back button mock */}
-                  <div className="flex items-center gap-2 text-gray-500 text-xs mb-4">
+                  <div className="flex items-center gap-2 text-brand-text-muted text-xs mb-4">
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                     </svg>
@@ -96,7 +96,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
 
                   {/* Title */}
                   <h1 
-                    className="font-display font-bold text-lg leading-tight text-gray-900 mb-3"
+                    className="font-display font-bold text-lg leading-tight text-brand-text mb-3"
                     style={{ fontFamily: "'Cormorant Garamond', serif" }}
                   >
                     {data.title || 'Judul Artikel'}
@@ -110,10 +110,10 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                       </span>
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-gray-900">
+                      <p className="text-xs font-medium text-brand-text">
                         {data.author || 'Penulis'}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-brand-text-muted">
                         {formattedDate || 'Tanggal'}
                       </p>
                     </div>
@@ -121,7 +121,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
 
                   {/* Featured Image */}
                   {data.imageUrl ? (
-                    <div className="relative w-full aspect-video rounded-lg overflow-hidden mb-4 bg-gray-100">
+                    <div className="relative w-full aspect-video rounded-lg overflow-hidden mb-4 bg-brand-surface-muted">
                       <OptimizedImage
                         src={data.imageUrl}
                         alt={data.title || 'Preview'}
@@ -129,8 +129,8 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                       />
                     </div>
                   ) : (
-                    <div className="w-full aspect-video rounded-lg mb-4 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                      <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-full aspect-video rounded-lg mb-4 bg-gradient-to-br from-brand-surface-muted to-brand-surface flex items-center justify-center">
+                      <svg className="w-8 h-8 text-brand-text-muted/40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
                     </div>
@@ -138,7 +138,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
 
                   {/* Content Preview */}
                   <div 
-                    className="prose prose-sm max-w-none text-gray-700"
+                    className="prose prose-sm max-w-none text-brand-text-muted"
                     style={{
                       fontSize: '12px',
                       lineHeight: '1.6'
@@ -152,14 +152,14 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                         }} 
                       />
                     ) : data.excerpt ? (
-                      <p className="text-gray-600">{data.excerpt}</p>
+                      <p className="text-brand-text-muted">{data.excerpt}</p>
                     ) : (
                       <div className="space-y-2">
-                        <div className="h-3 bg-gray-200 rounded w-full" />
-                        <div className="h-3 bg-gray-200 rounded w-5/6" />
-                        <div className="h-3 bg-gray-200 rounded w-4/6" />
-                        <div className="h-3 bg-gray-200 rounded w-full mt-4" />
-                        <div className="h-3 bg-gray-200 rounded w-3/4" />
+                        <div className="h-3 bg-brand-surface-muted rounded w-full" />
+                        <div className="h-3 bg-brand-surface-muted rounded w-5/6" />
+                        <div className="h-3 bg-brand-surface-muted rounded w-4/6" />
+                        <div className="h-3 bg-brand-surface-muted rounded w-full mt-4" />
+                        <div className="h-3 bg-brand-surface-muted rounded w-3/4" />
                       </div>
                     )}
                   </div>
@@ -186,7 +186,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
 
       {/* Device label */}
       <div className="mt-6 text-center">
-        <span className="text-xs text-gray-400">iPhone 15 Pro</span>
+        <span className="text-xs text-brand-text-muted">iPhone 15 Pro</span>
       </div>
     </div>
   );

@@ -9,35 +9,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-### Planned — Admin audit (eksekusi sesi berikutnya)
-
-**Branch:** `fix/admin-audit` dari `main` (setelah merge Fase 2 publik).
-
-**Konteks:** Fase 2 publik selesai & disetujui. Admin sengaja di luar scope Fase 2 — dashboard produk, `stone-100` + shadcn default **bukan slop**; fokus bug, lokalisasi ID, dan inkonsistensi navigasi.
-
-**Dial (sama):** VARIANCE 6 / MOTION 4 / DENSITY 5.
-
-#### PR-4 — MobilePreview on-brand
-
-- `src/components/admin/MobilePreview.tsx`: `gray-*` → token brand; hapus eyebrow `uppercase tracking-wider`
-
-#### Di luar scope
-
-- Engine flipbook / toolbar reader canvas
-- Refactor layout admin shared (`AdminLayout`) — nice-to-have, bukan blocker
-- Redesign chart/analytics visual
-
-#### Verifikasi wajib
-
-```bash
-bun lint && bun run build && bun run test -- --run
-```
-
-Perhatian: `AdminLoginPage.test.tsx` akan perlu update assertion setelah lokalisasi.
-
----
-
 ### Changed
+- **Admin audit PR-4 — MobilePreview on-brand**: `MobilePreview.tsx` — `gray-*` → token brand; eyebrow tanpa `uppercase tracking-wider`; label "Pratinjau Mobile".
 - **Admin audit PR-3 — token brand**: halaman admin `bg-stone-100` → `bg-brand-background`; `text-stone-*` → token brand; kartu dashboard `hover:bg-brand-surface-muted`; 6 halaman pakai `<Container>` (dashboard, galeri, buku, analitik, errors, editor); komponen admin chart/uploader selaras.
 - **Admin audit PR-2 — lokalisasi Indonesia**: `AdminLoginPage` (+ test), `AdminGalleryPage`, `AdminBooksPage`, `AdminAnalyticsPage`, `AdminErrorsPage`, `ArticleEditorPage` badge, `ImageUploader`/`CompactImageUploader` toast, `GalleryEditorForm`/`ImageInserterDialog` validasi Zod; label status Draf/Dipublikasikan di dashboard & chart.
 - **Admin audit PR-1 — bug & navigasi**: kartu "Manajemen Artikel" di `AdminDashboardPage` kini `<Link>` ke `#artikel` (scroll ke tabel); nav admin "Back to Dashboard" → "Kembali ke Dashboard" (`AdminGalleryPage`, `AdminBooksPage`, `AdminErrorsPage`); "Home" → "Beranda" (`AdminGalleryPage`, `AdminBooksPage`).
