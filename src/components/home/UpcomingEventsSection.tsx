@@ -40,10 +40,10 @@ function EventCard({ event, index }: EventCardProps) {
 			className="flex h-full flex-col rounded-xl border border-brand-accent/20 bg-brand-surface p-5 shadow-soft transition-shadow duration-300 hover:shadow-elegant"
 		>
 			<div className="flex items-start gap-4">
-				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg border-l-2 border-l-brand-saffron bg-brand-deep text-white">
-					<span className="text-2xl font-bold leading-none">{day}</span>
-					<span className="text-xs font-semibold text-white/90">{month}</span>
-					<span className="text-xs font-medium text-white/70">{year}</span>
+				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg border border-brand-accent/15 border-l-2 border-l-brand-saffron bg-brand-surface-muted/80">
+					<span className="text-2xl font-bold leading-none text-brand-text">{day}</span>
+					<span className="text-xs font-semibold text-brand-text-muted">{month}</span>
+					<span className="text-xs font-medium text-brand-text-muted/80">{year}</span>
 				</div>
 
 				<div className="min-w-0 flex-1">
@@ -92,24 +92,19 @@ export function UpcomingEventsSection() {
 
 	return (
 		<section
-			className="py-16 md:py-24 bg-brand-deep text-brand-background"
+			className="border-y border-brand-accent/10 bg-brand-surface-muted/40 py-16 md:py-24"
 			aria-labelledby="events-heading"
 		>
 			<Container>
 				<motion.div
 					{...fadeInProps}
 					transition={fadeInTransition}
-					className="mb-10 md:mb-12 max-w-2xl"
+					className="mb-10 max-w-2xl md:mb-12"
 				>
-					<SectionHeading
-						id="events-heading"
-						as="h2"
-						decorated={false}
-						className="text-brand-background"
-					>
+					<SectionHeading id="events-heading" as="h2">
 						Agenda & Upacara Terdekat
 					</SectionHeading>
-					<p className="text-lg text-brand-background/80 leading-relaxed">
+					<p className="text-lg text-brand-text-muted leading-relaxed">
 						Jadwal kegiatan dan upacara yang akan datang di Pura Ngesti Dharma.
 					</p>
 				</motion.div>
@@ -149,7 +144,7 @@ export function UpcomingEventsSection() {
 									className={`rounded-full transition-all duration-300 ${
 										isActive
 											? "h-1.5 w-4 bg-brand-accent md:h-2 md:w-6"
-											: "h-1.5 w-1.5 bg-brand-background/30 hover:bg-brand-background/50 md:h-2 md:w-2"
+											: "h-1.5 w-1.5 bg-brand-accent/25 hover:bg-brand-accent/40 md:h-2 md:w-2"
 									}`}
 									aria-label={`Ke slide ${index + 1}`}
 								/>
