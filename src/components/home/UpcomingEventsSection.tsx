@@ -1,7 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import {
@@ -54,17 +52,6 @@ function EventCard({ event, index }: EventCardProps) {
 						{event.description}
 					</p>
 				</div>
-			</div>
-
-			<div className="mt-auto border-t border-brand-accent/10 pt-4">
-				<Button
-					asChild
-					variant="outline"
-					size="sm"
-					className="w-full border-brand-accent text-brand-accent hover:bg-brand-accent hover:text-brand-text"
-				>
-					<Link to="/about">Lihat Jadwal</Link>
-				</Button>
 			</div>
 		</motion.div>
 	);
@@ -137,13 +124,7 @@ export function UpcomingEventsSection() {
 				</Carousel>
 
 				{count > 1 && (
-					<div
-						className="mt-6 flex flex-col items-center gap-3"
-						aria-live="polite"
-					>
-						<p className="text-sm font-medium tabular-nums text-brand-text-muted">
-							{current + 1} / {count}
-						</p>
+					<div className="mt-6 flex justify-center" aria-live="polite">
 						<div
 							className="flex w-full max-w-xs items-center gap-1.5 sm:max-w-sm"
 							role="tablist"
