@@ -68,7 +68,7 @@ ngesti-dharma-cloudflare/
 │   │   ├── BookReaderPage.tsx
 │   │   ├── OfflineBooksPage.tsx
 │   │   ├── AboutPage.tsx
-│   │   └── admin/                # Admin pages (login, articles, books, gallery, etc.)
+│   │   └── admin/                # Admin pages (login, dashboard, articles, books, gallery, analytics, errors)
 │   ├── hooks/
 │   │   ├── use-mobile.tsx
 │   │   ├── use-online.ts
@@ -90,6 +90,7 @@ ngesti-dharma-cloudflare/
 │   │   ├── utils.ts              # General utilities
 │   │   ├── web-vitals.ts         # Core Web Vitals reporting
 │   │   ├── pwa-register.ts       # Service worker registration
+│   │   ├── fetch-book-pdf.ts       # POST /read + strip NDHARMA envelope
 │   │   ├── pdf-page-image-converter.ts
 │   │   ├── transform-content-images.ts
 │   │   └── errorReporter.ts      # Client error reporting to /api/client-errors
@@ -109,13 +110,16 @@ ngesti-dharma-cloudflare/
 │   │   ├── upload.ts             # POST /api/v1/upload/image
 │   │   ├── ai.ts                 # POST /api/v1/ai/summary
 │   │   ├── analytics.ts          # GET /api/v1/analytics + visitor count
+│   │   ├── errors.ts             # POST /api/client-errors + admin /api/v1/errors/*
 │   │   └── sitemap.ts            # GET /sitemap.xml
 │   └── lib/
+│       ├── error-log.ts          # D1 insert + pruneErrorLogs (90d / 1000 cap)
 │       ├── seo-meta.ts           # Per-route SEO meta resolution
 │       └── inject-seo.ts         # HTML injection for SEO meta tags
 │
 ├── shared/
 │   ├── types.ts                  # Shared TypeScript interfaces (Article, Book, etc.)
+│   ├── book-pdf.ts               # NDHARMA envelope + X-Dharma-Reader headers
 │   └── mock-data.ts              # Mock data for tests/dev
 │
 ├── migrations/
@@ -167,6 +171,8 @@ queryKeys.gallery.list(params)        → GET /api/v1/gallery
 queryKeys.categories.list()           → GET /api/v1/categories
 queryKeys.analytics.overview()        → GET /api/v1/analytics
 queryKeys.visitors.count()            → GET /api/analytics/visitor-count
+queryKeys.errorLogs.list(params)      → GET /api/v1/errors
+queryKeys.errorLogs.summary           → GET /api/v1/errors/summary
 ```
 
 ---
@@ -179,25 +185,24 @@ Incoming Request
     ├── CORS middleware (hono/cors)
     ├── Logger middleware (dev only)
     │
-    ├── /uploads/*  → R2_IMAGES.get("uploads/...")   → serveR2Asset()
-    ├── /body/*     → R2_IMAGES.get("body/...")       → serveR2Asset()
-    ├── /articles/* → R2_IMAGES.get("articles/...")   → serveR2Asset()
-    ├── /books/covers/* → R2_IMAGES.get(...)          → serveR2Asset()
-    ├── /books/pdfs/*   → R2_IMAGES.get(...) + Range  → streaming
+    ├── /uploads/*  → R2_IMAGES.get("uploads/...")   → inline handler (index.ts)
+    ├── /body/*     → R2_IMAGES.get("body/...")       → inline handler (index.ts)
+    ├── /articles/* → R2_IMAGES.get("articles/...")   → inline handler (index.ts)
     │
     ├── /api/admin/*  → authRoutes (login, logout, check)
     ├── /api/v1/*     → requireAuthCompat (POST/PUT/PATCH/DELETE)
     │       ├── articleRoutes
-    │       ├── bookRoutes
+    │       ├── bookRoutes (metadata, cover, POST/HEAD /books/:slug/read)
     │       ├── galleryRoutes
     │       ├── categoryRoutes
     │       ├── uploadRoutes
     │       ├── aiRoutes
-    │       └── analyticsRoutes
+    │       ├── analyticsRoutes
+    │       └── adminErrorRoutes (/errors, /errors/summary)
     │
     ├── /api/analytics/* → analyticsRoutes (public visitor counter)
     ├── /sitemap.xml     → sitemapRoutes
-    ├── /api/client-errors → rate-limited error intake (public, no auth)
+    ├── /api/client-errors → clientErrorRoutes (public, rate-limited)
     │
     └── /* (catch-all) → SPA fallback
             → injectSeoMeta() per-route
@@ -205,12 +210,14 @@ Incoming Request
             → c.env.ASSETS.fetch() (Vite-built static files)
 ```
 
-### R2 Asset Helper (`serveR2Asset`)
+### R2 Static Asset Handlers (`worker/index.ts`)
 
-All R2 routes share one helper that sets:
+`/uploads/*`, `/body/*`, and `/articles/*` are served by inline handlers in `worker/index.ts` (not a shared helper). Each sets:
 - `Cache-Control: public, max-age=31536000, immutable` (1 year)
 - `CDN-Cache-Control: public, max-age=31536000, immutable`
 - Correct `Content-Type` from R2 object metadata
+
+Book covers and PDFs are **not** exposed as direct `/books/pdfs/*` R2 paths. Covers use `GET /api/v1/books/:slug/cover`; PDF delivery uses the anti-IDM `/read` endpoint (see § Book PDF Delivery).
 
 ---
 
@@ -296,10 +303,32 @@ containerSize.width >= 768 →  FlipbookNormalView   (react-pageflip, two-page s
 | `MobilePageReader.tsx` | Mobile: single `<img>`, pointer events, pinch-zoom + pan + double-tap |
 | `mobile-gesture.ts` | Pure functions: `clampScale`, `clampPan`, `adjustPanForScale`, `nextDoubleTapScale` |
 
+### Book PDF Delivery (anti-IDM)
+
+Public reader and offline save **never** fetch raw `/books/pdfs/*` URLs. Flow:
+
+```
+BookReaderPage sets pdfUrl = /api/v1/books/:slug/read
+    │
+    ├── fetchBookPdfBytes() (src/lib/fetch-book-pdf.ts)
+    │       POST + headers from shared/book-pdf.ts:
+    │         X-Dharma-Reader: 1
+    │         X-Requested-With: XMLHttpRequest
+    │         Accept: application/octet-stream
+    │       Worker requires X-Dharma-Reader (403 otherwise)
+    │       Body = NDHARMA\0 (8-byte envelope) + raw PDF bytes
+    │       stripBookPdfEnvelope() → Uint8Array starting with %PDF-
+    │
+    ├── Legacy GET /api/v1/books/:slug/pdf → 302 redirect to /buku/:slug (no PDF body)
+    └── GET/HEAD /read also supported (HEAD for freshness probe; Range skips envelope)
+```
+
+Shared constants and strip logic: `shared/book-pdf.ts`. Tests: `shared/__tests__/book-pdf.test.ts`, `src/lib/__tests__/fetch-book-pdf.test.ts`.
+
 ### PDF → Page Image Pipeline
 
 ```
-PDF fetched from R2 (Range request supported)
+Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
     │
     ├── Cloned to Uint8Array (avoid ArrayBuffer detach in pdf.js worker)
     ├── pdfjs-dist renders pages to canvas
@@ -348,21 +377,22 @@ PDF fetched from R2 (Range request supported)
                  ▼
 ┌─────────────────────────────────────────────┐
 │ useOfflineBook.save(slug)                     │
-│   1. HEAD /api/v1/books/:slug/pdf           │
-│      → Content-Length (size probe)          │
-│      → Last-Modified (freshness check)      │
-│   2. fetch PDF as ArrayBuffer               │
-│   3. IndexedDB.put({slug, pdfBlob,          │
+│   1. fetchBookPdfBytes(book.pdfUrl)         │
+│      POST /api/v1/books/:slug/read          │
+│      (same envelope strip as reader)        │
+│   2. IndexedDB.put({slug, pdfBlob,          │
 │      lastModified, size, savedAt})          │
-│   4. BroadcastChannel('offline-books')      │
+│   3. BroadcastChannel('offline-books')      │
 │      .postMessage({type:'saved', slug})     │
 └────────────────┬────────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────────┐
 │ On next visit to book:                      │
-│   useOfflineBookFreshness checks            │
-│   server Last-Modified vs cached            │
+│   useOfflineBookFreshness                   │
+│     HEAD /api/v1/books/:slug/read           │
+│     + X-Dharma-Reader: 1                    │
+│     compares Last-Modified vs cached        │
 │   → if newer, show amber banner             │
 └─────────────────────────────────────────────┘
 ```
@@ -453,7 +483,7 @@ Admin
 
 | Component | Path |
 |-----------|------|
-| Client reporter | `src/lib/error-reporter/*` |
+| Client reporter | `src/lib/errorReporter.ts` |
 | D1 helper | `worker/lib/error-log.ts` |
 | Routes | `worker/routes/errors.ts` |
 | Schema | `migrations/schema/0003_add_rate_limits_and_error_logs.sql` → `error_logs` table |

@@ -28,6 +28,7 @@ Four root-level files are maintained as the single source of truth for project c
 | `SCHEMA.md` | All D1 tables (columns, types, constraints, indexes), R2 storage layout, migration history | On every new migration (`migrations/schema/*.sql`) or R2 key-prefix change |
 | `DESIGN.md` | Brand tokens (colors, typography, radii), information architecture, patterns to preserve/retire, motion language, SEO baseline, dial readings, known design issues | On brand token change, new route/nav label, new design pattern, motion language change, or SEO structural change |
 | `CHANGELOG.md` | Versioned changelog following Keep a Changelog format | On every shipped change — one entry per change under `[Unreleased]`, then moved under a new versioned section on release |
+| `Agents.md` | Agent rules, commands, security gotchas, operational traps | On new agent-facing convention, deploy/verify workflow change, or recurring gotcha worth documenting here |
 
 **Rules for these files:**
 - Do **not** rename, move, or split them further (no `*_SUMMARY.md` / `*_partN.md` derivatives).
@@ -190,8 +191,9 @@ This repo is indexed in **CodeGraphContext** (`ladybugdb`). The graph is **not**
 ### UI Consistency
 - Section titles: use `SectionHeading` (`src/components/SectionHeading.tsx`)
 - Decorative transitions: use `OrnamentalDivider` (`src/components/OrnamentalDivider.tsx`)
-- Responsive padding: `px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48` (never fixed units like `px-[5cm]`)
-- Body text on light backgrounds: `text-gray-700`
+- Responsive padding: use `<Container>` (`src/components/Container.tsx`) — never re-type `px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48` per section
+- Body text on light backgrounds: `text-brand-text` / `text-brand-text-muted` (not raw `gray-*` or `stone-*`)
+- Admin pages: `min-h-screen bg-brand-background` + `<Container className="py-4 sm:py-6 lg:py-8">`; copy in Indonesian
 
 ## External Services
 
@@ -264,6 +266,7 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 - **D1 name vs binding**: CLI uses `ngesti-dharma` (kebab), code uses `DB` (uppercase binding). Common mistake: `ngesti_dharma` (underscore) → "Couldn't find a D1 DB"
 - **`ALTER TABLE ADD COLUMN` is not idempotent**: re-running same migration → "duplicate column name" (expected)
 - **Migration `0010` required**: adds `pageImageManifestKey`, `pageImageReady`, `pageImageVersion` to `books` table
+- **Migration `0011`**: adds `gallery_images.title` (lightbox caption)
 
 ### react-pageflip
 
@@ -299,9 +302,22 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 - Lazy images: skeleton loader, fade-in, Intersection Observer
 - On scroll-position bugs: add `window.scrollTo({ top: 0, behavior: 'instant' })` on mount
 
+### Book PDF / IDM defense
+
+- **Never fetch raw PDF URLs** — reader/offline use `fetchBookPdfBytes()` (`src/lib/fetch-book-pdf.ts`) → POST `/api/v1/books/:slug/read` with `X-Dharma-Reader: 1` (see `shared/book-pdf.ts`)
+- **Envelope**: worker prepends `NDHARMA\0` (8 bytes); client must `stripBookPdfEnvelope()` before pdf.js
+- **Legacy `/pdf` route**: `GET /api/v1/books/:slug/pdf` → 302 to `/buku/:slug` (no direct PDF download)
+- **Freshness probe**: `use-offline-book-freshness.ts` uses `HEAD /read` + same reader headers — not `/pdf`
+
 ### Offline & PWA
 
 - **PDF ArrayBuffer detach**: pdf.js worker transfers buffer via `postMessage` — always clone as `Uint8Array` before passing to pdf.js
+- **Offline save**: `useOfflineBook` calls `fetchBookPdfBytes(book.pdfUrl)` where `pdfUrl` is `/api/v1/books/:slug/read`
 - **SW privacy guard**: bypasses `/admin`, `/api/admin`, `/auth`, `?include_private` — never caches private data
 - **OfflineBanner non-sticky**: must NOT be `sticky top-0` — conflicts with SiteHeader
 - **BroadcastChannel sync**: offline book state broadcast via `BroadcastChannel('offline-books')` for multi-tab consistency
+
+### Error tracking (admin)
+
+- Client reports via `src/lib/errorReporter.ts` → `POST /api/client-errors`
+- Admin review: `/admin/errors` + `queryKeys.errorLogs` — detail in `ARCHITECTURE.md` § Error Tracking & Logging

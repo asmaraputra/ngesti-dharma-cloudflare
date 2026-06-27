@@ -138,13 +138,25 @@ Falls back to `scroll` on screens < 1366px wide.
 | `/buku/:slug` | BookReaderPage | Immersive (no header/footer) |
 | `/about` | AboutPage | Public |
 | `/admin/login` | AdminLoginPage | Public |
-| `/admin/` | AdminDashboardPage | Protected + admin layout |
-| `/admin/dashboard` | AdminDashboardPage | Protected + admin layout |
-| `/admin/new-article` | ArticleEditorPage | Protected + admin layout |
-| `/admin/edit-article/:slug` | ArticleEditorPage | Protected + admin layout |
-| `/admin/gallery` | AdminGalleryPage | Protected + admin layout |
-| `/admin/books` | AdminBooksPage | Protected + admin layout |
-| `/admin/analytics` | AdminAnalyticsPage | Protected + admin layout |
+| `/admin/` | AdminDashboardPage | Protected + admin shell |
+| `/admin/dashboard` | AdminDashboardPage | Protected + admin shell |
+| `/admin/new-article` | ArticleEditorPage | Protected + admin shell |
+| `/admin/edit-article/:slug` | ArticleEditorPage | Protected + admin shell |
+| `/admin/gallery` | AdminGalleryPage | Protected + admin shell |
+| `/admin/books` | AdminBooksPage | Protected + admin shell |
+| `/admin/analytics` | AdminAnalyticsPage | Protected + admin shell |
+| `/admin/errors` | AdminErrorsPage | Protected + admin shell |
+
+### Admin Shell
+
+There is **no** shared `AdminLayout` component. Each protected admin page is a standalone route under `ProtectedRoute` with a consistent shell:
+
+```
+min-h-screen bg-brand-background
+  └── <Container className="py-4 sm:py-6 lg:py-8"> … </Container>
+```
+
+`AdminLoginPage` centers its form on `bg-brand-background` without `<Container>`. Admin copy (labels, errors, form validation) is **Indonesian** — distinct from public-site voice (see § Copy Voice).
 
 ### Navigation Labels (`src/components/SiteHeader.tsx`)
 
@@ -215,7 +227,8 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 ### D. Copy Voice
 
 - **Headings/taglines**: Formal-puitis Indonesian ("Menjaga Api Spiritualitas, Merawat Warisan Budaya")
-- **UI labels**: Casual Indonesian ("Muat Lebih Banyak", "Pelajari Lebih Lanjut", "Coba Lagi")
+- **Public UI labels**: Casual Indonesian ("Muat Lebih Banyak", "Pelajari Lebih Lanjut", "Coba Lagi")
+- **Admin UI**: Practical Indonesian throughout (`src/pages/admin/*`, `src/components/admin/*`) — form labels, validation messages, uploaders, analytics/errors dashboards
 - **Cultural vocabulary**: "Dharma", "Ida Sang Hyang Widhi Wasa", "Satya", "Dana", "Bhakti", "gotong royong"
 
 ### E. OptimizedImage + Cloudflare Transform
@@ -376,6 +389,7 @@ Issues identified during Section 11.B audit. Issues marked **[RESOLVED]** were f
 | ~~7~~ | ~~Footer Google Maps URL `https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7` looks like placeholder (repetitive `JvJvJv`)~~ **[RESOLVED]** — URL diperbaiki ke `https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA` | ~~Medium~~ | `src/components/SiteFooter.tsx`, `src/pages/HomePage.tsx` |
 | ~~8~~ | ~~No "Buku" section on homepage — gap in conversion path from home to books~~ **[RESOLVED]** — "Pustaka Digital" section ditambahkan ke HomePage | ~~Low~~ | `src/pages/HomePage.tsx` |
 | 9 | 45 shadcn/ui components installed — many likely unused (resizable, calendar, command, etc.) | Low | `src/components/ui/` |
+| ~~10~~ | ~~Admin pages used `stone-*` / `bg-stone-100` instead of brand tokens; no `<Container>`~~ **[RESOLVED]** — admin audit: `bg-brand-background`, brand text tokens, `<Container>` on 6 halaman + `MobilePreview` | ~~Medium~~ | `src/pages/admin/*`, `src/components/admin/MobilePreview.tsx` |
 
 ---
 
