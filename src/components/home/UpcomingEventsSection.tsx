@@ -109,7 +109,7 @@ export function UpcomingEventsSection() {
 					className="mb-10 md:mb-12"
 				>
 					<SectionHeading id="events-heading" as="h2" center>
-						Hari Raya Hindu Terdekat
+						Agenda & Upacara Terdekat
 					</SectionHeading>
 				</motion.div>
 
