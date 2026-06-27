@@ -9,264 +9,44 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- **Error tracking (Layer #12)**: persistensi `error_logs` (D1) dari `POST /api/client-errors` + `app.onError`; retensi `pruneErrorLogs()` (>90 hari, cap 1000); admin API/UI `/admin/errors`; tests `worker/__tests__/errors.test.ts`; docs `ARCHITECTURE.md`.
+- **CodeGraphContext MCP**: entry ZCode `mcp.codegraphcontext`; docs `ARCHITECTURE.md` § CodeGraphContext; fix ladybugdb lock Error 33.
+- **`db:pull`** (`scripts/db-pull.mjs`): sinkronisasi production → lokal (D1 + R2 cover/PDF, opsi `--with-pages`).
+- **Gallery lightbox judul foto**: migration `0011`, field admin, API POST/PUT, plugin Captions di `GalleryPage`/`HomePage`.
+- **Related content API**: `GET /api/v1/articles/:slug/related`, `GET /api/v1/books/:slug/related`; komponen `RelatedArticles` (mounted), `RelatedBooks` (siap, belum di reader).
+- **`MobilePageReader`** + `mobile-gesture.ts` (11 tests): engine mobile <768px di `CleanFlipbookReader`; pinch/double-tap/drag-pan; navigasi tombol + scrubber.
+- **Motion terpusat**: `src/lib/motion.ts` (`fadeUp`, `staggerContainer`, dll.).
+- **Audit buku offline**: `docs/offline-books-findings.md`, `docs/superpowers/specs/offline-books-audit-{spec,report}.md`.
+
 ### Changed
-- **Admin audit PR-4 — MobilePreview on-brand**: `MobilePreview.tsx` — `gray-*` → token brand; eyebrow tanpa `uppercase tracking-wider`; label "Pratinjau Mobile".
-- **Admin audit PR-3 — token brand**: halaman admin `bg-stone-100` → `bg-brand-background`; `text-stone-*` → token brand; kartu dashboard `hover:bg-brand-surface-muted`; 6 halaman pakai `<Container>` (dashboard, galeri, buku, analitik, errors, editor); komponen admin chart/uploader selaras.
-- **Admin audit PR-2 — lokalisasi Indonesia**: `AdminLoginPage` (+ test), `AdminGalleryPage`, `AdminBooksPage`, `AdminAnalyticsPage`, `AdminErrorsPage`, `ArticleEditorPage` badge, `ImageUploader`/`CompactImageUploader` toast, `GalleryEditorForm`/`ImageInserterDialog` validasi Zod; label status Draf/Dipublikasikan di dashboard & chart.
-- **Admin audit PR-1 — bug & navigasi**: kartu "Manajemen Artikel" di `AdminDashboardPage` kini `<Link>` ke `#artikel` (scroll ke tabel); nav admin "Back to Dashboard" → "Kembali ke Dashboard" (`AdminGalleryPage`, `AdminBooksPage`, `AdminErrorsPage`); "Home" → "Beranda" (`AdminGalleryPage`, `AdminBooksPage`).
-- **`brand-deep` token**: `#4A0A0A` (maroon) → `#1f1712` (cokelat-arang) — selaras footer & panel gelap immersive; memperbarui `tailwind.config.js`, `DESIGN.md`, prose `pre` di ArticlePage.
-
-### Changed — Design audit Fase 2 (Gallery, Buku, Offline)
-
-- **GalleryPage**: wrapper galeri pakai `border-brand-accent/15` + `shadow-soft`; alt fallback Indonesia; error state `text-destructive`.
-- **BooksPage**: hero selaras BlogPage (`bg-brand-deep`, `OptimizedImage`, tanpa pill eyebrow); konten pakai `<Container>`; `stone-*`/`bg-white` → token brand; hapus stagger delay per kartu; "Reset Filter" → "Hapus Filter".
-- **OfflineBooksPage**: `<Container>`; kartu/empty state pakai `bg-brand-surface`; skeleton loading; hapus `totalLabel` mati.
-- **StorageUsageBar**: track bar `bg-brand-surface-muted`.
-- **ArticlePage**: hero image `border-brand-accent/15`; prose `pre` pakai `brand-deep`; komentar EN dihapus.
-- **BookReaderPage chrome**: `bg-brand-deep`, teks `white/*`; **OfflineFirstTimeHint** + **SaveOfflineButton** compact selaras token.
-- **Shared**: **ErrorFallback** + **RouteErrorBoundary** copy Indonesia; **FloatingScrollToTop** `brand-accent-hover`; **OptimizedImage** skeleton/error pakai brand; **SiteFooter** teks/hak cipta ID (gradient cokelat gelap asli dipertahankan, bukan `brand-deep`); **AuthorCard** "menit baca"; **RelatedArticles** + **LazyGoogleMap** token brand.
+- **Admin audit** (`fix/admin-audit`): (1) kartu artikel → `<Link>` `#artikel`, nav Kembali ke Dashboard/Beranda; (2) lokalisasi ID halaman admin + uploaders/Zod; (3) `stone-*` → token brand, 6 halaman pakai `<Container>`; (4) `MobilePreview` on-brand.
+- **`brand-deep`**: `#4A0A0A` → `#1f1712` — `tailwind.config.js`, `DESIGN.md`, prose `pre` ArticlePage.
+- **Design audit Fase 2**: GalleryPage, BooksPage, OfflineBooksPage, ArticlePage, BookReaderPage chrome, shared (`ErrorFallback`, `SiteFooter`, `OptimizedImage`, dll.) — token brand + copy ID.
+- **Frontend redesign (cultural maximalist)**: token `brand-ink`/`brand-saffron`, font Lora + Cormorant Garamond, `<Container>` + `RootLayout` header/footer, card/ornamen Padma, hero panel kiri-atas, hapus gradient noise.
+- **Step 3 evolution**: heading hierarchy AboutPage; padding 3-tier; `fadeUp` Gallery/Article; Maps URL footer.
+- **Mobile responsive**: `ArticleSidebar` inline di mobile; AuthorCard/ArticleNavigation/hero polish; lazy image timeout 8s.
+- **Landscape PDF raster**: target px per orientasi di `CleanFlipbookReader` (`PORTRAIT_TARGET_PX=1500`, `LANDSCAPE_TARGET_PX=2600`).
 
 ### Fixed
-- **IDM / download manager intercept pada pembukaan buku**: User dengan ekstensi IDM sering gagal membuka reader karena popup download PDF mengganggu fetch in-page. Defense in depth:
-  - **POST `/api/v1/books/:slug/read`** (jalur utama): wajib header `X-Dharma-Reader: 1`; response `application/octet-stream` + prefix envelope `NDHARMA\0` sebelum bytes PDF — IDM tidak bisa sniff magic `%PDF-`.
-  - **GET `/read`**: selalu `application/octet-stream` (hapus fallback `application/pdf`); full body pakai envelope yang sama; Range request tetap tanpa envelope untuk offset byte-range.
-  - **GET `/pdf`**: redirect 302 ke `/buku/:slug` — bookmark/link lama tidak lagi serve file PDF langsung.
-  - **Client**: helper terpusat `src/lib/fetch-book-pdf.ts` + konstanta `shared/book-pdf.ts`; dipakai di `BookReaderPage`, `use-offline-book`, `SaveOfflineButton`, `use-offline-book-freshness`. `CleanFlipbookReader` wajib `pdfData` (hapus fallback `pdfUrl` ke pdf.js).
-  - **UX**: pesan troubleshooting IDM di error state "Gagal memuat buku" (`BookReaderPage`).
-  - **Tests**: `worker/__tests__/routes.test.ts`, `src/lib/__tests__/fetch-book-pdf.test.ts`, `shared/__tests__/book-pdf.test.ts`.
-  - Mode `page-images` (hindari PDF untuk buku WebP-ready) — rencana branch terpisah.
-
-### Added — CodeGraphContext MCP integration
-
-- **MCP `codegraphcontext` di ZCode**: entry baru di `~/.zcode/v2/config.json` → `mcp.codegraphcontext` (type `local`, command `cgc mcp start`). Server sudah terverifikasi handshake JSON-RPC (`protocolVersion 2025-03-26`, list 25+ tools termasuk `find_code`, `analyze_code_relationships`, `find_dead_code`, `find_most_complex_functions`, `execute_cypher_query`).
-- **Dokumentasi** di `ARCHITECTURE.md` § CodeGraphContext MCP: setup, ZCode entry, known gotchas (ladybugdb lock Error 33, perlunya restart ZCode setelah edit config).
-- **Root-cause fix**: `cgc.exe` (PID 9988) + `python.exe` (PID 1892) stale dari sesi sebelumnya mengunci `ladybugdb` (Error 33). Kedua proses di-`Stop-Process -Force` agar `cgc mcp start` bisa inisialisasi DB.
-
-### Added — Layer #12: Error Tracking & Logging
-
-- **Persistensi `error_logs` (D1)**: `POST /api/client-errors` kini menulis ke tabel `error_logs` (sebelumnya hanya `console.error` meski migrasi `0003` sudah ada di production). Field `level` klien dipetakan ke `severity`; `errorBoundary` → `source: error-boundary`.
-- **Server error capture**: `app.onError` Worker menyimpan unhandled server errors ke `error_logs` via `scheduleBackgroundTask()` + `executionCtx.waitUntil` (`source: server`).
-- **Retensi otomatis**: `pruneErrorLogs()` — hapus entri >90 hari dan cap 1000 baris terbaru setelah setiap insert (background, tanpa cron).
-- **Admin API** (auth required): `GET /api/v1/errors` (paginated + filter severity/search), `GET /api/v1/errors/summary`, `DELETE /api/v1/errors/:id`, `DELETE /api/v1/errors?olderThanDays=90`.
-- **Admin UI**: halaman `/admin/errors` dengan summary cards, tabel expandable stack trace, purge log lama. Link dari dashboard admin.
-- **Tests**: `worker/__tests__/errors.test.ts` — persistensi client error, validasi payload, auth gate, list paginated.
-- **Docs**: `ARCHITECTURE.md` § Error Tracking & Logging — alur capture → D1 → admin review.
-
-### Changed — Step 3: Targeted Evolution (Levers 1-4)
-
-**Lever 1 — Typography / Heading Semantics**
-- `AboutPage`: perbaiki `SectionHeading as="h1"` pada History section menjadi `as="h2"` — h1 sudah ada di hero, duplikasi melanggar semantik heading hierarchy.
-
-**Lever 2 — Spacing Standardization (3-tier)**
-- Standardisasi section padding ke 3 tier konsisten di semua halaman publik:
-  - Hero/featured: `py-20 md:py-32`
-  - Standard section: `py-16 md:py-24`
-  - Compact/article: `py-12 md:py-16`
-- File yang diubah: `HomePage.tsx` (4 sections), `AboutPage.tsx` (hero + 3 sections), `GalleryPage.tsx` (wrapper), `ArticlePage.tsx` (wrapper).
-
-**Lever 3 — Color Recalibration**
-- `AboutPage`: ganti semua `text-gray-700` → `text-brand-text-muted` di Visi/Misi/Nilai-Nilai cards — semua body text kini konsisten pakai brand token. *(Re-applied — edit sebelumnya tidak persist.)*
-- `SiteFooter`: perbaiki Google Maps URL yang broken (placeholder `YqKqH9JvJvVzJvJv7` → `1EJ7Ut9sCFP8bN2YA` yang sudah dipakai di HomePage).
-
-**Lever 4 — Motion Layer (scroll-reveal)**
-- `GalleryPage`: tambah `fadeUp` + `entranceTransition` `whileInView` pada gallery container (sebelumnya tidak ada scroll-reveal).
-- `ArticlePage`: perbaiki entrance animation dari `opacity 0→1 (700ms)` ke `fadeUp` `y:20→0 opacity 0→1 (600ms easeOut)` — konsisten dengan global `entranceTransition`.
-- `BooksPage` & `AboutPage`: sudah memiliki `fadeUp` per-card; tidak ada perubahan diperlukan.
-- `BlogPage`: sudah pakai `staggerContainer/staggerItem`; tidak ada perubahan diperlukan.
-
-### Fixed — Reader: landscape flip, inline zoom pan, hi-res zoom overlay
-
-- **Landscape fullscreen flip** (`FlipbookZoomView`): pada buku landscape (orientasi horizontal) di mode Layar Penuh, tombol navigasi, swipe gesture, dan keyboard arrow tidak bisa kembali ke halaman sebelumnya. Akar masalah: `flipPrev()`/`flipNext()` adalah animasi corner-drag react-pageflip yang gagal di mode single-page landscape. Diganti dengan `turnToPage(currentPage ± step)` di semua jalur navigasi (toolbar, swipe, keyboard) — sama persis dengan pola yang sudah benar di `CleanFlipbookReader`. `navPrev`/`navNext` dideklarasikan sebelum pointer event handlers untuk menghindari TDZ crash. `atEnd` di ZoomView kini disable Next satu spread lebih awal di two-page mode (konsisten dengan `FlipbookNormalView`).
-- **Inline zoom drag-to-pan** (`FlipbookNormalView`): buku terpotong di atas/kiri saat inline zoom karena stage `overflow: auto` + flexbox centering — overflow ke atas/kiri tidak terjangkau. Solusi: ganti ke CSS `transform: scale()` pada wrapper element + drag-to-pan pointer handlers dengan imperative DOM write (zero React state churn per pointermove). `inlineScale` dihapus dari `HTMLFlipBook` key sehingga zoom tidak trigger remount.
-- **Hi-res zoom overlay** (`CleanFlipbookReader` + `FlipbookZoomView`): halaman blur saat diperbesar di Layar Penuh karena overlay memakai bitmap 1500/2600px yang di-CSS-upscale. Sekarang ketika zoom > 1.3×, halaman yang terlihat di-re-rasterisasi di 3000px via `requestHiRes()` dengan cache blob terpisah (`hiResBlobUrlsRef`) sehingga tidak mengganggu flipbook normal. Blob hi-res direvoke saat overlay ditutup.
-- **`MobilePageReader` missing dep**: `revealToolbar` ditambahkan ke dep array `resetPage` effect.
-- **error-reporter**: tambah `isVendorVersionNagMessage()` untuk menyaring pesan version nag dari library pihak ketiga agar tidak masuk error reporting.
-
-### Fixed — Reader: TDZ crash, zoom gesture, toolbar layout
-
-Hasil audit buku offline menemukan 1 bug critical (sudah diperbaiki) + 3 bug UX di komponen reader. Semua diperbaiki dan terverifikasi via Playwright.
-
-- **Critical — TDZ violation di `CleanFlipbookReader`**: `isMobileViewport` direferensikan di `useEffect` dependency array (line 643) sebelum deklarasinya (line 760). React eval dependency array saat render → `ReferenceError: Cannot access 'isMobileViewport' before initialization`. Memblokir **semua** pembacaan buku (online & offline). Diperbaiki dengan memindahkan deklarasi ke line 593.
-- **Fullscreen toolbar split 2 baris** (`FlipbookZoomView`): toolbar "Layar penuh" terbelah — zoom controls di baris 1, page nav + save offline di baris 2. Digabung menjadi 1 baris (`flex items-center gap-0.5`).
-- **Mobile toolbar terlalu mengganggu** (`MobilePageReader`): toolbar bawah selalu tampil dan menutupi area baca. Sekarang auto-hide setelah 3 detik idle, tap untuk toggle. Tidak auto-hide saat sedang zoom-in.
-- **Swipe gesture tidak disabled saat zoom in** (`FlipbookNormalView`): `react-pageflip` tetap menerima swipe/flip saat inline zoom > 1×, mencegah panning. Diperbaiki dengan `pointer-events: none` pada book wrapper + `overflow: auto` pada stage container. Scaling diubah dari `transform: scale()` ke width/height real agar scrollbar muncul di semua arah.
-
-### Added — Audit buku offline
-
-- **Dokumen temuan audit**: `docs/offline-books-findings.md` — 13 temuan (1 critical FIXED, 3 high, 5 medium, 4 low) dengan file/line reference, saran fix, dan prioritas pengerjaan.
-- **Laporan audit lengkap**: `docs/superpowers/specs/offline-books-audit-report.md` (749 baris) — code review 7 layer + 9 functional test via Playwright (semua PASS).
-- **Spesifikasi audit**: `docs/superpowers/specs/offline-books-audit-spec.md` (344 baris).
-
-### Changed — Frontend Redesign: Cultural Maximalist
-
-Redesign visual menyeluruh (8 batch + iterasi hero) untuk arah estetika *cultural maximalist* Bali/Hindu.
-
-#### Batch 1 — Fondasi struktural
-- **Token warna kultural baru** di `tailwind.config.js`: `brand-ink` (`#780000`), `brand-saffron` (`#C26A1B`), `brand-deep` (`#4A0A0A`).
-- **Komponen `<Container>`** (`src/components/Container.tsx`): satu sumber kebenaran untuk gutter responsif halaman, menggantikan 14 string padding manual tersebar di halaman publik.
-- **`RootLayout`** kini memiliki `SiteHeader`, `SiteFooter`, dan skip-link (sebelumnya diduplikasi per halaman). Render dikondisikan: di-exclude pada `/admin` (punya sidebar sendiri) dan `/buku/:slug` (immersive reader).
-- `BooksPage` & `OfflineBooksPage` mendapat `id="main-content"` yang sebelumnya tidak ada (target skip-link).
-
-#### Batch 2 — Tipografi
-- **Body font**: Inter → **Lora** (serif kontemporer, nuansa editorial).
-- **Display/heading font**: Playfair Display → **Cormorant Garamond** (high-contrast klasik, manuskrip Bali).
-- Diperbarui di: `tailwind.config.js`, `index.html` (Google Fonts URL + inline `<style>`), `index.css`, `ArticlePage` prose styles, dan `MobilePreview`.
-
-#### Batch 3 — Hero homepage
-- Hapus dua blur-orb dekoratif (`blur-3xl`) yang bersaing dengan foto.
-- Panel hero: `bg-black/22 backdrop-blur-sm` glass generik → `bg-brand-deep/85` solid dengan `border-l-4 border-l-brand-saffron`.
-- Hapus scroll-mouse indicator.
-
-#### Batch 4 — Card system
-- Ganti kombinasi `border-stone-200 bg-white shadow-sm` generik → `border-brand-accent/15 bg-brand-surface` konsisten di seluruh card publik (HomePage artikel, gallery tiles, BlogPage featured & grid, EventCard, RelatedArticles, ArticleSidebar).
-- `EventCard` date badge: `bg-brand-accent` → `bg-brand-deep` + `border-l-2 border-l-brand-saffron`.
-- BlogPage featured article: tambah `border-l-4 border-l-brand-saffron`.
-
-#### Batch 5 — Ornamen Padma & eyebrow kultural
-- **`SectionHeading`**: underline dot generik → `PadmaOrnament` inline SVG 8-petal lotus, warna `brand-saffron`.
-- **`OrnamentalDivider`**: diperkuat ke 32×32 viewBox, tambah inner diamond ring + centre circle untuk layering mandala. `brand-accent` → `brand-saffron`.
-- Category pills di BlogPage & RelatedArticles: badge solid → outline `border-brand-saffron/40 text-brand-saffron`.
-
-#### Batch 6 — Konsistensi token warna
-- Hapus semua `text-gray-*` / `text-stone-*` di komponen publik, diganti token brand (`text-brand-text-muted`, `text-brand-text`).
-- `ArticlePage` prose inline hex → `var(--color-brand-*, #fallback)` untuk mendukung perubahan tema di masa depan.
-- `HinduCalendarWidget`: amber/orange gradient → `brand-surface`; `border-amber-200` → `border-brand-saffron/30`.
-- `ArticleNavigation` & `SocialShare`: `gray-200/gray-50` → `brand-accent/20 / brand-surface-muted`.
-
-#### Batch 7 — Motion terpusat
-- **`src/lib/motion.ts`** (baru): ekspor `fadeUp`, `fadeDown`, `entranceTransition`, `staggerContainer`, `staggerItem`. Satu definisi, semua halaman sinkron.
-- Hapus 5 definisi `fadeInProps`/`containerVariants` lokal yang tersebar di `HomePage`, `BlogPage`, `AboutPage`, `GalleryPage`, `UpcomingEventsSection`, `BooksPage`.
-
-#### Batch 8 — Cleanup & polish
-- Hapus `gradient-rainbow` (purple/pink noise) dan `gradient-mesh` (multi-stop radial) dari `tailwind.config.js` — tidak dipakai setelah redesign.
-- `ErrorFallback`: `bg-gradient-rainbow opacity-5` → `bg-brand-accent/5`.
-- GalleryPage & HomePage gallery section: gradient dekoratif → solid `bg-brand-background`.
-
-#### Hero panel — iterasi lanjutan
-- Panel dipindah ke **pojok kiri atas** (`items-start`).
-- Frosted glass tipis: `bg-black/35 backdrop-blur-sm` + `border-l-4 border-l-brand-saffron`.
-- Ukuran compact: `max-w-360px` (sm: `400px`), heading `md:text-4xl`.
-- Gradient vignette disesuaikan: berat di atas-kiri, foto pura terbuka penuh di kanan & bawah.
-- Teks deskripsi dengan line break eksplisit untuk kontrol tipografi.
-
----
+- **IDM / download intercept**: envelope `NDHARMA\0` + `X-Dharma-Reader`; POST `/read`, GET `/pdf` → redirect; client `fetch-book-pdf.ts`; tests terkait.
+- **Reader (konsolidasi)**: TDZ `isMobileViewport`; landscape `turnToPage()`; GPU zoom/pan + hi-res `requestHiRes()`; toolbar satu baris + auto-hide mobile; overlay `fixed z-50`; crisp `physicalScale`/`cssScale`; filter vendor nag di error-reporter.
 
 ### Performance
-- **Lighthouse score: 63 → 91** (desktop). Serangkaian 7 perbaikan terpisah menaikkan skor dari 63 ke 91 dalam satu sesi:
-  1. **Hapus `pdfjs-dist` dari `manualChunks`** (`vite.config.ts`): `rolldown` sebelumnya menempatkan helper preload Vite di chunk `vendor-pdf`, sehingga semua 14 halaman lazy bergantung pada `vendor-pdf` dan memuat 429 KB pdfjs di halaman mana pun. Sekarang `pdfjs-dist` di-split secara alami oleh rolldown dan hanya dimuat di rute BookReader.
-  2. **Inline critical CSS + non-blocking stylesheet** (`index.html`, `vite.config.ts`): Tailwind reset, CSS custom properties `:root` (shadcn/ui), dan brand body styles di-inline ke `<style>` di `<head>`. Plugin `non-blocking-css` mengubah `<link rel="stylesheet">` hasil Vite menjadi `media="print" onload="this.media='all'"` + `<noscript>` fallback. Menghilangkan render-blocking CSS ~358ms.
-  3. **CDN transform untuk icon site** (`SiteHeader.tsx`, `SiteFooter.tsx`): URL `Icon-Site-Gold.png` dialihkan melalui `cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/...` untuk melayani WebP/AVIF berukuran kecil.
-  4. **`LazyGoogleMap` facade** (`src/components/LazyGoogleMap.tsx`, `HomePage.tsx`): Google Maps iframe ditunda sampai user klik tombol "Tampilkan Peta". Sebelumnya 433 KB script Maps dimuat saat halaman terbuka dan terus memuat tile sampai 4 detik, mendegradasi Speed Index.
-  5. **Hapus 500ms delay `contentQueriesEnabled`** (`HomePage.tsx`): Query gallery dan artikel sekarang diaktifkan langsung saat mount, bukan menunggu `window.load` + 500ms.
-  6. **Tambah route `/articles/*` di worker** (`worker/index.ts`, `public/_headers`): Gambar thumbnail artikel tersimpan di R2 dengan key prefix `articles/`, tapi worker tidak punya handler untuk path itu. Request jatuh ke SPA fallback yang mengembalikan HTML — `OptimizedImage` menerima HTML, memicu error fallback, dan membuat 2–3 request untuk setiap thumbnail. Menambah handler `/articles/*` (sama dengan pola `/uploads/*` dan `/body/*`) menghilangkan double-load sepenuhnya. LCP turun dari 1.9s → 1.4s.
-  7. **Naikkan cache TTL gallery dan articles API** (`worker/routes/gallery.ts`, `worker/routes/articles.ts`): Gallery random `max-age=30s → 300s`, article list `max-age=60s → 300s`. Edge cache Cloudflare kini menyimpan hasil selama 5 menit, memotong latency D1 ~685ms menjadi hampir nol untuk repeat/edge-cached request.
+- **Lighthouse 63 → 91**: hapus `pdfjs-dist` dari `manualChunks`; critical CSS inline; CDN icon; `LazyGoogleMap`; hapus delay query HomePage; route `/articles/*`; cache API 300s.
+- **Image cache 4h → 1y**: `normalizeImageUrl`, `serveR2Asset`, preload/srcset selaras, `preconnect` ke origin utama.
 
-- **Image loading: 4h → 1y edge cache + remove double-download**. Investigasi gambar lambat di semua halaman menemukan 4 bug compounding:
-  1. R2 custom domain (`img.ngesti-dharma.com`) tidak punya `Cache-Control` header → `cf-cache-status: DYNAMIC` → setiap variant `cdn-cgi/image/...` cold-fetch origin (~1.4s TTFB di Singapore).
-  2. Transform output inherit cache pendek (`max-age=14400`, 4 jam) dari origin yang DYNAMIC.
-  3. `<link rel="preload">` di `index.html` fetch WebP 218KB dari `img.ngesti-dharma.com`, tapi `OptimizedImage` di HomePage render AVIF 82KB dari `cdn-cgi/image/...` URL yang berbeda → browser download dua file untuk satu hero, preload sia-sia.
-  4. `srcSet` 6 ukuran × fit/quality kombinasi → visitor pertama yang trigger ukuran tertentu menanggung ~1.4s cold transform.
-- **Fix**:
-  - `src/lib/image-transform.ts`: `normalizeImageUrl` rewrite legacy `https://img.ngesti-dharma.com/{body,uploads,articles}/...` → `https://ngesti-dharma.com/...` di sisi render. Transform sekarang inherit `Cache-Control: public, max-age=31536000, immutable` dari worker (4 jam → 1 tahun).
-  - `worker/index.ts`: tambah route `/articles/*` (sebelumnya hanya `/body/*` dan `/uploads/*`). Refactor 3 handler ke helper `serveR2Asset` dengan `Cache-Control` + `CDN-Cache-Control` 1 tahun.
-  - `wrangler.jsonc`: `run_worker_first` tambah `/articles/*`.
-  - `index.html`: preload sekarang match URL transform yang HomePage render (`cdn-cgi/image/w=1280,q=80,f=auto,fit=cover/...`) plus `imagesrcset` 640/1024/1920 + `imagesizes="100vw"`. Tidak ada lagi double-download.
-  - `preconnect` switch `img.ngesti-dharma.com` → `ngesti-dharma.com`.
-- **Catatan**: URL gambar di D1 (`articles.imageUrl`, `gallery.src`) tetap pakai legacy host — tidak perlu migrasi karena rewrite di sisi render. Cache Rule di Cloudflare dashboard untuk `img.ngesti-dharma.com/*` masih berguna sebagai defense untuk path R2 yang tidak lewat worker (`gallery/`, `books/covers/`).
-
-### Accessibility (A11y Batch 1 — Foundation & Landmarks)
-
-Resolves 7 findings: A11Y-C2, C3, C4, C5, H6, H8, M13.
-
-- **Global skip-link & `<main>` landmark** di `RootLayout.tsx` — semua route otomatis mendapat bypass-block dan landmark tanpa duplikasi per-page. WCAG 2.4.1 (Bypass Blocks) + 1.3.1 (Info & Relationships).
-- **Hapus duplikat `<main>` & skip-link** dari 7 page (HomePage, BlogPage, ArticlePage, GalleryPage, AboutPage, BooksPage, OfflineBooksPage). Padding/margin dipindah ke `<div>` wrapper.
-- **ThemeToggle**: ganti emoji → lucide `Sun`/`Moon` icon, tambah `aria-label` dinamis (label aksi) + `aria-pressed`. WCAG 4.1.2 (Name, Role, Value).
-- **SiteHeader mobile menu**: tambah `aria-controls="mobile-nav"` + `id="mobile-nav"` pada SheetContent. WCAG 4.1.2.
-- **`<noscript>` fallback** di `index.html` — pesan Bahasa Indonesia untuk pengguna tanpa JavaScript.
-- **Hapus dead code**: `app-sidebar.tsx`, `AppLayout.tsx`, `ui/sidebar.tsx` (881 baris, tidak dipakai di route mana pun). Menghilangkan dummy `href="#"` links dan unlabeled search input.
-
-### Added
-- **`db:pull` script** (`scripts/db-pull.mjs` + `bun run db:pull`): sinkronisasi production → lokal (arah kebalikan dari `db:export`/`db:import`). Menarik baris D1 (`books`) via `INSERT OR REPLACE` + objek R2 (cover & PDF) production → lokal dengan `content-type` benar. Opsional `--with-pages` untuk ikut salin page-images. `--dry-run` menampilkan rencana tanpa menulis. Lintas-platform (cmd.exe/POSIX sh auto-quoting), resolve npm-global `wrangler.cmd` di Windows untuk menghindari shim Bun lama. Lihat [Sinkronisasi Data di AGENTS.md](./AGENTS.md#sinkronisasi-data-production--lokal).
-- **Landscape PDF reader fix** (`src/components/books/CleanFlipbookReader.tsx`): teks buram pada halaman landscape di-resolution dengan mengganttkan `RENDER_SCALE` tetap 1.8× menjadi target device-pixel berdasarkan orientasi (`PORTRAIT_TARGET_PX=1500`, `LANDSCAPE_TARGET_PX=2600`). Skala dihitung per halaman dari viewport asli (`min(target/lebar, MAX_PIXEL_WIDTH/lebar, MAX_RENDER_SCALE)`), jadi buku campuran orientasi pun diraster dengan benar. Pengaman memori: `MAX_RENDER_SCALE=3`, `MAX_PIXEL_WIDTH=3000`. Layout single-page (landscape) dan alur render PDF lainnya tidak berubah.
-- **Judul Foto di Gallery Lightbox**: Caption plugin dari `yet-another-react-lightbox` menampilkan judul foto di bawah gambar saat lightbox dibuka. Toggle Cc untuk show/hide. Tersedia di halaman Galeri (`GalleryPage`) dan section Galeri Beranda (`HomePage`).
-  - Migration `0011_add_gallery_title.sql`: kolom `title TEXT DEFAULT ''` di tabel `gallery_images`.
-  - Admin form: field "Judul Foto (opsional)" di `GalleryEditorForm`, tampil juga di kartu admin gallery.
-  - Worker API: handle `title` di POST/PUT gallery routes.
-  - `ZoomLightbox` & `HomeLightbox`: tambah plugin `Captions` + import CSS.
-  - `GalleryImage` type: field `title?: string`.
-- **Related Articles & Books endpoints**: `GET /api/v1/articles/:slug/related` dan `GET /api/v1/books/:slug/related` (default `limit=4`, max `12`). Single-query SQL pakai `CASE WHEN category = ? THEN 0 ELSE 1 END` untuk prioritaskan match kategori, fallback ke artikel/buku terbaru saat sumber tidak punya kategori. Cache `public, max-age=300, stale-while-revalidate=600`.
-- **`RelatedArticles` component**: Card grid 4-kolom (responsif 1/2/4) di akhir halaman artikel, di antara `ArticleNavigation` dan `CommentSection`. Menampilkan kategori badge, judul, tanggal, dan link "Baca Selengkapnya". Skeleton state saat loading.
-- **`RelatedBooks` component**: Sudah siap (grid 2-3-4 kolom dengan cover + judul + author). Belum di-mount di `BookReaderPage` karena reader pakai layout immersive `h-dvh overflow-hidden` — perlu desain placement terpisah (misal: end-of-book overlay saat `progress >= 100` atau halaman detail buku terpisah). API & komponen siap dipakai saat tempat tampil disepakati.
+### Accessibility
+- Skip-link + `<main>` di `RootLayout`; hapus duplikat 7 halaman; `ThemeToggle` aria; mobile nav `aria-controls`; `<noscript>` ID.
 
 ### Tests
-- 4 test baru di `routes.test.ts`:
-  - Related articles: ranking by category match, exclude diri sendiri, exclude draft.
-  - Related articles: 404 saat slug sumber tidak ada.
-  - Related books: ranking by category match, exclude private books.
-  - Related books: 404 saat slug sumber tidak ada / private.
-- Total: 54 passed (sebelumnya 50), 2 skipped.
+- Related articles/books di `routes.test.ts` (+4); total 54 passed (2 skipped) saat penambahan.
 
-### Fixed
-- **FlipbookZoomView: rewrite zoom/pan/gesture engine** (`src/components/books/FlipbookZoomView.tsx`). Root cause UI shift di 120% zoom: `transform: scale()` animasi 200ms tapi `margin` compensation loncat instant → tiga hal berjalan di clock berbeda. Solusi: ganti scroll-container + margin hack dengan single GPU-composited `translate3d(tx,ty,0) scale(s)` pada wrapper element — tidak ada timing mismatch, tidak ada layout-thrashing.
-  - **Pinch-to-zoom**: dua jari, focal point tetap di tengah kedua jari, scale 1×–3× continuous dengan snap ke step terdekat saat lepas.
-  - **Drag-to-pan**: satu jari saat scale > 1, rAF-coalesced (tulis `element.style.transform` langsung, bukan React state per frame), pan di-clamp agar buku tidak keluar stage.
-  - **Swipe-to-flip**: satu jari saat scale = 1, threshold 50px horizontal + harus lebih besar dari displacement vertikal × 1.4. Flip via `flipBookRef.pageFlip().flipNext/Prev()` — menghindari konflik dengan `useMouseEvents={false}` di react-pageflip yang sebelumnya mematikan touch handler.
-  - **Double-tap**: toggle 1× ↔ 2× via `onTouchEnd` handler (bukan `dblclick` — tidak reliable di touch), focal point di posisi tap.
-  - **Toolbar 2 baris di mobile**: Row 1 (zoom controls + close), Row 2 (page nav + extra slot). Sebelumnya single row overflow sampai x=445px pada viewport 390px — semua button sekarang dalam batas layar.
-  - **Ctrl+wheel zoom**: zoom toward cursor position di desktop.
-  - **Keyboard shortcuts**: Arrow keys flip, +/- zoom, 0 reset, Escape keluar overlay.
+### Removed
+- Dead code: `app-sidebar.tsx`, `AppLayout.tsx`, `ui/sidebar.tsx`; CSS `.book-flip`; gradient `rainbow`/`mesh` tailwind.
 
 ### Chores
-- `chore: format-only cleanup + untrack tsbuildinfo` — Biome whitespace formatting di `worker/index.ts` dan `validation.test.ts`, untrack `tsconfig.tsbuildinfo` (build artifact).
-
-### Mobile Responsive Audit & Polish
-
-Audit menyeluruh untuk pengalaman mobile (70%+ trafik datang dari mobile). 12 file diubah.
-
-#### Kritis
-- **`ArticlePage` → `ArticleSidebar.tsx`**: Ekstrak sidebar ke komponen terpisah dan render inline di mobile/tablet. Sebelumnya `hidden lg:block` — 70% pengunjung mobile kehilangan related content, author card, dan navigasi artikel.
-- **`AuthorCard`**: Flex-wrap pada meta info, hide reading time di `<sm`, truncate nama author yang panjang.
-- **`ArticleNavigation`**: Hide thumbnail navigasi di mobile (ruang sempit), label diterjemahkan ke Bahasa Indonesia.
-- **`AboutPage` hero**: Typography ladder halus, padding mobile dikurangi.
-- **`HomePage` hero**: Fix lompatan `text-4xl → text-6xl` di typography ladder.
-
-#### Warning
-- **`HomePage` scroll indicator**: Hidden di `<sm` karena overlap CTA button.
-- **`BlogPage`**: Hapus `lg:whitespace-nowrap`, hero `min-h` distandarkan.
-- **`OfflineBooksPage`**: Thumbnail 80px → 56px di mobile + `min-w-0` untuk truncation.
-- **`BookReaderPage`**: Page count badge muncul di `md+` (sebelumnya `sm+`).
-- **`FlipbookNormalView`**: Zoom buttons hidden di mobile (redundant dengan overlay).
-
-#### Polish
-- **`index.css`**: Hapus `min-width: 44px` global (sebelumnya stretch icon button 32px).
-- **`OptimizedImage`**: Lazy timeout 5s → 8s untuk koneksi 3G mobile.
-
-### FlipbookZoomView (Belum di-commit)
-
-- **Crisp zoom rendering**: Pisah skala zoom jadi `physicalScale` (layout asli membesar — `HTMLFlipBook` render gambar di resolusi native, tanpa blur) dan `cssScale` (CSS transform murah). Level 3× sengaja dibiarkan pakai CSS scale karena biaya layout terlalu besar. `key` dan `width/height` flipbook ikut `physicalScale` untuk trigger remount yang benar.
-- **Fixed overlay positioning**: Diubah dari `absolute inset-0 z-30` menjadi `fixed inset-0 z-50` — overlay layar penuh sekarang benar-benar menempel ke viewport.
-
-### Mobile Single-Page Reader
-
-Pengganti `react-pageflip` untuk viewport mobile (< 768px) — pengalaman sentuh yang stabil dengan pinch-zoom + drag-pan + tombol navigasi.
-
-#### Added
-- **`MobilePageReader` component**: Reader satu halaman dengan gesture native mobile. Render satu `<img>` dari `pageImages[currentPage]` dengan spinner saat loading. Navigasi hanya via tombol Prev/Next + scrubber (bukan swipe). Zoom/pan reset otomatis saat ganti halaman.
-- **Pinch-zoom**: Gesture dua jari untuk zoom in/out. Range 1× sampai 3×. Focal point tetap di bawah jari (pakai `adjustPanForScale`). Pan otomatis di-clamp supaya konten tidak keluar layar.
-- **Double-tap to zoom**: Dua tap cepat (< 300ms, < 24px apart) toggle 2.5× ↔ 1×. Reset pan ke `{0,0}` saat kembali ke 1×.
-- **Drag-pan**: Satu jari drag hanya aktif saat `scale > 1`. Pan dibatasi oleh `clampPan` supaya tidak ada empty space di luar konten.
-- **Gesture math module** (`mobile-gesture.ts`): Pure functions untuk `clampScale`, `pinchDistance`, `midpoint`, `clampPan`, `nextDoubleTapScale`, `adjustPanForScale`. Unit-tested dengan Vitest (11 tests passed).
-- **Engine switch di `CleanFlipbookReader`**: Otomatis pilih engine berdasarkan `containerSize.width < 768`. Mobile pakai `MobilePageReader`, desktop tetap `FlipbookNormalView` (flipbook dua halaman).
-
-#### Removed
-- **Dead `.book-flip` CSS**: Hapus block `touch-action` di `src/index.css` (baris ~216-230). Tidak ada komponen yang pakai class `.book-flip` lagi.
-
-#### Technical Details
-- **Pointer events**: Pakai `Map<pointerId,Point>` untuk track multi-touch. `touch-action: none` di container untuk disable browser gesture.
-- **Transform**: `translate(panX,panY) scale(scale)` dengan `transform-origin: center`. Tidak ada transition saat gesture aktif, short ease saat double-tap / button reset.
-- **Props interface**: `pageImages`, `numPages`, `currentPage`, `onFlipPrev`, `onFlipNext`, `onJumpToPage`, `extraToolbarSlot`.
-- **Toolbar**: Reuse styling dari `FlipbookNormalView` — Prev/Next buttons (disabled di batas), page label, scrubber, zoom Out/In/Reset buttons visible di mobile.
-- **Navigation callbacks**: `goPrev`, `goNext`, `goTo` di `CleanFlipbookReader` langsung `setCurrentPage` (bukan `flipBookRef.current?.pageFlip()` yang hanya ada di desktop).
+- Format-only cleanup `worker/index.ts`, `validation.test.ts`; untrack `tsconfig.tsbuildinfo`.
 
 ---
 
