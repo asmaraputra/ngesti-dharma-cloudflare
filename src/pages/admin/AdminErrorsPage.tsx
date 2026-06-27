@@ -53,6 +53,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { Container } from '@/components/Container';
 
 const SEVERITY_OPTIONS = [
   { value: 'all', label: 'Semua severity' },
@@ -90,12 +91,12 @@ function SummaryCard({
   return (
     <Card>
       <CardContent className="p-5">
-        <p className="text-sm font-medium text-stone-600">{title}</p>
-        <p className="mt-1 text-2xl font-bold text-stone-900">
+        <p className="text-sm font-medium text-brand-text-muted">{title}</p>
+        <p className="mt-1 text-2xl font-bold text-brand-text">
           {value.toLocaleString('id-ID')}
         </p>
         {description ? (
-          <p className="mt-1 text-xs text-stone-500">{description}</p>
+          <p className="mt-1 text-xs text-brand-text-muted">{description}</p>
         ) : null}
       </CardContent>
     </Card>
@@ -109,22 +110,22 @@ function ErrorDetailRow({ log }: { log: ErrorLog }) {
   return (
     <>
       <TableRow>
-        <TableCell className="whitespace-nowrap text-xs text-stone-500">
+        <TableCell className="whitespace-nowrap text-xs text-brand-text-muted">
           {formatTimestamp(log.timestamp)}
         </TableCell>
         <TableCell>
           <Badge variant={severityVariant(log.severity)}>{log.severity}</Badge>
         </TableCell>
         <TableCell className="max-w-[280px]">
-          <p className="truncate font-medium text-stone-900" title={log.message}>
+          <p className="truncate font-medium text-brand-text" title={log.message}>
             {log.message}
           </p>
           {log.source ? (
-            <p className="truncate text-xs text-stone-500">{log.source}</p>
+            <p className="truncate text-xs text-brand-text-muted">{log.source}</p>
           ) : null}
         </TableCell>
         <TableCell className="max-w-[200px]">
-          <p className="truncate text-xs text-stone-600" title={log.url ?? undefined}>
+          <p className="truncate text-xs text-brand-text-muted" title={log.url ?? undefined}>
             {log.url ?? '-'}
           </p>
         </TableCell>
@@ -148,11 +149,11 @@ function ErrorDetailRow({ log }: { log: ErrorLog }) {
       </TableRow>
       {expanded && hasDetails ? (
         <TableRow>
-          <TableCell colSpan={5} className="bg-stone-50">
+          <TableCell colSpan={5} className="bg-brand-surface-muted">
             <div className="space-y-3 p-2 text-xs">
               {log.stack ? (
                 <div>
-                  <p className="mb-1 font-semibold text-stone-700">Stack trace</p>
+                  <p className="mb-1 font-semibold text-brand-text">Stack trace</p>
                   <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-stone-900 p-3 text-stone-100">
                     {log.stack}
                   </pre>
@@ -160,14 +161,14 @@ function ErrorDetailRow({ log }: { log: ErrorLog }) {
               ) : null}
               {log.component_stack ? (
                 <div>
-                  <p className="mb-1 font-semibold text-stone-700">Component stack</p>
-                  <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded-md bg-stone-100 p-3 text-stone-800">
+                  <p className="mb-1 font-semibold text-brand-text">Component stack</p>
+                  <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded-md bg-brand-surface-muted p-3 text-brand-text">
                     {log.component_stack}
                   </pre>
                 </div>
               ) : null}
               {log.user_agent ? (
-                <p className="text-stone-600">
+                <p className="text-brand-text-muted">
                   <span className="font-semibold">User agent:</span> {log.user_agent}
                 </p>
               ) : null}
@@ -235,12 +236,12 @@ export function AdminErrorsPage() {
   const pagination = data?.pagination;
 
   return (
-    <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
-      <div className="w-full">
+    <div className="min-h-screen bg-brand-background">
+      <Container className="py-4 sm:py-6 lg:py-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold">Log Kesalahan</h1>
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-brand-text-muted">
               Pantau error klien dan server yang tersimpan di D1.
             </p>
           </div>
@@ -352,7 +353,7 @@ export function AdminErrorsPage() {
             {isError ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
                 <AlertTriangle className="h-8 w-8 text-amber-600" />
-                <p className="text-stone-700">Gagal memuat error logs.</p>
+                <p className="text-brand-text">Gagal memuat error logs.</p>
                 <Button onClick={() => refetch()}>Coba lagi</Button>
               </div>
             ) : isLoading ? (
@@ -362,7 +363,7 @@ export function AdminErrorsPage() {
                 ))}
               </div>
             ) : items.length === 0 ? (
-              <div className="py-12 text-center text-stone-600">
+              <div className="py-12 text-center text-brand-text-muted">
                 Belum ada error log tersimpan.
               </div>
             ) : (
@@ -387,7 +388,7 @@ export function AdminErrorsPage() {
                 </div>
                 {pagination && pagination.totalPages > 1 ? (
                   <div className="mt-4 flex items-center justify-between">
-                    <p className="text-sm text-stone-600">
+                    <p className="text-sm text-brand-text-muted">
                       Halaman {pagination.page} dari {pagination.totalPages} ({pagination.total}{' '}
                       total)
                     </p>
@@ -417,7 +418,7 @@ export function AdminErrorsPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </Container>
     </div>
   );
 }

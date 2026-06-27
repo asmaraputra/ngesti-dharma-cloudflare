@@ -139,7 +139,7 @@ export function BookFileUploader({
       </div>
 
       {previewUrl && kind === 'cover' && (
-        <div className="relative aspect-[4/3] w-full max-w-xs overflow-hidden rounded-lg border bg-stone-100">
+        <div className="relative aspect-[4/3] w-full max-w-xs overflow-hidden rounded-lg border bg-brand-surface-muted">
           <img src={previewUrl} alt="Preview cover buku" className="h-full w-full object-cover" />
         </div>
       )}
@@ -150,7 +150,7 @@ export function BookFileUploader({
           target="_blank"
           rel="noreferrer"
           className={cn(
-            'inline-flex items-center rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-brand-text-muted transition-colors',
+            'inline-flex items-center rounded-md border border-brand-accent/15 bg-brand-surface px-3 py-2 text-sm text-brand-text-muted transition-colors',
             'hover:border-brand-accent hover:text-brand-text'
           )}
         >

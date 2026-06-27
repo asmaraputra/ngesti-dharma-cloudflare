@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { toast } from 'sonner';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
+import { Container } from '@/components/Container';
 
 interface GalleryListResponse {
   items: GalleryImage[];
@@ -59,8 +60,8 @@ export function AdminGalleryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
-      <div className="w-full">
+    <div className="min-h-screen bg-brand-background">
+      <Container className="py-4 sm:py-6 lg:py-8">
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-3xl font-display font-bold">Manajemen Galeri</h1>
@@ -141,7 +142,7 @@ export function AdminGalleryPage() {
             </Button>
           </div>
         )}
-      </div>
+      </Container>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>

@@ -17,13 +17,6 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 **Dial (sama):** VARIANCE 6 / MOTION 4 / DENSITY 5.
 
-#### PR-3 — Token ringan (opsional, low risk)
-
-- `bg-stone-100` halaman admin → `bg-brand-background`
-- `text-stone-*` → `text-brand-text` / `text-brand-text-muted`
-- `hover:bg-stone-50` kartu dashboard → `hover:bg-brand-surface-muted`
-- Pertimbangkan `<Container>` menggantikan padding manual (7 halaman admin)
-
 #### PR-4 — MobilePreview on-brand
 
 - `src/components/admin/MobilePreview.tsx`: `gray-*` → token brand; hapus eyebrow `uppercase tracking-wider`
@@ -45,6 +38,7 @@ Perhatian: `AdminLoginPage.test.tsx` akan perlu update assertion setelah lokalis
 ---
 
 ### Changed
+- **Admin audit PR-3 — token brand**: halaman admin `bg-stone-100` → `bg-brand-background`; `text-stone-*` → token brand; kartu dashboard `hover:bg-brand-surface-muted`; 6 halaman pakai `<Container>` (dashboard, galeri, buku, analitik, errors, editor); komponen admin chart/uploader selaras.
 - **Admin audit PR-2 — lokalisasi Indonesia**: `AdminLoginPage` (+ test), `AdminGalleryPage`, `AdminBooksPage`, `AdminAnalyticsPage`, `AdminErrorsPage`, `ArticleEditorPage` badge, `ImageUploader`/`CompactImageUploader` toast, `GalleryEditorForm`/`ImageInserterDialog` validasi Zod; label status Draf/Dipublikasikan di dashboard & chart.
 - **Admin audit PR-1 — bug & navigasi**: kartu "Manajemen Artikel" di `AdminDashboardPage` kini `<Link>` ke `#artikel` (scroll ke tabel); nav admin "Back to Dashboard" → "Kembali ke Dashboard" (`AdminGalleryPage`, `AdminBooksPage`, `AdminErrorsPage`); "Home" → "Beranda" (`AdminGalleryPage`, `AdminBooksPage`).
 - **`brand-deep` token**: `#4A0A0A` (maroon) → `#1f1712` (cokelat-arang) — selaras footer & panel gelap immersive; memperbarui `tailwind.config.js`, `DESIGN.md`, prose `pre` di ArticlePage.

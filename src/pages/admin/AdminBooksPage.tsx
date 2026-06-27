@@ -12,6 +12,7 @@ import {
 import { queryKeys } from '@/lib/query-keys';
 import type { BookStatus, DigitalBookAdmin, PaginationInfo } from '@shared/types';
 import { BookFileUploader } from '@/components/admin/BookFileUploader';
+import { Container } from '@/components/Container';
 import { BookConversionProgress } from '@/components/admin/BookConversionProgress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -278,8 +279,8 @@ export function AdminBooksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 px-4 py-4 sm:px-6 sm:py-6 lg:px-16 lg:py-8 xl:px-32 2xl:px-48">
-      <div className="w-full">
+    <div className="min-h-screen bg-brand-background">
+      <Container className="py-4 sm:py-6 lg:py-8">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold">Buku Digital</h1>
@@ -304,7 +305,7 @@ export function AdminBooksPage() {
             <CardDescription>Upload PDF, atur cover, status, dan link baca publik.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border bg-white">
+            <div className="rounded-lg border bg-brand-surface">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -329,7 +330,7 @@ export function AdminBooksPage() {
                       <TableRow key={book.slug}>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="hidden h-14 w-11 overflow-hidden rounded border bg-stone-100 sm:block">
+                            <div className="hidden h-14 w-11 overflow-hidden rounded border bg-brand-surface-muted sm:block">
                               <img src={book.coverUrl} alt={`Sampul buku ${book.title}`} className="h-full w-full object-cover" />
                             </div>
                             <div>
@@ -404,7 +405,7 @@ export function AdminBooksPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </Container>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
@@ -544,7 +545,7 @@ export function AdminBooksPage() {
               />
             )}
 
-            <label className="flex items-start gap-2 rounded-md border border-stone-200 bg-white p-3 text-sm text-muted-foreground">
+            <label className="flex items-start gap-2 rounded-md border border-brand-accent/15 bg-brand-surface p-3 text-sm text-muted-foreground">
               <input
                 type="checkbox"
                 className="mt-1"

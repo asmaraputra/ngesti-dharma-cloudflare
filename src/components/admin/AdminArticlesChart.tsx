@@ -23,10 +23,10 @@ export default function AdminArticlesChart({ articles }: AdminArticlesChartProps
       {chartData.map((item) => (
         <div key={item.name} className="flex flex-col justify-center gap-2">
           <div className="flex items-center justify-between gap-4 text-sm">
-            <span className="font-medium text-stone-700">{item.name}</span>
-            <span className="font-semibold text-stone-900">{item.total}</span>
+            <span className="font-medium text-brand-text-muted">{item.name}</span>
+            <span className="font-semibold text-brand-text">{item.total}</span>
           </div>
-          <div className="h-10 overflow-hidden rounded-full bg-stone-100">
+          <div className="h-10 overflow-hidden rounded-full bg-brand-surface-muted">
             <div
               className="h-full rounded-full bg-brand-accent transition-[width] duration-500"
               style={{ width: `${item.percent}%` }}

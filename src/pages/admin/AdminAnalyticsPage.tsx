@@ -26,6 +26,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Container } from '@/components/Container';
 
 const CategoryBarChart = lazy(() =>
   import('@/components/admin/AnalyticsCharts').then((mod) => ({ default: mod.CategoryBarChart }))
@@ -49,13 +50,13 @@ function StatCard({ title, value, description, icon, accent = 'text-brand-accent
   return (
     <Card>
       <CardContent className="flex items-start gap-4 p-5">
-        <div className={`rounded-lg bg-stone-100 p-3 ${accent}`}>{icon}</div>
+        <div className={`rounded-lg bg-brand-surface-muted p-3 ${accent}`}>{icon}</div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-stone-600">{title}</p>
-          <p className="mt-1 text-2xl font-bold text-stone-900">
+          <p className="text-sm font-medium text-brand-text-muted">{title}</p>
+          <p className="mt-1 text-2xl font-bold text-brand-text">
             {typeof value === 'number' ? value.toLocaleString('id-ID') : value}
           </p>
-          {description ? <p className="mt-1 text-xs text-stone-500">{description}</p> : null}
+          {description ? <p className="mt-1 text-xs text-brand-text-muted">{description}</p> : null}
         </div>
       </CardContent>
     </Card>
@@ -74,12 +75,12 @@ export function AdminAnalyticsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
-      <div className="w-full">
+    <div className="min-h-screen bg-brand-background">
+      <Container className="py-4 sm:py-6 lg:py-8">
         <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold">Dasbor Analitik</h1>
-            <p className="text-sm text-stone-600">Ringkasan konten dan aktivitas pengunjung Pura Ngesti Dharma.</p>
+            <p className="text-sm text-brand-text-muted">Ringkasan konten dan aktivitas pengunjung Pura Ngesti Dharma.</p>
           </div>
           <Button asChild variant="outline">
             <Link to="/admin/dashboard">
@@ -91,7 +92,7 @@ export function AdminAnalyticsPage() {
         {isError ? (
           <Card>
             <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-              <p className="text-stone-700">Gagal memuat data analytics.</p>
+              <p className="text-brand-text">Gagal memuat data analytics.</p>
               <Button onClick={() => refetch()}>Coba lagi</Button>
             </CardContent>
           </Card>
@@ -255,17 +256,17 @@ export function AdminAnalyticsPage() {
                       ))}
                     </div>
                   ) : data && data.articles.recent.length > 0 ? (
-                    <ul className="divide-y divide-stone-200">
+                    <ul className="divide-y divide-brand-accent/15">
                       {data.articles.recent.map((article) => (
                         <li key={article.slug} className="flex items-center justify-between gap-3 py-3">
                           <div className="min-w-0">
                             <Link
                               to={`/admin/edit-article/${article.slug}`}
-                              className="block truncate font-medium text-stone-900 hover:text-brand-accent"
+                              className="block truncate font-medium text-brand-text hover:text-brand-accent"
                             >
                               {article.title}
                             </Link>
-                            <p className="text-xs text-stone-500">
+                            <p className="text-xs text-brand-text-muted">
                               {article.date}
                               {article.category ? ` \u00B7 ${article.category}` : ''}
                             </p>
@@ -279,7 +280,7 @@ export function AdminAnalyticsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="py-8 text-center text-sm text-stone-500">Belum ada artikel.</p>
+                    <p className="py-8 text-center text-sm text-brand-text-muted">Belum ada artikel.</p>
                   )}
                 </CardContent>
               </Card>
@@ -297,17 +298,17 @@ export function AdminAnalyticsPage() {
                       ))}
                     </div>
                   ) : data && data.books.recent.length > 0 ? (
-                    <ul className="divide-y divide-stone-200">
+                    <ul className="divide-y divide-brand-accent/15">
                       {data.books.recent.map((book) => (
                         <li key={book.slug} className="flex items-center justify-between gap-3 py-3">
                           <div className="min-w-0">
                             <Link
                               to={`/buku/${book.slug}`}
-                              className="block truncate font-medium text-stone-900 hover:text-brand-accent"
+                              className="block truncate font-medium text-brand-text hover:text-brand-accent"
                             >
                               {book.title}
                             </Link>
-                            <p className="text-xs text-stone-500">
+                            <p className="text-xs text-brand-text-muted">
                               {book.author ? `oleh ${book.author}` : 'Tanpa penulis'}
                               {book.year ? ` \u00B7 ${book.year}` : ''}
                               {book.category ? ` \u00B7 ${book.category}` : ''}
@@ -324,14 +325,14 @@ export function AdminAnalyticsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="py-8 text-center text-sm text-stone-500">Belum ada buku.</p>
+                    <p className="py-8 text-center text-sm text-brand-text-muted">Belum ada buku.</p>
                   )}
                 </CardContent>
               </Card>
             </div>
           </div>
         )}
-      </div>
+      </Container>
     </div>
   );
 }

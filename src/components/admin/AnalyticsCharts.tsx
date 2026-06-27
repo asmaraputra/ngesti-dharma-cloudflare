@@ -26,7 +26,7 @@ interface CategoryBarChartProps {
 
 export function CategoryBarChart({ data, emptyLabel = 'Belum ada data kategori' }: CategoryBarChartProps) {
   if (data.length === 0) {
-    return <div className="flex h-72 items-center justify-center text-sm text-stone-500">{emptyLabel}</div>;
+    return <div className="flex h-72 items-center justify-center text-sm text-brand-text-muted">{emptyLabel}</div>;
   }
 
   return (
@@ -53,7 +53,7 @@ export function StatusPieChart({ data }: StatusPieChartProps) {
   const filtered = data.filter((d) => d.value > 0);
 
   if (filtered.length === 0) {
-    return <div className="flex h-72 items-center justify-center text-sm text-stone-500">Belum ada data</div>;
+    return <div className="flex h-72 items-center justify-center text-sm text-brand-text-muted">Belum ada data</div>;
   }
 
   return (

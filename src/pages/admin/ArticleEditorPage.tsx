@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';
+import { Container } from '@/components/Container';
 
 const RichTextEditor = lazy(() =>
   import('@/components/admin/RichTextEditor').then((module) => ({ default: module.RichTextEditor }))
@@ -295,7 +296,8 @@ export function ArticleEditorPage() {
     }
   };
   return (
-    <div className="min-h-screen bg-stone-100 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-brand-background">
+      <Container className="py-4 sm:py-6 lg:py-8">
       <div className="max-w-screen-2xl mx-auto">
         <div className="mb-4 flex gap-2">
           <Button type="button" variant="ghost" asChild>
@@ -435,7 +437,7 @@ export function ArticleEditorPage() {
                         <FormLabel>Konten Artikel</FormLabel>
                         <FormControl>
                           <Suspense
-                            fallback={<div className="h-[500px] w-full rounded-md border border-stone-200 bg-stone-50 animate-pulse" />}
+                            fallback={<div className="h-[500px] w-full rounded-md border border-brand-accent/15 bg-brand-surface-muted animate-pulse" />}
                           >
                             <RichTextEditor
                               value={field.value}
@@ -488,6 +490,7 @@ export function ArticleEditorPage() {
           </aside>
         </div>
       </div>
+      </Container>
 
       {/* Manage Categories Dialog */}
       <Dialog open={showAddCategory} onOpenChange={setShowAddCategory}>

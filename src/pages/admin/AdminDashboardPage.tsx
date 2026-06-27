@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { Container } from '@/components/Container';
 
 const AdminArticlesChart = lazy(() => import('@/components/admin/AdminArticlesChart'));
 
@@ -43,8 +44,8 @@ export function AdminDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48 py-4 sm:py-6 lg:py-8">
-      <div className="w-full">
+    <div className="min-h-screen bg-brand-background">
+      <Container className="py-4 sm:py-6 lg:py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-display font-bold">Dasbor Admin</h1>
           <div className="flex gap-2">
@@ -64,7 +65,7 @@ export function AdminDashboardPage() {
               <CardDescription>Ringkasan status artikel saat ini.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Suspense fallback={<div className="h-72 w-full animate-pulse rounded-lg bg-stone-100" />}>
+              <Suspense fallback={<div className="h-72 w-full animate-pulse rounded-lg bg-brand-surface-muted" />}>
                 <AdminArticlesChart articles={articles} />
               </Suspense>
             </CardContent>
@@ -81,35 +82,35 @@ export function AdminDashboardPage() {
             </CardHeader>
             <CardContent className="grid sm:grid-cols-2 gap-4">
               <Link to="/admin/dashboard#artikel" className="block">
-                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                <div className="p-5 border rounded-lg hover:bg-brand-surface-muted transition-colors h-full">
                   <BookText className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Manajemen Artikel</h3>
                   <p className="text-sm text-muted-foreground">Buat, edit, dan hapus artikel blog.</p>
                 </div>
               </Link>
               <Link to="/admin/gallery" className="block">
-                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                <div className="p-5 border rounded-lg hover:bg-brand-surface-muted transition-colors h-full">
                   <Image className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Manajemen Galeri</h3>
                   <p className="text-sm text-muted-foreground">Unggah, edit, dan hapus foto galeri.</p>
                 </div>
               </Link>
               <Link to="/admin/books" className="block">
-                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                <div className="p-5 border rounded-lg hover:bg-brand-surface-muted transition-colors h-full">
                   <Library className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Manajemen Buku Digital</h3>
                   <p className="text-sm text-muted-foreground">Unggah PDF dan kelola tautan flipbook publik.</p>
                 </div>
               </Link>
               <Link to="/admin/analytics" className="block">
-                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                <div className="p-5 border rounded-lg hover:bg-brand-surface-muted transition-colors h-full">
                   <BarChart3 className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Dasbor Analitik</h3>
                   <p className="text-sm text-muted-foreground">Lihat statistik konten, kategori, dan tren pengunjung.</p>
                 </div>
               </Link>
               <Link to="/admin/errors" className="block">
-                <div className="p-5 border rounded-lg hover:bg-stone-50 transition-colors h-full">
+                <div className="p-5 border rounded-lg hover:bg-brand-surface-muted transition-colors h-full">
                   <Bug className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Log Kesalahan</h3>
                   <p className="text-sm text-muted-foreground">Pantau error klien dan server yang tersimpan di database.</p>
@@ -207,7 +208,7 @@ export function AdminDashboardPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </Container>
     </div>
   );
 }
