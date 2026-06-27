@@ -120,8 +120,8 @@ export function SaveOfflineButton({
 	const buttonClasses = cn(
 		"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 disabled:opacity-50",
 		variant === "reader"
-			? "text-stone-200 hover:bg-white/10 hover:text-white"
-			: "border border-stone-200 bg-white text-stone-700 hover:bg-stone-50",
+			? "text-white/80 hover:bg-white/10 hover:text-white"
+			: "border border-brand-accent/20 bg-brand-surface text-brand-text hover:bg-brand-surface-muted",
 		className,
 	);
 
@@ -133,7 +133,7 @@ export function SaveOfflineButton({
 			<div
 				className={cn(
 					"inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm",
-					variant === "reader" ? "text-stone-200" : "text-stone-700",
+					variant === "reader" ? "text-white/80" : "text-brand-text",
 					className,
 				)}
 			>

@@ -43,21 +43,21 @@ export function RouteErrorBoundary() {
 		return (
 			<ErrorFallback
 				title={`${error.status} ${error.statusText}`}
-				message="Sorry, an error occurred while loading this page."
+				message="Maaf, terjadi kesalahan saat memuat halaman ini."
 				error={
 					error.data ? { message: JSON.stringify(error.data, null, 2) } : error
 				}
-				statusMessage="Navigation error detected"
+				statusMessage="Kesalahan navigasi terdeteksi"
 			/>
 		);
 	}
 
 	return (
 		<ErrorFallback
-			title="Unexpected Error"
-			message="An unexpected error occurred while loading this page."
+			title="Kesalahan Tidak Terduga"
+			message="Terjadi kesalahan tak terduga saat memuat halaman ini."
 			error={error}
-			statusMessage="Routing error detected"
+			statusMessage="Kesalahan routing terdeteksi"
 		/>
 	);
 }

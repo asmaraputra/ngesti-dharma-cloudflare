@@ -11,7 +11,7 @@ function SiteFooter() {
 	return (
 		<>
 			<OrnamentalDivider className="bg-brand-background" />
-			<footer className="bg-gradient-to-b from-[#1f1712] to-[#17120f] text-brand-background">
+			<footer className="bg-gradient-to-b from-brand-deep to-[#17120f] text-brand-background">
 				<Container className="py-14 sm:py-18">
 					<div className="max-w-7xl mx-auto">
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
@@ -31,14 +31,14 @@ function SiteFooter() {
 									/>
 									<span>Pura Ngesti Dharma</span>
 								</Link>
-								<p className="max-w-sm text-sm sm:text-base text-stone-300 leading-relaxed">
+								<p className="max-w-sm text-sm sm:text-base text-white/75 leading-relaxed">
 									Menjaga tradisi, merawat spiritualitas.
 								</p>
 								<div className="flex gap-2 sm:gap-3">
 									<a
 										href="https://twitter.com/ngestidharma"
-										className="text-stone-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
-										aria-label="Follow us on Twitter"
+										className="text-white/75 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
+										aria-label="Ikuti kami di Twitter"
 										target="_blank"
 										rel="noopener noreferrer"
 									>
@@ -53,8 +53,8 @@ function SiteFooter() {
 									</a>
 									<a
 										href="https://instagram.com/ngestidharma"
-										className="text-stone-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
-										aria-label="Follow us on Instagram"
+										className="text-white/75 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
+										aria-label="Ikuti kami di Instagram"
 										target="_blank"
 										rel="noopener noreferrer"
 									>
@@ -69,8 +69,8 @@ function SiteFooter() {
 									</a>
 									<a
 										href="https://facebook.com/ngestidharma"
-										className="text-stone-300 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
-										aria-label="Follow us on Facebook"
+										className="text-white/75 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
+										aria-label="Ikuti kami di Facebook"
 										target="_blank"
 										rel="noopener noreferrer"
 									>
@@ -93,7 +93,7 @@ function SiteFooter() {
 									<li>
 										<Link
 											to="/"
-											className="nav-link text-sm sm:text-base text-stone-300 hover:text-brand-accent transition-colors inline-block py-1"
+											className="nav-link text-sm sm:text-base text-white/75 hover:text-brand-accent transition-colors inline-block py-1"
 										>
 											Home
 										</Link>
@@ -101,7 +101,7 @@ function SiteFooter() {
 									<li>
 										<Link
 											to="/blog"
-											className="nav-link text-sm sm:text-base text-stone-300 hover:text-brand-accent transition-colors inline-block py-1"
+											className="nav-link text-sm sm:text-base text-white/75 hover:text-brand-accent transition-colors inline-block py-1"
 										>
 											Blog
 										</Link>
@@ -109,7 +109,7 @@ function SiteFooter() {
 									<li>
 										<Link
 											to="/gallery"
-											className="nav-link text-sm sm:text-base text-stone-300 hover:text-brand-accent transition-colors inline-block py-1"
+											className="nav-link text-sm sm:text-base text-white/75 hover:text-brand-accent transition-colors inline-block py-1"
 										>
 											Gallery
 										</Link>
@@ -121,7 +121,7 @@ function SiteFooter() {
 								<h3 className="text-base sm:text-lg font-semibold text-white">
 									Kontak Kami
 								</h3>
-								<div className="space-y-2 text-sm sm:text-base text-stone-300">
+								<div className="space-y-2 text-sm sm:text-base text-white/75">
 									<p className="leading-relaxed">
 										Dusun Sumberjo, Desa Jambewangi, Kec. Sempu
 									</p>
@@ -134,7 +134,7 @@ function SiteFooter() {
 											href="https://wa.me/6281913956658"
 											target="_blank"
 											rel="noopener noreferrer"
-											className="hover:text-brand-accent transition-colors underline decoration-stone-600 hover:decoration-brand-accent"
+											className="hover:text-brand-accent transition-colors underline decoration-white/30 hover:decoration-brand-accent"
 										>
 											+62 819-1395-6658
 										</a>
@@ -143,7 +143,7 @@ function SiteFooter() {
 										Email:{" "}
 										<a
 											href="mailto:sekretariat@ngesti-dharma.com"
-											className="hover:text-brand-accent transition-colors underline decoration-stone-600 hover:decoration-brand-accent break-all"
+											className="hover:text-brand-accent transition-colors underline decoration-white/30 hover:decoration-brand-accent break-all"
 										>
 											sekretariat@ngesti-dharma.com
 										</a>
@@ -152,7 +152,7 @@ function SiteFooter() {
 										href="https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA"
 										target="_blank"
 										rel="noopener noreferrer"
-										className="text-brand-accent hover:text-yellow-400 transition-colors text-sm inline-flex items-center gap-1 mt-2 font-medium"
+										className="text-brand-accent hover:text-brand-accent-hover transition-colors text-sm inline-flex items-center gap-1 mt-2 font-medium"
 									>
 										<span>Lihat di Google Maps</span>
 										<span aria-hidden="true">→</span>
@@ -161,10 +161,10 @@ function SiteFooter() {
 							</div>
 						</div>
 
-						<div className="mt-10 sm:mt-12 pt-8 border-t border-stone-700/70 text-center">
-							<p className="text-xs sm:text-sm text-stone-400">
-								&copy; {new Date().getFullYear()} Pura Ngesti Dharma. All rights
-								reserved.
+						<div className="mt-10 sm:mt-12 pt-8 border-t border-white/10 text-center">
+							<p className="text-xs sm:text-sm text-white/50">
+								&copy; {new Date().getFullYear()} Pura Ngesti Dharma. Hak cipta
+								dilindungi.
 							</p>
 						</div>
 					</div>

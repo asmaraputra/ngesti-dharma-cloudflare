@@ -191,7 +191,7 @@ export function BookReaderPage() {
 		freshness.state === "stale" && Boolean(activeBook) && online;
 
 	return (
-		<div className="flex h-dvh flex-col overflow-hidden bg-stone-950 text-white">
+		<div className="flex h-dvh flex-col overflow-hidden bg-brand-deep text-white">
 			{activeBook && (
 				<>
 					<SEO
@@ -225,12 +225,12 @@ export function BookReaderPage() {
 					/>
 				</>
 			)}
-			<div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-stone-950/90 px-3 backdrop-blur-sm sm:px-4">
+			<div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-brand-deep/90 px-3 backdrop-blur-sm sm:px-4">
 				<Button
 					variant="ghost"
 					size="sm"
 					asChild
-					className="h-8 gap-1 px-2 text-stone-300 hover:bg-white/10 hover:text-white"
+					className="h-8 gap-1 px-2 text-white/75 hover:bg-white/10 hover:text-white"
 				>
 					<Link to="/buku">
 						<ArrowLeft className="h-4 w-4" />
@@ -243,11 +243,11 @@ export function BookReaderPage() {
 						<div className="h-4 w-px shrink-0 bg-white/20" />
 						<BookOpen className="h-4 w-4 shrink-0 text-brand-accent" />
 						<div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm">
-							<span className="truncate font-medium text-stone-100">
+							<span className="truncate font-medium text-white">
 								{activeBook.title}
 							</span>
 							{activeBook.pageCount && (
-								<span className="hidden shrink-0 text-stone-400 md:inline">
+								<span className="hidden shrink-0 text-white/50 md:inline">
 									· {activeBook.pageCount} hlm
 								</span>
 							)}
@@ -266,7 +266,7 @@ export function BookReaderPage() {
 					activeBook &&
 					!pdfFetchError) ? (
 					<div className="flex h-full items-center justify-center">
-						<div className="flex flex-col items-center gap-3 text-stone-300">
+						<div className="flex flex-col items-center gap-3 text-white/75">
 							<Loader2 className="h-8 w-8 animate-spin text-brand-accent" />
 							<span className="text-sm">Memuat buku…</span>
 						</div>
@@ -278,7 +278,7 @@ export function BookReaderPage() {
 							<h2 className="font-display text-2xl font-semibold">
 								Buku belum tersedia offline
 							</h2>
-							<p className="mt-2 text-stone-300">
+							<p className="mt-2 text-white/75">
 								Sambungkan ke internet untuk membaca buku ini. Setelah online,
 								Anda bisa menyimpannya supaya bisa dibaca tanpa sinyal.
 							</p>
@@ -298,7 +298,7 @@ export function BookReaderPage() {
 							<h2 className="font-display text-2xl font-semibold">
 								Buku tidak tersedia
 							</h2>
-							<p className="mt-2 text-stone-300">
+							<p className="mt-2 text-white/75">
 								Buku yang Anda cari mungkin sudah dihapus atau belum
 								dipublikasikan.
 							</p>
@@ -314,14 +314,14 @@ export function BookReaderPage() {
 							<h2 className="font-display text-2xl font-semibold">
 								Gagal memuat buku
 							</h2>
-							<p className="mt-2 text-stone-300">
+							<p className="mt-2 text-white/75">
 								Terjadi kesalahan saat mengunduh buku. Periksa koneksi internet
 								Anda dan coba lagi.
 							</p>
-							<p className="mt-3 text-sm text-stone-400">
+							<p className="mt-3 text-sm text-white/50">
 								Ekstensi download manager (mis. IDM) mungkin memblokir pembukaan
 								buku. Nonaktifkan ekstensi IDM untuk situs ini, atau tambahkan{" "}
-								<span className="text-stone-300">ngesti-dharma.com</span> ke
+								<span className="text-white/75">ngesti-dharma.com</span> ke
 								daftar pengecualian IDM, lalu muat ulang halaman.
 							</p>
 							<Button

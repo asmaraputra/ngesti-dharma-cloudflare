@@ -56,7 +56,7 @@ export function LazyGoogleMap({
 	return (
 		<div className={`absolute inset-0 h-full w-full ${className}`}>
 			{/* Static placeholder background using brand muted color */}
-			<div className="absolute inset-0 bg-stone-100 flex flex-col items-center justify-center gap-4">
+			<div className="absolute inset-0 bg-brand-surface-muted flex flex-col items-center justify-center gap-4">
 				{/* Pin icon with brand accent color */}
 				<div className="flex flex-col items-center gap-3 text-center px-6">
 					<div className="rounded-full bg-brand-primary/15 p-4">
@@ -65,8 +65,8 @@ export function LazyGoogleMap({
 							aria-hidden="true"
 						/>
 					</div>
-					<p className="text-sm text-stone-600 font-medium">
-						Pura Ngesti Dharma — Sumberjo, Banyuwangi
+					<p className="text-sm text-brand-text-muted font-medium">
+						Pura Ngesti Dharma - Sumberjo, Banyuwangi
 					</p>
 					<button
 						type="button"

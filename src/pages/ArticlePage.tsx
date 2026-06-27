@@ -274,7 +274,7 @@ export function ArticlePage() {
 
 						<button
 							type="button"
-							className="cursor-zoom-in w-full h-64 sm:h-80 md:h-96 mb-8 rounded-2xl overflow-hidden shadow-elegant"
+							className="cursor-zoom-in w-full h-64 sm:h-80 md:h-96 mb-8 rounded-2xl overflow-hidden border border-brand-accent/15 shadow-soft"
 							onClick={() => openLightbox(article.imageUrl, article.title)}
 							aria-label="Buka gambar artikel"
 						>
@@ -305,9 +305,8 @@ export function ArticlePage() {
 							nextArticle={adjacentArticles.next}
 						/>
 
-						{/* Mobile/tablet sidebar — same content as the desktop
-						    aside, rendered inline before RelatedArticles so users
-						    on small screens still see What's New / Trending / About. */}
+						{/* Mobile/tablet sidebar — konten sama dengan aside desktop,
+						    dirender inline sebelum RelatedArticles. */}
 						<div className="lg:hidden mt-12">
 							<ArticleSidebar
 								latestArticles={latestArticles}
@@ -473,8 +472,8 @@ export function ArticlePage() {
             color: var(--color-brand-saffron, #8a5a14);
           }
           .prose pre {
-            background-color: #1f2937;
-            color: #f3f4f6;
+            background-color: #4a0a0a;
+            color: #fffdf8;
             padding: 1rem;
             border-radius: 0.5rem;
             overflow-x: auto;

@@ -14,13 +14,13 @@ export interface ErrorFallbackProps {
 }
 
 export function ErrorFallback({
-  title = "Oops! Something went wrong",
-  message = "We're aware of the issue and actively working to fix it. Your experience matters to us.",
+  title = "Terjadi Kesalahan",
+  message = "Maaf, terjadi gangguan saat memuat halaman. Tim kami sudah mendapat laporan dan sedang menangani masalah ini.",
   error,
   onRetry,
   onGoHome,
   showErrorDetails = true,
-  statusMessage = "Our team has been notified"
+  statusMessage = "Laporan sudah dikirim ke tim kami"
 }: ErrorFallbackProps) {
   const handleRetry = () => {
     if (onRetry) {
@@ -39,7 +39,7 @@ export function ErrorFallback({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex items-center justify-center bg-brand-background p-4">
       <div className="w-full max-w-md">
         {/* Subtle background tint */}
         <div className="absolute inset-0 bg-brand-accent/5" />
@@ -52,14 +52,14 @@ export function ErrorFallback({
               <div className="mx-auto w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center">
                 <AlertTriangle className="w-8 h-8 text-destructive" />
               </div>
-              <h1 className="text-2xl font-bold">{title}</h1>
-              <p className="text-muted-foreground">{message}</p>
+              <h1 className="text-2xl font-display font-bold text-brand-text">{title}</h1>
+              <p className="text-brand-text-muted">{message}</p>
             </div>
 
             {/* Status indicator */}
             {statusMessage && (
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+              <div className="flex items-center justify-center gap-2 text-sm text-brand-text-muted">
+                <div className="w-2 h-2 rounded-full bg-brand-accent animate-pulse" />
                 <span>{statusMessage}</span>
               </div>
             )}
@@ -68,21 +68,21 @@ export function ErrorFallback({
             <div className="space-y-3">
               <Button onClick={handleRetry} className="w-full">
                 <RefreshCw className="w-4 h-4 mr-2" />
-                Try Again
+                Coba Lagi
               </Button>
               <Button onClick={handleGoHome} variant="secondary" className="w-full">
                 <Home className="w-4 h-4 mr-2" />
-                Go to Homepage
+                Kembali ke Beranda
               </Button>
             </div>
 
             {/* Error details (collapsible) */}
             {process.env.NODE_ENV === 'development' && showErrorDetails && error && (
               <details className="mt-6 p-4 bg-muted/50 rounded-lg">
-                <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-                  Error details (Development only)
+                <summary className="cursor-pointer text-sm font-medium text-brand-text-muted hover:text-brand-text transition-colors">
+                  Detail kesalahan (hanya pengembangan)
                 </summary>
-                <pre className="mt-3 text-xs overflow-auto max-h-40 text-muted-foreground">
+                <pre className="mt-3 text-xs overflow-auto max-h-40 text-brand-text-muted">
                   {error.message || error.toString()}
                   {error.stack && '\n\n' + error.stack + '\n\n' + error.componentStack}
                 </pre>
@@ -92,8 +92,8 @@ export function ErrorFallback({
         </Card>
 
         {/* Support text */}
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          If this problem persists, please contact our support team
+        <p className="text-center text-sm text-brand-text-muted mt-6">
+          Jika masalah berlanjut, hubungi sekretariat pura melalui halaman About.
         </p>
       </div>
     </div>

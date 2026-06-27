@@ -217,7 +217,7 @@ export function OptimizedImage({
 	if (hasError) {
 		return (
 			<div
-				className={`flex items-center justify-center bg-gray-200 text-gray-500 ${className}`}
+				className={`flex items-center justify-center bg-brand-surface-muted text-brand-text-muted ${className}`}
 				style={{ width, height }}
 			>
 				<svg
@@ -231,7 +231,7 @@ export function OptimizedImage({
 					strokeLinecap="round"
 					strokeLinejoin="round"
 				>
-					<title>Image unavailable</title>
+					<title>Gambar tidak tersedia</title>
 					<rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
 					<circle cx="8.5" cy="8.5" r="1.5" />
 					<polyline points="21 15 16 10 5 21" />
@@ -246,7 +246,7 @@ export function OptimizedImage({
 			{showPlaceholder && !isLoaded && !priority && (
 				<div
 					aria-hidden="true"
-					className="absolute inset-0 w-full h-full animate-pulse bg-gradient-to-br from-gray-100 via-gray-200 to-gray-100"
+					className="absolute inset-0 w-full h-full animate-pulse bg-gradient-to-br from-brand-surface-muted via-brand-surface to-brand-surface-muted"
 				/>
 			)}
 

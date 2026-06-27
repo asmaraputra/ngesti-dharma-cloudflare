@@ -35,12 +35,12 @@ export function FloatingScrollToTop() {
           <Button
             onClick={scrollToTop}
             size="icon"
-            className="bg-brand-accent text-brand-text hover:bg-yellow-600 shadow-lg hover:shadow-xl transition-shadow rounded-full min-h-touch min-w-touch"
-            aria-label="Scroll to top"
-            title="Scroll to top"
+            className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-lg hover:shadow-xl transition-shadow rounded-full min-h-touch min-w-touch"
+            aria-label="Kembali ke atas"
+            title="Kembali ke atas"
           >
             <ArrowUp className="h-5 w-5" />
-            <span className="sr-only">Scroll to top</span>
+            <span className="sr-only">Kembali ke atas</span>
           </Button>
         </motion.div>
       )}

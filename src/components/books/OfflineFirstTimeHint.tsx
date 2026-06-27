@@ -40,14 +40,14 @@ export function OfflineFirstTimeHint() {
   return (
     <div
       role="status"
-      className="pointer-events-auto absolute right-2 top-12 z-30 flex max-w-[18rem] items-start gap-3 rounded-xl border border-brand-accent/40 bg-stone-950/95 p-3 text-xs text-stone-100 shadow-lg backdrop-blur sm:right-4 sm:text-sm"
+      className="pointer-events-auto absolute right-2 top-12 z-30 flex max-w-[18rem] items-start gap-3 rounded-xl border border-brand-accent/40 bg-brand-deep/95 p-3 text-xs text-white shadow-lg backdrop-blur sm:right-4 sm:text-sm"
     >
       <div className="rounded-full bg-brand-accent/20 p-1.5 text-brand-accent">
         <Download className="h-4 w-4" />
       </div>
       <div className="flex-1">
         <p className="font-medium">Tap ikon di pojok atas untuk simpan buku ke HP.</p>
-        <p className="mt-0.5 text-stone-300">
+        <p className="mt-0.5 text-white/75">
           Setelah tersimpan, buku bisa dibaca tanpa internet.
         </p>
       </div>
@@ -55,7 +55,7 @@ export function OfflineFirstTimeHint() {
         type="button"
         onClick={handleDismiss}
         aria-label="Tutup"
-        className="rounded p-1 text-stone-400 hover:bg-white/10 hover:text-white"
+        className="rounded p-1 text-white/50 hover:bg-white/10 hover:text-white"
       >
         <X className="h-3.5 w-3.5" />
       </button>

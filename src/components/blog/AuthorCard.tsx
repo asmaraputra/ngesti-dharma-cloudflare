@@ -34,7 +34,7 @@ export function AuthorCard({ author, date }: AuthorCardProps) {
 					•
 				</span>
 				<span className="hidden sm:inline whitespace-nowrap">
-					{readingTime} min read
+					{readingTime} menit baca
 				</span>
 			</div>
 		</div>
