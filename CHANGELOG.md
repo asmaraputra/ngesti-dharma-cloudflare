@@ -53,333 +53,141 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [0.8.1] - 2026-05-24
 
 ### Security
-
-Audit keamanan menyeluruh + remediasi 13 temuan (lihat git log untuk dua commit `fix(security):` di tag ini).
-
-#### Critical & High
-- **`.env.local` cleanup**: Hapus `VITE_RECAPTCHA_SECRET_KEY` — prefix `VITE_*` membuat Vite membundle nilai ke browser. Belum bocor di build aktif (tidak diakses dari kode), tapi jadi landmine untuk edit berikutnya. Verifikasi: hash secret tidak ada di `dist/`. **Operator wajib rotasi keypair reCAPTCHA** karena key pernah berada di file dengan prefix bundle-able.
-- **Hapus endpoint debug `/api/admin/login2`**: Sisa endpoint test (`c.text('hello from index')`) di `worker/index.ts` yang publik tanpa auth.
-- **Hapus `console.log('HIT /admin/login !')`**: Log production noise pada setiap percobaan login.
-- **CORS `null` → `undefined`**: Hono `cors()` callback mengembalikan `null` untuk origin yang ditolak akan memancarkan header `Access-Control-Allow-Origin: null` — sandboxed iframe / `file://` origin bisa match. Diganti `undefined` (tidak set header).
-- **CSRF defense-in-depth di `requireAuth`**: Selain `SameSite=Strict` cookie, mutating requests (POST/PUT/PATCH/DELETE) sekarang harus membawa `Origin` atau `Referer` yang hostname-nya cocok dengan allowlist (`ngesti-dharma.com`, `localhost`, `127.0.0.1`).
-- **Drop `X-Forwarded-For` fallback di rate-limit IP key** (`auth.ts`, `analytics.ts`, `ai.ts`): header itu user-controllable di Cloudflare edge, attacker bisa bypass per-IP rate-limit dengan rotasi value. Hanya `CF-Connecting-IP` yang dipakai.
-- **`checkRateLimit` parameterkan `failMode`**: `'closed'` (default) untuk login (gagal D1 = block, anti brute-force), `'open'` untuk AI summary & analytics (gagal D1 ≠ outage user-facing).
-- **`isValidUrl(url, host?)`**: localhost / 127.0.0.1 trusted hanya saat Host header juga localhost — production menolak URL ke alamat dev (defense-in-depth vs SSRF). Hostname matching exact (anti substring spoof seperti `evil-localhost.com`).
-- **Cookie `isLocal` exact-match hostname**: ganti `Host?.includes('localhost')` (substring, bisa cocok `evil-localhost.com`) jadi parse URL + hostname `===` check.
-- **Rate-limit + size cap pada `POST /api/client-errors`**: 30 reports / menit / IP, field di-truncate ke 4000 char. Mencegah log-flood DoS pada endpoint publik tanpa auth.
-- **Magic-byte verification pada upload**: `detectMimeFromBytes()` + `verifyImageMagicBytes()` di `worker/core-utils.ts` baca 16 byte pertama, verifikasi format (JPEG/PNG/GIF/WebP/AVIF/PDF) dan bandingkan exact dengan claim `file.type`. HEIC/HEIF intentional rejected. Diterapkan ke `/upload/image`, `/books/upload/cover`, `/books/upload/pdf`, `/books/upload/page-image`. Defends terhadap Content-Type spoofing dalam multipart upload.
-- **CSP tightening**:
-  - `/api/*` JSON responses: drop `'unsafe-inline'`, sekarang `default-src 'none'` + per-directive `'none'` (defense-in-depth, JSON tidak dieksekusi).
-  - HTML pages (SPA fallback): CSP baru di-deliver via wrapper `applyHtmlSecurityHeaders()`. **Mode REPORT-ONLY** — violation log di console browser tanpa block. Whitelist Disqus, reCAPTCHA, TinyMCE, Google Fonts. Inline `<script>` di `index.html` di-hash (`sha256-r5zd7d…` untuk error beacon, `sha256-MhtPZ…` untuk `onload="this.media='all'"` font-swap), pakai `'unsafe-hashes'` supaya inline event handler diterima tanpa `'unsafe-inline'`. **Setelah QA admin (TinyMCE) + article page (Disqus) + login (reCAPTCHA)**, swap header name `Content-Security-Policy-Report-Only` → `Content-Security-Policy` untuk enforce.
-
-#### Medium / Low
-- **`wrangler.jsonc` updates** (gitignored, perlu apply manual saat deploy):
-  - `compatibility_date: "2026-05-20"` (sebelumnya `2024-11-12`).
-  - `compatibility_flags: ["nodejs_compat"]`.
-  - `observability: { enabled: true, head_sampling_rate: 1 }`.
-- **Article `category` column bug**: `INSERT INTO articles` sebelumnya tidak menyertakan kolom `category` — semua artikel baru `category = NULL`. Sekarang INSERT 10 kolom (slug, title, author, date, imageUrl, excerpt, content, status, category) + sanitize via `sanitizeString`. PUT juga mendukung `category` field.
-- **`categories.ts` delete-guard logic fix**: Query `SELECT FROM articles WHERE category = ?` membandingkan ID UUID vs nilai `category` yang sebenarnya nama (string). Guard tidak pernah trigger. Sekarang resolve nama dari ID dulu, lalu cek pemakaian by name.
-
-#### Tests
-- 13 test baru untuk `detectMimeFromBytes` + `verifyImageMagicBytes` (PDF, JPEG, PNG, WebP, GIF, AVIF accept; HEIC, ZIP, content-type spoofing, type-not-allowed reject).
-- 2 test `isValidUrl` di-update untuk new `(url, host?)` signature: localhost rejected without dev host, hostile lookalike (`evil-localhost.com`) rejected.
-- 1 test book DELETE Origin header (CSRF guard).
-- Total: 50 passed (sebelumnya 37), 2 skipped.
-
-#### Action items operator
-1. Rotasi reCAPTCHA keypair di Google Admin Console (key lama pernah berada di `.env.local` dengan prefix `VITE_*`).
-2. Apply `wrangler.jsonc` updates manual saat deploy (file gitignored).
-3. Set Cloudflare Worker secrets production: `wrangler secret put SESSION_SECRET ADMIN_PASSWORD RECAPTCHA_SECRET_KEY`.
-4. Pasca-deploy: monitor browser console untuk CSP violation. Setelah confirm 0 violation di admin/article/login flows, switch CSP HTML dari report-only ke enforce.
+- Audit + remediasi 13 temuan (`fix(security):`): hapus `/api/admin/login2` + log noise; CORS ditolak → `undefined` (bukan `null`); CSRF Origin/Referer di `requireAuth`; rate-limit IP hanya `CF-Connecting-IP`; `checkRateLimit(failMode)`; `isValidUrl(url, host)`; cookie Secure exact hostname; cap `POST /api/client-errors`; magic-byte verify upload (`core-utils.ts`); CSP JSON ketat + HTML report-only (hash inline `index.html`).
+- Fix INSERT/PUT artikel kolom `category`; delete-guard kategori resolve nama dulu.
+- Tests: +16 security (`detectMimeFromBytes`, `isValidUrl`, CSRF) — total 50 passed.
+- **Operator**: rotasi reCAPTCHA (pernah `VITE_*` di `.env.local`); apply `wrangler.jsonc` manual; set secrets; enforce CSP setelah QA admin/article/login.
 
 ---
 
 ## [0.8.0] - 2026-05-23
 
 ### Added
-- **Tombol Simpan Offline langsung di kartu BooksPage**: User tidak perlu lagi buka reader untuk menyimpan buku. Tombol compact muncul di pojok kanan-bawah cover setiap kartu. Klik buka dialog konfirmasi (probe ukuran via HEAD) tanpa navigasi ke reader. Reuse `SaveOfflineButton` dengan prop baru `hideWhenCached` supaya tidak duplikasi UI saat sudah cached (badge `OfflineIndicator` sudah cukup).
-- **Notifikasi versi baru untuk buku yang sudah cached**: Saat user buka buku offline, freshness check otomatis bandingkan cached `Last-Modified` vs server. Kalau server lebih baru (toleransi drift 5 detik), banner amber `role="status"` muncul di atas reader: "Versi baru tersedia. Perbarui untuk mendapatkan revisi terbaru." Tap **Perbarui** trigger re-download — IDB record di-overwrite, banner unmount via BroadcastChannel `'saved'`. Tombol dismiss "Tutup notifikasi" untuk hide selama session.
-- **Visualisasi penggunaan storage di OfflineBooksPage**: Ganti label teks dengan progress bar visual (`role="progressbar"` + `aria-valuenow` + `aria-label`). Warna shift hijau → kuning → merah saat user mendekati quota browser (threshold 70% / 90%). Card storage tampilkan: total used vs quota, persen terpakai, sisa ruang, jumlah buku, dan ukuran buku-buku ini. Fallback ke teks plain saat `navigator.storage.estimate()` tidak tersedia (Firefox private mode, browser lama).
-- **Tombol "Hapus N terlama"**: Saat user punya ≥3 buku tersimpan, muncul tombol di card storage untuk hapus N buku paling lama tidak dibaca (N = ⌈books / 3⌉, sorted by `lastReadAt` ascending). AlertDialog konfirmasi tampilkan judul-judul yang akan kena evict + ukuran masing-masing supaya user tahu persis yang dihapus. Helper `deleteOldestBooks(n)` di `lib/offline-books.ts` execute single transaction + broadcast per slug.
+- **Offline UX**: simpan dari kartu `BooksPage`; banner versi baru di reader; progress bar storage + tombol hapus N terlama (`OfflineBooksPage`).
 
 ### Changed
-- **Untrack agent tooling artifacts dari git**: Folder `.pi/`, `.pi-lens/`, `.kiro/` (skill packs, lens caches, orchestrator config) di-untrack dari index dan ditambah ke `.gitignore`. Sebelumnya churn diff tiap session + bloat repo dengan ~953 file dokumentasi internal yang bukan kode produk. File tetap di disk untuk tooling.
+- Untrack `.pi/`, `.pi-lens/`, `.kiro/` dari git + `.gitignore`.
 
 ---
 
 ## [0.7.3] - 2026-05-23
 
 ### Added
-- **Tombol Perkecil di reader toolbar**: Pasangan **Perkecil / Perbesar** di toolbar bawah `FlipbookNormalView`. Inline zoom via CSS transform pada book wrapper dengan steps `[1, 1.25, 1.5, 1.75, 2]×`. Indikator persen tampil di samping tombol (hidden di mobile). Disabled state saat di batas bawah/atas. Internal page-flip coordinates tidak berubah—corner drag tetap berfungsi.
-- **Layar Penuh = overlay flipbook penuh dengan zoom + drag pan**: Tombol Maximize2 di toolbar bawah sekarang membuka `FlipbookZoomView` overlay (sebelumnya fungsi tombol Perbesar). Overlay punya:
-  - HTMLFlipBook sendiri — animasi flip 500ms tetap jalan (sebelumnya statis via `react-zoom-pan-pinch`)
-  - Zoom controls: Perkecil/Perbesar/Reset/persen, steps `[1, 1.25, 1.5, 2, 2.5, 3]×`
-  - **Drag-to-pan dengan mouse**: klik+tarik di mana saja di stage untuk geser tampilan buku ke segala arah. Pointer capture untuk gesture yang keluar viewport. Cursor `grab`/`grabbing`.
-  - Auto re-center scroll saat ganti zoom level (rAF + scrollTo)
-  - Margin kompensasi untuk overflow yang akurat saat scaled (scroll container baca bounding box yang inflated)
-  - `align-items: safe center` + `justify-content: safe center` — fix flexbox+overflow bug yang clip bagian atas/kiri buku saat zoom besar
-  - Layout dihitung ulang lebih besar (no toolbar reservation, threshold 800px untuk two-page mode)
-- **Keyboard navigation di scrubber**: Scrubber halaman sekarang punya keyboard handler lengkap. ArrowLeft/Right/Up/Down step 1 halaman, PageUp/Down step ~10%, Home/End ke awal/akhir. Plus focus-visible ring untuk keyboard users.
-- **PDF fetch timeout**: 60 detik AbortController di `BookReaderPage`. Cleanup-triggered abort tidak log warning (sebelumnya noisy di hot-reload dev).
-- **Document title restore**: `BookReaderPage` simpan title sebelumnya, restore saat unmount—halaman lain tidak lagi terpengaruh nama buku di tab browser.
+- Toolbar inline zoom + `FlipbookZoomView` overlay (zoom/pan/flip); keyboard scrubber; PDF fetch timeout 60s; restore document title.
 
 ### Changed
-- **`FlipbookZoomView` rewrite**: Drop dependency `react-zoom-pan-pinch` sepenuhnya. Render `HTMLFlipBook` langsung supaya animasi flip terlihat di mode immersive. Bundle precache turun ~33KB.
-- **Mouse di Layar Penuh = pan, bukan flip**: `useMouseEvents={false}` + `showPageCorners={false}` di HTMLFlipBook overlay. Page flip via tombol chevron toolbar, keyboard arrow, atau touch swipe. Mouse drag selalu = geser tampilan.
-- **`FlipbookNormalView` props refactor**: `onToggleFullscreen`+`isFullscreen` dihapus, ganti `inlineScale`+`canInlineZoomIn/Out`+`onInlineZoomIn/Out`. Logic browser fullscreen API (`requestFullscreen`/`exitFullscreen`) dihapus dari UI — tombolnya sekarang membuka overlay zoom view, bukan native fullscreen browser.
-- **OptimizedImage `fetchPriority`**: Ganti dari camelCase prop (React 19 only) ke spread `{...{ fetchpriority: 'high' }}` (lowercase HTML attribute) supaya React 18 nggak warn "React does not recognize the prop".
-- **`OfflineBooksPage` cover URL**: Diff/reuse pattern — keep URL untuk slug yang masih ada, create hanya untuk slug baru, revoke hanya yang hilang. Fix leak + flicker saat list update.
-- **`useOfflineBook.save()` IDM bypass**: Kirim `X-Requested-With: XMLHttpRequest` + `Accept: application/octet-stream` waktu fetch PDF — download manager extensions tidak intercept (konsisten dengan fix di `BookReaderPage` v0.7.2).
-- **Search/filter cover seluruh library**: `BooksPage` bump query limit `24 → 50` (= worker `MAX_LIMIT`) supaya search/filter client-side cover seluruh koleksi pura. Untuk library lebih besar, promote ke debounced server-side `?search=` (pattern sudah ada di `articles.ts`).
+- Drop `react-zoom-pan-pinch` (~33KB); mouse drag = pan di layar penuh; refactor props `FlipbookNormalView`; `fetchpriority` lowercase React 18; cover URL reuse offline; IDM headers di `useOfflineBook`; `BooksPage` limit 50.
 
 ### Fixed
-- **Duplikat tombol Save Offline di reader**: Tampil 2x — di top header DAN di bottom flipbook toolbar (via `extraToolbarSlot`). Hapus dari top header, sekarang hanya di toolbar bawah.
-- **Wheel zoom tanpa modifier**: Sebelumnya scroll mouse langsung zoom in/out di zoom view (annoying), sekarang scroll = pan. Zoom dikontrol via tombol dedicated di toolbar.
-- **Reset zoom paksa di setiap flip**: Hapus auto `resetTransform()` di prev/next handler `FlipbookZoomView` (tidak relevan setelah drop react-zoom-pan-pinch).
-- **Spread mismatch di zoom view two-page mode**: Logic `showSpread = !isCover && !isLast && ...` salah karena `FlipbookNormalView` tidak set `showCover` di HTMLFlipBook — setiap posisi adalah left page dari spread. Sederhanakan ke `isTwoPage && currentPage + 1 < numPages`.
-- **`fetchPriority` warning di OptimizedImage**: React 18 tidak kenali camelCase prop, log warning di console saat reload home page. Spread lowercase HTML attribute jadi solusi.
-- **`ref is not a prop` warning di react-zoom-pan-pinch v4**: Lib v4.0.3 ditulis untuk React 19 di mana `ref` adalah prop biasa. Di React 18, internal `_this.props.ref` undefined dan trigger warning saat masuk zoom mode. Resolved dengan akhirnya drop dependency.
-- **Flexbox + overflow clip top/left**: Saat zoom 150-200% di Layar Penuh, bagian atas/kiri halaman tidak bisa di-scroll. Bug klasik `align-items: center` + child overflow parent. Fix: `align-items: safe center` + `justify-content: safe center` (browser fallback ke `start` saat overflow).
-- **`onTransformed` typo di react-zoom-pan-pinch**: Prop salah eja (camelCase past tense vs `onTransform`) jadi callback nggak pernah fire — scale state stuck di 1, tombol disable check broken. Fix sebelum drop dependency.
-- **Test `book-utils` build path**: Update assertion `/api/v1/books/sample-book/pdf` → `/read` (sebelumnya stale dari fix IDM bypass di v0.7.2).
-- **ESLint ignore template skill files**: Tambah `.agents`, `.kiro`, `.pi-lens` ke ignores di `eslint.config.js` — lint sebelumnya gagal karena template `tailwind-v4-shadcn` di skill directories.
+- Duplikat Save Offline; wheel zoom tanpa modifier; spread two-page; flexbox clip top/left; test `book-utils` path; ESLint ignore skill dirs.
 
 ### Removed
-- **`react-zoom-pan-pinch`**: Drop dari `package.json` dan dependency tree. Bundle precache turun ~33KB. Fungsi yang sebelumnya pakai lib (pan/zoom overlay) sekarang native via HTMLFlipBook + CSS transform + drag-to-pan handler kustom.
+- `react-zoom-pan-pinch`.
 
 ---
 
 ## [0.7.2] - 2026-05-10
 
 ### Fixed
-- **Flipbook black blink saat flip halaman**: `maxShadowOpacity` diturunkan `0.5 → 0.18` — peak shadow opacity saat flip turun dari 50% ke 15% hitam. Hapus `showCover` (default false) agar cover tidak jadi hard-page dengan `backface-visibility: hidden` yang menyebabkan background gelap terlihat saat rotasi ≥90°. Tambah `bg-white` pada stage wrapper sebagai fallback gap sub-pixel.
-- **Flipbook jitter & elemen keluar bingkai (root cause baru)**: Setiap halaman PDF selesai render → `pageImages` state berubah → `pageElements` useMemo recompute → children `HTMLFlipBook` berubah → react-pageflip panggil `updateFromHtml()` → page-flip recalculate bounds **saat animasi flip sedang jalan** → layout shift mid-flip. Fix: refactor ke **subscription pattern** — `FlipPage` self-manage state `src` lokal, parent notify via `Map<pageNumber, subscriber>`. `pageElements` sekarang deps `[numPages, registry]` (stabil setelah PDF load) → `HTMLFlipBook` tidak pernah re-render setelah mount. Tambah `renderOnlyPageLengthChange={true}` sebagai pengaman.
-- **Flipbook stutter & post-flip jitter (root cause baru)**: pdfjs `page.render()` + `canvas.toBlob()` berjalan di main thread saat animasi flip aktif, mencuri 50–300 ms frame budget. Fix:
-  - Listen `onChangeState` dari page-flip (`flipping`/`fold_corner`/`user_fold` → pause; `read` → resume).
-  - Guard `while (isFlipping) await nextFrame()` di kedua render loop (eager 4 halaman + rest).
-  - `activeRenderTaskRef` menyimpan handle `page.render()` — saat flip mulai, task langsung `cancel()` untuk reclaim main thread instan.
-  - Loop re-run iterasi untuk halaman yang ter-cancel (`RenderingCancelledException`).
-  - Queued subscriber notifications di-flush ke beberapa frame (batch 4/frame via rAF) setelah flip settle — mencegah burst image decode spike.
-- **Flip tidak nyaman**: `flippingTime` `650 → 500` ms, `swipeDistance` `24 → 30` px.
-- **`extraToolbarSlot` churn**: Memoize `<SaveOfflineButton>` di `BookReaderPage` via `useMemo` — mencegah memo check churn di `FlipbookNormalView` saat `setSearchParams` re-render tiap flip.
+- **Flipbook**: shadow blink (`maxShadowOpacity 0.18`), jitter mid-flip (subscription `PageImageRegistry`), pause render saat flip + cancel task, `flippingTime` 500ms, memo toolbar.
+- **Dev/setup**: port 9229 conflict (`inspectorPort: false`); `/admin` 404 (SPA assets); login 500 tanpa `SESSION_SECRET`; migration `0010` books; memo/rAF resize optimizations.
 
 ### Changed
-- `FlipbookNormalView`: ekspor tipe baru `PageImageRegistry` & `PageSrcSubscriber` untuk subscription pattern.
-- `CleanFlipbookReader`: `pageImagesRef` sebagai sumber kebenaran untuk flipbook; `pageImages` state hanya dipakai `FlipbookZoomView` + gating first-page/progress.
-
----
-
-
-
-### Fixed
-- **`bun run dev:all` port 9229 conflict**: `@cloudflare/vite-plugin` dan `wrangler dev` keduanya mencoba buka Node inspector di port 9229. Fix: `cloudflare({ inspectorPort: false })` di `vite.config.ts`. Script `dev-all.ps1` juga membunuh proses yang menempati port 9229 sebelum start.
-- **Halaman `/admin` 404**: Tambah `assets` config di `wrangler.jsonc` dengan `not_found_handling: "single-page-application"` dan catch-all `app.all('*')` di `worker/index.ts` yang meneruskan ke `c.env.ASSETS`.
-- **Login admin 500**: `SESSION_SECRET` wajib ada di `.dev.vars` — tanpa ini `createSession` throw error.
-- **POST `/api/v1/books` 500**: Migration `0010_add_book_page_images.sql` belum diapply di PC baru — kolom `pageImageManifestKey`, `pageImageReady`, `pageImageVersion` tidak ada.
-- **Flipbook jitter & gerakan patah-patah**:
-  - `FlipPage` dibungkus `React.memo` — saat 1 page selesai render, hanya page itu yang re-render (bukan semua)
-  - Children `HTMLFlipBook` di-memoize dengan `useMemo` — array reference stabil, mencegah react-pageflip internal rebuild
-  - `setPageImages` & `setRenderProgress` dibungkus `startTransition` — React bisa interrupt rendering saat user flip
-  - `setRenderProgress` throttled — hanya update saat persentase bulat berubah
-  - `ResizeObserver` debounced via `requestAnimationFrame` — resize tidak trigger state update beruntun
-  - Antar render page `await nextFrame()` (rAF) — browser compositor dapat frame window untuk flip animation
-
-### Changed
-- **README.md**: Update "Getting Started" dengan panduan setup PC baru yang lengkap (6 langkah berurutan, test keys placeholder, cara apply migrations satu per satu)
-- **AGENTS.md**: Tambah 4 poin Known Gotchas baru dari temuan hari ini
+- Ekspor tipe registry flipbook; `pageImagesRef` di `CleanFlipbookReader`; README setup PC baru; AGENTS gotchas.
 
 ---
 
 ## [0.7.0] - 2026-05-09
 
 ### Changed
-- **Flipbook Reader Redesign**: Rewrite CleanFlipbookReader untuk UX stabil & smooth seperti FlipHTML5
-  - Split architecture: `CleanFlipbookReader` (orchestrator) + `FlipbookNormalView` (normal mode) + `FlipbookZoomView` (zoom overlay)
-  - Normal mode: `showCover=true` (halaman cover sendirian), `useMouseEvents=true` permanen, drag corner native react-pageflip
-  - Hapus mode toggle arrow/hand — interaksi tunggal & intuitif
-  - Ghost side chevrons (fade out di batas), interactive bottom scrubber dengan pointer capture
-  - Zoom mode: floating top-center toolbar (+ − % ◀ page ▶ ⟲ ✕), `limitToBounds=true`, auto-reset saat flip
-  - Keyboard shortcuts: `←/→` flip (normal mode), `Esc` exit zoom
-  - Visual: background `#6e6e6e` (match FlipHTML5), hapus paper-noise filter, `maxShadowOpacity=0.5`
-  - Performa: Blob URL pipeline (~30% hemat memori), progressive render (4 eager + rest via `requestIdleCallback`)
-  - ResizeObserver untuk responsive layout, fullscreen toggle + listener
+- **Flipbook redesign**: split `CleanFlipbookReader` / `FlipbookNormalView` / `FlipbookZoomView`; scrubber bawah; zoom overlay; Blob URL pipeline; progressive render; ResizeObserver.
 
 ---
 
 ## [0.6.0] - 2026-05-08
 
 ### Added
-- **Offline Reading Mode & PWA Shell**: Baca buku tanpa koneksi internet
-  - IndexedDB layer (`src/lib/offline-books.ts`): simpan PDF blob + metadata ke `books` store, BroadcastChannel untuk multi-tab sync
-  - `useOnline`, `useCachedBookSlugs`, `useOfflineBook` hooks
-  - `SaveOfflineButton`: tombol simpan/hapus offline di reader toolbar dengan dialog konfirmasi
-  - `OfflineBanner`, `OfflineIndicator`, `OfflineFirstTimeHint` components
-  - `OfflineBooksPage` (`/buku/offline`): manajemen buku offline — cover preview, total storage, hapus per-buku atau semua
-  - Worker `HEAD /api/v1/books/:slug/pdf` dengan header `Last-Modified` & `Content-Length`
-- **PWA (Progressive Web App)**: Installable sebagai app di mobile/desktop
-  - Service Worker (`src/sw.ts`) dengan Workbox `injectManifest`: precache app shell, runtime cache metadata/covers/images/fonts
-  - Privacy guard: SW bypass admin/auth routes dan private query params
-  - `public/manifest.webmanifest`: shortcuts ke `/buku` dan `/buku/offline`, `display: standalone`, theme `#A47148`
-  - `src/lib/pwa-register.ts`: SW registration dengan auto-update & hourly update check
+- **Offline + PWA**: IndexedDB `offline-books.ts`, hooks, `OfflineBooksPage`, `SaveOfflineButton`; SW `injectManifest` + manifest shortcuts; `HEAD` PDF metadata.
 
 ### Changed
-- **AGENTS.md**: Updated dengan fitur offline/PWA, gotcha Vite chunk splitting, Wrangler CLI tips
+- AGENTS.md offline/PWA gotchas.
 
 ### Fixed
-- **PDF ArrayBuffer Detach Bug**: pdf.js worker transfer ArrayBuffer via `postMessage` → buffer detached di main thread → crash
-  - Fix: clone buffer sebagai `Uint8Array` sebelum diberikan ke pdf.js
-- **OfflineBanner Layout Conflict**: Banner sticky `top-0` bertabrakan dengan SiteHeader sticky → overlap
-  - Fix: hapus sticky positioning dari banner
+- PDF ArrayBuffer detach (clone `Uint8Array`); `OfflineBanner` tidak sticky (konflik header).
 
 ---
 
 ## [0.5.0] - 2026-05-07
 
 ### Added
-- **Book Metadata Fields**: Kolom baru di tabel `books` untuk presentasi lebih kaya
-  - `author`, `description`, `category`, `year` — opsional, bisa diisi via admin form
-  - Migration `0009_add_book_metadata.sql` + index `idx_books_category`
-  - BooksPage: tampilkan author, badge kategori, tahun, dan jumlah halaman di kartu
-  - BookReaderPage: header tampilkan author/year/category/pageCount + paragraf deskripsi
-- **BooksPage Search & Filter**: Search bar + dropdown filter kategori, empty state dengan tombol Reset Filter
-- **Resume Reading**: Progress disimpan di `localStorage` via `src/lib/book-progress.ts`; deep link `?page=N`
-- **Reading Progress Indicators**: Progress bar di header reader, badge `% dibaca`/`Selesai` di kartu buku
-- **Admin Analytics Dashboard**: Dashboard statistik artikel, galeri, dan buku
+- Metadata buku (author/description/category/year); search/filter `BooksPage`; resume reading + progress UI; admin analytics dashboard.
 
 ### Performance
-- **PdfFlipbook Memory Bounded Rendering**: Mencegah OOM untuk PDF 200+ halaman
-  - `canvas.toBlob` + `URL.createObjectURL` menggantikan `toDataURL` (~30% hemat memori)
-  - Sliding render window `[currentPage-3 .. currentPage+8]`, eviction di luar `[currentPage-8 .. currentPage+16]`
-- **PdfFlipbook Render Loop Fix**: `renderPage` baca `pages` via `pagesRef` (ref) bukan state — hilangkan infinite re-render
-- **PdfFlipbook Fullscreen Jitter Fix**: `PageFace` di-memo, overflow-hidden di fullscreen zoom ≤ 1
+- Bounded PDF render (sliding window + blob URLs); fix render loop ref; fullscreen jitter memo.
 
 ### Fixed
-- **HQ Zoom Race Condition**: Guard `slot.renderedScale >= incomingScale` di `setPages` updater mencegah downgrade kualitas
-- **initialPage Out of Bounds**: Effect clamp `currentPage` ke `[0, numPages-1]` saat `numPages` loaded
-- **Vite Chunk TDZ Error**: `react-pageflip` dihapus dari `manualChunks`, bundle dengan `BookReaderPage` (lazy-loaded)
+- HQ zoom race; `initialPage` bounds; `react-pageflip` chunk TDZ.
 
 ---
 
 ## [0.4.0] - 2026-05-01
 
 ### Added
-- **Digital Book Reader (Buku Digital)**: Fitur membaca buku PDF dalam format flipbook interaktif
-  - `PdfFlipbook` component: animasi flip halaman, zoom (0.6x–2.4x), fullscreen, thumbnail panel, keyboard navigation
-  - DPR-aware rendering dengan dynamic HQ re-render saat zoom ≥ 1.4x
-  - Mobile responsive: compact toolbar, orientation hint banner, auto-portrait untuk PDF 1 halaman
-  - Progressive loading: 4 halaman pertama langsung, sisanya via `requestIdleCallback`
-  - `BookReaderPage`: layout immersive tanpa duplicate hero card
-  - `BooksPage`: halaman daftar buku dengan cover images
-  - `AdminBooksPage`: CRUD buku dengan PDF upload ke Cloudflare R2
-  - Worker routes: `GET/POST/PUT/DELETE /api/v1/books` + `GET /api/v1/books/:slug/pdf` dengan Range request support
-  - Migration `0008_create_books.sql`: tabel books dengan kolom lengkap
-  - Navigation: link "Buku" di SiteHeader
+- **Buku digital**: `PdfFlipbook`, `BookReaderPage`, `BooksPage`, `AdminBooksPage`; API books + Range PDF; migration `0008`; nav Buku.
 
 ### Performance
-- **TanStack Query Migration**: Semua data fetching dari raw `useState+useEffect` ke TanStack Query
-  - `src/lib/query-keys.ts`: typed query key factory untuk semua resource
-  - `QueryClient` dengan `staleTime: 2 menit` dan `retry: 1` sebagai default global
-- **Lazy Loading**: Lightbox dan Recharts charts di-lazy load (chunk terpisah)
-- **Cache-Control Headers**: Semua GET API endpoint kirim header caching yang tepat
-- **D1 Query Optimization**: `COUNT(*) OVER()` window function, hapus pre-SELECT exists check
-- **Bundle Splitting**: Chunk splitting lebih agresif — `vendor-react-dom`, `vendor-router`, `vendor-charts`, `vendor-lightbox`
-- **Drop Console in Production**: `drop_console: true` di Vite config
+- Migrasi TanStack Query; lazy lightbox/charts; cache headers D1; bundle split; `drop_console`.
 
 ### Fixed
-- **QueryClientProvider Missing**: `QueryClientProvider` tidak terdaftar di `main.tsx` setelah migrasi TanStack Query
-- **React Router v7 Warnings**: Tambah `v7_relativeSplatPath: true` ke future flags
-- **Blank Page After Deploy**: Cache Cloudflare edge serve `index.html` lama — solusi: purge cache via Dashboard
+- `QueryClientProvider`; React Router v7 flags; blank page setelah deploy (cache purge).
 
 ### Changed
-- **GalleryPage Pagination**: Default fetch turun dari 100 gambar ke 24 per halaman dengan tombol "Load More"
-- **BlogPage Load More**: Implementasi pagination nyata dengan `keepPreviousData` dan deduplikasi by slug
-- **Dev server port**: Berubah dari `localhost:3000` ke `localhost:3002`, command `bun dev:all`
+- Gallery pagination 24; Blog load-more; dev port `3002`, `bun dev:all`.
 
 ---
 
 ## [0.3.0] - 2025-12-24
 
 ### Added
-- **Widget Kalender Hari Raya Hindu**: Hari raya terdekat dan mendatang (Galungan, Kuningan, Nyepi, Saraswati, Pagerwesi 2025–2027)
-- **Widget Visitor Counter**: Total visitors + today visitors, deduplication via cookie-based hash, animated counter
-  - API: `GET/POST /api/analytics/visitor-count`, Migration `0007_add_visitor_counter.sql`
-- **Lightbox Zoom**: Mouse wheel zoom (max 4x) untuk semua gambar di GalleryPage, HomePage, dan ArticlePage
-- **Deploy Script**: `bun run deploy:code` — automated code-only deployment (Windows)
-- **Image Transformation Endpoint**: Query params `?w=&q=&f=` di `/api/images/` dengan Cloudflare Image Resizing
+- Widget kalender Hindu + visitor counter; lightbox wheel zoom; `deploy:code`; image transform `?w=&q=&f=`.
 
 ### Performance
-- **Cache Headers Fixed**: R2 images di-cache 1 year (sebelumnya 4h), `CDN-Cache-Control` header
-- **Responsive Images**: `OptimizedImage` generate srcSet (400, 800, 1200, 1600), WebP via query params
+- R2 cache 1 tahun; `OptimizedImage` srcSet WebP.
 
 ### Fixed
-- **OptimizedImage Loading Issues**: Gambar tidak tampil di desktop/mobile
-  - Fixed wrapper div tanpa height menyebabkan collapsed container
-  - Browser cache detection (`img.complete && naturalWidth > 0`)
-  - Fallback timeout (3s priority, 5s lazy) untuk slow networks
-  - Priority loading untuk featured article dan first 3 grid articles di BlogPage
-- **Mobile Scroll Position**: Halaman dimuat di posisi tengah bukan atas
-  - `window.scrollTo({ top: 0, behavior: 'instant' })` di ArticlePage, BlogPage, HomePage
-- **BlogPage Desktop Layout**: Lebar konten utama disesuaikan agar konsisten dengan HomePage
-- **SiteHeader Navigation Alignment**: Media query `@media (pointer: coarse)` memaksa `min-height: 44px` pada semua `<a>` — fix dengan class `nav-link`
+- `OptimizedImage` collapsed container + cache detect; scroll-to-top on mount; blog width; nav `min-height` coarse pointer.
 
 ### Changed
-- **Deployment Scripts**: `deploy:code` dan `deploy:full:win` — `--env=""` flag, auto cache purge, better error handling
-- **Home Gallery Mobile**: Grid 2 kolom × 3 baris (6 foto) di mobile, desktop tetap masonry 7 foto
-- **Favicon Update**: PNG 192×192 untuk Google Search visibility, Apple touch icon 180×180
-- **Site Icon**: Custom `Icon-Site-Gold.png` di header, mobile menu, dan footer
+- Deploy scripts `--env=""`; gallery mobile 2×3; favicon/icon site gold.
 
 ---
 
 ## [0.2.0] - 2025-12-10
 
 ### Added
-- **Comment Section**: Disqus integration di halaman artikel — guest commenting, login via Disqus/Google/Facebook
-- **R2 Static Routes**: Route `/uploads/*` dan `/body/*` untuk serve file langsung dari R2
-- **Contact & WhatsApp**: Email sekretariat@ngesti-dharma.com dan nomor WhatsApp clickable di footer
-- **Mobile Preview**: iPhone 15 Pro-style preview panel di article editor — real-time preview, Dynamic Island
-- **AI Summary Generation**: Cloudflare Workers AI (Llama 3.1 8B) — "Buat dengan AI" button di editor
-  - Endpoint: `POST /api/v1/ai/summary`
-- **Dynamic Category System**: Database-backed article categories
-  - Migration `0005_add_article_category.sql`, CRUD API `GET/POST/DELETE /api/v1/categories`
-- **Auto-Slug Generation**: Generate slug otomatis dari judul artikel
+- Disqus; R2 routes `/uploads/*` `/body/*`; kontak WA; mobile preview editor; AI summary (`POST /api/v1/ai/summary`); kategori dinamis; auto-slug.
 
 ### Security
-- **Admin Login**: Migrasi dari Cloudflare Turnstile ke **Google reCAPTCHA v2 (Checkbox)**
-  - `RECAPTCHA_SECRET_KEY` dan `RECAPTCHA_ENABLED` environment variables
+- Admin login: Google reCAPTCHA v2 (ganti Turnstile).
 
 ### Changed
-- **R2 Custom Domain**: Semua image URLs ke custom domain `img.ngesti-dharma.com`
-- **Default Theme**: Site default ke Light Mode (`defaultTheme="light"`, ignore system preference)
-- **UI Language**: Semua label diterjemahkan ke Bahasa Indonesia
-- **RichTextEditor**: Height dari 400px ke 500px
+- R2 custom domain `img.ngesti-dharma.com`; default light theme; label UI Indonesia; editor 500px.
 
 ### Fixed
-- **Admin Session Persistence**: Login session tidak persist setelah page refresh
-  - Conditional `Secure` cookie flag, endpoint `/api/admin/check`, Vite proxy cookie forwarding
-- **GalleryPage Lightbox**: Klik foto membuka overlay (bukan navigasi halaman)
-- **Disqus Input Visibility**: Input field tidak terlihat di comment form — `colorScheme: 'light'` pada container
-- **Safari/iPhone Image Loading**: Blank images di iOS — `decoding="async"`, relaxed CSP `img-src`
-- **Image URL Validation**: Form gallery dan artikel menerima path relatif (`/api/images/...`)
+- Session admin persist; gallery lightbox; Disqus `colorScheme`; Safari image load; validasi URL relatif.
 
 ---
 
 ## [0.1.0] - 2025-11-19
 
 ### Added
-- **Redesain Halaman Blog**: Layout full-width, hero section baru, featured article horizontal, grid 3 kolom dengan badge nomor urut
-- **Sidebar Widgets**: "What's New" (3 artikel terbaru), "Trending" (3 artikel populer), "Tentang Pura"
-- **Article Navigation**: Kartu Previous/Next dengan thumbnail images
-- **Custom Domain**: `ngesti-dharma.com` via Cloudflare Workers, SSL auto-provisioned, www → apex redirect (301)
-- **Uploadthing CDN Optimization**: Auto-detect Uploadthing URLs, responsive width variants, format auto-detection (AVIF → WebP → JPG)
+- Redesign blog + sidebar widgets; artikel prev/next; domain `ngesti-dharma.com`; Uploadthing CDN auto.
 
 ### Changed
-- **ArticlePage Layout**: Clean single-column layout — back button di atas, judul hitam, author info inline, featured image full-width
-- **Image Optimization**: 8 `<img>` tags diganti `OptimizedImage` component — srcSet, lazy loading, quality 75–85%
-- **AuthorCard**: Compact flex layout menggantikan card container besar
+- `ArticlePage` single-column; `OptimizedImage` mass-replace; `AuthorCard` compact.
 
 ### Fixed
-- **Image Padding Alignment**: Header image properly constrained dalam content padding
-- **Sidebar Widget Overflow**: Proper spacing dan sticky positioning
+- Padding hero image; sidebar overflow.
 
 ---
 
