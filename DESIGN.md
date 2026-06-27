@@ -30,7 +30,7 @@ Single source of truth for brand identity, design tokens, information architectu
 | `brand-accent` | `#B88A1F` | Gold/saffron — CTA, links, ornaments |
 | `brand-accent-hover` | `#9B7317` | Gold hover |
 | `brand-saffron` | `#C26A1B` | Padma ornament, dividers |
-| `brand-deep` | `#4A0A0A` | Immersive maroon panel |
+| `brand-deep` | `#1f1712` | Cokelat-arang — panel gelap immersive (footer, reader chrome, hero gelap) |
 | `brand-ink` | `#780000` | Alias for `brand-primary` |
 
 ### Colors — CSS Variables (`src/index.css`)

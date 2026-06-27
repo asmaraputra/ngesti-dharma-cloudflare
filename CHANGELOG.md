@@ -9,6 +9,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+- **`brand-deep` token**: `#4A0A0A` (maroon) → `#1f1712` (cokelat-arang) — selaras footer & panel gelap immersive; memperbarui `tailwind.config.js`, `DESIGN.md`, prose `pre` di ArticlePage.
+
 ### Changed — Design audit Fase 2 (Gallery, Buku, Offline)
 
 - **GalleryPage**: wrapper galeri pakai `border-brand-accent/15` + `shadow-soft`; alt fallback Indonesia; error state `text-destructive`.

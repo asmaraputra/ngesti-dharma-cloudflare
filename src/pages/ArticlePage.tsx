@@ -472,7 +472,7 @@ export function ArticlePage() {
             color: var(--color-brand-saffron, #8a5a14);
           }
           .prose pre {
-            background-color: #4a0a0a;
+            background-color: #1f1712;
             color: #fffdf8;
             padding: 1rem;
             border-radius: 0.5rem;

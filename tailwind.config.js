@@ -69,7 +69,7 @@ export default {
 		        // Cultural maximalist tokens (R5): deep maroon ink, saffron accent, immersive maroon panel
 		        'brand-ink': '#780000',
 		        'brand-saffron': '#C26A1B',
-		        'brand-deep': '#4A0A0A',
+		        'brand-deep': '#1f1712',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			muted: {
