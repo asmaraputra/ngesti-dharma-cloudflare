@@ -6,7 +6,6 @@ import type { Article } from "@shared/types";
 
 interface ArticleSidebarProps {
 	latestArticles: Article[];
-	trendingArticles: Article[];
 }
 
 interface RankedListProps {
@@ -48,14 +47,10 @@ function RankedList({ title, articles }: RankedListProps) {
 	);
 }
 
-function ArticleSidebar({
-	latestArticles,
-	trendingArticles,
-}: ArticleSidebarProps) {
+function ArticleSidebar({ latestArticles }: ArticleSidebarProps) {
 	return (
 		<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-6">
 			<RankedList title="Artikel Terbaru" articles={latestArticles} />
-			<RankedList title="Sedang Dibaca" articles={trendingArticles} />
 			<Card className="border border-brand-accent/15 bg-brand-surface shadow-soft sm:col-span-2 lg:col-span-1">
 				<CardHeader>
 					<CardTitle className="text-lg font-display">Tentang Pura</CardTitle>

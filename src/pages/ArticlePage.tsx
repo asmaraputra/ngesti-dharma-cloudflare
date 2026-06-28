@@ -3,6 +3,7 @@ import {
 	Suspense,
 	useState,
 	useEffect,
+	useMemo,
 	useRef,
 	useCallback,
 } from "react";
@@ -78,6 +79,9 @@ export function ArticlePage() {
 		enabled: Boolean(slug),
 	});
 
+	// ponytail: limit=100 fetches the full list just for prev/next adjacency
+	// + 3 sidebar items. Adjacency needs global ordering, so a dedicated
+	// /articles/:slug/adjacent endpoint is the upgrade path if the list grows large.
 	const { data: allArticlesResponse } = useQuery({
 		queryKey: queryKeys.articles.list({ limit: 100 }),
 		queryFn: () => api<ArticleListResponse>("/api/v1/articles?limit=100"),
@@ -86,6 +90,17 @@ export function ArticlePage() {
 
 	const allArticles = allArticlesResponse?.items || [];
 	const errorMessage = isArticleError ? "Artikel tidak ditemukan." : null;
+
+	// Sanitisasi konten sekali per artikel — bukan tiap render. Tanpa ini,
+	// toggle lightbox menjalankan ulang regex transform + DOMPurify atas
+	// seluruh konten artikel pada setiap buka/tutup.
+	const sanitizedContent = useMemo(
+		() =>
+			article
+				? DOMPurify.sanitize(transformContentImages(article.content))
+				: "",
+		[article],
+	);
 
 	const openLightbox = useCallback((src: string, alt?: string) => {
 		setLightboxSlides([{ src, alt }]);
@@ -174,17 +189,6 @@ export function ArticlePage() {
 			.slice(0, 3);
 	};
 
-	const getTrendingArticles = (
-		currentArticle: Article,
-		allArticles: Article[],
-	) => {
-		// Sort by date as proxy for popularity until we have view counts
-		return allArticles
-			.filter((a) => a.slug !== currentArticle.slug)
-			.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-			.slice(0, 3);
-	};
-
 	const getAdjacentArticles = (
 		currentArticle: Article,
 		allArticles: Article[],
@@ -224,7 +228,6 @@ export function ArticlePage() {
 
 		const adjacentArticles = getAdjacentArticles(article, allArticles);
 		const latestArticles = getLatestArticles(article, allArticles);
-		const trendingArticles = getTrendingArticles(article, allArticles);
 
 		return (
 			<motion.div
@@ -293,11 +296,7 @@ export function ArticlePage() {
 							ref={proseRef}
 							className="prose lg:prose-lg max-w-none text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
 							// biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
-							dangerouslySetInnerHTML={{
-								__html: DOMPurify.sanitize(
-									transformContentImages(article.content),
-								),
-							}}
+							dangerouslySetInnerHTML={{ __html: sanitizedContent }}
 						/>
 
 						<ArticleNavigation
@@ -308,10 +307,7 @@ export function ArticlePage() {
 						{/* Mobile/tablet sidebar — konten sama dengan aside desktop,
 						    dirender inline sebelum RelatedArticles. */}
 						<div className="lg:hidden mt-12">
-							<ArticleSidebar
-								latestArticles={latestArticles}
-								trendingArticles={trendingArticles}
-							/>
+							<ArticleSidebar latestArticles={latestArticles} />
 						</div>
 
 						<RelatedArticles slug={article.slug} />
@@ -336,10 +332,7 @@ export function ArticlePage() {
 						aria-label="Article sidebar"
 					>
 						<div className="sticky top-24">
-							<ArticleSidebar
-								latestArticles={latestArticles}
-								trendingArticles={trendingArticles}
-							/>
+							<ArticleSidebar latestArticles={latestArticles} />
 						</div>
 					</aside>
 				</Container>
