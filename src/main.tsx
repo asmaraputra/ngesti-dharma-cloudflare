@@ -1,4 +1,4 @@
-import '@/lib/errorReporter';
+import '@/lib/error-reporter';
 
 if (import.meta.env.DEV) {
   import('react-grab').catch(() => {});
