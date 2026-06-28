@@ -10,7 +10,11 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
-- **Beranda Stitch**: hero centered `min-h-[90vh]` + `hero-pura-ngestidharma.avif`; komponen `src/components/home/*` (Hero, Articles, Books, Gallery, Location); `HomeHeroPanelLegacy` fallback tidak dirender; section Tentang dihapus dari homepage.
+- **Beranda Stitch** (`feature/stitch-beranda-homepage`): implementasi screen "Beranda — Pura Ngesti Dharma" dari Google Stitch Design System.
+  - `HomeHeroSection` — hero cinematic centered `min-h-[90vh]`, Padma ornament, headline "Keheningan Dalam Dharma", CTA gold pill "Agenda & Upacara" (`#events`) + "Lokasi Kami".
+  - `HomeHeroPanelLegacy` — panel kiri-atas lama disimpan untuk restore; tidak dirender.
+  - `HomeArticlesSection`, `HomeBooksSection`, `HomeGallerySection`, `HomeLocationSection` — ekstraksi section dari `HomePage.tsx`.
+  - `PadmaOrnament`, `constants.ts`, `home-gallery-utils.ts` — utilitas shared homepage.
 - **Error tracking (Layer #12)**: persistensi `error_logs` (D1) dari `POST /api/client-errors` + `app.onError`; retensi `pruneErrorLogs()` (>90 hari, cap 1000); admin API/UI `/admin/errors`; tests `worker/__tests__/errors.test.ts`; docs `ARCHITECTURE.md`.
 - **CodeGraphContext MCP**: entry ZCode `mcp.codegraphcontext`; docs `ARCHITECTURE.md` § CodeGraphContext; fix ladybugdb lock Error 33.
 - **`db:pull`** (`scripts/db-pull.mjs`): sinkronisasi production → lokal (D1 + R2 cover/PDF, opsi `--with-pages`).
@@ -21,6 +25,14 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Audit buku offline**: `docs/offline-books-findings.md`, `docs/superpowers/specs/offline-books-audit-{spec,report}.md`.
 
 ### Changed
+- **Beranda Stitch** — visual refresh sesuai design system Stitch, fungsi & konten nyata dipertahankan:
+  - Hero image: `Sunrise-NgestiDharma.webp` → `hero-pura-ngestidharma.avif` (R2 + preload `index.html`).
+  - `HomePage.tsx` disederhanakan (~90 baris) menjadi orchestrator; query TanStack + lightbox tetap di page.
+  - Artikel: grid 2-kolom (bukan bento), copy deskripsi Stitch, shadow maroon-tinted.
+  - Pustaka Digital: header kiri + link "Lihat Semua Koleksi" kanan, cover `aspect-[2/3]`.
+  - Galeri: masonry 7-tile dipertahankan, `rounded-lg` + token Stitch.
+  - Lokasi: judul "Lokasi & Kunjungan", layout info kiri / peta kanan; alamat Banyuwangi, etika berkunjung, `LazyGoogleMap` tidak berubah.
+  - `UpcomingEventsSection`: `id="events"`, styling kartu Stitch.
 - **Docs sync**: `ARCHITECTURE.md` (PDF `/read` + IDM envelope, offline flow, `errors.ts`/`book-pdf.ts`, `queryKeys.errorLogs`); `DESIGN.md` (`/admin/errors`, admin shell, copy voice); `Agents.md` (IDM gotchas, admin UI, migrasi 0011); `README.md` hapus link `ROADMAP.md`, arahkan ke root reference docs.
 - **Admin audit** (`fix/admin-audit`): (1) kartu artikel → `<Link>` `#artikel`, nav Kembali ke Dashboard/Beranda; (2) lokalisasi ID halaman admin + uploaders/Zod; (3) `stone-*` → token brand, 6 halaman pakai `<Container>`; (4) `MobilePreview` on-brand.
 - **`brand-deep`**: `#4A0A0A` → `#1f1712` — `tailwind.config.js`, `DESIGN.md`, prose `pre` ArticlePage.
@@ -29,6 +41,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Step 3 evolution**: heading hierarchy AboutPage; padding 3-tier; `fadeUp` Gallery/Article; Maps URL footer.
 - **Mobile responsive**: `ArticleSidebar` inline di mobile; AuthorCard/ArticleNavigation/hero polish; lazy image timeout 8s.
 - **Landscape PDF raster**: target px per orientasi di `CleanFlipbookReader` (`PORTRAIT_TARGET_PX=1500`, `LANDSCAPE_TARGET_PX=2600`).
+
+### Removed
+- **Beranda**: section inline "Tentang Pura Kami" dihapus (konten tersedia di `/about`).
 
 ### Fixed
 - **IDM / download intercept**: envelope `NDHARMA\0` + `X-Dharma-Reader`; POST `/read`, GET `/pdf` → redirect; client `fetch-book-pdf.ts`; tests terkait.
