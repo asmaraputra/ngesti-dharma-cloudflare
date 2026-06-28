@@ -9,6 +9,11 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **Audit 2026-06-28 (ponytail):** keamanan — JSON-LD escape `<` (S1); visitor tracking atomik `INSERT OR IGNORE` + `UPDATE` (S2); rate-limit upsert `RETURNING` (S3); error reporter strip query/hash URL (S4); guard `payload.exp` tipe (S6); dokumentasi sid non-revokable (S5).
+- **Audit 2026-06-28:** admin — GalleryEditorForm reset add-mode (C1); ArticleEditor `form.reset` sebelum navigate (C2); RichTextEditor anchor bullet Word (C3); copyPublicLink try/catch (C5); BookFileUploader commit pdfKey pasca-konversi (C8); kategori via TanStack Query (P5); MobilePreview memo+useMemo (P4).
+- **Audit 2026-06-28:** perf/bersih — cover buku lazy (P1); hero preload srcset selaras `SRCSET_WIDTHS` (P2); OptimizedImage log DEV-only + reload via state (P3/C7); gallery limit 7 (P7); hapus dead code (D1–D9); `articles` pagination guard (C4); migrasi `idx_articles_created` (P6); prune `rate_limits` expired; BroadcastChannel close defer (C6).
+
 ### Added
 - **Beranda Stitch** (`feature/stitch-beranda-homepage`): implementasi screen "Beranda — Pura Ngesti Dharma" dari Google Stitch Design System.
   - `HomeHeroSection` — hero cinematic centered `min-h-[90vh]`, Padma ornament, headline "Keheningan Dalam Dharma", CTA gold pill "Agenda & Upacara" (`#events`) + "Lokasi Kami".

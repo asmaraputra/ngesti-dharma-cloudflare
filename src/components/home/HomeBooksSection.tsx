@@ -79,7 +79,7 @@ export function HomeBooksSection({ books, isLoading }: HomeBooksSectionProps) {
 											alt={book.title}
 											className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
 											objectFit="cover"
-											priority={index < 2}
+											priority={false}
 										/>
 										<div className="absolute inset-0 bg-black/10 transition-colors duration-300 group-hover:bg-transparent" />
 									</div>

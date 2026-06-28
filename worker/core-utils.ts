@@ -208,36 +208,18 @@ export async function checkRateLimit(
 	const resetAt = now + windowSeconds * 1000;
 
 	try {
-		// Get current rate limit record
-		const { results } = await db
-			.prepare("SELECT count, reset_at FROM rate_limits WHERE key = ?")
-			.bind(key)
-			.all<{ count: number; reset_at: number }>();
+		const row = await db
+			.prepare(
+				`INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
+         ON CONFLICT(key) DO UPDATE SET
+           count = CASE WHEN rate_limits.reset_at < ? THEN 1 ELSE rate_limits.count + 1 END,
+           reset_at = CASE WHEN rate_limits.reset_at < ? THEN excluded.reset_at ELSE rate_limits.reset_at END
+         RETURNING count, reset_at`,
+			)
+			.bind(key, resetAt, now, now)
+			.first<{ count: number; reset_at: number }>();
 
-		const record = results?.[0];
-
-		// No record or expired - create new
-		if (!record || now > record.reset_at) {
-			await db
-				.prepare(
-					"INSERT OR REPLACE INTO rate_limits (key, count, reset_at) VALUES (?, ?, ?)",
-				)
-				.bind(key, 1, resetAt)
-				.run();
-			return true;
-		}
-
-		// Check if limit exceeded
-		if (record.count >= maxRequests) {
-			return false;
-		}
-
-		// Increment counter
-		await db
-			.prepare("UPDATE rate_limits SET count = count + 1 WHERE key = ?")
-			.bind(key)
-			.run();
-		return true;
+		return (row?.count ?? 0) <= maxRequests;
 	} catch (error) {
 		console.error("Rate limit check failed:", error);
 		return failMode === "open";
@@ -340,17 +322,6 @@ export function detectMimeFromBytes(
 	}
 
 	return null;
-}
-
-/**
- * @deprecated Use detectMimeFromBytes — same impl but also recognises PDFs.
- * Kept as an alias so older callers keep image-only semantics if needed.
- */
-export function detectImageMimeFromBytes(
-	buffer: ArrayBuffer | Uint8Array,
-): string | null {
-	const detected = detectMimeFromBytes(buffer);
-	return detected === "application/pdf" ? null : detected;
 }
 
 /**

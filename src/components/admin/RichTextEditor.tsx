@@ -1,5 +1,5 @@
 import { Editor } from '@tinymce/tinymce-react';
-import { useRef } from 'react';
+
 
 interface RichTextEditorProps {
     value: string;
@@ -76,7 +76,7 @@ function cleanWordHtml(html: string): string {
         .replace(/<p[^>]*>\s*(&nbsp;|\u00a0)?\s*<\/p>/gi, '')
         // Convert Word's bullet lists (sometimes uses weird characters)
         .replace(/·\s*/g, '')
-        .replace(/o\s+/g, '');
+        .replace(/^\s*o\s+/gm, '');
 }
 
 function sanitizePastedHtml(html: string): string {
@@ -141,8 +141,6 @@ function sanitizePastedHtml(html: string): string {
 }
 
 export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorProps) {
-    const editorRef = useRef<unknown>(null);
-
     const handleImageUpload = async (
         blobInfo: BlobInfo,
         progress: (percent: number) => void
@@ -179,7 +177,6 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
     return (
         <Editor
             apiKey={import.meta.env.VITE_TINYMCE_API_KEY || 'no-api-key'}
-            onInit={(_evt, editor) => editorRef.current = editor}
             value={value}
             onEditorChange={(newValue) => onChange(newValue)}
             init={{

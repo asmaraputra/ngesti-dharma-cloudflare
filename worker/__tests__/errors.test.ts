@@ -28,10 +28,21 @@ class ErrorFakeDb {
 	) {}
 
 	private async queryAll<T>(sql: string, params: unknown[] = []) {
-					if (sql.includes("SELECT count, reset_at FROM rate_limits")) {
+					if (sql.includes("RETURNING count, reset_at")) {
 						const key = String(params[0]);
-						const record = this.rateLimits.get(key);
-						return { results: record ? [record as T] : ([] as T[]) };
+						const resetAt = Number(params[1]);
+						const now = Number(params[2]);
+						const existing = this.rateLimits.get(key);
+						if (!existing || now > existing.reset_at) {
+							this.rateLimits.set(key, { count: 1, reset_at: resetAt });
+						} else {
+							this.rateLimits.set(key, {
+								...existing,
+								count: existing.count + 1,
+							});
+						}
+						const record = this.rateLimits.get(key)!;
+						return { results: [record as T] };
 					}
 
 					if (sql.includes("FROM error_logs") && sql.includes("COUNT(*) OVER()")) {
@@ -104,18 +115,7 @@ class ErrorFakeDb {
 	}
 
 	private async queryRun(sql: string, params: unknown[] = []) {
-					if (sql.includes("INSERT OR REPLACE INTO rate_limits")) {
-						const [key, count, resetAt] = params as [string, number, number];
-						this.rateLimits.set(key, { count, reset_at: resetAt });
-						return { meta: { changes: 1 } };
-					}
 
-					if (sql.includes("UPDATE rate_limits SET count = count + 1")) {
-						const key = String(params[0]);
-						const record = this.rateLimits.get(key);
-						if (record) record.count += 1;
-						return { meta: { changes: 1 } };
-					}
 
 					if (sql.includes("INSERT INTO error_logs")) {
 						const row: ErrorLogRow = {

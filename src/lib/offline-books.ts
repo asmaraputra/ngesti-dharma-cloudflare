@@ -63,7 +63,7 @@ function broadcast(type: "saved" | "removed" | "cleared", slug?: string) {
 	try {
 		const ch = new BroadcastChannel(CHANNEL_NAME);
 		ch.postMessage({ type, slug });
-		ch.close();
+		setTimeout(() => ch.close(), 0);
 	} catch {
 		// ignore
 	}

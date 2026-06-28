@@ -131,30 +131,3 @@ export function extractImageUrls(html: string): string[] {
 
     return urls;
 }
-
-/**
- * Preload first few images in content for faster LCP
- * 
- * @param html - HTML content
- * @param count - Number of images to preload (default: 1)
- */
-export function preloadContentImages(html: string, count: number = 1): void {
-    if (typeof document === 'undefined') return;
-
-    const urls = extractImageUrls(html).slice(0, count);
-
-    urls.forEach(url => {
-        // Check if already preloaded
-        const existing = document.querySelector(`link[rel="preload"][href="${url}"]`);
-        if (existing) return;
-
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'image';
-        link.href = isTransformEnabled() && isTransformableUrl(url)
-            ? getTransformUrl(url, { width: 800, quality: 80 })
-            : url;
-
-        document.head.appendChild(link);
-    });
-}

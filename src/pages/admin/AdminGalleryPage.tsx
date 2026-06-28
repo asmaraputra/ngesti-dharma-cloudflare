@@ -153,7 +153,7 @@ export function AdminGalleryPage() {
           </DialogHeader>
           <GalleryEditorForm
             onSubmit={submitMutation.mutate}
-            initialData={editingImage ?? {}}
+            initialData={editingImage ?? undefined}
             isSubmitting={submitMutation.isPending}
           />
         </DialogContent>

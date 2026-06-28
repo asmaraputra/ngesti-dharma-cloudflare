@@ -1,4 +1,5 @@
 import { useHead } from "@unhead/react";
+import { serializeJsonLd } from "@/lib/serialize-json-ld";
 
 interface JsonLdProps {
 	data: object | object[];
@@ -20,7 +21,7 @@ export function JsonLd({ data }: JsonLdProps) {
 	useHead({
 		script: blocks.map((block) => ({
 			type: "application/ld+json",
-			innerHTML: JSON.stringify(block),
+			innerHTML: serializeJsonLd(block),
 		})),
 	});
 

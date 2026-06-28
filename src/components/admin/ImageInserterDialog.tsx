@@ -16,10 +16,9 @@ const imageSchema = z.object({
 type ImageInserterDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onInsertImage: (imageTag: string) => void;
-  onInsert?: (data: { src: string; alt: string }) => void;
+  onInsert: (imageTag: string) => void;
 };
-export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInsert }: ImageInserterDialogProps) {
+export function ImageInserterDialog({ open, onOpenChange, onInsert }: ImageInserterDialogProps) {
   const form = useForm<z.infer<typeof imageSchema>>({
     resolver: zodResolver(imageSchema),
     defaultValues: {
@@ -28,12 +27,10 @@ export function ImageInserterDialog({ open, onOpenChange, onInsertImage, onInser
     },
   });
   const onSubmit = (values: z.infer<typeof imageSchema>) => {
-    if (onInsert) {
-      onInsert(values);
-    } else {
-      const imageTag = `<img src="${values.src}" alt="${values.alt}" style="max-width:100%;height:auto;border-radius:8px;margin:1rem 0;" />`;
-      onInsertImage(imageTag);
-    }
+    const escapedSrc = values.src.replace(/"/g, "&quot;");
+    const escapedAlt = values.alt.replace(/"/g, "&quot;");
+    const imageTag = `<img src="${escapedSrc}" alt="${escapedAlt}" style="max-width:100%;height:auto;border-radius:8px;margin:1rem 0;" />`;
+    onInsert(imageTag);
     form.reset();
     onOpenChange(false);
   };

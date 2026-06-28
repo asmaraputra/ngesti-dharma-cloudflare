@@ -30,9 +30,17 @@ const CACHE_TTL_DETAIL = 300; // 5 min for article detail (rarely changes)
 export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 	app.get("/articles", async (c) => {
 		try {
-			const page = parseInt(c.req.query("page") || String(DEFAULT_PAGE));
+			const page = Math.max(
+				Number.parseInt(c.req.query("page") || String(DEFAULT_PAGE), 10) ||
+					DEFAULT_PAGE,
+				1,
+			);
 			const limit = Math.min(
-				parseInt(c.req.query("limit") || String(DEFAULT_LIMIT)),
+				Math.max(
+					Number.parseInt(c.req.query("limit") || String(DEFAULT_LIMIT), 10) ||
+						DEFAULT_LIMIT,
+					1,
+				),
 				MAX_LIMIT,
 			);
 			const includeDrafts =
@@ -51,7 +59,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 
 			if (search) {
-				// Prefer prefix-match on title/excerpt (can use index), content LIKE is last resort
+				// ponytail: content LIKE '%term%' full-scans — FTS5 if search latency matters
 				conditions.push("(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)");
 				const searchPattern = `%${search}%`;
 				bindValues.push(searchPattern, searchPattern, searchPattern);

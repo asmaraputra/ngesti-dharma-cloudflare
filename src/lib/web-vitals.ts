@@ -40,7 +40,6 @@ interface AnalyticsPayload {
 // Performance thresholds based on Core Web Vitals
 const THRESHOLDS = {
   LCP: { good: 2500, poor: 4000 },
-  FID: { good: 100, poor: 300 },
   CLS: { good: 0.1, poor: 0.25 },
   FCP: { good: 1800, poor: 3000 },
   TTFB: { good: 800, poor: 1800 },
@@ -64,7 +63,7 @@ function getRating(
 function getSessionId(): string {
   let sessionId = sessionStorage.getItem('webvitals-session-id');
   if (!sessionId) {
-    sessionId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     sessionStorage.setItem('webvitals-session-id', sessionId);
   }
   return sessionId;
@@ -203,10 +202,6 @@ export async function initWebVitals(): Promise<void> {
     // Track Core Web Vitals - check each function exists before calling
     if (typeof webVitals.onCLS === 'function') {
       webVitals.onCLS(safeMetricHandler('CLS'));
-    }
-    
-    if (typeof webVitals.onFID === 'function') {
-      webVitals.onFID(safeMetricHandler('FID'));
     }
     
     if (typeof webVitals.onLCP === 'function') {

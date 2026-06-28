@@ -50,6 +50,7 @@ export function OptimizedImage({
 	const [hasError, setHasError] = useState(false);
 	const [useFallback, setUseFallback] = useState(false);
 	const [retryCount, setRetryCount] = useState(0);
+	const [reloadKey, setReloadKey] = useState(0);
 	const retryTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 	const loadTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 	const imgRef = useRef<HTMLImageElement | null>(null);
@@ -68,6 +69,7 @@ export function OptimizedImage({
 		setHasError(false);
 		setUseFallback(false);
 		setRetryCount(0);
+		setReloadKey(0);
 
 		// Check if image is already cached and complete
 		if (imgRef.current?.complete && imgRef.current?.naturalWidth > 0) {
@@ -79,7 +81,9 @@ export function OptimizedImage({
 	useEffect(() => {
 		if (!isLoaded && !hasError) {
 			loadTimeoutRef.current = setTimeout(() => {
-				console.warn("[Image Timeout] Force showing image after timeout:", src);
+				if (import.meta.env.DEV) {
+					console.warn("[Image Timeout] Force showing image after timeout:", src);
+				}
 				setIsLoaded(true);
 			}, LOAD_TIMEOUT);
 		}
@@ -160,13 +164,17 @@ export function OptimizedImage({
 	};
 
 	const handleError = () => {
-		console.error("[Image Error]", { src, retryCount, useFallback });
+		if (import.meta.env.DEV) {
+			console.error("[Image Error]", { src, retryCount, useFallback });
+		}
 
 		// If transformation failed and not using fallback yet, try original URL immediately
 		if (shouldTransform && !useFallback) {
-			console.warn(
-				"[Image Fallback] Transformation failed, switching to original URL",
-			);
+			if (import.meta.env.DEV) {
+				console.warn(
+					"[Image Fallback] Transformation failed, switching to original URL",
+				);
+			}
 			setUseFallback(true);
 			setRetryCount(0);
 			return;
@@ -175,9 +183,11 @@ export function OptimizedImage({
 		// If we haven't exhausted retries with fallback, try once more
 		if (retryCount < MAX_RETRIES) {
 			const delay = 500 + retryCount * 300; // Progressive delay: 500ms, 800ms, 1100ms
-			console.log(
-				`[Image Retry] Retrying in ${delay}ms (Attempt ${retryCount + 1}/${MAX_RETRIES})`,
-			);
+			if (import.meta.env.DEV) {
+				console.log(
+					`[Image Retry] Retrying in ${delay}ms (Attempt ${retryCount + 1}/${MAX_RETRIES})`,
+				);
+			}
 
 			if (retryTimeoutRef.current) {
 				clearTimeout(retryTimeoutRef.current);
@@ -185,21 +195,15 @@ export function OptimizedImage({
 
 			retryTimeoutRef.current = setTimeout(() => {
 				setRetryCount((prev) => prev + 1);
-				// Force reload using imgRef (avoid fragile document.querySelector)
-				const img = imgRef.current;
-				if (img) {
-					const currentSrc = img.src;
-					img.src = "";
-					setTimeout(() => {
-						img.src = currentSrc;
-					}, 10);
-				}
+				setReloadKey((prev) => prev + 1);
 			}, delay);
 			return;
 		}
 
 		// All attempts failed, show error state
-		console.error("[Image Error] All attempts exhausted");
+		if (import.meta.env.DEV) {
+			console.error("[Image Error] All attempts exhausted");
+		}
 		setHasError(true);
 		onError?.();
 	};
@@ -252,7 +256,7 @@ export function OptimizedImage({
 
 			<img
 				ref={imgRef}
-				key={`${src}-${useFallback ? "fallback" : "optimized"}`}
+				key={`${src}-${useFallback ? "fallback" : "optimized"}-${reloadKey}`}
 				src={imageSrc}
 				srcSet={imageSrcSet || undefined}
 				sizes={imageSrcSet ? responsiveSizes : undefined}

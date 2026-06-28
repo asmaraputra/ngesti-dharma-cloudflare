@@ -274,8 +274,12 @@ export function AdminBooksPage() {
 
   const copyPublicLink = async (slug: string) => {
     const url = `${window.location.origin}/buku/${slug}`;
-    await navigator.clipboard.writeText(url);
-    toast.success('Link publik disalin');
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Link publik disalin');
+    } catch {
+      toast.error('Gagal menyalin link — izinkan akses clipboard');
+    }
   };
 
   return (

@@ -84,9 +84,9 @@ export function BookFileUploader({
     try {
       setIsUploading(true);
       const uploaded = await uploadFile(file);
-      onChange(uploaded.key);
       setPreviewUrl(uploaded.url);
       await onUploadSuccess?.(file, uploaded);
+      onChange(uploaded.key);
       toast.success(`${label} berhasil diupload`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Upload gagal');

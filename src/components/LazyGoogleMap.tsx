@@ -46,13 +46,6 @@ export function LazyGoogleMap({
 		);
 	}
 
-	// Placeholder shown before the user activates the map. Using a static
-	// OpenStreetMap tile as a no-JS preview avoids loading Google Maps scripts.
-	const lat = "-8.2328";
-	const lng = "114.2741";
-	const zoom = 15;
-	const tileUrl = `https://tile.openstreetmap.org/${zoom}/${Math.floor((1 + Math.cos(parseFloat(lng) * Math.PI / 180) * Math.pow(2, zoom - 1)))}/${Math.floor((1 - Math.log(Math.tan(parseFloat(lat) * Math.PI / 180) + 1 / Math.cos(parseFloat(lat) * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, zoom))}.png`;
-
 	return (
 		<div className={`absolute inset-0 h-full w-full ${className}`}>
 			{/* Static placeholder background using brand muted color */}

@@ -43,9 +43,9 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 			// Reset today's count if it's a new day
 			if (stats.last_reset_date !== today) {
 				await c.env.DB.prepare(
-					"UPDATE visitor_stats SET today_visitors = 0, last_reset_date = ? WHERE id = ?",
+					"UPDATE visitor_stats SET today_visitors = 0, last_reset_date = ? WHERE id = ? AND last_reset_date != ?",
 				)
-					.bind(today, "global")
+					.bind(today, "global", today)
 					.run();
 
 				// Clean up old visitor hashes (older than today)
@@ -305,15 +305,19 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 			const today = new Date().toISOString().split("T")[0];
 			const dailyHash = `${visitorHash}-${today}`;
 
-			// Check if this visitor was already counted today
-			const existing = await c.env.DB.prepare(
-				"SELECT hash FROM visitor_hashes WHERE hash = ?",
+			await c.env.DB.prepare(
+				"INSERT OR IGNORE INTO visitor_stats (id, total_visitors, today_visitors, last_reset_date) VALUES (?, 0, 0, ?)",
 			)
-				.bind(dailyHash)
-				.first();
+				.bind("global", today)
+				.run();
 
-			if (existing) {
-				// Already counted today, just return current stats
+			const insertResult = await c.env.DB.prepare(
+				"INSERT OR IGNORE INTO visitor_hashes (hash, date) VALUES (?, ?)",
+			)
+				.bind(dailyHash, today)
+				.run();
+
+			if (insertResult.meta.changes === 0) {
 				const stats = await c.env.DB.prepare(
 					"SELECT total_visitors, today_visitors FROM visitor_stats WHERE id = ?",
 				)
@@ -330,51 +334,29 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 				});
 			}
 
-			// New unique visitor for today
-			// Insert hash to prevent duplicate counting
 			await c.env.DB.prepare(
-				"INSERT INTO visitor_hashes (hash, date) VALUES (?, ?)",
+				`UPDATE visitor_stats
+         SET total_visitors = total_visitors + 1,
+             today_visitors = CASE WHEN last_reset_date = ?1 THEN today_visitors + 1 ELSE 1 END,
+             last_reset_date = ?1
+         WHERE id = 'global'`,
 			)
-				.bind(dailyHash, today)
+				.bind(today)
 				.run();
 
-			// Get current stats first
-			const currentStats = await c.env.DB.prepare(
-				"SELECT total_visitors, today_visitors, last_reset_date FROM visitor_stats WHERE id = ?",
+			const stats = await c.env.DB.prepare(
+				"SELECT total_visitors, today_visitors FROM visitor_stats WHERE id = ?",
 			)
 				.bind("global")
 				.first<VisitorStats>();
 
-			let newTotal = 1;
-			let newToday = 1;
-
-			if (currentStats) {
-				// Reset today count if new day
-				if (currentStats.last_reset_date !== today) {
-					newTotal = currentStats.total_visitors + 1;
-					newToday = 1;
-				} else {
-					newTotal = currentStats.total_visitors + 1;
-					newToday = currentStats.today_visitors + 1;
-				}
-
-				await c.env.DB.prepare(
-					"UPDATE visitor_stats SET total_visitors = ?, today_visitors = ?, last_reset_date = ? WHERE id = ?",
-				)
-					.bind(newTotal, newToday, today, "global")
-					.run();
-			} else {
-				// Initialize stats
-				await c.env.DB.prepare(
-					"INSERT INTO visitor_stats (id, total_visitors, today_visitors, last_reset_date) VALUES (?, 1, 1, ?)",
-				)
-					.bind("global", today)
-					.run();
-			}
-
 			return c.json({
 				success: true,
-				data: { total: newTotal, today: newToday, newVisitor: true },
+				data: {
+					total: stats?.total_visitors || 0,
+					today: stats?.today_visitors || 0,
+					newVisitor: true,
+				},
 			});
 		} catch (error) {
 			console.error("[TRACK VISITOR ERROR]", error);

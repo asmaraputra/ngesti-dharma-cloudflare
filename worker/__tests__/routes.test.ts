@@ -53,10 +53,21 @@ class FakeDb {
 			bind: (...params: unknown[]) => {
 				return {
 					all: async <T>() => {
-						if (sql.includes("SELECT count, reset_at FROM rate_limits")) {
+						if (sql.includes("RETURNING count, reset_at")) {
 							const key = String(params[0]);
-							const record = this.rateLimits.get(key);
-							return { results: record ? [record] : ([] as T[]) };
+							const resetAt = Number(params[1]);
+							const now = Number(params[2]);
+							const existing = this.rateLimits.get(key);
+							if (!existing || now > existing.reset_at) {
+								this.rateLimits.set(key, { count: 1, reset_at: resetAt });
+							} else {
+								this.rateLimits.set(key, {
+									...existing,
+									count: existing.count + 1,
+								});
+							}
+							const record = this.rateLimits.get(key)!;
+							return { results: [record as T] };
 						}
 
 						if (sql.includes("SELECT * FROM articles WHERE slug = ?")) {
@@ -144,24 +155,7 @@ class FakeDb {
 					},
 
 					run: async () => {
-						if (sql.includes("INSERT OR REPLACE INTO rate_limits")) {
-							const [key, count, resetAt] = params as [string, number, number];
-							this.rateLimits.set(key, { count, reset_at: resetAt });
-							return { success: true, meta: { changes: 1 } };
-						}
 
-						if (
-							sql.includes(
-								"UPDATE rate_limits SET count = count + 1 WHERE key = ?",
-							)
-						) {
-							const key = String(params[0]);
-							const record = this.rateLimits.get(key);
-							if (!record)
-								throw new Error(`Missing rate limit record for ${key}`);
-							this.rateLimits.set(key, { ...record, count: record.count + 1 });
-							return { success: true, meta: { changes: 1 } };
-						}
 
 						if (sql.includes("DELETE FROM books WHERE slug = ?")) {
 							const slug = String(params[0]);
@@ -174,6 +168,29 @@ class FakeDb {
 						}
 
 						throw new Error(`Unhandled SQL run(): ${sql}`);
+					},
+
+					first: async <T>() => {
+						const all = await (async () => {
+							if (sql.includes("RETURNING count, reset_at")) {
+								const key = String(params[0]);
+								const resetAt = Number(params[1]);
+								const now = Number(params[2]);
+								const existing = this.rateLimits.get(key);
+								if (!existing || now > existing.reset_at) {
+									this.rateLimits.set(key, { count: 1, reset_at: resetAt });
+								} else {
+									this.rateLimits.set(key, {
+										...existing,
+										count: existing.count + 1,
+									});
+								}
+								const record = this.rateLimits.get(key)!;
+								return { results: [record as T] };
+							}
+							throw new Error(`Unhandled SQL first(): ${sql}`);
+						})();
+						return all.results?.[0] ?? null;
 					},
 				};
 			},

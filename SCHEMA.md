@@ -22,7 +22,7 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `created_at` | DATETIME | DEFAULT CURRENT_TIMESTAMP | |
 | `updated_at` | DATETIME | DEFAULT CURRENT_TIMESTAMP | |
 
-**Indexes:** `idx_articles_slug`, `idx_articles_date DESC`, `idx_articles_category`, `idx_articles_status`
+**Indexes:** `idx_articles_slug`, `idx_articles_date DESC`, `idx_articles_category`, `idx_articles_status`, `idx_articles_created`
 
 ---
 
@@ -154,3 +154,4 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `0009_add_book_metadata.sql` | `books.author/description/category/year` |
 | `0010_add_book_page_images.sql` | `books.pageImageManifestKey/pageImageReady/pageImageVersion` |
 | `0011_add_gallery_title.sql` | `gallery_images.title` |
+| `0012_add_articles_created_index.sql` | `idx_articles_created` for analytics trend queries |

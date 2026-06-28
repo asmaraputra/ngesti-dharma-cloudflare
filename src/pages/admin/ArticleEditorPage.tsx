@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState, useRef, useDeferredValue } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef, useDeferredValue, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { useParams, useNavigate, Link, useBlocker } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -57,9 +59,11 @@ export function ArticleEditorPage() {
   const [articleStatus, setArticleStatus] = useState<ArticleStatus>('draft');
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   
-  // Categories state
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
+    queryKey: queryKeys.categories.all,
+    queryFn: () => api<Category[]>('/api/v1/categories'),
+  });
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [isAddingCategory, setIsAddingCategory] = useState(false);
@@ -78,21 +82,6 @@ export function ArticleEditorPage() {
       content: '',
     },
   });
-
-  // Fetch categories
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const data = await api<Category[]>('/api/v1/categories');
-        setCategories(data);
-      } catch (error) {
-        // Categories fetch failure is non-critical; silently continue
-      } finally {
-        setIsLoadingCategories(false);
-      }
-    };
-    fetchCategories();
-  }, []);
 
   // Fetch article data in edit mode
   useEffect(() => {
@@ -129,7 +118,9 @@ export function ArticleEditorPage() {
         method: 'POST',
         body: JSON.stringify({ name: newCategoryName.trim() }),
       });
-      setCategories(prev => [...prev, newCategory].sort((a, b) => a.name.localeCompare(b.name)));
+      queryClient.setQueryData<Category[]>(queryKeys.categories.all, (prev = []) =>
+        [...prev, newCategory].sort((a, b) => a.name.localeCompare(b.name))
+      );
       form.setValue('category', newCategory.name);
       setNewCategoryName('');
       setShowAddCategory(false);
@@ -155,7 +146,9 @@ export function ArticleEditorPage() {
     
     try {
       await api(`/api/v1/categories/${categoryId}`, { method: 'DELETE' });
-      setCategories(prev => prev.filter(c => c.id !== categoryId));
+      queryClient.setQueryData<Category[]>(queryKeys.categories.all, (prev = []) =>
+        prev.filter(c => c.id !== categoryId)
+      );
       
       // Clear selection if deleted category was selected
       if (form.getValues('category') === categoryName) {
@@ -171,14 +164,24 @@ export function ArticleEditorPage() {
   const watchedValues = useWatch({ control: form.control });
   // Debounce preview updates — only recalculate after user pauses typing
   const deferredWatched = useDeferredValue(watchedValues);
-  const previewData = {
-    title: deferredWatched.title || '',
-    imageUrl: deferredWatched.imageUrl || '',
-    author: deferredWatched.author || '',
-    date: deferredWatched.date || '',
-    excerpt: deferredWatched.excerpt || '',
-    content: deferredWatched.content || '',
-  };
+  const previewData = useMemo(
+    () => ({
+      title: deferredWatched.title || '',
+      imageUrl: deferredWatched.imageUrl || '',
+      author: deferredWatched.author || '',
+      date: deferredWatched.date || '',
+      excerpt: deferredWatched.excerpt || '',
+      content: deferredWatched.content || '',
+    }),
+    [
+      deferredWatched.title,
+      deferredWatched.imageUrl,
+      deferredWatched.author,
+      deferredWatched.date,
+      deferredWatched.excerpt,
+      deferredWatched.content,
+    ],
+  );
   // Unsaved changes warning (Q6)
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -254,7 +257,8 @@ export function ArticleEditorPage() {
       
       setArticleStatus('draft');
       toast.success('Draft berhasil disimpan!');
-      
+      form.reset(values);
+
       if (!isEditMode) {
         navigate(`/admin/edit-article/${generatedSlug}`);
       }
@@ -289,6 +293,7 @@ export function ArticleEditorPage() {
         });
         toast.success('Artikel berhasil dipublikasikan!');
       }
+      form.reset(values);
       navigate('/admin/dashboard');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An error occurred.';

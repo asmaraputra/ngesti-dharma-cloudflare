@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_articles_created ON articles(created_at);

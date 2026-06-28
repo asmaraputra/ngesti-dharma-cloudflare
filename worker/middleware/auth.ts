@@ -92,7 +92,8 @@ async function verifySession(
 
 		if (!isValid) return null;
 
-		// Check expiration
+		// Check expiration — reject malformed tokens missing a numeric exp
+		if (typeof payload.exp !== "number") return null;
 		const now = Math.floor(Date.now() / 1000);
 		if (payload.exp < now) return null;
 
@@ -115,6 +116,9 @@ function parseCookies(cookieHeader: string): Record<string, string> {
 	});
 	return cookies;
 }
+
+// ponytail: sid is random per login but not persisted in D1 — stolen tokens stay
+// valid until exp (24h). Acceptable for single-admin; revoke would need sid store.
 
 /**
  * Create a session token for authenticated user

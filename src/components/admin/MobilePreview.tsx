@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import DOMPurify from 'isomorphic-dompurify';
 
@@ -15,8 +16,14 @@ interface MobilePreviewProps {
   className?: string;
 }
 
-export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
-  const formattedDate = data.date 
+export const MobilePreview = memo(function MobilePreview({ data, className = '' }: MobilePreviewProps) {
+  const sanitizedContent = useMemo(() => {
+    if (!data.content) return '';
+    const truncated = data.content.substring(0, 800) + (data.content.length > 800 ? '...' : '');
+    return DOMPurify.sanitize(truncated);
+  }, [data.content]);
+
+  const formattedDate = data.date
     ? new Date(data.date).toLocaleDateString('id-ID', { 
         day: 'numeric', 
         month: 'long', 
@@ -147,9 +154,7 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
                     {data.content ? (
                       <div 
                         // biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
-                        dangerouslySetInnerHTML={{ 
-                          __html: DOMPurify.sanitize(data.content.substring(0, 800) + (data.content.length > 800 ? '...' : ''))
-                        }} 
+                        dangerouslySetInnerHTML={{ __html: sanitizedContent }} 
                       />
                     ) : data.excerpt ? (
                       <p className="text-brand-text-muted">{data.excerpt}</p>
@@ -190,4 +195,4 @@ export function MobilePreview({ data, className = '' }: MobilePreviewProps) {
       </div>
     </div>
   );
-}
+});

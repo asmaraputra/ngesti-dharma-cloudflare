@@ -13,6 +13,7 @@ import type {
 import { categorize, isReactRouterFutureFlagMessage, isDeprecatedReactWarningMessage, isVendorVersionNagMessage } from './categorizer';
 import { globalDeduplication } from './deduplication';
 import { sendImmediateError } from './transport';
+import { safeReportUrl } from './safe-url';
 
 // Constants
 export const REACT_WARNING_PATTERN = "Warning:" as const;
@@ -77,7 +78,7 @@ export function createImmediateErrorPayload(
   return {
     message,
     stack: new Error().stack,
-    url: window.location.href,
+    url: safeReportUrl(),
     timestamp: new Date().toISOString(),
     level,
     category: categorize(message),
@@ -154,7 +155,7 @@ export function createImmediateInterceptor(
         message: `${prefix} ${message}`,
         stack,
         level,
-        url: window.location.href,
+        url: safeReportUrl(),
       };
 
       if (shouldReportImmediate(context)) {

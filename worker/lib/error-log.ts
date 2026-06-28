@@ -105,4 +105,9 @@ export async function pruneErrorLogs(db: D1Database): Promise<void> {
 		)
 		.bind(excess)
 		.run();
+
+	await db
+		.prepare("DELETE FROM rate_limits WHERE reset_at < ?")
+		.bind(Date.now())
+		.run();
 }

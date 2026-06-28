@@ -7,6 +7,7 @@ import type { ErrorContext, ErrorReport, BaseErrorData } from './types';
 import { categorize, isReactRouterFutureFlagMessage, isDeprecatedReactWarningMessage } from './categorizer';
 import { globalDeduplication } from './deduplication';
 import { hasRelevantSourceInStack, VENDOR_PATTERNS } from './console-interceptors';
+import { safeReportUrl } from './safe-url';
 
 export interface GlobalHandlerCallbacks {
   onError: (report: ErrorReport) => void;
@@ -17,7 +18,7 @@ export interface GlobalHandlerCallbacks {
  */
 export function createBaseErrorData(): BaseErrorData {
   return {
-    url: window.location.href,
+    url: safeReportUrl(),
     timestamp: new Date().toISOString(),
   };
 }
@@ -150,7 +151,7 @@ export function setupGlobalErrorHandler(callbacks: GlobalHandlerCallbacks): void
       stack: error?.stack,
       source: source || undefined,
       level: "error",
-      url: window.location.href,
+      url: safeReportUrl(),
     };
 
     const filterResult = filterError(context);
@@ -194,7 +195,7 @@ export function setupUnhandledRejectionHandler(callbacks: GlobalHandlerCallbacks
       message: errorMessage,
       stack: error?.stack,
       level: "error",
-      url: window.location.href,
+      url: safeReportUrl(),
     };
 
     const filterResult = filterError(context);

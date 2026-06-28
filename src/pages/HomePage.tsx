@@ -31,7 +31,7 @@ export function HomePage() {
 
 	const { data: galleryPreview = [], isPending: isGalleryLoading } = useQuery({
 		queryKey: queryKeys.gallery.list({ limit: 8, random: true }),
-		queryFn: () => api<GalleryImage[]>("/api/v1/gallery?random=1&limit=8"),
+		queryFn: () => api<GalleryImage[]>("/api/v1/gallery?random=1&limit=7"),
 		staleTime: 10 * 60 * 1000,
 		refetchOnWindowFocus: false,
 	});

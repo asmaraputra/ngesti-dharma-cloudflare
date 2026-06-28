@@ -87,8 +87,6 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
     fileInputRef.current?.click();
   };
 
-  const isLoading = isUploading;
-
   return (
     <div className="space-y-3">
       <div className="flex w-full items-center space-x-2">
@@ -97,7 +95,7 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
           value={localValue}
           onChange={handleChange}
           className="flex-1"
-          disabled={isLoading}
+          disabled={isUploading}
         />
         <div className="shrink-0">
           <input
@@ -110,10 +108,10 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
           <Button 
             type="button" 
             onClick={triggerFileSelect}
-            disabled={isLoading}
+            disabled={isUploading}
             className="w-[100px]"
           >
-            {isLoading ? (
+            {isUploading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ...
