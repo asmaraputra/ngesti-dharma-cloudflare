@@ -27,7 +27,7 @@ export function HomeLocationSection() {
 	return (
 		<section
 			id="location"
-			className="bg-brand-surface-muted/55 py-16 md:py-24"
+			className="scroll-mt-20 bg-brand-surface-muted/55 py-16 md:py-24"
 			aria-labelledby="location-heading"
 		>
 			<Container>

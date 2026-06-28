@@ -1,10 +1,8 @@
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { Button } from "@/components/ui/button";
 import { PadmaOrnament } from "@/components/home/PadmaOrnament";
-import {
-	HERO_IMAGE_URL,
-	GOOGLE_MAPS_URL,
-} from "@/components/home/constants";
+import { HERO_IMAGE_URL } from "@/components/home/constants";
+import { scrollToElementId } from "@/lib/smooth-scroll";
 
 export function HomeHeroSection() {
 	return (
@@ -38,21 +36,21 @@ export function HomeHeroSection() {
 				</p>
 				<div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
 					<Button
-						asChild
+						type="button"
 						size="lg"
 						className="w-full rounded-full bg-brand-accent px-8 text-brand-text shadow-floating hover:bg-brand-accent-hover sm:w-auto"
+						onClick={() => scrollToElementId("events")}
 					>
-						<a href="#events">Agenda & Upacara</a>
+						Agenda & Upacara
 					</Button>
 					<Button
-						asChild
+						type="button"
 						size="lg"
 						variant="outline"
 						className="w-full rounded-full border-brand-accent/80 bg-white/10 px-8 text-white backdrop-blur-sm hover:bg-brand-accent/10 hover:text-white sm:w-auto"
+						onClick={() => scrollToElementId("location")}
 					>
-						<a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
-							Lokasi Kami
-						</a>
+						Lokasi Kami
 					</Button>
 				</div>
 			</div>
