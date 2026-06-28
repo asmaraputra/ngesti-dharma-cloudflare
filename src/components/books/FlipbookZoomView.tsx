@@ -43,9 +43,6 @@ interface FlipbookZoomViewProps {
 	 * parent's `onRequestHiRes`. The zoom view prefers these over
 	 * `pageImages` when present so visible pages stay crisp at high zoom. */
 	hiResImages: Map<number, string>;
-	/** Pages currently being rasterised at hi-res. Show a thin loading
-	 * affordance so the transition from low-res to sharp is smooth. */
-	pendingHiResPages?: Set<number>;
 	onFlip: (page: number) => void;
 	onChangeState?: (state: string) => void;
 	onExitZoom: () => void;
@@ -244,7 +241,6 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	pageAspectRatio,
 	onRequestHiRes,
 	hiResImages,
-	pendingHiResPages,
 	onFlip,
 	onChangeState,
 	onExitZoom,
@@ -287,6 +283,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		lastTapX: 0,
 		lastTapY: 0,
 		lastTapTime: 0,
+		// Timestamp of the last touchend — used to suppress the synthetic mouse
+		// double-click that follows a touch on some browsers.
+		lastTouchTime: 0,
 		// rAF coalesce id.
 		raf: 0,
 	});
@@ -586,6 +585,10 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		(e: React.MouseEvent) => {
 			const target = e.target as HTMLElement | null;
 			if (target?.closest("button, a, input, select, textarea")) return;
+			// Ignore the synthetic mouse double-click some browsers fire ~300ms
+			// after a touch — handleTouchEndDoubleTap already handled the gesture,
+			// firing both would zoom twice.
+			if (Date.now() - gestureRef.current.lastTouchTime < 700) return;
 			if (isZoomed) {
 				applyTransform(0, 0, 1, true);
 			} else {
@@ -606,6 +609,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			const t = e.changedTouches[0];
 			if (!t) return;
 			const g = gestureRef.current;
+			g.lastTouchTime = Date.now();
 			const now = Date.now();
 			const dt = now - g.lastTapTime;
 			const dist = Math.hypot(t.clientX - g.lastTapX, t.clientY - g.lastTapY);

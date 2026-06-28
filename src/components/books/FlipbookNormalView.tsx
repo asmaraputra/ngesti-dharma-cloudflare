@@ -75,6 +75,11 @@ interface FlipbookNormalViewProps {
 	canInlineZoomOut: boolean;
 	onInlineZoomIn: () => void;
 	onInlineZoomOut: () => void;
+	/** Request hi-res re-rasterisation of the given (1-indexed) pages when the
+	 * inline zoom crosses the crisp threshold. */
+	onRequestHiRes?: (pages: number[], currentZoomFactor: number) => void;
+	/** Map of 1-indexed page number → high-res blob URL. Pushed to FlipPages. */
+	hiResImages?: Map<number, string>;
 	extraToolbarSlot?: ReactNode;
 }
 
@@ -169,7 +174,6 @@ export const FlipbookNormalView = memo(
 				onInlineZoomOut,
 				onRequestHiRes,
 				hiResImages,
-				pendingHiResPages,
 				extraToolbarSlot,
 			},
 			ref,
