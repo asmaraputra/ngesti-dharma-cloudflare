@@ -48,10 +48,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Beranda**: section inline "Tentang Pura Kami" dihapus (konten tersedia di `/about`).
 
 ### Fixed
+- **Reader audit** (`fix/book-reader-audit`): tipe props hi-res (`onRequestHiRes`/`hiResImages`) di `FlipbookNormalViewProps`; hapus prop mati `pendingHiResPages` + machinery `forcePendingTick`/`bumpPendingTick` (dead code, affordance tak pernah dirender); guard `onDoubleClick` overlay dari sintetis mouse-after-touch (cegah zoom dobel).
 - **IDM / download intercept**: envelope `NDHARMA\0` + `X-Dharma-Reader`; POST `/read`, GET `/pdf` → redirect; client `fetch-book-pdf.ts`; tests terkait.
 - **Reader (konsolidasi)**: TDZ `isMobileViewport`; landscape `turnToPage()`; GPU zoom/pan + hi-res `requestHiRes()`; toolbar satu baris + auto-hide mobile; overlay `fixed z-50`; crisp `physicalScale`/`cssScale`; filter vendor nag di error-reporter.
 
 ### Performance
+- **Reader memory** (`fix/book-reader-audit`): windowed render desktop (`DESKTOP_RENDER_WINDOW=60`, current ±30) gantikan render-semua-halaman — buku besar tak lagi tahan ratusan blob WebP; worker `/read` stream envelope (`streamPdfWithEnvelope`) gantikan buffer penuh + copy 2× (hindari limit 128MB Worker), Range path tak berubah.
 - **Lighthouse 63 → 91**: hapus `pdfjs-dist` dari `manualChunks`; critical CSS inline; CDN icon; `LazyGoogleMap`; hapus delay query HomePage; route `/articles/*`; cache API 300s.
 - **Image cache 4h → 1y**: `normalizeImageUrl`, `serveR2Asset`, preload/srcset selaras, `preconnect` ke origin utama.
 

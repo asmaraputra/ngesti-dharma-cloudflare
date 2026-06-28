@@ -223,6 +223,31 @@ function wrapPdfWithEnvelope(pdfBytes: ArrayBuffer): Uint8Array {
 	return wrapped;
 }
 
+// Stream the 8-byte envelope followed by the R2 body, without buffering the
+// whole PDF into Worker memory (128MB limit). Used for full-body responses;
+// Range requests bypass the envelope so offsets stay correct.
+function streamPdfWithEnvelope(
+	body: ReadableStream<Uint8Array>,
+): ReadableStream<Uint8Array> {
+	const reader = body.getReader();
+	return new ReadableStream<Uint8Array>({
+		start(controller) {
+			controller.enqueue(BOOK_PDF_ENVELOPE);
+		},
+		async pull(controller) {
+			const { done, value } = await reader.read();
+			if (done) {
+				controller.close();
+				return;
+			}
+			if (value) controller.enqueue(value);
+		},
+		cancel(reason) {
+			void reader.cancel(reason);
+		},
+	});
+}
+
 async function readR2ObjectBytes(object: {
 	body: ReadableStream<Uint8Array> | null;
 	arrayBuffer?: () => Promise<ArrayBuffer>;
@@ -864,9 +889,17 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 				return notFound(c, "PDF not found");
 			}
 
-			const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
-			const headers = buildBookPdfHeaders(book, body.byteLength);
-			return new Response(body, { headers });
+			if (!object.body) {
+				const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
+				const headers = buildBookPdfHeaders(book, body.byteLength);
+				return new Response(body, { headers });
+			}
+
+			const headers = buildBookPdfHeaders(
+				book,
+				object.size + BOOK_PDF_ENVELOPE_LENGTH,
+			);
+			return new Response(streamPdfWithEnvelope(object.body), { headers });
 		} catch (error) {
 			return internalError(c, "Failed to serve book PDF", error);
 		}
@@ -919,7 +952,9 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 				});
 			}
 
-			const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
+			const body = object.body
+				? streamPdfWithEnvelope(object.body)
+				: wrapPdfWithEnvelope(await readR2ObjectBytes(object));
 			return new Response(body, { headers });
 		} catch (error) {
 			return internalError(c, "Failed to serve book PDF", error);

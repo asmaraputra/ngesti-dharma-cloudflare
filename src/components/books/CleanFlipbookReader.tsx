@@ -75,9 +75,14 @@ const BOTTOM_TOOLBAR_HEIGHT = 44;
 // window around the current page to avoid CPU/memory pressure on phones.
 const INITIAL_EAGER_PAGES = 4;
 const MOBILE_INITIAL_EAGER = 2;
-// Windowed render: on mobile, only keep this many pages rasterised around the
-// current page. Pages outside the window have their blob URLs evicted.
+// Windowed render: only keep this many pages rasterised around the current
+// page. Pages outside the window have their blob URLs evicted.
 const MOBILE_RENDER_WINDOW = 8; // current ± 4
+// ponytail: desktop holds a wider window than mobile (more RAM headroom). A
+// 200-page book at full WebP would pin hundreds of blobs in memory; ±30 caps
+// that at ~61 pages. Flip-back beyond the window re-renders (brief spinner).
+// Bump if users read very large books and the spinner is annoying.
+const DESKTOP_RENDER_WINDOW = 60; // current ± 30
 // Inline zoom level steps applied via CSS transform scale on the book
 // wrapper. 1× is the natural fit; we cap at 2× because beyond that the
 // book overflows the stage hard. Users who want pinch/pan should use the
@@ -244,12 +249,6 @@ export function CleanFlipbookReader({
 	// the cache entry and re-render at the new resolution — guarantees
 	// sharpness as the user steps through toolbar zoom levels or pinches.
 	const hiResZoomFactorsRef = useRef<Map<number, number>>(new Map());
-	// Pages currently in the hi-res render pipeline. Exposed via
-	// pendingHiResRef so the child views can show a thin loading affordance
-	// while the canvas is being rasterised.
-	const pendingHiResRef = useRef<Set<number>>(new Set());
-	const [, forcePendingTick] = useState(0);
-	const bumpPendingTick = useCallback(() => forcePendingTick((n) => (n + 1) & 0xfff), []);
 
 	const flushPendingNotifies = useCallback(() => {
 		const queued = pendingNotifiesRef.current;
@@ -441,7 +440,6 @@ export function CleanFlipbookReader({
 		hiResRenderTaskRef.current = null;
 		hiResRequestedRef.current.clear();
 		hiResZoomFactorsRef.current.clear();
-		pendingHiResRef.current.clear();
 		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
 		hiResBlobUrlsRef.current.clear();
 		setHiResImages(new Map());
@@ -612,31 +610,12 @@ export function CleanFlipbookReader({
 					await nextFrame();
 				}
 
-				// Desktop: render remaining pages in background (existing behavior).
-				// Mobile: stop here — a separate effect handles windowed rendering
-				// around the current page to avoid CPU/memory pressure on phones.
-				if (!isMobile) {
-					for (let i = eagerCount + 1; i <= total; i++) {
-						if (cancelled) break;
-						while (isFlippingRef.current && !cancelled) {
-							await nextFrame();
-						}
-						await new Promise<void>((resolve) => scheduleIdle(resolve));
-						if (cancelled) break;
-						if (isFlippingRef.current) {
-							// A flip started while we were idle-waiting — back off one iteration.
-							i--;
-							continue;
-						}
-						const ok = await renderPage(i, false, false);
-						if (!ok && !cancelled) {
-							i--;
-							continue;
-						}
-						updateProgress(i);
-						await nextFrame();
-					}
-				}
+				// Both desktop and mobile now render lazily around the current
+				// page via the windowed-render effect below. The eager pass above
+				// just primes the first spread for immediate cover visibility.
+				// Whole-book progress no longer applies (pages render on demand),
+				// so mark complete to retire the slim top progress bar.
+				if (!cancelled) startTransition(() => setRenderProgress(100));
 			} catch (err) {
 				if (!cancelled) {
 					setLoadError("Gagal memuat PDF. Silakan coba lagi.");
@@ -667,20 +646,23 @@ export function CleanFlipbookReader({
 	const isMobileViewport =
 		containerSize.width > 0 && containerSize.width < MOBILE_BREAKPOINT;
 
-	// ── Mobile windowed render (P1 + P4) ──
+	// ── Windowed render (P1 + P4) ──
 	//
-	// On mobile we don't render all pages eagerly. Instead, this effect
-	// renders a window around `currentPage` whenever it changes. Pages
-	// outside the window have their blob URLs evicted to save memory.
+	// Neither desktop nor mobile render all pages eagerly. This effect renders
+	// a window around `currentPage` whenever it changes and evicts blob URLs
+	// outside the window to bound memory. Desktop uses a wider window than
+	// mobile (more RAM headroom); both reuse the same render + eviction path.
 	useEffect(() => {
-		if (!isMobileViewport) return;
 		const pdf = pdfRef.current;
 		const renderPage = renderPageRef.current;
 		if (!pdf || !renderPage) return;
 
 		let cancelled = false;
 
-		const halfWindow = Math.floor(MOBILE_RENDER_WINDOW / 2);
+		const window = isMobileViewport
+			? MOBILE_RENDER_WINDOW
+			: DESKTOP_RENDER_WINDOW;
+		const halfWindow = Math.floor(window / 2);
 		const startPage = Math.max(1, currentPage + 1 - halfWindow);
 		const endPage = Math.min(numPages, currentPage + 1 + halfWindow);
 
@@ -693,7 +675,7 @@ export function CleanFlipbookReader({
 					await nextFrame();
 				}
 				if (cancelled) break;
-				const ok = await renderPage(i, false, true);
+				const ok = await renderPage(i, false, isMobileViewport);
 				if (!ok && !cancelled) {
 					i--;
 					continue;
@@ -809,12 +791,10 @@ export function CleanFlipbookReader({
 		hiResRenderTaskRef.current = null;
 		hiResRequestedRef.current.clear();
 		hiResZoomFactorsRef.current.clear();
-		pendingHiResRef.current.clear();
 		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
 		hiResBlobUrlsRef.current.clear();
 		setHiResImages(new Map());
-		bumpPendingTick();
-	}, [bumpPendingTick]);
+	}, []);
 
 	// Re-render the given (1-indexed) pages at a zoom-aware scale and feed
 	// the resulting blob URLs to the zoom view. The new scale is computed as
@@ -883,9 +863,7 @@ export function CleanFlipbookReader({
 			if (todo.length === 0) return;
 			for (const p of todo) {
 				hiResRequestedRef.current.add(p);
-				pendingHiResRef.current.add(p);
 			}
-			bumpPendingTick();
 
 			// Cancel any in-flight hi-res render before starting the next batch.
 			hiResRenderTaskRef.current?.cancel();
@@ -971,14 +949,12 @@ export function CleanFlipbookReader({
 							err,
 						);
 					} finally {
-						pendingHiResRef.current.delete(pageNum);
 						hiResRequestedRef.current.delete(pageNum);
-						bumpPendingTick();
 					}
 				}
 			})();
 		},
-		[bumpPendingTick],
+		[],
 	);
 
 	// Clean up hi-res blobs when the overlay closes or the reader unmounts.
@@ -1002,10 +978,6 @@ export function CleanFlipbookReader({
 		setZoomStepIdx((i) => Math.max(i - 1, 0));
 	}, []);
 
-	// Snapshot of pending hi-res pages for child views to render a thin
-	// loading affordance. Read by FlipbookNormalView + FlipbookZoomView.
-	// Derived from `forcePendingTick` so React notices the Set mutation.
-	const pendingHiResPages = pendingHiResRef.current;
 
 	// Keyboard shortcuts
 	useEffect(() => {
@@ -1131,7 +1103,6 @@ export function CleanFlipbookReader({
 						onInlineZoomOut={inlineZoomOut}
 						onRequestHiRes={requestHiRes}
 						hiResImages={hiResImages}
-						pendingHiResPages={pendingHiResPages}
 						extraToolbarSlot={extraToolbarSlot}
 					/>
 				))}
@@ -1150,7 +1121,6 @@ export function CleanFlipbookReader({
 					pageAspectRatio={pageAspectRatio}
 					onRequestHiRes={requestHiRes}
 					hiResImages={hiResImages}
-					pendingHiResPages={pendingHiResPages}
 					onFlip={handleFlip}
 					onChangeState={handleChangeState}
 					onExitZoom={exitZoom}
