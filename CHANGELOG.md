@@ -25,6 +25,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Audit buku offline**: `docs/offline-books-findings.md`, `docs/superpowers/specs/offline-books-audit-{spec,report}.md`.
 
 ### Changed
+- **Footer kontak**: alamat satu baris; hapus nomor telepon; pertahankan email `sekretariat@ngesti-dharma.com`.
 - **Beranda Stitch** — visual refresh sesuai design system Stitch, fungsi & konten nyata dipertahankan:
   - Hero image: `Sunrise-NgestiDharma.webp` → `hero-pura-ngestidharma.avif` (R2 + preload `index.html`).
   - `HomePage.tsx` disederhanakan (~90 baris) menjadi orchestrator; query TanStack + lightbox tetap di page.
