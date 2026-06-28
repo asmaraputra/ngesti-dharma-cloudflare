@@ -123,21 +123,8 @@ function SiteFooter() {
 								</h3>
 								<div className="space-y-2 text-sm sm:text-base text-white/75">
 									<p className="leading-relaxed">
-										Dusun Sumberjo, Desa Jambewangi, Kec. Sempu
-									</p>
-									<p className="leading-relaxed">
-										Kabupaten Banyuwangi, Jawa Timur 68468
-									</p>
-									<p className="pt-2">
-										Telepon:{" "}
-										<a
-											href="https://wa.me/6281913956658"
-											target="_blank"
-											rel="noopener noreferrer"
-											className="hover:text-brand-accent transition-colors underline decoration-white/30 hover:decoration-brand-accent"
-										>
-											+62 819-1395-6658
-										</a>
+										Dusun Sumberjo, Desa Jambewangi, Kec. Sempu, Kabupaten
+										Banyuwangi, Jawa Timur 68468
 									</p>
 									<p>
 										Email:{" "}

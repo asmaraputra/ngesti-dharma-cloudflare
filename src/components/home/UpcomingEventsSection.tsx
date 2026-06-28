@@ -35,7 +35,7 @@ function EventCard({ event, index }: EventCardProps) {
 		<motion.div
 			{...fadeInProps}
 			transition={{ ...fadeInTransition, delay: index * 0.1 }}
-			className="flex h-full flex-col rounded-xl border border-brand-accent/20 bg-brand-surface p-5 shadow-soft transition-shadow duration-300 hover:shadow-elegant"
+			className="flex h-full flex-col rounded-lg border border-brand-surface-muted bg-brand-surface p-5 shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)] transition-shadow duration-300 hover:shadow-elegant"
 		>
 			<div className="flex items-start gap-4">
 				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg border border-brand-accent/15 border-l-2 border-l-brand-saffron bg-brand-surface-muted/80">
@@ -86,7 +86,8 @@ export function UpcomingEventsSection() {
 
 	return (
 		<section
-			className="border-y border-brand-accent/10 bg-brand-surface-muted/40 py-16 md:py-24"
+			id="events"
+			className="scroll-mt-20 bg-brand-background py-16 md:py-24"
 			aria-labelledby="events-heading"
 		>
 			<Container>

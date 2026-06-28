@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { scrollToTop } from '@/lib/smooth-scroll';
 
 export function FloatingScrollToTop() {
   const [isVisible, setIsVisible] = useState(false);
@@ -15,13 +16,6 @@ export function FloatingScrollToTop() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
-  };
-
   return (
     <AnimatePresence>
       {isVisible && (
@@ -33,7 +27,7 @@ export function FloatingScrollToTop() {
           className="fixed bottom-8 right-8 z-40"
         >
           <Button
-            onClick={scrollToTop}
+            onClick={() => scrollToTop()}
             size="icon"
             className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-lg hover:shadow-xl transition-shadow rounded-full min-h-touch min-w-touch"
             aria-label="Kembali ke atas"
