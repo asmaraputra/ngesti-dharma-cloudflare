@@ -87,7 +87,7 @@ export function UpcomingEventsSection() {
 	return (
 		<section
 			id="events"
-			className="scroll-mt-20 border-y border-brand-surface-muted bg-brand-background py-16 md:py-24"
+			className="scroll-mt-20 bg-brand-background py-16 md:py-24"
 			aria-labelledby="events-heading"
 		>
 			<Container>

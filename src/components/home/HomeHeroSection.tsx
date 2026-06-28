@@ -27,10 +27,16 @@ export function HomeHeroSection() {
 
 			<div className="relative z-10 mx-auto mt-12 max-w-4xl px-4 sm:px-6">
 				<PadmaOrnament className="mb-6" />
-				<h1 className="mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight drop-shadow-lg sm:text-5xl md:text-6xl lg:text-7xl">
+				<h1
+					className="mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
+					style={{ textShadow: '0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)' }}
+				>
 					Keheningan Dalam Dharma
 				</h1>
-				<p className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 drop-shadow-md sm:text-lg md:text-xl">
+				<p
+					className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 sm:text-lg md:text-xl"
+					style={{ textShadow: '0 1px 8px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.4)' }}
+				>
 					Menyatu dengan semesta, merawat keseimbangan batin. Sebuah tempat suci
 					untuk kontemplasi, persembahyangan, dan pemahaman spiritual yang mendalam.
 				</p>
