@@ -10,6 +10,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
+- **Beranda Stitch**: hero centered `min-h-[90vh]` + `hero-pura-ngestidharma.avif`; komponen `src/components/home/*` (Hero, Articles, Books, Gallery, Location); `HomeHeroPanelLegacy` fallback tidak dirender; section Tentang dihapus dari homepage.
 - **Error tracking (Layer #12)**: persistensi `error_logs` (D1) dari `POST /api/client-errors` + `app.onError`; retensi `pruneErrorLogs()` (>90 hari, cap 1000); admin API/UI `/admin/errors`; tests `worker/__tests__/errors.test.ts`; docs `ARCHITECTURE.md`.
 - **CodeGraphContext MCP**: entry ZCode `mcp.codegraphcontext`; docs `ARCHITECTURE.md` § CodeGraphContext; fix ladybugdb lock Error 33.
 - **`db:pull`** (`scripts/db-pull.mjs`): sinkronisasi production → lokal (D1 + R2 cover/PDF, opsi `--with-pages`).
