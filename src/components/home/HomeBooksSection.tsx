@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowRight, BookOpen } from "lucide-react";
 import { Container } from "@/components/Container";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { fadeUp, entranceTransition } from "@/lib/motion";
@@ -16,9 +17,16 @@ const STITCH_CARD_SHADOW =
 interface HomeBooksSectionProps {
 	books: DigitalBook[];
 	isLoading: boolean;
+	isError?: boolean;
+	onRetry?: () => void;
 }
 
-export function HomeBooksSection({ books, isLoading }: HomeBooksSectionProps) {
+export function HomeBooksSection({
+	books,
+	isLoading,
+	isError = false,
+	onRetry,
+}: HomeBooksSectionProps) {
 	return (
 		<section
 			className="bg-brand-surface-muted/55 py-16 md:py-24"
@@ -60,6 +68,28 @@ export function HomeBooksSection({ books, isLoading }: HomeBooksSectionProps) {
 						Array.from({ length: 4 }, (_, index) => (
 							<Skeleton key={index} className="aspect-[2/3] rounded-lg" />
 						))
+					) : isError ? (
+						<div className="col-span-full rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center">
+							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
+							<p className="text-brand-text-muted">
+								Gagal memuat buku. Periksa koneksi dan coba lagi.
+							</p>
+							{onRetry && (
+								<Button className="mt-5" onClick={onRetry}>
+									Coba Lagi
+								</Button>
+							)}
+						</div>
+					) : books.length === 0 ? (
+						<div className="col-span-full rounded-lg border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-12 text-center">
+							<BookOpen className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
+							<p className="text-brand-text-muted">
+								Belum ada buku digital. Koleksi akan tampil di sini.
+							</p>
+							<Button asChild variant="outline" className="mt-5">
+								<Link to="/buku">Lihat Pustaka</Link>
+							</Button>
+						</div>
 					) : (
 						books.map((book, index) => (
 							<motion.div

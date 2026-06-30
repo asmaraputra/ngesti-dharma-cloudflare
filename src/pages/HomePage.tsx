@@ -22,21 +22,36 @@ const HOME_ARTICLES_LIMIT = 4;
 export function HomePage() {
 	const [lightboxIndex, setLightboxIndex] = useState(-1);
 
-	const { data: articlesResponse, isPending: isArticlesLoading } = useQuery({
+	const {
+		data: articlesResponse,
+		isPending: isArticlesLoading,
+		isError: isArticlesError,
+		refetch: refetchArticles,
+	} = useQuery({
 		queryKey: queryKeys.articles.list({ limit: HOME_ARTICLES_LIMIT }),
 		queryFn: () =>
 			api<ArticleListResponse>(`/api/v1/articles?limit=${HOME_ARTICLES_LIMIT}`),
 		staleTime: 5 * 60 * 1000,
 	});
 
-	const { data: galleryPreview = [], isPending: isGalleryLoading } = useQuery({
+	const {
+		data: galleryPreview = [],
+		isPending: isGalleryLoading,
+		isError: isGalleryError,
+		refetch: refetchGallery,
+	} = useQuery({
 		queryKey: queryKeys.gallery.list({ limit: 8, random: true }),
 		queryFn: () => api<GalleryImage[]>("/api/v1/gallery?random=1&limit=7"),
 		staleTime: 10 * 60 * 1000,
 		refetchOnWindowFocus: false,
 	});
 
-	const { data: booksResponse, isPending: isBooksLoading } = useQuery({
+	const {
+		data: booksResponse,
+		isPending: isBooksLoading,
+		isError: isBooksError,
+		refetch: refetchBooks,
+	} = useQuery({
 		queryKey: queryKeys.books.list({ page: 1, limit: 4 }),
 		queryFn: () => api<BookListResponse>("/api/v1/books?limit=4"),
 		staleTime: 5 * 60 * 1000,
@@ -59,7 +74,7 @@ export function HomePage() {
 	}, []);
 
 	return (
-		<div className="bg-brand-background font-sans">
+		<div className="font-sans">
 			<SEO
 				titleAbsolute="Pura Ngesti Dharma - Tempat Suci Spiritual"
 				canonical="/"
@@ -71,12 +86,21 @@ export function HomePage() {
 			<HomeArticlesSection
 				articles={articles}
 				isLoading={isArticlesLoading}
+				isError={isArticlesError}
+				onRetry={() => void refetchArticles()}
 				limit={HOME_ARTICLES_LIMIT}
 			/>
-			<HomeBooksSection books={homeBooks} isLoading={isBooksLoading} />
+			<HomeBooksSection
+				books={homeBooks}
+				isLoading={isBooksLoading}
+				isError={isBooksError}
+				onRetry={() => void refetchBooks()}
+			/>
 			<HomeGallerySection
 				images={galleryPreview}
 				isLoading={isGalleryLoading}
+				isError={isGalleryError}
+				onRetry={() => void refetchGallery()}
 				onImageClick={handleImageClick}
 			/>
 			<HomeLocationSection />

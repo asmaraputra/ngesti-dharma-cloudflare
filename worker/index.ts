@@ -13,6 +13,7 @@ import { aiRoutes } from "./routes/ai";
 import { categoryRoutes } from "./routes/categories";
 import { analyticsRoutes } from "./routes/analytics";
 import { bookRoutes } from "./routes/books";
+import { heroRoutes } from "./routes/hero";
 import { sitemapRoutes } from "./routes/sitemap";
 import { clientErrorRoutes, adminErrorRoutes } from "./routes/errors";
 import {
@@ -291,6 +292,7 @@ aiRoutes(v1);
 categoryRoutes(v1);
 analyticsRoutes(v1);
 bookRoutes(v1);
+heroRoutes(v1);
 adminErrorRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
@@ -306,6 +308,7 @@ aiRoutes(legacyApi);
 categoryRoutes(legacyApi);
 analyticsRoutes(legacyApi);
 bookRoutes(legacyApi);
+heroRoutes(legacyApi);
 adminErrorRoutes(legacyApi);
 
 // Mount legacy routes at /api prefix

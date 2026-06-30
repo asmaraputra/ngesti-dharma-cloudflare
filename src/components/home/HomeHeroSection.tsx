@@ -1,41 +1,99 @@
-import { OptimizedImage } from "@/components/OptimizedImage";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { PadmaOrnament } from "@/components/home/PadmaOrnament";
 import { HERO_IMAGE_URL } from "@/components/home/constants";
+import { api } from "@/lib/api-client";
+import { normalizeImageUrl } from "@/lib/image-transform";
+import { queryKeys } from "@/lib/query-keys";
 import { scrollToElementId } from "@/lib/smooth-scroll";
 
+const INTERVAL_MS = 5000;
+const FADE_MS = 1000;
+
+interface HeroBackgroundSlide {
+	src: string;
+	alt: string;
+}
+
+const FALLBACK_SLIDES: HeroBackgroundSlide[] = [
+	{
+		src: HERO_IMAGE_URL,
+		alt: "Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi",
+	},
+];
+
 export function HomeHeroSection() {
+	const { data } = useQuery({
+		queryKey: queryKeys.hero.backgrounds,
+		queryFn: () => api<HeroBackgroundSlide[]>("/api/v1/hero-backgrounds"),
+		staleTime: 5 * 60 * 1000,
+	});
+
+	const slides = useMemo(
+		() => (data?.length ? data : FALLBACK_SLIDES),
+		[data],
+	);
+	const slideKey = slides.map((slide) => slide.src).join("|");
+	const slideCount = slides.length;
+	const [index, setIndex] = useState(0);
+
+	useEffect(() => {
+		setIndex(0);
+	}, [slideKey]);
+
+	useEffect(() => {
+		if (slideCount <= 1) return;
+
+		const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+		if (motionQuery.matches) return;
+
+		const timer = window.setInterval(
+			() => setIndex((current) => (current + 1) % slideCount),
+			INTERVAL_MS,
+		);
+
+		return () => window.clearInterval(timer);
+	}, [slideCount, slideKey]);
+
 	return (
 		<section
 			id="hero"
-			className="relative flex min-h-[90vh] items-center justify-center overflow-hidden pt-20 text-center text-white"
+			className="relative -mt-20 flex min-h-[100dvh] items-center justify-center overflow-hidden pt-20 text-center text-white"
 			aria-label="Hero section"
 		>
-			<div className="absolute inset-0 z-0">
-				<OptimizedImage
-					src={HERO_IMAGE_URL}
-					alt="Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi"
-					priority={true}
-					className="absolute inset-0 h-full w-full"
-					objectFit="cover"
-					sizes="100vw"
-					width={1920}
-					height={1080}
-				/>
+			<div className="absolute -top-px left-0 right-0 bottom-0 z-0" aria-hidden="true">
+				{slides.map((slide, slideIndex) => (
+					<img
+						key={slide.src}
+						src={normalizeImageUrl(slide.src)}
+						alt=""
+						loading="eager"
+						decoding="async"
+						{...(slideIndex === 0 ? { fetchpriority: "high" } : {})}
+						className={`absolute -top-px left-0 right-0 h-[calc(100%+2px)] w-full object-cover transition-opacity ease-in-out ${
+							slideIndex === index ? "opacity-100" : "opacity-0"
+						}`}
+						style={{ transitionDuration: `${FADE_MS}ms` }}
+					/>
+				))}
 				<div className="absolute inset-0 bg-gradient-to-b from-brand-deep/40 via-transparent to-brand-background" />
 			</div>
 
-			<div className="relative z-10 mx-auto mt-12 max-w-4xl px-4 sm:px-6">
-				<PadmaOrnament className="mb-6" />
+			<div className="relative z-10 mx-auto mt-8 max-w-4xl px-4 sm:px-6">
 				<h1
 					className="mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
-					style={{ textShadow: '0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)' }}
+					style={{
+						textShadow:
+							"0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)",
+					}}
 				>
 					Keheningan Dalam Dharma
 				</h1>
 				<p
 					className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 sm:text-lg md:text-xl"
-					style={{ textShadow: '0 1px 8px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.4)' }}
+					style={{
+						textShadow: "0 1px 8px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.4)",
+					}}
 				>
 					Menyatu dengan semesta, merawat keseimbangan batin. Sebuah tempat suci
 					untuk kontemplasi, persembahyangan, dan pemahaman spiritual yang mendalam.

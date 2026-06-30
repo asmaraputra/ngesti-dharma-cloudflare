@@ -33,28 +33,7 @@
 		--chart-5: 27 87% 67%;
 		--radius: 0.5rem;
 	}
-	.dark {
-		/* Dark theme can be defined later if needed */
-		--background: 0 0% 13%;
-		--foreground: 60 33% 96%;
-		--primary: 45 68% 52%;
-		--primary-foreground: 0 0% 13%;
-		--muted: 0 0% 14.9%;
-		--muted-foreground: 0 0% 63.9%;
-		--border: 0 0% 14.9%;
-		--ring: 45 68% 52%;
-		--card: 0 0% 13%;
-		--card-foreground: 60 33% 96%;
-		--popover: 0 0% 13%;
-		--popover-foreground: 60 33% 96%;
-		--secondary: 0 0% 14.9%;
-		--secondary-foreground: 0 0% 98%;
-		--accent: 0 0% 14.9%;
-		--accent-foreground: 0 0% 98%;
-		--destructive: 0 62.8% 30.6%;
-		--destructive-foreground: 0 0% 98%;
-		--input: 0 0% 14.9%;
-	}
+
 	* {
 		border-color: hsl(var(--border));
 	}

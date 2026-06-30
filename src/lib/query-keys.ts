@@ -31,6 +31,9 @@ export const queryKeys = {
 	analytics: {
 		overview: ["analytics", "overview"] as const,
 	},
+	hero: {
+		backgrounds: ["hero", "backgrounds"] as const,
+	},
 	errorLogs: {
 		all: ["error-logs"] as const,
 		list: (params: {

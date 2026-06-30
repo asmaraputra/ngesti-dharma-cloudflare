@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { AlertCircle, ArrowRight, BookOpen, FileText } from "lucide-react";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,8 @@ const STITCH_CARD_SHADOW =
 interface HomeArticlesSectionProps {
 	articles: Article[];
 	isLoading: boolean;
+	isError?: boolean;
+	onRetry?: () => void;
 	limit?: number;
 }
 
@@ -48,6 +50,8 @@ function ArticleCardSkeleton() {
 export function HomeArticlesSection({
 	articles,
 	isLoading,
+	isError = false,
+	onRetry,
 	limit = 4,
 }: HomeArticlesSectionProps) {
 	return (
@@ -79,6 +83,28 @@ export function HomeArticlesSection({
 						Array.from({ length: limit }, (_, index) => (
 							<ArticleCardSkeleton key={index} />
 						))
+					) : isError ? (
+						<div className="col-span-full rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center">
+							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
+							<p className="text-brand-text-muted">
+								Gagal memuat artikel. Periksa koneksi dan coba lagi.
+							</p>
+							{onRetry && (
+								<Button className="mt-5" onClick={onRetry}>
+									Coba Lagi
+								</Button>
+							)}
+						</div>
+					) : articles.length === 0 ? (
+						<div className="col-span-full rounded-lg border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-12 text-center">
+							<FileText className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
+							<p className="text-brand-text-muted">
+								Belum ada artikel. Kunjungi blog untuk konten terbaru.
+							</p>
+							<Button asChild variant="outline" className="mt-5">
+								<Link to="/blog">Lihat Blog</Link>
+							</Button>
+						</div>
 					) : (
 						articles.map((article, index) => (
 							<motion.div

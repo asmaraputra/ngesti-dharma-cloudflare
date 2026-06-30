@@ -57,7 +57,7 @@ ngesti-dharma-cloudflare/
 
 │   │   # Top-level shared components:
 │   │   # Container, RootLayout, SiteHeader, SiteFooter, OptimizedImage,
-│   │   # SectionHeading, OrnamentalDivider, SEO, JsonLd, ThemeToggle,
+│   │   # SectionHeading, OrnamentalDivider, SEO, JsonLd,
 │   │   # ErrorBoundary, ErrorFallback, ProtectedRoute, OfflineBanner, etc.
 │   ├── pages/
 │   │   ├── HomePage.tsx
@@ -72,7 +72,6 @@ ngesti-dharma-cloudflare/
 │   ├── hooks/
 │   │   ├── use-mobile.tsx
 │   │   ├── use-online.ts
-│   │   ├── use-theme.ts
 │   │   ├── use-offline-book.ts
 │   │   ├── use-offline-book-freshness.ts
 │   │   └── use-cached-book-slugs.ts

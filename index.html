@@ -34,16 +34,11 @@
     <link rel="preconnect" href="https://img.ngesti-dharma.com" crossorigin />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
 
-    <!-- Preload hero image for faster LCP. Match the URL the homepage actually
-         renders — Cloudflare Image Transform output served via the worker so
-         we get cf-cache-status: HIT after the first visitor. The transform
-         negotiates AVIF/WebP/JPEG via the Accept header. -->
+    <!-- Preload first hero slide for LCP — served directly from /body/hero-bgn/ -->
     <link
       rel="preload"
       as="image"
-      href="https://ngesti-dharma.com/cdn-cgi/image/w=1920,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif"
-      imagesrcset="https://ngesti-dharma.com/cdn-cgi/image/w=320,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif 320w, https://ngesti-dharma.com/cdn-cgi/image/w=640,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif 640w, https://ngesti-dharma.com/cdn-cgi/image/w=768,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif 768w, https://ngesti-dharma.com/cdn-cgi/image/w=1024,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif 1024w, https://ngesti-dharma.com/cdn-cgi/image/w=1280,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif 1280w, https://ngesti-dharma.com/cdn-cgi/image/w=1920,q=80,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-pura-ngestidharma.avif 1920w"
-      imagesizes="100vw"
+      href="https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif"
       fetchpriority="high"
     />
 

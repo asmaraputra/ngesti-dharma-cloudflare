@@ -49,7 +49,7 @@ Single source of truth for brand identity, design tokens, information architectu
 | `--card` | `0 0% 100%` | Card background |
 | `--destructive` | `0 84.2% 60.2%` | Error/destructive |
 
-**Dark mode**: `.dark` variables defined but `ThemeProvider` is locked to `light` (`defaultTheme="light"`, `enableColorScheme={false}`).
+**Dark mode**: tidak dipakai — situs light-only (variabel `.dark` dan `ThemeToggle` dihapus).
 
 ### Typography
 
@@ -210,17 +210,17 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
   - `variant="ornate"`: Full lotus mandala (32x32 viewBox) with outer 8 petals, inner diamond ring, centre circle
   - `variant="simple"`: Diamond + line pattern
 
-### B. Hero Sunrise
+### B. Hero (Homepage)
 
-- Homepage hero: `Sunrise-NgestiDharma.webp` from R2
-- Preloaded with `fetchpriority="high"` via Vite preload tag
-- Responsive srcset via Cloudflare Image Transformations
-- Hero text: `font-display`, `text-7xl/8xl/9xl`, motion fade-in-up
+- Background: slideshow dari `GET /api/v1/hero-backgrounds` (R2 `body/hero-bgn/`); crossfade 5 detik via `<img loading="eager">` + opacity
+- Fallback: `HERO_IMAGE_URL` di `src/components/home/constants.ts` (`hero-pura-ngestidharma.avif`)
+- Layout: `min-h-[100dvh]`, full-bleed, header transparan di `/` sampai scroll
+- Konten: headline `font-display` `text-4xl..lg:text-7xl`, tanpa ornamen Padma (headline lebih atas)
 - Tagline voice: puitis, formal Indonesian
 
 ### C. Masonry Gallery Grid
 
-- Custom 12-column grid with 7 asymmetric tile positions (`HOME_GALLERY_MASONRY` in `HomePage.tsx`)
+- Custom 12-column grid with 7 asymmetric tile positions (`HOME_GALLERY_MASONRY` in `HomeGallerySection.tsx`)
 - Click -> lazy-loaded `HomeLightbox`
 - Pattern is dynamic and non-generic — preserve
 
@@ -249,6 +249,7 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 
 - Default: `text-4xl md:text-5xl font-display text-brand-text mb-3 tracking-tight leading-[1.06]`
 - Padma ornament auto-appended when `decorated=true`
+- **Eyebrow restraint (homepage)**: maks ~1 Padma per 3 section — Gallery & Location pakai `decorated={false}`; Pustaka Digital pakai heading kiri custom (tanpa `SectionHeading`)
 
 ---
 
@@ -383,12 +384,12 @@ Issues identified during Section 11.B audit. Issues marked **[RESOLVED]** were f
 | 1 | Token conflict: shadcn `primary` (gold `45 68% 52%`) vs Tailwind `brand-primary` (maroon `#780000`) — two different "primary" systems | High | `tailwind.config.js`, `src/index.css` |
 | ~~2~~ | ~~`index.html` title uses hyphen (`-`), `seo-config.ts` TITLE_SUFFIX uses em-dash (`—`) — inconsistent~~ **[RESOLVED]** | ~~Medium~~ | `index.html`, `src/lib/seo-config.ts` |
 | ~~3~~ | ~~AboutPage uses `text-gray-700` / `text-gray-200` instead of `brand-text-muted` / brand tokens~~ **[RESOLVED]** | ~~Medium~~ | `src/pages/AboutPage.tsx` |
-| 4 | Button default variant (`bg-primary`) and Card default (`rounded-xl`) not aligned with brand — requires manual override on every usage | Medium | `src/components/ui/button.tsx`, `src/components/ui/card.tsx` |
+| ~~4~~ | ~~Button default variant (`bg-primary`) and Card default (`rounded-xl`) not aligned with brand~~ **[RESOLVED]** — `button.tsx` pakai `bg-brand-accent`; `card.tsx` default `rounded-lg` | ~~Medium~~ | `src/components/ui/button.tsx`, `src/components/ui/card.tsx` |
 | ~~5~~ | ~~Section spacing inconsistent: `py-20 md:py-28`, `py-16 sm:py-20 md:py-28`, `py-20 sm:py-28 md:py-40 lg:py-48` — no standard token~~ **[RESOLVED]** — Standardized ke 3-tier: hero `py-20 md:py-32`, standard `py-16 md:py-24`, compact `py-12 md:py-16` | ~~Low~~ | All pages |
-| 6 | Dark mode half-baked: CSS variables defined, ThemeToggle exists, but ThemeProvider locked to light | Low | `src/main.tsx`, `src/index.css` |
+| ~~6~~ | ~~Dark mode half-baked~~ **[RESOLVED]** — light-only; hapus `ThemeProvider`, `ThemeToggle`, `.dark` vars | ~~Low~~ | `src/main.tsx`, `src/index.css` |
 | ~~7~~ | ~~Footer Google Maps URL `https://maps.app.goo.gl/YqKqH9JvJvVzJvJv7` looks like placeholder (repetitive `JvJvJv`)~~ **[RESOLVED]** — URL diperbaiki ke `https://maps.app.goo.gl/1EJ7Ut9sCFP8bN2YA` | ~~Medium~~ | `src/components/SiteFooter.tsx`, `src/pages/HomePage.tsx` |
 | ~~8~~ | ~~No "Buku" section on homepage — gap in conversion path from home to books~~ **[RESOLVED]** — "Pustaka Digital" section ditambahkan ke HomePage | ~~Low~~ | `src/pages/HomePage.tsx` |
-| 9 | 45 shadcn/ui components installed — many likely unused (resizable, calendar, command, etc.) | Low | `src/components/ui/` |
+| ~~9~~ | ~~45 shadcn/ui components installed — many unused~~ **[RESOLVED]** — 28 komponen tidak terpakai dihapus; 18 tersisa | ~~Low~~ | `src/components/ui/` |
 | ~~10~~ | ~~Admin pages used `stone-*` / `bg-stone-100` instead of brand tokens; no `<Container>`~~ **[RESOLVED]** — admin audit: `bg-brand-background`, brand text tokens, `<Container>` on 6 halaman + `MobilePreview` | ~~Medium~~ | `src/pages/admin/*`, `src/components/admin/MobilePreview.tsx` |
 
 ---

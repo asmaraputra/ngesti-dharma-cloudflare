@@ -36,7 +36,7 @@ export function HomeLocationSection() {
 					transition={fadeInTransition}
 					className="mb-12 text-center"
 				>
-					<SectionHeading id="location-heading" center>
+					<SectionHeading id="location-heading" center decorated={false}>
 						Lokasi & Kunjungan
 					</SectionHeading>
 					<p className="mx-auto max-w-2xl text-lg text-brand-text-muted">

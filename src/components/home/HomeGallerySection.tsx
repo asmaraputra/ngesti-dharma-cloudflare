@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Camera } from "lucide-react";
+import { AlertCircle, Camera, Images } from "lucide-react";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
@@ -30,12 +30,16 @@ const HOME_GALLERY_MASONRY = [
 interface HomeGallerySectionProps {
 	images: GalleryImage[];
 	isLoading: boolean;
+	isError?: boolean;
+	onRetry?: () => void;
 	onImageClick: (index: number) => void;
 }
 
 export function HomeGallerySection({
 	images,
 	isLoading,
+	isError = false,
+	onRetry,
 	onImageClick,
 }: HomeGallerySectionProps) {
 	const masonryTiles = useMemo(() => buildHomeMasonryTiles(images), [images]);
@@ -51,7 +55,7 @@ export function HomeGallerySection({
 					transition={fadeInTransition}
 					className="mb-10 text-center"
 				>
-					<SectionHeading id="gallery-heading" center>
+					<SectionHeading id="gallery-heading" center decorated={false}>
 						Galeri Kegiatan
 					</SectionHeading>
 					<p className="mx-auto mt-4 max-w-2xl text-lg text-brand-text-muted">
@@ -60,7 +64,29 @@ export function HomeGallerySection({
 				</motion.div>
 
 				<div aria-busy={isLoading} aria-live="polite">
-					{isLoading ? (
+					{isError ? (
+						<div className="rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center">
+							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
+							<p className="text-brand-text-muted">
+								Gagal memuat galeri. Periksa koneksi dan coba lagi.
+							</p>
+							{onRetry && (
+								<Button className="mt-5" onClick={onRetry}>
+									Coba Lagi
+								</Button>
+							)}
+						</div>
+					) : !isLoading && images.length === 0 ? (
+						<div className="rounded-lg border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-12 text-center">
+							<Images className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
+							<p className="text-brand-text-muted">
+								Belum ada foto galeri. Momen kegiatan pura akan tampil di sini.
+							</p>
+							<Button asChild variant="outline" className="mt-5">
+								<Link to="/gallery">Lihat Galeri</Link>
+							</Button>
+						</div>
+					) : isLoading ? (
 						<div className="grid grid-cols-2 gap-3 md:grid-flow-dense md:grid-cols-12 md:gap-4 md:[grid-auto-rows:90px]">
 							{HOME_GALLERY_MASONRY.map((layout, index) => (
 								<div
