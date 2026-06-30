@@ -1,5 +1,4 @@
 import { useMemo, useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import {
@@ -10,11 +9,7 @@ import {
 	CarouselPrevious,
 	type CarouselApi,
 } from "@/components/ui/carousel";
-import { fadeUp, entranceTransition } from "@/lib/motion";
 import { getUpcomingHolyDays, type HolyDay } from "@/lib/holy-days";
-
-const fadeInTransition = entranceTransition;
-const fadeInProps = fadeUp;
 
 function formatEventDate(date: Date) {
 	const day = date.getDate();
@@ -25,18 +20,13 @@ function formatEventDate(date: Date) {
 
 interface EventCardProps {
 	event: HolyDay;
-	index: number;
 }
 
-function EventCard({ event, index }: EventCardProps) {
+function EventCard({ event }: EventCardProps) {
 	const { day, month, year } = formatEventDate(event.date);
 
 	return (
-		<motion.div
-			{...fadeInProps}
-			transition={{ ...fadeInTransition, delay: index * 0.1 }}
-			className="flex h-full flex-col rounded-lg border border-brand-surface-muted bg-brand-surface p-5 shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)] transition-shadow duration-300 hover:shadow-elegant"
-		>
+		<div className="flex h-full min-h-[7.5rem] flex-col rounded-lg border border-brand-surface-muted bg-brand-surface p-5 shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)] transition-shadow duration-300 hover:shadow-elegant">
 			<div className="flex items-start gap-4">
 				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg border border-brand-accent/15 border-l-2 border-l-brand-saffron bg-brand-surface-muted/80">
 					<span className="text-2xl font-bold leading-none text-brand-text">{day}</span>
@@ -53,14 +43,14 @@ function EventCard({ event, index }: EventCardProps) {
 					</p>
 				</div>
 			</div>
-		</motion.div>
+		</div>
 	);
 }
 
 export function UpcomingEventsSection() {
 	const [api, setApi] = useState<CarouselApi>();
 	const [current, setCurrent] = useState(0);
-	const [count, setCount] = useState(0);
+	const [count, setCount] = useState(1);
 
 	const upcomingEvents = useMemo(() => getUpcomingHolyDays(12), []);
 
@@ -91,41 +81,43 @@ export function UpcomingEventsSection() {
 			aria-labelledby="events-heading"
 		>
 			<Container>
-				<motion.div
-					{...fadeInProps}
-					transition={fadeInTransition}
-					className="mb-10 md:mb-12"
-				>
+				<div className="mb-10 md:mb-12">
 					<SectionHeading id="events-heading" as="h2" center>
 						Agenda & Upacara Terdekat
 					</SectionHeading>
-				</motion.div>
+				</div>
 
-				<Carousel
-					setApi={setApi}
-					opts={{
-						align: "start",
-						loop: false,
-						containScroll: "trimSnaps",
-					}}
-					className="w-full"
+				<div className="min-h-[9.5rem]">
+					<Carousel
+						setApi={setApi}
+						opts={{
+							align: "start",
+							loop: false,
+							containScroll: "trimSnaps",
+						}}
+						className="w-full"
+					>
+						<CarouselContent>
+							{upcomingEvents.map((event) => (
+								<CarouselItem
+									key={`${event.name}-${event.date.toISOString()}`}
+									className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3"
+								>
+									<EventCard event={event} />
+								</CarouselItem>
+							))}
+						</CarouselContent>
+						<CarouselPrevious className="hidden border-brand-accent/30 bg-brand-surface text-brand-text hover:bg-brand-surface-muted md:flex -left-4 lg:-left-12" />
+						<CarouselNext className="hidden border-brand-accent/30 bg-brand-surface text-brand-text hover:bg-brand-surface-muted md:flex -right-4 lg:-right-12" />
+					</Carousel>
+				</div>
+
+				<div
+					className="mt-6 flex min-h-10 justify-center"
+					aria-live="polite"
+					aria-hidden={count <= 1}
 				>
-					<CarouselContent className="-ml-4">
-						{upcomingEvents.map((event, index) => (
-							<CarouselItem
-								key={`${event.name}-${event.date.toISOString()}`}
-								className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3"
-							>
-								<EventCard event={event} index={index} />
-							</CarouselItem>
-						))}
-					</CarouselContent>
-					<CarouselPrevious className="hidden border-brand-accent/30 bg-brand-surface text-brand-text hover:bg-brand-surface-muted md:flex -left-4 lg:-left-12" />
-					<CarouselNext className="hidden border-brand-accent/30 bg-brand-surface text-brand-text hover:bg-brand-surface-muted md:flex -right-4 lg:-right-12" />
-				</Carousel>
-
-				{count > 1 && (
-					<div className="mt-6 flex justify-center" aria-live="polite">
+					{count > 1 && (
 						<div
 							className="flex w-full max-w-xs items-center gap-1.5 sm:max-w-sm"
 							role="tablist"
@@ -155,8 +147,8 @@ export function UpcomingEventsSection() {
 								);
 							})}
 						</div>
-					</div>
-				)}
+					)}
+				</div>
 			</Container>
 		</section>
 	);

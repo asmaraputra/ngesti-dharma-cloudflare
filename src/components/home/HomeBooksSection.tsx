@@ -109,6 +109,10 @@ export function HomeBooksSection({
 											alt={book.title}
 											className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
 											objectFit="cover"
+											width={400}
+											height={600}
+											sizes="(max-width: 768px) 45vw, 25vw"
+											quality={75}
 											priority={false}
 										/>
 										<div className="absolute inset-0 bg-black/10 transition-colors duration-300 group-hover:bg-transparent" />

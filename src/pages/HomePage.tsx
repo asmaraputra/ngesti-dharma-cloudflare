@@ -7,17 +7,43 @@ import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { HomeHeroSection } from "@/components/home/HomeHeroSection";
 import { UpcomingEventsSection } from "@/components/home/UpcomingEventsSection";
-import { HomeArticlesSection } from "@/components/home/HomeArticlesSection";
-import { HomeBooksSection } from "@/components/home/HomeBooksSection";
-import { HomeGallerySection } from "@/components/home/HomeGallerySection";
 import { buildGalleryLightboxSlides } from "@/components/home/home-gallery-utils";
-import { HomeLocationSection } from "@/components/home/HomeLocationSection";
 
 import type { ArticleListResponse, GalleryImage, BookListResponse } from "@shared/types";
 
+const HomeArticlesSection = lazy(() =>
+	import("@/components/home/HomeArticlesSection").then((m) => ({
+		default: m.HomeArticlesSection,
+	})),
+);
+const HomeBooksSection = lazy(() =>
+	import("@/components/home/HomeBooksSection").then((m) => ({
+		default: m.HomeBooksSection,
+	})),
+);
+const HomeGallerySection = lazy(() =>
+	import("@/components/home/HomeGallerySection").then((m) => ({
+		default: m.HomeGallerySection,
+	})),
+);
+const HomeLocationSection = lazy(() =>
+	import("@/components/home/HomeLocationSection").then((m) => ({
+		default: m.HomeLocationSection,
+	})),
+);
 const HomeLightbox = lazy(() => import("@/components/home/HomeLightbox"));
 
 const HOME_ARTICLES_LIMIT = 4;
+
+function BelowFoldFallback({ minHeight = "24rem" }: { minHeight?: string }) {
+	return (
+		<div
+			className="w-full"
+			style={{ minHeight }}
+			aria-hidden="true"
+		/>
+	);
+}
 
 export function HomePage() {
 	const [lightboxIndex, setLightboxIndex] = useState(-1);
@@ -83,27 +109,35 @@ export function HomePage() {
 
 			<HomeHeroSection />
 			<UpcomingEventsSection />
-			<HomeArticlesSection
-				articles={articles}
-				isLoading={isArticlesLoading}
-				isError={isArticlesError}
-				onRetry={() => void refetchArticles()}
-				limit={HOME_ARTICLES_LIMIT}
-			/>
-			<HomeBooksSection
-				books={homeBooks}
-				isLoading={isBooksLoading}
-				isError={isBooksError}
-				onRetry={() => void refetchBooks()}
-			/>
-			<HomeGallerySection
-				images={galleryPreview}
-				isLoading={isGalleryLoading}
-				isError={isGalleryError}
-				onRetry={() => void refetchGallery()}
-				onImageClick={handleImageClick}
-			/>
-			<HomeLocationSection />
+			<Suspense fallback={<BelowFoldFallback minHeight="28rem" />}>
+				<HomeArticlesSection
+					articles={articles}
+					isLoading={isArticlesLoading}
+					isError={isArticlesError}
+					onRetry={() => void refetchArticles()}
+					limit={HOME_ARTICLES_LIMIT}
+				/>
+			</Suspense>
+			<Suspense fallback={<BelowFoldFallback minHeight="32rem" />}>
+				<HomeBooksSection
+					books={homeBooks}
+					isLoading={isBooksLoading}
+					isError={isBooksError}
+					onRetry={() => void refetchBooks()}
+				/>
+			</Suspense>
+			<Suspense fallback={<BelowFoldFallback minHeight="28rem" />}>
+				<HomeGallerySection
+					images={galleryPreview}
+					isLoading={isGalleryLoading}
+					isError={isGalleryError}
+					onRetry={() => void refetchGallery()}
+					onImageClick={handleImageClick}
+				/>
+			</Suspense>
+			<Suspense fallback={<BelowFoldFallback minHeight="24rem" />}>
+				<HomeLocationSection />
+			</Suspense>
 
 			<Suspense fallback={null}>
 				<HomeLightbox

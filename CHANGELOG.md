@@ -10,6 +10,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Changed
+- **Perf (PSI 90+):** beranda eager-load (`main.tsx`); hero `placeholderData` + lazy slide 2+; font subset `display=optional`; carousel tanpa framer-motion + reserved height; section bawah fold lazy; cover buku via `cdn-cgi`; endpoint `POST /api/v1/analytics/web-vitals` (204).
 - **UI/UX audit (plan.md)**: `Card` default `rounded-lg`; hero `min-h-[100dvh]`; Padma hero dihapus (headline naik); Padma section dikurangi (Gallery + Location `decorated={false}`); empty/error + retry di section beranda (artikel, buku, galeri); dark mode dihapus (`ThemeProvider`, `ThemeToggle`, `.dark` vars, dep `next-themes`); 28 komponen shadcn/ui tidak terpakai dihapus.
 
 ### Fixed

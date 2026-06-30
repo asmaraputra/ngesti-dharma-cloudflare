@@ -16,8 +16,9 @@ import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { PageLoader } from '@/components/PageLoader';
 import '@/index.css'
 
+import { HomePage } from '@/pages/HomePage';
+
 // Lazy load page components
-const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })));
 const BlogPage = lazy(() => import('@/pages/BlogPage').then(m => ({ default: m.BlogPage })));
 const ArticlePage = lazy(() => import('@/pages/ArticlePage').then(m => ({ default: m.ArticlePage })));
 const GalleryPage = lazy(() => import('@/pages/GalleryPage').then(m => ({ default: m.GalleryPage })));
@@ -46,7 +47,7 @@ const router = createBrowserRouter([
       // Public routes
       {
         path: "/",
-        element: <Suspense fallback={<PageLoader />}><HomePage /></Suspense>,
+        element: <HomePage />,
       },
       {
         path: "/blog",

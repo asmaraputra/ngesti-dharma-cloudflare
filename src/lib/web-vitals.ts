@@ -122,7 +122,7 @@ async function sendToAnalytics(metrics: WebVitalsMetric[]): Promise<void> {
       keepalive: true,
     });
 
-    if (!response.ok) {
+    if (!response.ok && import.meta.env.DEV) {
       console.warn('Failed to send Web Vitals metrics:', response.statusText);
     }
   } catch (error) {

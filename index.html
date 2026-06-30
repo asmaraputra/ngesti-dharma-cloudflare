@@ -42,22 +42,22 @@
       fetchpriority="high"
     />
 
-    <!-- Google Fonts - non-blocking with display=swap -->
+    <!-- Google Fonts — subset weights, display=optional prevents CLS from font swap -->
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=optional"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=optional"
       media="print"
       onload="this.media = 'all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=optional"
       />
     </noscript>
     <!-- Critical styles inlined to eliminate the render-blocking index.css request
@@ -80,6 +80,8 @@
         -webkit-font-smoothing:antialiased;
       }
       #root{min-height:100vh;}
+      /* Metric-matched fallbacks — prevents hero heading reflow before optional fonts load */
+      .font-display{font-family:Georgia,'Palatino Linotype','Times New Roman',serif}
     </style>
   </head>
   <body>

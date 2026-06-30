@@ -71,6 +71,9 @@ export function isTransformableUrl(src: string): boolean {
 	// Check for local paths that map to R2 / Worker
 	if (WORKER_BACKED_PREFIXES.some((p) => src.startsWith(p))) return true;
 
+	// Book cover API — served by Worker, transformable via cdn-cgi
+	if (/\/books\/[^/]+\/cover/.test(src)) return true;
+
 	return false;
 }
 
@@ -123,6 +126,11 @@ export function normalizeImageUrl(src: string): string {
 
 	// Local paths like /body/... or /uploads/... - serve via worker on apex
 	if (WORKER_BACKED_PREFIXES.some((p) => src.startsWith(p))) {
+		return `${IMAGE_TRANSFORM_HOST}${src}`;
+	}
+
+	// Book cover API paths — resolve to apex domain for cdn-cgi transforms
+	if (src.startsWith("/api/v1/books/") && src.endsWith("/cover")) {
 		return `${IMAGE_TRANSFORM_HOST}${src}`;
 	}
 

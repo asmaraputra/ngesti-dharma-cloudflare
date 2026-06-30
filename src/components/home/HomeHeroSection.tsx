@@ -27,6 +27,7 @@ export function HomeHeroSection() {
 		queryKey: queryKeys.hero.backgrounds,
 		queryFn: () => api<HeroBackgroundSlide[]>("/api/v1/hero-backgrounds"),
 		staleTime: 5 * 60 * 1000,
+		placeholderData: FALLBACK_SLIDES,
 	});
 
 	const slides = useMemo(
@@ -67,7 +68,9 @@ export function HomeHeroSection() {
 						key={slide.src}
 						src={normalizeImageUrl(slide.src)}
 						alt=""
-						loading="eager"
+						width={1920}
+						height={1080}
+						loading={slideIndex === 0 ? "eager" : "lazy"}
 						decoding="async"
 						{...(slideIndex === 0 ? { fetchpriority: "high" } : {})}
 						className={`absolute -top-px left-0 right-0 h-[calc(100%+2px)] w-full object-cover transition-opacity ease-in-out ${
