@@ -60,6 +60,9 @@ export function isTransformableUrl(src: string): boolean {
 	// Skip SVGs - they don't benefit from raster transforms
 	if (src.toLowerCase().endsWith(".svg")) return false;
 
+	// ponytail: cdn-cgi/image returns 415 for AVIF sources on our zone — serve raw
+	if (src.toLowerCase().endsWith(".avif")) return false;
+
 	// Skip data URLs
 	if (src.startsWith("data:")) return false;
 

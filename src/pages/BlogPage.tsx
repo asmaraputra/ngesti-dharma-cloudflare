@@ -268,7 +268,7 @@ export function BlogPage() {
 							variants={itemVariants}
 							className="bg-brand-surface rounded-xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-brand-accent/15 border-l-4 border-l-brand-saffron"
 									>
-										<div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-8 items-center">
+										<div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-10 lg:gap-12 items-center">
 											<div className="md:col-span-7 relative overflow-hidden rounded-xl sm:rounded-2xl aspect-video md:aspect-[16/9] h-full">
 												<Link to={`/blog/${featuredArticle.slug}`}>
 													<OptimizedImage

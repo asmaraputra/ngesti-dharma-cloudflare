@@ -9,7 +9,7 @@ describe("image-transform cover", () => {
 	it("includes width and height for fit=cover", () => {
 		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
 		const url = getTransformUrl(
-			"https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+			"https://ngesti-dharma.com/body/hero-image3.jpg",
 			{ width: 768, height: 432, fit: "cover", quality: 75 },
 		);
 		expect(url).toContain("w=768");
@@ -30,10 +30,22 @@ describe("image-transform cover", () => {
 	it("scales cover height per srcset width", () => {
 		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
 		const srcSet = generateSrcSet(
-			"https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+			"https://ngesti-dharma.com/body/hero-image3.jpg",
 			{ fit: "cover", height: 432, coverRefWidth: 768, quality: 75 },
 		);
 		expect(srcSet).toContain("w=640,h=360");
 		expect(srcSet).toContain("w=768,h=432");
+	});
+
+	it("skips cdn-cgi transform for AVIF sources (zone returns 415)", () => {
+		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		const url = getTransformUrl(
+			"https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+			{ width: 768, height: 432, fit: "cover", quality: 75 },
+		);
+		expect(url).toBe(
+			"https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+		);
+		expect(url).not.toContain("/cdn-cgi/image/");
 	});
 });
