@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { FadeInView } from "@/components/FadeInView";
 import { AlertCircle, ArrowRight, BookOpen, FileText } from "lucide-react";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
@@ -13,11 +13,9 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
-import { fadeUp, entranceTransition } from "@/lib/motion";
+import { CARD_SRCSET_WIDTHS } from "@/lib/image-transform";
+import { cn } from "@/lib/utils";
 import type { Article } from "@shared/types";
-
-const fadeInTransition = entranceTransition;
-const fadeInProps = fadeUp;
 
 const STITCH_CARD_SHADOW =
 	"shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)]";
@@ -60,11 +58,7 @@ export function HomeArticlesSection({
 			aria-labelledby="articles-heading"
 		>
 			<Container>
-				<motion.div
-					{...fadeInProps}
-					transition={fadeInTransition}
-					className="mb-12 text-center"
-				>
+				<FadeInView className="mb-12 text-center">
 					<SectionHeading id="articles-heading" center>
 						Artikel & Wawasan
 					</SectionHeading>
@@ -72,7 +66,7 @@ export function HomeArticlesSection({
 						Kumpulan pemikiran, ajaran, dan refleksi untuk membimbing perjalanan
 						spiritual Anda sehari-hari.
 					</p>
-				</motion.div>
+				</FadeInView>
 
 				<div
 					className="grid gap-8 md:grid-cols-2"
@@ -107,11 +101,7 @@ export function HomeArticlesSection({
 						</div>
 					) : (
 						articles.map((article, index) => (
-							<motion.div
-								key={article.slug}
-								{...fadeInProps}
-								transition={{ ...fadeInTransition, delay: index * 0.1 }}
-							>
+							<FadeInView key={article.slug} delayMs={index * 100}>
 								<Card
 									className={`group flex h-full flex-col overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface transition-[transform,box-shadow] duration-300 hover:-translate-y-1 ${STITCH_CARD_SHADOW}`}
 								>
@@ -122,8 +112,10 @@ export function HomeArticlesSection({
 											className="h-64 w-full"
 											objectFit="cover"
 											sizes="(max-width: 768px) 100vw, 50vw"
-											width={1200}
-											height={720}
+											width={768}
+											height={432}
+											quality={70}
+											srcsetWidths={CARD_SRCSET_WIDTHS}
 										/>
 									</CardHeader>
 									<CardContent className="flex-grow p-6">
@@ -145,16 +137,12 @@ export function HomeArticlesSection({
 										</Button>
 									</CardFooter>
 								</Card>
-							</motion.div>
+							</FadeInView>
 						))
 					)}
 				</div>
 
-				<motion.div
-					{...fadeInProps}
-					transition={fadeInTransition}
-					className="mt-12 text-center"
-				>
+				<FadeInView className="mt-12 text-center">
 					<Button
 						asChild
 						size="lg"
@@ -165,7 +153,7 @@ export function HomeArticlesSection({
 							<BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel
 						</Link>
 					</Button>
-				</motion.div>
+				</FadeInView>
 			</Container>
 		</section>
 	);

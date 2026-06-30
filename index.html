@@ -34,11 +34,13 @@
     <link rel="preconnect" href="https://img.ngesti-dharma.com" crossorigin />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
 
-    <!-- Preload first hero slide for LCP — served directly from /body/hero-bgn/ -->
+    <!-- LCP hero: sync HERO_IMAGE_PATH + HERO_LCP_* in src/components/home/constants.ts -->
     <link
       rel="preload"
       as="image"
-      href="https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif"
+      href="https://ngesti-dharma.com/cdn-cgi/image/w=768,h=432,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif"
+      imagesrcset="https://ngesti-dharma.com/cdn-cgi/image/w=390,h=219,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif 390w, https://ngesti-dharma.com/cdn-cgi/image/w=640,h=360,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif 640w, https://ngesti-dharma.com/cdn-cgi/image/w=768,h=432,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif 768w"
+      imagesizes="100vw"
       fetchpriority="high"
     />
 
@@ -85,6 +87,21 @@
     </style>
   </head>
   <body>
+    <!-- Painted before JS bundle; removed on HomeHeroSection mount -->
+    <img
+      id="hero-lcp"
+      src="https://ngesti-dharma.com/cdn-cgi/image/w=768,h=432,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif"
+      srcset="https://ngesti-dharma.com/cdn-cgi/image/w=390,h=219,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif 390w, https://ngesti-dharma.com/cdn-cgi/image/w=640,h=360,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif 640w, https://ngesti-dharma.com/cdn-cgi/image/w=768,h=432,q=75,f=auto,fit=cover/https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif 768w"
+      sizes="100vw"
+      alt=""
+      width="768"
+      height="432"
+      fetchpriority="high"
+      loading="eager"
+      decoding="sync"
+      aria-hidden="true"
+      style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none"
+    />
     <div id="root"></div>
     <noscript>
       <p style="padding:2rem;text-align:center;font-family:system-ui,sans-serif;font-size:1.125rem;color:#231C15;background:#F9F5EE">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,7 +9,11 @@ import {
 	WifiOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CleanFlipbookReader } from "@/components/books/CleanFlipbookReader";
+const CleanFlipbookReader = lazy(() =>
+	import("@/components/books/CleanFlipbookReader").then((m) => ({
+		default: m.CleanFlipbookReader,
+	})),
+);
 import { SaveOfflineButton } from "@/components/books/SaveOfflineButton";
 import { StaleBookBanner } from "@/components/books/StaleBookBanner";
 
@@ -328,14 +332,22 @@ export function BookReaderPage() {
 							/>
 						)}
 						<div className="min-h-0 flex-1">
-							<CleanFlipbookReader
-								pdfUrl={activeBook.pdfUrl}
-								pdfData={pdfData}
-								title={activeBook.title}
-								initialPage={initialPage}
-								onPageChange={handlePageChange}
-								extraToolbarSlot={readerToolbarSlot}
-							/>
+							<Suspense
+								fallback={
+									<div className="flex h-full min-h-[50vh] items-center justify-center">
+										<Loader2 className="h-8 w-8 animate-spin text-white/70" />
+									</div>
+								}
+							>
+								<CleanFlipbookReader
+									pdfUrl={activeBook.pdfUrl}
+									pdfData={pdfData}
+									title={activeBook.title}
+									initialPage={initialPage}
+									onPageChange={handlePageChange}
+									extraToolbarSlot={readerToolbarSlot}
+								/>
+							</Suspense>
 						</div>
 						<OfflineFirstTimeHint />
 					</div>

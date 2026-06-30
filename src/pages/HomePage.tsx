@@ -1,4 +1,13 @@
-import { lazy, Suspense, useState, useEffect, useMemo, useCallback } from "react";
+import {
+	lazy,
+	Suspense,
+	useState,
+	useEffect,
+	useMemo,
+	useCallback,
+	useRef,
+} from "react";
+import { useBelowFoldReady } from "@/hooks/use-below-fold-ready";
 import { useQuery } from "@tanstack/react-query";
 import { SEO } from "@/components/SEO";
 import { JsonLd } from "@/components/JsonLd";
@@ -47,6 +56,8 @@ function BelowFoldFallback({ minHeight = "24rem" }: { minHeight?: string }) {
 
 export function HomePage() {
 	const [lightboxIndex, setLightboxIndex] = useState(-1);
+	const belowFoldSentinelRef = useRef<HTMLDivElement>(null);
+	const belowFoldReady = useBelowFoldReady(belowFoldSentinelRef);
 
 	const {
 		data: articlesResponse,
@@ -58,6 +69,7 @@ export function HomePage() {
 		queryFn: () =>
 			api<ArticleListResponse>(`/api/v1/articles?limit=${HOME_ARTICLES_LIMIT}`),
 		staleTime: 5 * 60 * 1000,
+		enabled: belowFoldReady,
 	});
 
 	const {
@@ -70,6 +82,7 @@ export function HomePage() {
 		queryFn: () => api<GalleryImage[]>("/api/v1/gallery?random=1&limit=7"),
 		staleTime: 10 * 60 * 1000,
 		refetchOnWindowFocus: false,
+		enabled: belowFoldReady,
 	});
 
 	const {
@@ -81,6 +94,7 @@ export function HomePage() {
 		queryKey: queryKeys.books.list({ page: 1, limit: 4 }),
 		queryFn: () => api<BookListResponse>("/api/v1/books?limit=4"),
 		staleTime: 5 * 60 * 1000,
+		enabled: belowFoldReady,
 	});
 
 	const articles = articlesResponse?.items ?? [];
@@ -109,6 +123,11 @@ export function HomePage() {
 
 			<HomeHeroSection />
 			<UpcomingEventsSection />
+			<div
+				ref={belowFoldSentinelRef}
+				className="h-px w-full"
+				aria-hidden="true"
+			/>
 			<Suspense fallback={<BelowFoldFallback minHeight="28rem" />}>
 				<HomeArticlesSection
 					articles={articles}

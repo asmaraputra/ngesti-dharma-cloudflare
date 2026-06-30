@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { HERO_IMAGE_URL } from "@/components/home/constants";
+import {
+	HERO_IMAGE_URL,
+	HERO_LCP_HEIGHT,
+	HERO_LCP_WIDTH,
+} from "@/components/home/constants";
 import { api } from "@/lib/api-client";
-import { normalizeImageUrl } from "@/lib/image-transform";
+import {
+	HERO_SRCSET_WIDTHS,
+	getOptimizedImageProps,
+} from "@/lib/image-transform";
 import { queryKeys } from "@/lib/query-keys";
 import { scrollToElementId } from "@/lib/smooth-scroll";
 
@@ -42,6 +49,11 @@ export function HomeHeroSection() {
 		setIndex(0);
 	}, [slideKey]);
 
+	// Static #hero-lcp in index.html paints before JS; remove once React hero mounts.
+	useEffect(() => {
+		document.getElementById("hero-lcp")?.remove();
+	}, []);
+
 	useEffect(() => {
 		if (slideCount <= 1) return;
 
@@ -63,22 +75,35 @@ export function HomeHeroSection() {
 			aria-label="Hero section"
 		>
 			<div className="absolute -top-px left-0 right-0 bottom-0 z-0" aria-hidden="true">
-				{slides.map((slide, slideIndex) => (
-					<img
-						key={slide.src}
-						src={normalizeImageUrl(slide.src)}
-						alt=""
-						width={1920}
-						height={1080}
-						loading={slideIndex === 0 ? "eager" : "lazy"}
-						decoding="async"
-						{...(slideIndex === 0 ? { fetchpriority: "high" } : {})}
-						className={`absolute -top-px left-0 right-0 h-[calc(100%+2px)] w-full object-cover transition-opacity ease-in-out ${
-							slideIndex === index ? "opacity-100" : "opacity-0"
-						}`}
-						style={{ transitionDuration: `${FADE_MS}ms` }}
-					/>
-				))}
+				{slides.map((slide, slideIndex) => {
+					const { src, srcSet } = getOptimizedImageProps(slide.src, {
+						defaultWidth: HERO_LCP_WIDTH,
+						width: HERO_LCP_WIDTH,
+						height: HERO_LCP_HEIGHT,
+						quality: 75,
+						fit: "cover",
+						coverRefWidth: HERO_LCP_WIDTH,
+						srcsetWidths: HERO_SRCSET_WIDTHS,
+					});
+					return (
+						<img
+							key={slide.src}
+							src={src}
+							srcSet={srcSet || undefined}
+							sizes={srcSet ? "100vw" : undefined}
+							alt=""
+							width={HERO_LCP_WIDTH}
+							height={HERO_LCP_HEIGHT}
+							loading={slideIndex === 0 ? "eager" : "lazy"}
+							decoding={slideIndex === 0 ? "sync" : "async"}
+							{...(slideIndex === 0 ? { fetchpriority: "high" } : {})}
+							className={`absolute -top-px left-0 right-0 h-[calc(100%+2px)] w-full object-cover transition-opacity ease-in-out ${
+								slideIndex === index ? "opacity-100" : "opacity-0"
+							}`}
+							style={{ transitionDuration: `${FADE_MS}ms` }}
+						/>
+					);
+				})}
 				<div className="absolute inset-0 bg-gradient-to-b from-brand-deep/40 via-transparent to-brand-background" />
 			</div>
 

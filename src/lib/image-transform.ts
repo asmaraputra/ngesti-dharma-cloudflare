@@ -24,6 +24,10 @@ const WORKER_BACKED_PREFIXES = ["/body/", "/uploads/", "/articles/"] as const;
 
 // Standard breakpoints for responsive images
 export const SRCSET_WIDTHS = [320, 640, 768, 1024, 1280, 1920] as const;
+/** Hero / full-bleed — cap at 1024 to avoid shipping 1920w on mobile */
+export const HERO_SRCSET_WIDTHS = [320, 640, 768, 1024] as const;
+/** Card thumbnails — display max ~768px */
+export const CARD_SRCSET_WIDTHS = [320, 480, 640, 768] as const;
 
 export interface TransformOptions {
 	/** Target width in pixels */
@@ -42,6 +46,8 @@ export interface TransformOptions {
 	background?: string;
 	/** Device pixel ratio (1-3) */
 	dpr?: number;
+	/** With fit=cover, scale height per srcset width (requires height) */
+	coverRefWidth?: number;
 }
 
 /**
@@ -199,16 +205,25 @@ export function getTransformUrl(
  */
 export function generateSrcSet(
 	src: string,
-	options: Omit<TransformOptions, "width"> = {},
+	options: Omit<TransformOptions, "width"> & {
+		srcsetWidths?: readonly number[];
+	} = {},
 ): string {
 	// If transforms aren't enabled, return empty (browser will use src)
 	if (!isTransformEnabled() || !isTransformableUrl(src)) {
 		return "";
 	}
 
-	return SRCSET_WIDTHS.map(
-		(width) => `${getTransformUrl(src, { ...options, width })} ${width}w`,
-	).join(", ");
+	const { srcsetWidths, coverRefWidth, height, fit, ...rest } = options;
+	const widths = srcsetWidths ?? SRCSET_WIDTHS;
+
+	return widths.map((width) => {
+		const scaledHeight =
+			fit === "cover" && height && coverRefWidth
+				? Math.round((height * width) / coverRefWidth)
+				: height;
+		return `${getTransformUrl(src, { ...rest, fit, height: scaledHeight, width })} ${width}w`;
+	}).join(", ");
 }
 
 /**
@@ -225,13 +240,19 @@ export function getOptimizedImageProps(
 		defaultWidth?: number;
 		/** Sizes attribute for responsive behavior */
 		sizes?: string;
+		srcsetWidths?: readonly number[];
 	} = {},
 ): { src: string; srcSet: string } {
-	const { defaultWidth = 800, sizes: _sizes, ...transformOptions } = options;
+	const {
+		defaultWidth = 800,
+		sizes: _sizes,
+		srcsetWidths,
+		...transformOptions
+	} = options;
 
 	return {
 		src: getTransformUrl(src, { ...transformOptions, width: defaultWidth }),
-		srcSet: generateSrcSet(src, transformOptions),
+		srcSet: generateSrcSet(src, { ...transformOptions, srcsetWidths }),
 	};
 }
 

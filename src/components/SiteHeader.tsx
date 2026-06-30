@@ -2,7 +2,6 @@ import { useState, useEffect, memo, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { Container } from '@/components/Container';
-import { motion } from 'framer-motion';
 import { Menu } from 'lucide-react';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
@@ -65,9 +64,10 @@ function SiteHeader() {
     ? 'text-white/80 hover:text-white hover:bg-white/10'
     : 'text-brand-text-muted hover:text-brand-text hover:bg-brand-surface';
   return (
-    <motion.header
+    <header
       className={cn(
-        'sticky top-0 z-50 w-full transition-[background-color,box-shadow,backdrop-filter,border-color] duration-300',
+        'sticky top-0 z-50 w-full transition-[transform,background-color,box-shadow,backdrop-filter,border-color] duration-300 ease-out motion-reduce:transition-none',
+        isVisible ? 'translate-y-0' : '-translate-y-full',
         isHeroOverlay
           ? 'border-b-0 bg-transparent shadow-none backdrop-blur-none'
           : cn(
@@ -77,9 +77,6 @@ function SiteHeader() {
                 : 'border-transparent bg-brand-background/35 backdrop-blur-sm',
             ),
       )}
-      initial={{ y: '-100%' }}
-      animate={{ y: isVisible ? '0%' : '-100%' }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
     >
       <Container>
         <div className="flex items-center justify-between h-20">
@@ -175,7 +172,7 @@ function SiteHeader() {
           </div>
         </div>
       </Container>
-    </motion.header>
+    </header>
   );
 }
 

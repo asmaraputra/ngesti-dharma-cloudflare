@@ -1,15 +1,12 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, BookOpen } from "lucide-react";
 import { Container } from "@/components/Container";
+import { FadeInView } from "@/components/FadeInView";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
-import { fadeUp, entranceTransition } from "@/lib/motion";
+import { CARD_SRCSET_WIDTHS } from "@/lib/image-transform";
 import type { DigitalBook } from "@shared/types";
-
-const fadeInTransition = entranceTransition;
-const fadeInProps = fadeUp;
 
 const STITCH_CARD_SHADOW =
 	"shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)]";
@@ -33,11 +30,7 @@ export function HomeBooksSection({
 			aria-labelledby="books-heading"
 		>
 			<Container>
-				<motion.div
-					{...fadeInProps}
-					transition={fadeInTransition}
-					className="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end"
-				>
+				<FadeInView className="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
 					<div className="max-w-2xl">
 						<h2
 							id="books-heading"
@@ -57,7 +50,7 @@ export function HomeBooksSection({
 						Lihat Semua Koleksi
 						<ArrowRight className="h-4 w-4" />
 					</Link>
-				</motion.div>
+				</FadeInView>
 
 				<div
 					className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6"
@@ -92,11 +85,7 @@ export function HomeBooksSection({
 						</div>
 					) : (
 						books.map((book, index) => (
-							<motion.div
-								key={book.slug}
-								{...fadeInProps}
-								transition={{ ...fadeInTransition, delay: index * 0.08 }}
-							>
+							<FadeInView key={book.slug} delayMs={index * 80}>
 								<Link
 									to={`/buku/${book.slug}`}
 									className="group block cursor-pointer"
@@ -112,8 +101,8 @@ export function HomeBooksSection({
 											width={400}
 											height={600}
 											sizes="(max-width: 768px) 45vw, 25vw"
-											quality={75}
-											priority={false}
+											quality={70}
+											srcsetWidths={CARD_SRCSET_WIDTHS}
 										/>
 										<div className="absolute inset-0 bg-black/10 transition-colors duration-300 group-hover:bg-transparent" />
 									</div>
@@ -126,7 +115,7 @@ export function HomeBooksSection({
 										</p>
 									)}
 								</Link>
-							</motion.div>
+							</FadeInView>
 						))
 					)}
 				</div>

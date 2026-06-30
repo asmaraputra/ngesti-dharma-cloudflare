@@ -172,6 +172,17 @@ export default ({ mode }: { mode: string }) => {
 			],
 		build: {
 			target: "es2022", // modern mobile browsers (>95%); reduces polyfill output vs es2020
+			modulePreload: {
+				// pdfjs must not preload on the home route — only /buku/:slug needs it.
+				resolveDependencies: (_filename, deps) =>
+					deps.filter(
+						(dep) =>
+							!dep.includes("/pdf-") &&
+							!dep.includes("pdfjs-dist") &&
+							!dep.includes("vendor-motion") &&
+							!dep.includes("framer-motion"),
+					),
+			},
 			minify: "terser",
 			sourcemap: false,
 			terserOptions: {
@@ -205,12 +216,9 @@ export default ({ mode }: { mode: string }) => {
 							if (normalizedId.includes("/node_modules/@tanstack/")) {
 								return "vendor-query";
 							}
-							if (
-								normalizedId.includes("/node_modules/framer-motion/") ||
-								normalizedId.includes("/node_modules/motion/")
-							) {
-								return "vendor-motion";
-							}
+							// framer-motion: avoid a named vendor chunk — rolldown co-locates the
+							// vite jsx helper in that chunk, making the entry bundle import all
+							// 126 KB of motion on the home page even when no eager module uses it.
 						// pdfjs-dist is only dynamically imported (await import('pdfjs-dist') inside
 						// CleanFlipbookReader and pdf-page-image-converter). Forcing it into a named
 						// vendor chunk caused rolldown to co-locate the vite preload helper in that

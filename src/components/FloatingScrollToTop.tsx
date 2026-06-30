@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { scrollToTop } from '@/lib/smooth-scroll';
+import { cn } from '@/lib/utils';
 
 export function FloatingScrollToTop() {
   const [isVisible, setIsVisible] = useState(false);
@@ -12,32 +12,31 @@ export function FloatingScrollToTop() {
       setIsVisible(window.scrollY > 300);
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.8, y: 20 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed bottom-8 right-8 z-40"
-        >
-          <Button
-            onClick={() => scrollToTop()}
-            size="icon"
-            className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-lg hover:shadow-xl transition-shadow rounded-full min-h-touch min-w-touch"
-            aria-label="Kembali ke atas"
-            title="Kembali ke atas"
-          >
-            <ArrowUp className="h-5 w-5" />
-            <span className="sr-only">Kembali ke atas</span>
-          </Button>
-        </motion.div>
+    <div
+      className={cn(
+        'fixed bottom-8 right-8 z-40 transition-all duration-300 ease-out motion-reduce:transition-none',
+        isVisible
+          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+          : 'pointer-events-none translate-y-5 scale-[0.8] opacity-0',
       )}
-    </AnimatePresence>
+      aria-hidden={!isVisible}
+    >
+      <Button
+        onClick={() => scrollToTop()}
+        size="icon"
+        tabIndex={isVisible ? 0 : -1}
+        className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-lg hover:shadow-xl transition-shadow rounded-full min-h-touch min-w-touch"
+        aria-label="Kembali ke atas"
+        title="Kembali ke atas"
+      >
+        <ArrowUp className="h-5 w-5" />
+        <span className="sr-only">Kembali ke atas</span>
+      </Button>
+    </div>
   );
 }

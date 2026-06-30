@@ -1,18 +1,15 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { AlertCircle, Camera, Images } from "lucide-react";
 import { Container } from "@/components/Container";
+import { FadeInView } from "@/components/FadeInView";
 import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
-import { fadeUp, entranceTransition } from "@/lib/motion";
+import { CARD_SRCSET_WIDTHS } from "@/lib/image-transform";
 import { buildHomeMasonryTiles } from "@/components/home/home-gallery-utils";
 import type { GalleryImage } from "@shared/types";
-
-const fadeInTransition = entranceTransition;
-const fadeInProps = fadeUp;
 
 const STITCH_CARD_SHADOW =
 	"shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)]";
@@ -50,18 +47,14 @@ export function HomeGallerySection({
 			aria-labelledby="gallery-heading"
 		>
 			<Container>
-				<motion.div
-					{...fadeInProps}
-					transition={fadeInTransition}
-					className="mb-10 text-center"
-				>
+				<FadeInView className="mb-10 text-center">
 					<SectionHeading id="gallery-heading" center decorated={false}>
 						Galeri Kegiatan
 					</SectionHeading>
 					<p className="mx-auto mt-4 max-w-2xl text-lg text-brand-text-muted">
 						Momen-momen berharga dari berbagai upacara dan kegiatan di pura kami.
 					</p>
-				</motion.div>
+				</FadeInView>
 
 				<div aria-busy={isLoading} aria-live="polite">
 					{isError ? (
@@ -114,9 +107,11 @@ export function HomeGallerySection({
 										alt={image.alt}
 										className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
 										objectFit="cover"
-										width={1200}
-										height={750}
-										sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+										width={640}
+										height={400}
+										quality={70}
+										sizes="(max-width: 768px) 50vw, (max-width: 1200px) 40vw, 25vw"
+										srcsetWidths={CARD_SRCSET_WIDTHS}
 									/>
 									<div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 								</button>
@@ -125,11 +120,7 @@ export function HomeGallerySection({
 					)}
 				</div>
 
-				<motion.div
-					{...fadeInProps}
-					transition={fadeInTransition}
-					className="mt-12 text-center"
-				>
+				<FadeInView className="mt-12 text-center">
 					<Button
 						asChild
 						size="lg"
@@ -139,7 +130,7 @@ export function HomeGallerySection({
 							<Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri
 						</Link>
 					</Button>
-				</motion.div>
+				</FadeInView>
 			</Container>
 		</section>
 	);

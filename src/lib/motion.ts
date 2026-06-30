@@ -1,7 +1,15 @@
-import type { Transition, Variants } from 'framer-motion';
+// ponytail: local types — keep framer-motion out of the module graph for lazy pages only
+
+interface MotionTransition {
+	duration?: number;
+	ease?: string;
+	delay?: number;
+}
+
+type MotionVariants = Record<string, unknown>;
 
 // Shared entrance transition — consistent 600 ms ease-out across all pages.
-export const entranceTransition: Transition = { duration: 0.6, ease: 'easeOut' };
+export const entranceTransition: MotionTransition = { duration: 0.6, ease: 'easeOut' };
 
 // Standard fade-up for individual elements driven by viewport scroll.
 export const fadeUp = {
@@ -18,7 +26,7 @@ export const fadeDown = {
 } as const;
 
 // Stagger container — wraps a list whose children animate sequentially.
-export const staggerContainer: Variants = {
+export const staggerContainer: MotionVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -27,7 +35,7 @@ export const staggerContainer: Variants = {
 };
 
 // Individual child item inside a staggerContainer.
-export const staggerItem: Variants = {
+export const staggerItem: MotionVariants = {
   hidden: { y: 20, opacity: 0 },
   visible: {
     y: 0,

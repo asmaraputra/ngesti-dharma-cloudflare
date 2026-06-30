@@ -27,6 +27,8 @@ export interface OptimizedImageProps
 	format?: TransformOptions["format"];
 	/** Enable Cloudflare Image Transformations, default true */
 	enableTransform?: boolean;
+	/** Cap srcset candidate widths (default: full SRCSET_WIDTHS) */
+	srcsetWidths?: readonly number[];
 }
 
 export function OptimizedImage({
@@ -44,6 +46,7 @@ export function OptimizedImage({
 	quality = 80,
 	format = "auto",
 	enableTransform = true,
+	srcsetWidths,
 	...props
 }: OptimizedImageProps) {
 	const [isLoaded, setIsLoaded] = useState(false);
@@ -132,14 +135,25 @@ export function OptimizedImage({
 	// Generate image URLs (memoized to prevent recalculation)
 	const { imageSrc, imageSrcSet } = useMemo(() => {
 		if (shouldTransform) {
-			// Use Cloudflare Image Transformations
 			const defaultWidth = width || 800;
+			const coverHeight =
+				objectFit === "cover" && height
+					? Math.round((height * defaultWidth) / (width || defaultWidth))
+					: undefined;
+			const srcsetOptions = {
+				...transformOptions,
+				srcsetWidths,
+				...(objectFit === "cover" && height
+					? { height, coverRefWidth: width || defaultWidth }
+					: {}),
+			};
 			return {
 				imageSrc: getTransformUrl(src, {
 					...transformOptions,
 					width: defaultWidth,
+					...(coverHeight ? { height: coverHeight } : {}),
 				}),
-				imageSrcSet: generateSrcSet(src, transformOptions),
+				imageSrcSet: generateSrcSet(src, srcsetOptions),
 			};
 		}
 		// Fallback to original URL (normalized)
@@ -147,7 +161,7 @@ export function OptimizedImage({
 			imageSrc: normalizeImageUrl(src),
 			imageSrcSet: "",
 		};
-	}, [src, shouldTransform, transformOptions, width]);
+	}, [src, shouldTransform, transformOptions, width, height, objectFit, srcsetWidths]);
 
 	// Default sizes for responsive images
 	const responsiveSizes =
