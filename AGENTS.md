@@ -55,6 +55,8 @@ vite
 | Build | `bun run build` |
 | Lint | `bun lint` |
 | Test | `bun run test -- --run` |
+| Dev (Vite + CF plugin) | `bun run dev` (biasanya cukup) |
+| Dev worker + Vite terpisah | `bun run dev:all` (Windows) / `bun run dev:all:sh` (Mac/Linux) |
 | Deploy (code only) | `bun run deploy:code` (Windows) / `bun run deploy:code:sh` (Mac/Linux) |
 | Deploy (code + data) | `bun run deploy:full:win` (Windows) / `bun run deploy:full` (Mac/Linux) |
 | DB export | `bun run db:export` |

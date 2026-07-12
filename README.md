@@ -49,7 +49,18 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 
 Ikuti langkah-langkah ini secara berurutan setiap kali setup di device baru.
 
+> **Linux:** working copy disarankan di filesystem native (mis. `~/coding/`), **bukan** di mount NTFS HDD Windows. Jangan salin `node_modules` dari Windows. Catatan dual-OS: lihat `SETUP-LINUX.md`.
+
 #### 1. Clone & Install
+
+```sh
+# Prefer: clone via GitHub CLI (sudah login)
+gh repo clone asmaraputra/ngesti-dharma-cloudflare ~/coding/ngesti-dharma-cloudflare
+cd ~/coding/ngesti-dharma-cloudflare
+bun install
+```
+
+Atau:
 
 ```sh
 git clone https://github.com/asmaraputra/ngesti-dharma-cloudflare.git
@@ -59,7 +70,7 @@ bun install
 
 #### 2. Buat file `.dev.vars` (backend secrets)
 
-File ini tidak di-commit. Buat manual di root project:
+File ini tidak di-commit. Buat manual di root project (atau salin dari mesin Windows yang sudah setup):
 
 ```env
 ADMIN_PASSWORD=password-dev-kamu
@@ -88,7 +99,15 @@ File ini di-gitignore karena berisi account ID dan secret keys. Salin dari PC la
 #### 5. Apply semua database migrations
 
 ```sh
-# Apply semua migration schema ke local D1
+# Apply semua migration schema ke local D1 (0001..0012)
+for f in migrations/schema/0*.sql; do
+  wrangler d1 execute ngesti-dharma --local --file "$f"
+done
+```
+
+Atau satu per satu:
+
+```sh
 wrangler d1 execute ngesti-dharma --local --file migrations/schema/0001_init_schema.sql
 wrangler d1 execute ngesti-dharma --local --file migrations/schema/0002_seed_data.sql
 wrangler d1 execute ngesti-dharma --local --file migrations/schema/0003_add_rate_limits_and_error_logs.sql
@@ -99,6 +118,8 @@ wrangler d1 execute ngesti-dharma --local --file migrations/schema/0007_add_visi
 wrangler d1 execute ngesti-dharma --local --file migrations/schema/0008_create_books.sql
 wrangler d1 execute ngesti-dharma --local --file migrations/schema/0009_add_book_metadata.sql
 wrangler d1 execute ngesti-dharma --local --file migrations/schema/0010_add_book_page_images.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0011_add_gallery_title.sql
+wrangler d1 execute ngesti-dharma --local --file migrations/schema/0012_add_articles_created_index.sql
 ```
 
 > **Penting:** Jangan gunakan `wrangler d1 migrations apply` — command itu akan mencoba apply file non-schema di folder `migrations/` (backup.sql, dll.) yang akan error. Jalankan file schema satu per satu seperti di atas.
@@ -112,10 +133,21 @@ Harus ada kolom: `pageImageManifestKey`, `pageImageReady`, `pageImageVersion`.
 #### 6. Jalankan dev server
 
 ```sh
-bun run dev:all
+# Cukup untuk day-to-day (Vite + Cloudflare plugin)
+bun run dev
+
+# Atau worker + Vite terpisah:
+# Windows:  bun run dev:all
+# Mac/Linux: bun run dev:all:sh
 ```
 
 Buka `http://localhost:3002`. Admin panel di `http://localhost:3002/admin`.
+
+#### 7. (Opsional) Tarik data production → lokal
+
+```sh
+bun run db:pull
+```
 
 ---
 

@@ -7,9 +7,10 @@
     "dev": "cross-env PORT=3002 vite --host 0.0.0.0 --port 3002",
     "dev:worker": "wrangler dev -c wrangler.jsonc",
     "dev:all": "powershell -ExecutionPolicy Bypass -File scripts/dev-all.ps1",
+    "dev:all:sh": "bash scripts/dev-all.sh",
     "build": "vite build",
-    "build:analyze": "vite build && start dist/stats.html",
-    "analyze": "start dist/stats.html",
+    "build:analyze": "vite build && node -e \"const{execSync}=require('child_process');const p=process.platform;const o=p==='win32'?'start':p==='darwin'?'open':'xdg-open';execSync(o+' dist/stats.html',{stdio:'inherit',shell:true})\"",
+    "analyze": "node -e \"const{execSync}=require('child_process');const p=process.platform;const o=p==='win32'?'start':p==='darwin'?'open':'xdg-open';execSync(o+' dist/stats.html',{stdio:'inherit',shell:true})\"",
     "lint": "eslint --cache -f json --quiet .",
     "preview": "cross-env PORT=4173 vite preview --host 0.0.0.0 --port 4173",
     "deploy": "bun run build && wrangler deploy",
@@ -167,6 +168,7 @@
     "baseline-browser-mapping": "^2.10.38",
     "caniuse-lite": "^1.0.30001799",
     "cross-env": "^10.1.0",
+    "esbuild": "0.28.1",
     "eslint": "^10.4.0",
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-import": "^2.31.0",
@@ -193,5 +195,8 @@
     "workbox-routing": "^7.4.0",
     "workbox-strategies": "^7.4.0",
     "wrangler": "^4.100.0"
+  },
+  "overrides": {
+    "esbuild": "0.28.1"
   }
 }
