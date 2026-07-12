@@ -10,7 +10,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Added
-- **Admin R2 storage:** `/admin/storage` browse/preview/delete object; API `GET /api/v1/upload/objects` (prefix + cursor + delimiter); harden `DELETE /upload/image/*` path validation; badge **Terpakai/Orphan** dari referensi D1 + folder hero.
+- **Admin R2 storage:** `/admin/storage` browse/preview/delete object; API `GET /api/v1/upload/objects` (prefix + cursor + delimiter); harden `DELETE /upload/image/*` path validation; badge **on/off** (terpakai / tidak) dari referensi D1 + folder hero.
 - **Linux dev parity:** `scripts/dev-all.sh` + `bun run dev:all:sh`; `analyze`/`build:analyze` lintas-platform (`xdg-open`/`open`/`start`); `SETUP-LINUX.md` (catatan setup dual-OS); pin `esbuild@0.28.1` (+ overrides) karena binary 0.27.x SIGSEGV di Fedora 44.
 
 ### Changed
@@ -19,6 +19,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **UI/UX audit (plan.md)**: `Card` default `rounded-lg`; hero `min-h-[100dvh]`; Padma hero dihapus (headline naik); Padma section dikurangi (Gallery + Location `decorated={false}`); empty/error + retry di section beranda (artikel, buku, galeri); dark mode dihapus (`ThemeProvider`, `ThemeToggle`, `.dark` vars, dep `next-themes`); 28 komponen shadcn/ui tidak terpakai dihapus.
 
 ### Fixed
+- **Admin login overlay:** hapus `#hero-lcp` (fixed fullscreen di `index.html`) di non-home routes — form `/admin/login` tertutup background hero.
+- **Admin login:** UI ikut `RECAPTCHA_ENABLED` via `GET /api/admin/login-config` (prod `false` → captcha tidak wajib); toast menampilkan error server (termasuk rate-limit).
 - **Audit 2026-06-28 (ponytail):** keamanan — JSON-LD escape `<` (S1); visitor tracking atomik `INSERT OR IGNORE` + `UPDATE` (S2); rate-limit upsert `RETURNING` (S3); error reporter strip query/hash URL (S4); guard `payload.exp` tipe (S6); dokumentasi sid non-revokable (S5).
 - **Audit 2026-06-28:** admin — GalleryEditorForm reset add-mode (C1); ArticleEditor `form.reset` sebelum navigate (C2); RichTextEditor anchor bullet Word (C3); copyPublicLink try/catch (C5); BookFileUploader commit pdfKey pasca-konversi (C8); kategori via TanStack Query (P5); MobilePreview memo+useMemo (P4).
 - **Audit 2026-06-28:** perf/bersih — cover buku lazy (P1); hero preload srcset selaras `SRCSET_WIDTHS` (P2); OptimizedImage log DEV-only + reload via state (P3/C7); gallery limit 7 (P7); hapus dead code (D1–D9); `articles` pagination guard (C4); migrasi `idx_articles_created` (P6); prune `rate_limits` expired; BroadcastChannel close defer (C6).

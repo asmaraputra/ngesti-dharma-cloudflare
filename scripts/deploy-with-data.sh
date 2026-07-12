@@ -3,9 +3,12 @@ set -e
 
 export CI=true
 
-# Load environment variables from .env.local if exists
+# Load environment variables from .env.local if exists (strip CR for Windows CRLF)
 if [ -f .env.local ]; then
-  export $(grep -v '^#' .env.local | xargs)
+  set -a
+  # shellcheck disable=SC1091
+  . <(sed 's/\r$//' .env.local)
+  set +a
 fi
 
 # Function to purge Cloudflare cache

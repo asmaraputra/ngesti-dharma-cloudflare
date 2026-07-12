@@ -34,11 +34,12 @@ echo -e "${GRAY}Using Wrangler: ${WRANGLER_CMD}${NC}"
 "$WRANGLER_CMD" --version
 echo ""
 
-# Load .env.local for cache purge vars (optional)
+# Load .env.local for cache purge vars (optional).
+# Strip CR so Windows-cloned .env.local (CRLF) does not break bash.
 if [ -f ".env.local" ]; then
     set -a
     # shellcheck disable=SC1091
-    . ./.env.local
+    . <(sed 's/\r$//' .env.local)
     set +a
 fi
 

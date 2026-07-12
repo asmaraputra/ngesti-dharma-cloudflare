@@ -188,9 +188,10 @@ export function AdminStoragePage() {
             </h1>
             <p className="mt-1 text-sm text-brand-text-muted">
               Browse & hapus object di bucket. Badge{" "}
-              <span className="font-medium text-brand-text">Terpakai</span> /
-              <span className="font-medium text-brand-text"> Orphan</span> dari
-              referensi D1 (buku, galeri, artikel) + folder hero.
+              <span className="font-medium text-brand-text">on</span> =
+              terpakai,{" "}
+              <span className="font-medium text-brand-text">off</span> = tidak
+              direferensikan (aman ditinjau untuk hapus).
             </p>
             <div className="mt-2 flex gap-2 -ml-4">
               <Button variant="ghost" asChild>
@@ -385,17 +386,17 @@ export function AdminStoragePage() {
                               <Badge
                                 variant="secondary"
                                 className="bg-emerald-100 text-emerald-900 hover:bg-emerald-100"
-                                title="Direferensikan di D1 atau folder hero"
+                                title="on — direferensikan di D1 atau folder hero"
                               >
-                                Terpakai
+                                on
                               </Badge>
                             ) : (
                               <Badge
                                 variant="outline"
                                 className="border-amber-300 bg-amber-50 text-amber-900"
-                                title="Tidak ditemukan di referensi D1 — kandidat hapus"
+                                title="off — tidak di D1; kandidat hapus"
                               >
-                                Orphan
+                                off
                               </Badge>
                             )}
                           </TableCell>

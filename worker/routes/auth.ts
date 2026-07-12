@@ -9,6 +9,13 @@ import {
 } from "../middleware/auth";
 
 export function authRoutes(app: Hono<{ Bindings: Env }>) {
+	// Public: let login UI match server captcha policy (prod may set RECAPTCHA_ENABLED=false).
+	app.get("/admin/login-config", async (c) => {
+		return ok(c, {
+			recaptchaEnabled: c.env.RECAPTCHA_ENABLED !== "false",
+		});
+	});
+
 	app.post("/admin/login", async (c) => {
 		const { password, recaptchaToken } = await c.req.json<{
 			password?: string;
