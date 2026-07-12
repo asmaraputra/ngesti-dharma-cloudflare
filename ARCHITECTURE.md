@@ -68,7 +68,7 @@ ngesti-dharma-cloudflare/
 │   │   ├── BookReaderPage.tsx
 │   │   ├── OfflineBooksPage.tsx
 │   │   ├── AboutPage.tsx
-│   │   └── admin/                # Admin pages (login, dashboard, articles, books, gallery, analytics, errors)
+│   │   └── admin/                # Admin pages (login, dashboard, articles, books, gallery, analytics, errors, storage)
 │   ├── hooks/
 │   │   ├── use-mobile.tsx
 │   │   ├── use-online.ts

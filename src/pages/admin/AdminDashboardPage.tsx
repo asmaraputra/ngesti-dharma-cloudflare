@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2, BookText, Image, Home, Library, BarChart3, Bug } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, BookText, Image, Home, Library, BarChart3, Bug, HardDrive } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/stores/admin-store';
 import { api } from '@/lib/api-client';
@@ -114,6 +114,13 @@ export function AdminDashboardPage() {
                   <Bug className="w-7 h-7 text-brand-accent mb-2" />
                   <h3 className="font-semibold">Log Kesalahan</h3>
                   <p className="text-sm text-muted-foreground">Pantau error klien dan server yang tersimpan di database.</p>
+                </div>
+              </Link>
+              <Link to="/admin/storage" className="block">
+                <div className="p-5 border rounded-lg hover:bg-brand-surface-muted transition-colors h-full">
+                  <HardDrive className="w-7 h-7 text-brand-accent mb-2" />
+                  <h3 className="font-semibold">Penyimpanan R2</h3>
+                  <p className="text-sm text-muted-foreground">Browse & hapus file di bucket tanpa dashboard Cloudflare.</p>
                 </div>
               </Link>
             </CardContent>

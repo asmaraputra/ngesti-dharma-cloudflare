@@ -3,6 +3,7 @@ import { FileText, ImageIcon, Loader2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { compressImage } from '@/lib/image-compression';
 import { cn } from '@/lib/utils';
 
 interface BookUploadResponse {
@@ -83,9 +84,26 @@ export function BookFileUploader({
 
     try {
       setIsUploading(true);
-      const uploaded = await uploadFile(file);
+
+      // Cover only: match gallery path (WebP ≤0.5MB). PDF stays raw.
+      let toUpload = file;
+      if (kind === 'cover') {
+        toast.info('Mengompres cover...', { duration: 2000 });
+        const compressed = await compressImage(file, {
+          maxSizeMB: 0.5,
+          maxWidthOrHeight: 1600,
+        });
+        // Ensure R2 key extension matches WebP content-type (server uses file.name).
+        const base = file.name.replace(/\.[^.]+$/, '') || 'cover';
+        toUpload = new File([compressed], `${base}.webp`, {
+          type: compressed.type || 'image/webp',
+          lastModified: Date.now(),
+        });
+      }
+
+      const uploaded = await uploadFile(toUpload);
       setPreviewUrl(uploaded.url);
-      await onUploadSuccess?.(file, uploaded);
+      await onUploadSuccess?.(toUpload, uploaded);
       onChange(uploaded.key);
       toast.success(`${label} berhasil diupload`);
     } catch (error) {

@@ -32,6 +32,7 @@ const AdminGalleryPage = lazy(() => import('@/pages/admin/AdminGalleryPage').the
 const AdminBooksPage = lazy(() => import('@/pages/admin/AdminBooksPage').then(m => ({ default: m.AdminBooksPage })));
 const AdminAnalyticsPage = lazy(() => import('@/pages/admin/AdminAnalyticsPage').then(m => ({ default: m.AdminAnalyticsPage })));
 const AdminErrorsPage = lazy(() => import('@/pages/admin/AdminErrorsPage').then(m => ({ default: m.AdminErrorsPage })));
+const AdminStoragePage = lazy(() => import('@/pages/admin/AdminStoragePage').then(m => ({ default: m.AdminStoragePage })));
 
 import { RootLayout } from '@/components/RootLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -118,6 +119,10 @@ const router = createBrowserRouter([
           {
             path: "errors",
             element: <Suspense fallback={<PageLoader />}><AdminErrorsPage /></Suspense>,
+          },
+          {
+            path: "storage",
+            element: <Suspense fallback={<PageLoader />}><AdminStoragePage /></Suspense>,
           },
         ],
       },

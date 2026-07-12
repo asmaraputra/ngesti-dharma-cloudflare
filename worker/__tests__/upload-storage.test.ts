@@ -1,0 +1,179 @@
+// @vitest-environment node
+import { Hono } from "hono";
+import { describe, expect, it } from "vitest";
+import { createSession } from "../middleware/auth";
+import { isSafeR2Key, uploadRoutes } from "../routes/upload";
+
+class FakeR2Bucket {
+	public deletedKeys: string[] = [];
+
+	constructor(
+		private readonly objects = new Map<
+			string,
+			{ body: Uint8Array; uploaded: Date }
+		>(),
+	) {}
+
+	async list(options: {
+		prefix?: string;
+		limit?: number;
+		cursor?: string;
+		delimiter?: string;
+	}) {
+		const prefix = options.prefix ?? "";
+		const allKeys = [...this.objects.keys()]
+			.filter((k) => k.startsWith(prefix))
+			.sort();
+
+		const folders = new Set<string>();
+		const files: string[] = [];
+
+		for (const key of allKeys) {
+			const rest = key.slice(prefix.length);
+			if (!rest) continue;
+			if (options.delimiter === "/" && rest.includes("/")) {
+				const folder = `${prefix}${rest.split("/")[0]}/`;
+				folders.add(folder);
+			} else {
+				files.push(key);
+			}
+		}
+
+		const limit = options.limit ?? 1000;
+		const start = options.cursor
+			? Number.parseInt(options.cursor, 10) || 0
+			: 0;
+		const page = files.slice(start, start + limit);
+		const next = start + limit;
+		const truncated = next < files.length;
+
+		return {
+			objects: page.map((key) => {
+				const obj = this.objects.get(key)!;
+				return {
+					key,
+					size: obj.body.byteLength,
+					uploaded: obj.uploaded,
+					httpEtag: `"${key}"`,
+				};
+			}),
+			delimitedPrefixes: [...folders].sort(),
+			truncated,
+			cursor: truncated ? String(next) : undefined,
+		};
+	}
+
+	async delete(key: string) {
+		this.deletedKeys.push(key);
+		this.objects.delete(key);
+	}
+
+	async get() {
+		return null;
+	}
+
+	async put() {
+		return undefined;
+	}
+}
+
+function createApp(r2: FakeR2Bucket) {
+	const app = new Hono();
+	uploadRoutes(app as never);
+	return {
+		app,
+		env: {
+			SESSION_SECRET: "test-session-secret-for-storage",
+			R2_IMAGES: r2,
+		},
+	};
+}
+
+async function cookie(env: Record<string, unknown>) {
+	const token = await createSession({ env } as never);
+	return `session=${token}`;
+}
+
+describe("isSafeR2Key", () => {
+	it("accepts normal keys", () => {
+		expect(isSafeR2Key("books/covers/a.png")).toBe(true);
+		expect(isSafeR2Key("uploads/x.webp")).toBe(true);
+	});
+
+	it("rejects traversal and empty", () => {
+		expect(isSafeR2Key("")).toBe(false);
+		expect(isSafeR2Key("../etc/passwd")).toBe(false);
+		expect(isSafeR2Key("books/../x")).toBe(false);
+		expect(isSafeR2Key("/absolute")).toBe(false);
+		expect(isSafeR2Key("a\\b")).toBe(false);
+	});
+});
+
+describe("upload storage routes", () => {
+	it("requires auth for object list", async () => {
+		const r2 = new FakeR2Bucket();
+		const { app, env } = createApp(r2);
+		const res = await app.request("/upload/objects", { method: "GET" }, env);
+		expect(res.status).toBe(401);
+	});
+
+	it("lists folders and objects by prefix", async () => {
+		const r2 = new FakeR2Bucket(
+			new Map([
+				[
+					"books/covers/a.png",
+					{ body: new Uint8Array([1, 2, 3]), uploaded: new Date("2026-01-01") },
+				],
+				[
+					"books/pdf/b.pdf",
+					{ body: new Uint8Array([4, 5]), uploaded: new Date("2026-01-02") },
+				],
+			]),
+		);
+		const { app, env } = createApp(r2);
+		const res = await app.request(
+			"/upload/objects?prefix=",
+			{
+				method: "GET",
+				headers: { Cookie: await cookie(env) },
+			},
+			env,
+		);
+		expect(res.status).toBe(200);
+		const json = (await res.json()) as {
+			success: boolean;
+			data: { prefixes: string[]; objects: { key: string }[] };
+		};
+		expect(json.success).toBe(true);
+		expect(json.data.prefixes).toContain("books/");
+	});
+
+	it("deletes object with auth + CSRF origin", async () => {
+		const r2 = new FakeR2Bucket(
+			new Map([
+				[
+					"books/covers/a.png",
+					{ body: new Uint8Array([1]), uploaded: new Date() },
+				],
+			]),
+		);
+		const { app, env } = createApp(r2);
+		const headers = {
+			Cookie: await cookie(env),
+			Origin: "http://localhost",
+		};
+
+		const ok = await app.request("/upload/image/books/covers/a.png", {
+			method: "DELETE",
+			headers,
+		}, env);
+		expect(ok.status).toBe(200);
+		const body = (await ok.json()) as {
+			success: boolean;
+			data: { deleted: boolean; key: string };
+		};
+		expect(body.success).toBe(true);
+		expect(body.data.deleted).toBe(true);
+		expect(r2.deletedKeys).toContain("books/covers/a.png");
+	});
+});

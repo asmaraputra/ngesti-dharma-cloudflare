@@ -1,6 +1,20 @@
 import { Hono } from "hono";
 import { Env, verifyImageMagicBytes } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
+import {
+	buildR2UsageIndex,
+	isSafeR2Key,
+	usageForKey,
+} from "../r2-usage";
+
+export { isSafeR2Key } from "../r2-usage";
+
+function normalizePrefix(raw: string): string {
+	const trimmed = raw.trim().replace(/^\/+/, "");
+	if (!trimmed) return "";
+	// Allow folder prefixes without trailing slash; list() is prefix-based.
+	return trimmed;
+}
 
 export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 	// Auth middleware for upload routes - using secure signed session verification
@@ -184,27 +198,30 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const path = c.req.param("path");
 
-			if (!path) {
-				return c.json({ success: false, error: "Path required" }, 400);
+			if (!path || !isSafeR2Key(path)) {
+				return c.json({ success: false, error: "Path tidak valid" }, 400);
 			}
 
 			await c.env.R2_IMAGES.delete(path);
 
-			// Purge from cache
-			const cacheKey = new Request(
-				`${new URL(c.req.url).origin}/api/images/${path}`,
-			);
-			const cache = caches.default;
-			await cache.delete(cacheKey);
+			// Purge from cache (optional — missing in some test/runtimes)
+			try {
+				const cacheKey = new Request(
+					`${new URL(c.req.url).origin}/api/images/${path}`,
+				);
+				await caches.default.delete(cacheKey);
+			} catch {
+				/* ignore */
+			}
 
-			return c.json({ success: true });
+			return c.json({ success: true, data: { key: path, deleted: true } });
 		} catch (error) {
 			console.error("[DELETE ERROR]", error);
 			return c.json({ success: false, error: "Delete failed" }, 500);
 		}
 	});
 
-	// List images in a folder
+	// List images in a folder (legacy single-segment folder name)
 	app.get("/upload/list/:folder", async (c) => {
 		try {
 			if (!c.env.R2_IMAGES) {
@@ -212,6 +229,9 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 
 			const folder = c.req.param("folder");
+			if (!isSafeR2Key(folder)) {
+				return c.json({ success: false, error: "Folder tidak valid" }, 400);
+			}
 			const listed = await c.env.R2_IMAGES.list({
 				prefix: `${folder}/`,
 				limit: 100,
@@ -228,6 +248,71 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 		} catch (error) {
 			console.error("[LIST ERROR]", error);
 			return c.json({ success: false, error: "Failed to list images" }, 500);
+		}
+	});
+
+	// Admin storage browser: prefix + cursor + folder prefixes
+	app.get("/upload/objects", async (c) => {
+		try {
+			if (!c.env.R2_IMAGES) {
+				return c.json({ success: false, error: "Storage not configured" }, 503);
+			}
+
+			const rawPrefix = c.req.query("prefix") ?? "";
+			const prefix = normalizePrefix(rawPrefix);
+			if (prefix && !isSafeR2Key(prefix.replace(/\/$/, ""))) {
+				return c.json({ success: false, error: "Prefix tidak valid" }, 400);
+			}
+
+			const cursor = c.req.query("cursor") || undefined;
+			const limitRaw = Number.parseInt(c.req.query("limit") ?? "50", 10);
+			const limit = Number.isFinite(limitRaw)
+				? Math.min(Math.max(limitRaw, 1), 100)
+				: 50;
+
+			const listPrefix = !prefix
+				? ""
+				: prefix.endsWith("/")
+					? prefix
+					: `${prefix}/`;
+
+			const listed = await c.env.R2_IMAGES.list({
+				prefix: listPrefix,
+				limit,
+				cursor,
+				delimiter: "/",
+			});
+
+			// Mark each object used/orphan from D1 refs (books, gallery, articles, hero).
+			const usageIndex = c.env.DB
+				? await buildR2UsageIndex(c.env.DB)
+				: { keys: new Set<string>(), prefixes: [] as string[] };
+
+			const objects = listed.objects.map((obj) => ({
+				key: obj.key,
+				url: `/api/images/${obj.key}`,
+				size: obj.size,
+				uploaded: obj.uploaded,
+				usage: usageForKey(obj.key, usageIndex),
+			}));
+
+			const prefixes = (listed.delimitedPrefixes ?? []).map((p) =>
+				p.endsWith("/") ? p : `${p}/`,
+			);
+
+			return c.json({
+				success: true,
+				data: {
+					prefix: listPrefix,
+					objects,
+					prefixes,
+					truncated: listed.truncated,
+					cursor: listed.truncated ? listed.cursor : null,
+				},
+			});
+		} catch (error) {
+			console.error("[LIST OBJECTS ERROR]", error);
+			return c.json({ success: false, error: "Failed to list objects" }, 500);
 		}
 	});
 }

@@ -44,4 +44,9 @@ export const queryKeys = {
 		}) => ["error-logs", "list", params] as const,
 		summary: ["error-logs", "summary"] as const,
 	},
+	storage: {
+		all: ["storage"] as const,
+		list: (params: { prefix?: string; cursor?: string | null }) =>
+			["storage", "list", params] as const,
+	},
 } as const;

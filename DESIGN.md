@@ -146,6 +146,7 @@ Falls back to `scroll` on screens < 1366px wide.
 | `/admin/books` | AdminBooksPage | Protected + admin shell |
 | `/admin/analytics` | AdminAnalyticsPage | Protected + admin shell |
 | `/admin/errors` | AdminErrorsPage | Protected + admin shell |
+| `/admin/storage` | AdminStoragePage | Protected + admin shell — browse/hapus object R2 |
 
 ### Admin Shell
 
