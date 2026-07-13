@@ -192,15 +192,14 @@ export function BlogPage() {
 				</section>
 
 				<Container className="py-8 sm:py-10 md:py-12">
-					{/* Search & Filter Bar */}
-					<div className="flex flex-col lg:flex-row gap-4 sm:gap-6 mb-8 sm:mb-10 md:mb-12 items-center justify-between rounded-2xl border border-stone-200/70 bg-brand-surface/75 p-4 sm:p-5 shadow-soft">
-						{/* Search */}
-						<div className="relative w-full lg:w-80 flex-shrink-0">
+					{/* Search & Filter */}
+					<div className="mb-8 flex flex-col items-stretch justify-between gap-4 border-b border-brand-accent/15 pb-6 sm:mb-10 sm:gap-5 md:mb-12 lg:flex-row lg:items-center">
+						<div className="relative w-full flex-shrink-0 lg:w-80">
 							<label htmlFor="blog-search" className="sr-only">
 								Cari artikel
 							</label>
 							<div className="relative">
-								<Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-brand-text-muted" />
+								<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-text-muted sm:left-4 sm:h-5 sm:w-5" />
 								<input
 									id="blog-search"
 									name="search"
@@ -210,23 +209,27 @@ export function BlogPage() {
 									placeholder="Cari artikel…"
 									value={searchInput}
 									onChange={handleSearchChange}
-									className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 bg-brand-surface rounded-full border border-stone-200/80 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent transition-shadow shadow-soft text-sm min-h-[44px]"
+									className="min-h-[44px] w-full border-0 border-b border-brand-accent/25 bg-transparent py-2.5 pl-10 pr-3 text-sm transition-colors focus:border-brand-primary focus:outline-none focus:ring-0 sm:pl-12 sm:pr-4"
 								/>
 							</div>
 						</div>
 
-						{/* Categories */}
-						<div className="flex items-center gap-2 overflow-x-auto w-full pb-1 lg:pb-0 scrollbar-hide snap-x snap-mandatory scroll-smooth px-1">
+						<div
+							className="flex w-full items-center gap-1 overflow-x-auto px-1 pb-1 scrollbar-hide snap-x snap-mandatory scroll-smooth lg:pb-0"
+							role="group"
+							aria-label="Filter kategori"
+						>
 							{STATIC_CATEGORIES.map((category) => (
 								<button
 									key={category}
 									type="button"
 									onClick={() => handleCategoryClick(category)}
+									aria-pressed={selectedCategory === category}
 									className={cn(
-										"px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 min-h-[44px] flex items-center justify-center snap-start flex-shrink-0",
+										"flex min-h-[44px] flex-shrink-0 snap-start items-center justify-center whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm",
 										selectedCategory === category
-											? "bg-brand-accent text-brand-text shadow-soft transform scale-[1.03]"
-											: "bg-brand-surface-muted text-brand-text-muted hover:bg-brand-surface hover:text-brand-text",
+											? "border-brand-primary text-brand-primary"
+											: "border-transparent text-brand-text-muted hover:text-brand-text",
 									)}
 								>
 									{category}
@@ -268,11 +271,9 @@ export function BlogPage() {
 							<>
 								{/* Featured Article */}
 								{featuredArticle && (
-						<article
-							className="bg-brand-surface rounded-xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-brand-accent/15 border-l-4 border-l-brand-saffron"
-									>
-										<div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-10 lg:gap-12 items-center">
-											<div className="md:col-span-7 relative overflow-hidden rounded-xl sm:rounded-2xl aspect-video md:aspect-[16/9] h-full">
+									<article className="border-l-2 border-brand-saffron pl-4 sm:pl-6">
+										<div className="grid items-center gap-4 sm:gap-6 md:grid-cols-12 md:gap-10 lg:gap-12">
+											<div className="relative aspect-video h-full overflow-hidden rounded-lg md:col-span-7 md:aspect-[16/9]">
 												<Link to={`/blog/${featuredArticle.slug}`}>
 													<OptimizedImage
 														src={featuredArticle.imageUrl}
@@ -281,28 +282,28 @@ export function BlogPage() {
 														width={1600}
 														height={900}
 														objectFit="cover"
-														className="w-full h-full transition-transform duration-700 hover:scale-105"
+														className="h-full w-full transition-transform duration-700 hover:scale-105"
 													/>
 												</Link>
 											</div>
-											<div className="md:col-span-5 space-y-3 sm:space-y-4 pr-0 sm:pr-2 md:pr-4">
-												<div className="inline-block rounded-full border border-brand-saffron/40 px-2.5 py-1 text-[10px] font-semibold text-brand-saffron sm:px-3 sm:text-xs whitespace-nowrap">
+											<div className="space-y-3 sm:space-y-4 md:col-span-5">
+												<p className="text-[10px] font-semibold uppercase tracking-widest text-brand-primary sm:text-xs">
 													{featuredArticle.category || "UMUM"}
-												</div>
+												</p>
 												<Link to={`/blog/${featuredArticle.slug}`}>
-													<h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight hover:text-brand-primary transition-colors font-display">
+													<h2 className="font-display text-2xl font-bold leading-tight transition-colors hover:text-brand-primary sm:text-3xl md:text-4xl">
 														{featuredArticle.title}
 													</h2>
 												</Link>
-												<p className="text-xs sm:text-sm text-brand-text-muted/80 font-medium">
+												<p className="text-xs font-medium text-brand-text-muted sm:text-sm">
 													{formatDate(featuredArticle.date)}
 												</p>
-												<p className="text-sm sm:text-base text-brand-text-muted leading-relaxed line-clamp-3">
+												<p className="line-clamp-3 text-sm leading-relaxed text-brand-text-muted sm:text-base">
 													{featuredArticle.excerpt}
 												</p>
 												<Link
 													to={`/blog/${featuredArticle.slug}`}
-													className="inline-flex items-center text-brand-primary font-bold text-xs sm:text-sm hover:underline mt-2 group min-h-[44px]"
+													className="group mt-2 inline-flex min-h-[44px] items-center text-xs font-bold text-brand-primary hover:underline sm:text-sm"
 												>
 													Baca Selengkapnya
 													<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -314,18 +315,13 @@ export function BlogPage() {
 
 								{/* Grid Articles */}
 								{gridArticles.length > 0 && (
-									<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+									<div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-3">
 										{gridArticles.map((article, index) => (
-								<article
-									key={article.slug}
-									className="bg-brand-surface rounded-xl sm:rounded-2xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-brand-accent/15 group flex flex-col hover:-translate-y-1"
+											<article
+												key={article.slug}
+												className="group flex flex-col border-l-2 border-brand-saffron pl-4 sm:pl-5"
 											>
-												<div className="relative aspect-[4/3] overflow-hidden">
-													{/* Index Badge */}
-													<div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center bg-brand-text text-brand-background font-bold rounded-lg text-xs sm:text-sm shadow-soft">
-														{index + 1}
-													</div>
-
+												<div className="aspect-[4/3] overflow-hidden rounded-lg">
 													<Link to={`/blog/${article.slug}`}>
 														<OptimizedImage
 															src={article.imageUrl}
@@ -334,38 +330,36 @@ export function BlogPage() {
 															width={1200}
 															height={900}
 															objectFit="cover"
-															className="w-full h-full transition-transform duration-700 group-hover:scale-110"
+															className="h-full w-full transition-transform duration-700 group-hover:scale-105"
 														/>
 													</Link>
 												</div>
 
-												<div className="p-4 sm:p-5 md:p-6 flex flex-col flex-1">
-													<div className="mb-2 sm:mb-3">
-														<span className="inline-block rounded-full border border-brand-saffron/40 px-2 py-1 text-[10px] font-semibold text-brand-saffron whitespace-nowrap">
-															{article.category || "UMUM"}
-														</span>
-													</div>
+												<div className="flex flex-1 flex-col pt-4">
+													<p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-brand-primary">
+														{article.category || "UMUM"}
+													</p>
 
 													<Link
 														to={`/blog/${article.slug}`}
-														className="block mb-2 flex-1 min-h-[44px] flex items-start"
+														className="mb-2 flex min-h-[44px] flex-1 items-start"
 													>
-														<h3 className="text-lg sm:text-xl font-bold leading-snug font-display group-hover:text-brand-primary transition-colors line-clamp-2">
+														<h3 className="line-clamp-2 font-display text-lg font-bold leading-snug transition-colors group-hover:text-brand-primary sm:text-xl">
 															{article.title}
 														</h3>
 													</Link>
 
-													<div className="text-[10px] sm:text-xs text-brand-text-muted/75 font-medium mb-2 sm:mb-3">
+													<p className="mb-2 text-[10px] font-medium text-brand-text-muted sm:mb-3 sm:text-xs">
 														{formatDate(article.date)}
-													</div>
+													</p>
 
-													<p className="text-brand-text-muted text-xs sm:text-sm leading-relaxed line-clamp-3 mb-3 sm:mb-4">
+													<p className="mb-3 line-clamp-3 text-xs leading-relaxed text-brand-text-muted sm:mb-4 sm:text-sm">
 														{article.excerpt}
 													</p>
 
 													<Link
 														to={`/blog/${article.slug}`}
-														className="inline-flex items-center text-brand-primary font-bold text-xs hover:underline mt-auto min-h-[44px]"
+														className="mt-auto inline-flex min-h-[44px] items-center text-xs font-bold text-brand-primary hover:underline"
 													>
 														Baca Selengkapnya
 														<ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
@@ -378,14 +372,14 @@ export function BlogPage() {
 
 								{/* Load More Button */}
 								{pageData?.pagination && page < pageData.pagination.pages ? (
-									<div className="flex justify-center pt-6 sm:pt-8 pb-4">
+									<div className="flex justify-center pb-4 pt-6 sm:pt-8">
 										<Button
 											type="button"
 											variant="outline"
 											size="lg"
 											onClick={() => setPage((prev) => prev + 1)}
 											disabled={isFetching}
-											className="rounded-full px-6 sm:px-8 py-3 border-brand-accent text-brand-text hover:bg-brand-accent hover:text-brand-text transition-colors font-medium text-sm sm:text-base min-h-[44px]"
+											className="min-h-[44px] border-brand-primary px-6 py-3 text-sm font-medium text-brand-primary transition-colors hover:bg-brand-accent hover:text-brand-text sm:px-8 sm:text-base"
 										>
 											{isFetching ? "Memuat…" : "Muat Lebih Banyak Artikel"}
 										</Button>

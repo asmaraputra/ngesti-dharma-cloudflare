@@ -23,6 +23,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 - **Public card grammar (slice 1):** `HomeArticlesSection` + About Visi/Misi — image/typography + saffron rule, less surface+border+shadow containers.
+- **Public card grammar (slice 2 / Blog):** listing featured+grid tanpa surface/shadow; filter kategori underline (bukan pill); kategori label teks.
 - **a11y copy residual:** `aria-label` hero → “Bagian utama”; fallback alt galeri → “Foto galeri”.
 - **Events UI:** flatten card elevation; pagination = labelled buttons (`role=group`), bukan orphan `tab`/`tablist`.
 
