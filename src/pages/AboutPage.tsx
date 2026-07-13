@@ -132,37 +132,31 @@ export function AboutPage() {
 							mempromosikan keharmonisan, dan melayani umat dengan tulus.
 						</p>
 					</div>
-					<div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-						<div>
-							<div className="h-full rounded-xl border border-brand-accent/15 bg-brand-surface p-8 shadow-soft">
-								<div className="mb-4 flex items-center gap-4">
-									<div className="rounded-full bg-brand-accent/20 p-3">
-										<Eye className="h-8 w-8 text-brand-accent" />
-									</div>
-									<h3 className="text-3xl font-display text-brand-text">Visi</h3>
-								</div>
-								<p className="text-brand-text-muted leading-relaxed">
-									Terwujudnya komunitas Hindu yang religius, berbudaya, dan
-									harmonis, yang berlandaskan pada ajaran Tri Hita Karana.
-								</p>
+					<div className="mx-auto grid max-w-4xl gap-10 md:grid-cols-2 md:gap-12">
+						<div className="border-l-2 border-brand-saffron pl-5 sm:pl-6">
+							<div className="mb-4 flex items-center gap-3">
+								<Eye className="h-7 w-7 text-brand-accent" aria-hidden="true" />
+								<h3 className="font-display text-3xl text-brand-text">Visi</h3>
 							</div>
+							<p className="leading-relaxed text-brand-text-muted">
+								Terwujudnya komunitas Hindu yang religius, berbudaya, dan
+								harmonis, yang berlandaskan pada ajaran Tri Hita Karana.
+							</p>
 						</div>
-						<div
-						>
-							<div className="h-full rounded-xl border border-brand-accent/15 bg-brand-surface p-8 shadow-soft">
-								<div className="mb-4 flex items-center gap-4">
-									<div className="rounded-full bg-brand-accent/20 p-3">
-										<Target className="h-8 w-8 text-brand-accent" />
-									</div>
-									<h3 className="text-3xl font-display text-brand-text">Misi</h3>
-								</div>
-								<ul className="list-disc list-inside space-y-2 text-brand-text-muted leading-relaxed">
-									<li>Menyelenggarakan upacara keagamaan secara rutin.</li>
-									<li>Menjadi pusat pendidikan dan pelestarian budaya Hindu.</li>
-									<li>Membangun kerukunan internal dan eksternal umat.</li>
-									<li>Mengembangkan kegiatan sosial yang bermanfaat.</li>
-								</ul>
+						<div className="border-l-2 border-brand-saffron pl-5 sm:pl-6">
+							<div className="mb-4 flex items-center gap-3">
+								<Target
+									className="h-7 w-7 text-brand-accent"
+									aria-hidden="true"
+								/>
+								<h3 className="font-display text-3xl text-brand-text">Misi</h3>
 							</div>
+							<ul className="list-inside list-disc space-y-2 leading-relaxed text-brand-text-muted">
+								<li>Menyelenggarakan upacara keagamaan secara rutin.</li>
+								<li>Menjadi pusat pendidikan dan pelestarian budaya Hindu.</li>
+								<li>Membangun kerukunan internal dan eksternal umat.</li>
+								<li>Mengembangkan kegiatan sosial yang bermanfaat.</li>
+							</ul>
 						</div>
 					</div>
 				</Container>

@@ -4,21 +4,10 @@ import { AlertCircle, ArrowRight, BookOpen, FileText } from "lucide-react";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardFooter,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { CARD_SRCSET_WIDTHS } from "@/lib/image-transform";
-import { cn } from "@/lib/utils";
 import type { Article } from "@shared/types";
-
-const STITCH_CARD_SHADOW =
-	"shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)]";
 
 interface HomeArticlesSectionProps {
 	articles: Article[];
@@ -30,18 +19,16 @@ interface HomeArticlesSectionProps {
 
 function ArticleCardSkeleton() {
 	return (
-		<Card className="flex h-full flex-col overflow-hidden">
-			<Skeleton className="h-64 w-full" />
-			<CardContent className="flex-grow p-6">
-				<Skeleton className="mb-4 h-8 w-3/4" />
-				<Skeleton className="mb-2 h-4 w-full" />
-				<Skeleton className="mb-2 h-4 w-full" />
+		<div className="flex h-full flex-col">
+			<Skeleton className="h-64 w-full rounded-lg" />
+			<div className="flex-grow space-y-3 pt-5">
+				<Skeleton className="h-8 w-3/4" />
+				<Skeleton className="h-4 w-full" />
+				<Skeleton className="h-4 w-full" />
 				<Skeleton className="h-4 w-2/3" />
-			</CardContent>
-			<CardFooter className="p-6 pt-0">
 				<Skeleton className="h-6 w-1/3" />
-			</CardFooter>
-		</Card>
+			</div>
+		</div>
 	);
 }
 
@@ -69,7 +56,7 @@ export function HomeArticlesSection({
 				</FadeInView>
 
 				<div
-					className="grid gap-8 md:grid-cols-2"
+					className="grid gap-10 md:grid-cols-2 md:gap-x-10 md:gap-y-12"
 					aria-busy={isLoading}
 					aria-live="polite"
 				>
@@ -78,7 +65,7 @@ export function HomeArticlesSection({
 							<ArticleCardSkeleton key={index} />
 						))
 					) : isError ? (
-						<div className="col-span-full rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center">
+						<div className="col-span-full px-6 py-12 text-center">
 							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
 							<p className="text-brand-text-muted">
 								Gagal memuat artikel. Periksa koneksi dan coba lagi.
@@ -90,7 +77,7 @@ export function HomeArticlesSection({
 							)}
 						</div>
 					) : articles.length === 0 ? (
-						<div className="col-span-full rounded-lg border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-12 text-center">
+						<div className="col-span-full px-6 py-12 text-center">
 							<FileText className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
 							<p className="text-brand-text-muted">
 								Belum ada artikel. Kunjungi blog untuk konten terbaru.
@@ -102,10 +89,8 @@ export function HomeArticlesSection({
 					) : (
 						articles.map((article, index) => (
 							<FadeInView key={article.slug} delayMs={index * 100}>
-								<Card
-									className={`group flex h-full flex-col overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface transition-[transform,box-shadow] duration-300 hover:-translate-y-1 ${STITCH_CARD_SHADOW}`}
-								>
-									<CardHeader className="p-0">
+								<article className="group flex h-full flex-col border-l-2 border-brand-saffron pl-4 sm:pl-5">
+									<div className="overflow-hidden rounded-lg">
 										<OptimizedImage
 											src={article.imageUrl}
 											alt={article.title}
@@ -117,26 +102,26 @@ export function HomeArticlesSection({
 											quality={70}
 											srcsetWidths={CARD_SRCSET_WIDTHS}
 										/>
-									</CardHeader>
-									<CardContent className="flex-grow p-6">
-										<CardTitle className="mb-2 font-display text-2xl transition-colors group-hover:text-brand-primary">
+									</div>
+									<div className="flex flex-grow flex-col pt-5">
+										<h3 className="mb-2 font-display text-2xl font-semibold text-brand-text transition-colors group-hover:text-brand-primary">
 											<Link to={`/blog/${article.slug}`}>{article.title}</Link>
-										</CardTitle>
-										<p className="text-brand-text-muted">{article.excerpt}</p>
-									</CardContent>
-									<CardFooter className="p-6 pt-0">
+										</h3>
+										<p className="flex-grow text-brand-text-muted">
+											{article.excerpt}
+										</p>
 										<Button
 											asChild
 											variant="link"
-											className="p-0 text-brand-primary hover:text-brand-primary-hover"
+											className="mt-4 h-auto min-h-[44px] justify-start p-0 text-brand-primary hover:text-brand-primary-hover"
 										>
 											<Link to={`/blog/${article.slug}`}>
 												Baca Selengkapnya{" "}
 												<ArrowRight className="ml-2 h-4 w-4" />
 											</Link>
 										</Button>
-									</CardFooter>
-								</Card>
+									</div>
+								</article>
 							</FadeInView>
 						))
 					)}
