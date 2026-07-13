@@ -22,6 +22,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Client 404:** route `*` → `NotFoundPage` (beranda + halaman sebelumnya, `noindex`) — unknown URL tidak lagi lewat error-reporting UI.
 
 ### Fixed
+- **Gallery errors:** tombol “Coba Lagi” (bukan teks pasif); empty state tetap terpisah.
+- **Books empty:** CTA “Ke Beranda” menggantikan “Kembali ke Blog” yang tidak relevan.
 - **PageLoader a11y:** `role="status"` + teks “Memuat halaman…” untuk screen reader.
 - **Blog list errors:** tampilkan “Gagal memuat artikel” + “Coba Lagi” (bukan empty state); hapus overlay `/noise.png` yang hilang di production.
 - **Admin login overlay:** hapus `#hero-lcp` (fixed fullscreen di `index.html`) di non-home routes — form `/admin/login` tertutup background hero.

@@ -63,6 +63,8 @@ describe('BooksPage', () => {
 
     expect(await screen.findByText('Belum ada buku publik')).toBeInTheDocument();
     expect(screen.queryByText('Gagal memuat koleksi buku')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ke Beranda' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('link', { name: 'Kembali ke Blog' })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

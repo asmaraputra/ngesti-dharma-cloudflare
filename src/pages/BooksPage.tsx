@@ -358,8 +358,8 @@ export function BooksPage() {
 							<p className="mt-2 text-brand-text-muted">
 								Buku yang sudah dipublikasikan akan tampil di sini.
 							</p>
-							<Button asChild className="mt-5">
-								<Link to="/blog">Kembali ke Blog</Link>
+							<Button asChild className="mt-5" variant="outline">
+								<Link to="/">Ke Beranda</Link>
 							</Button>
 						</div>
 					)}

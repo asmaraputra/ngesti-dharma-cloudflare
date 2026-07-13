@@ -89,7 +89,8 @@ export function GalleryPage() {
     data,
     isPending,
     isFetching,
-    error,
+    isError,
+    refetch,
   } = useQuery({
     queryKey: queryKeys.gallery.list({ page, limit: 24 }),
     queryFn: () => api<GalleryListResponse>(`/api/v1/gallery?limit=24&page=${page}`),
@@ -169,8 +170,18 @@ export function GalleryPage() {
           >
             {isPending && page === 1 ? (
               <GallerySkeleton />
-            ) : error ? (
-              <p className="text-center text-destructive py-8">Gagal memuat foto. Silakan coba lagi.</p>
+            ) : isError ? (
+              <div className="px-4 py-10 text-center">
+                <p className="font-display text-xl font-semibold text-brand-text">
+                  Gagal memuat foto
+                </p>
+                <p className="mt-2 text-brand-text-muted">
+                  Terjadi kesalahan saat mengambil galeri. Coba lagi.
+                </p>
+                <Button className="mt-5" onClick={() => void refetch()}>
+                  Coba Lagi
+                </Button>
+              </div>
             ) : photos.length === 0 ? (
               <p className="text-center text-brand-text-muted py-8">
                 Belum ada foto di galeri
