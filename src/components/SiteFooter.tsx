@@ -164,7 +164,15 @@ function SiteFooter() {
 							</div>
 						</div>
 
-						<div className="mt-10 sm:mt-12 pt-8 border-t border-white/10 text-center">
+						<div className="mt-10 sm:mt-12 space-y-3 border-t border-white/10 pt-8 text-center">
+							<p>
+								<Link
+									to="/privacy"
+									className="text-xs text-white/60 underline-offset-2 transition-colors hover:text-brand-accent hover:underline sm:text-sm"
+								>
+									Kebijakan Privasi
+								</Link>
+							</p>
 							<p className="text-xs sm:text-sm text-white/50">
 								&copy; {new Date().getFullYear()} Pura Ngesti Dharma. Hak cipta
 								dilindungi.

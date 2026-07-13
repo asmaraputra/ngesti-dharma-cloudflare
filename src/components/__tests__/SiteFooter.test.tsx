@@ -23,5 +23,9 @@ describe('SiteFooter', () => {
     ] as const) {
       expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
     }
+
+    expect(
+      screen.getByRole('link', { name: 'Kebijakan Privasi' }),
+    ).toHaveAttribute('href', '/privacy');
   });
 });

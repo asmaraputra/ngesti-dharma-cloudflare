@@ -55,6 +55,11 @@ export function sitemapRoutes(app: Hono<{ Bindings: Env }>) {
     <loc>${SITE_URL}/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>${SITE_URL}/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>`;
 
 			for (const article of articles) {

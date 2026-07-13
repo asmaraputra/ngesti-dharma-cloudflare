@@ -37,6 +37,7 @@ import { registerPWA } from '@/lib/pwa-register';
 
 const OfflineBooksPage = lazy(() => import('@/pages/OfflineBooksPage').then(m => ({ default: m.OfflineBooksPage })));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -74,6 +75,10 @@ const router = createBrowserRouter([
       {
         path: "/about",
         element: <Suspense fallback={<PageLoader />}><AboutPage /></Suspense>,
+      },
+      {
+        path: "/privacy",
+        element: <Suspense fallback={<PageLoader />}><PrivacyPage /></Suspense>,
       },
       // Admin login route (unprotected)
       {
