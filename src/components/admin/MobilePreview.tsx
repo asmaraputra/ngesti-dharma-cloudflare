@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import DOMPurify from 'isomorphic-dompurify';
+import DOMPurify from 'dompurify';
 
 interface ArticlePreviewData {
   title: string;

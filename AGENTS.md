@@ -267,7 +267,7 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 
 - **D1 name vs binding**: CLI uses `ngesti-dharma` (kebab), code uses `DB` (uppercase binding). Common mistake: `ngesti_dharma` (underscore) → "Couldn't find a D1 DB"
 - **`ALTER TABLE ADD COLUMN` is not idempotent**: re-running same migration → "duplicate column name" (expected)
-- **Migration `0010` required**: adds `pageImageManifestKey`, `pageImageReady`, `pageImageVersion` to `books` table
+- **Migration `0010` columns exist but unused**: `pageImage*` kept for DB compat; reader is PDF-only (no page-image pipeline)
 - **Migration `0011`**: adds `gallery_images.title` (lightbox caption)
 
 ### react-pageflip

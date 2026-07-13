@@ -1,13 +1,10 @@
-import { motion } from "framer-motion";
 import { Target, Eye, Heart, HandHeart, Shield } from "lucide-react";
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { SEO } from "@/components/SEO";
-import { fadeUp } from "@/lib/motion";
 
 const R2_BASE_URL = "https://img.ngesti-dharma.com";
-const fadeInProps = fadeUp;
 
 function Eyebrow({ children }: { children: string }) {
 	return (
@@ -43,14 +40,11 @@ export function AboutPage() {
 					<div className="absolute inset-0 bg-gradient-to-b from-brand-background/80 via-brand-background/95 to-brand-background" />
 				</div>
 				<Container className="relative z-10 max-w-4xl mx-auto">
-					<motion.svg
+					<svg
 						viewBox="0 0 20 20"
 						className="mx-auto mb-6 h-7 w-7 text-brand-saffron"
 						fill="currentColor"
 						aria-hidden="true"
-						initial={{ opacity: 0, y: -20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8 }}
 					>
 						<ellipse cx="10" cy="5.5" rx="1.8" ry="3.5" />
 						<ellipse cx="10" cy="14.5" rx="1.8" ry="3.5" />
@@ -61,31 +55,25 @@ export function AboutPage() {
 						<ellipse cx="6.7" cy="13.3" rx="1.5" ry="3" transform="rotate(-45 6.7 13.3)" />
 						<ellipse cx="13.3" cy="13.3" rx="1.5" ry="3" transform="rotate(45 13.3 13.3)" />
 						<circle cx="10" cy="10" r="2" />
-					</motion.svg>
-					<motion.h1
+					</svg>
+					<h1
 						className="font-display font-bold text-brand-primary text-4xl sm:text-5xl md:text-7xl leading-tight mb-6 tracking-tight"
-						initial={{ opacity: 0, y: -20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8 }}
 					>
 						Menjaga Tradisi, Menerangi Nurani.
-					</motion.h1>
-					<motion.p
+					</h1>
+					<p
 						className="text-lg md:text-xl max-w-2xl mx-auto text-brand-text-muted leading-relaxed"
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8, delay: 0.2 }}
 					>
 						Pura Ngesti Dharma berdiri sebagai suaka kedamaian di tengah dinamika
 						zaman. Kami berkomitmen untuk merawat warisan leluhur dan membina
 						keharmonisan komunitas melalui ajaran Dharma.
-					</motion.p>
+					</p>
 				</Container>
 			</section>
 			{/* History Section — asymmetric layout */}
 			<section className="py-16 md:py-24 bg-brand-surface-muted/40">
 				<Container className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-					<motion.div {...fadeInProps} className="md:col-span-5 order-2 md:order-1">
+					<div className="md:col-span-5 order-2 md:order-1">
 						<Eyebrow>Sejarah Singkat</Eyebrow>
 						<h2 className="font-display text-3xl md:text-4xl text-brand-primary mb-6 tracking-tight leading-[1.1]">
 							Akar yang Kokoh dalam Dharma
@@ -105,10 +93,8 @@ export function AboutPage() {
 								ajaran Dharma untuk generasi yang akan datang.
 							</p>
 						</div>
-					</motion.div>
-					<motion.div
-						{...fadeInProps}
-						transition={{ ...fadeInProps.transition, delay: 0.2 }}
+					</div>
+					<div
 						className="md:col-span-7 order-1 md:order-2 relative"
 					>
 						<div className="grid grid-cols-2 gap-4">
@@ -133,21 +119,21 @@ export function AboutPage() {
 							</div>
 						</div>
 						<div className="absolute -z-10 -bottom-8 -right-8 w-64 h-64 bg-brand-accent/10 rounded-full blur-3xl opacity-60" />
-					</motion.div>
+					</div>
 				</Container>
 			</section>
 			{/* Vision & Mission Section */}
 			<section className="py-16 md:py-24">
 				<Container>
-					<motion.div {...fadeInProps} className="text-center mb-12">
+					<div className="text-center mb-12">
 						<SectionHeading center>Visi & Misi Kami</SectionHeading>
 						<p className="text-lg text-brand-text-muted max-w-3xl mx-auto">
 							Menjadi mercusuar spiritual yang menyinari jalan Dharma,
 							mempromosikan keharmonisan, dan melayani umat dengan tulus.
 						</p>
-					</motion.div>
+					</div>
 					<div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-						<motion.div {...fadeInProps}>
+						<div>
 							<div className="h-full rounded-xl border border-brand-accent/15 bg-brand-surface p-8 shadow-soft">
 								<div className="mb-4 flex items-center gap-4">
 									<div className="rounded-full bg-brand-accent/20 p-3">
@@ -160,10 +146,8 @@ export function AboutPage() {
 									harmonis, yang berlandaskan pada ajaran Tri Hita Karana.
 								</p>
 							</div>
-						</motion.div>
-						<motion.div
-							{...fadeInProps}
-							transition={{ ...fadeInProps.transition, delay: 0.2 }}
+						</div>
+						<div
 						>
 							<div className="h-full rounded-xl border border-brand-accent/15 bg-brand-surface p-8 shadow-soft">
 								<div className="mb-4 flex items-center gap-4">
@@ -179,7 +163,7 @@ export function AboutPage() {
 									<li>Mengembangkan kegiatan sosial yang bermanfaat.</li>
 								</ul>
 							</div>
-						</motion.div>
+						</div>
 					</div>
 				</Container>
 			</section>
@@ -187,7 +171,7 @@ export function AboutPage() {
 			<section className="py-16 md:py-24 bg-brand-surface-muted/40">
 				<Container>
 					<div className="grid items-start gap-10 lg:grid-cols-5 lg:gap-14">
-						<motion.div {...fadeInProps} className="lg:col-span-2">
+						<div className="lg:col-span-2">
 							<Eyebrow>Nilai-Nilai Kami</Eyebrow>
 							<h2 className="font-display text-3xl md:text-4xl text-brand-primary mb-4 tracking-tight leading-[1.1]">
 								Landasan Komunitas
@@ -196,7 +180,7 @@ export function AboutPage() {
 								Tiga landasan yang menuntun setiap kegiatan dan hubungan
 								komunitas di Pura Ngesti Dharma.
 							</p>
-						</motion.div>
+						</div>
 
 						<div className="space-y-6 lg:col-span-3">
 							{[
@@ -215,16 +199,11 @@ export function AboutPage() {
 									title: "Satya (Kebenaran)",
 									body: "Menjunjung tinggi kejujuran dan kebenaran dalam pikiran, perkataan, dan perbuatan.",
 								},
-							].map((value, index) => {
+							].map((value) => {
 								const Icon = value.icon;
 								return (
-									<motion.div
+									<div
 										key={value.title}
-										{...fadeInProps}
-										transition={{
-											...fadeInProps.transition,
-											delay: index * 0.1,
-										}}
 										className="flex gap-5 border-l-4 border-l-brand-saffron py-2 pl-5"
 									>
 										<div className="mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-brand-accent/15">
@@ -238,7 +217,7 @@ export function AboutPage() {
 												{value.body}
 											</p>
 										</div>
-									</motion.div>
+									</div>
 								);
 							})}
 						</div>

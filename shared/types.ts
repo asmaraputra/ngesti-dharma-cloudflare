@@ -45,8 +45,6 @@ export interface DigitalBook {
   pdfUrl: string;
   status: BookStatus;
   pageCount?: number;
-  pageImagesReady?: boolean;
-  pageImagesUrl?: string;
   author?: string;
   description?: string;
   category?: string;
@@ -58,28 +56,6 @@ export interface DigitalBook {
 export interface DigitalBookAdmin extends DigitalBook {
   coverKey: string;
   pdfKey: string;
-  pageImageManifestKey?: string;
-  pageImageVersion?: number;
-}
-
-export interface BookPageImage {
-  index: number;
-  imageUrl: string;
-  thumbUrl: string;
-  width: number;
-  height: number;
-  size: number;
-  contentType: string;
-  /** Optional high-resolution tile (~2400px) used by the WebGL reader at zoom > 1.4. */
-  hqUrl?: string;
-  hqWidth?: number;
-  hqHeight?: number;
-}
-
-export interface BookPageImageManifest {
-  version: number;
-  pageCount: number;
-  pages: BookPageImage[];
 }
 
 export interface PuraEvent {

@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { fadeUp, entranceTransition } from "@/lib/motion";
 import { useQuery } from "@tanstack/react-query";
 import {
 	AlertCircle,
@@ -126,9 +124,7 @@ export function BooksPage() {
 					<div className="absolute inset-0 z-0 bg-gradient-to-r from-black/55 via-black/28 to-black/10" />
 					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 					<Container className="relative z-10">
-						<motion.div
-							{...fadeUp}
-							transition={entranceTransition}
+						<div
 							className="max-w-2xl py-8 sm:py-10 md:py-12"
 						>
 							<h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
@@ -138,7 +134,7 @@ export function BooksPage() {
 								Baca dokumen dan buku pilihan dalam format digital yang nyaman
 								di desktop maupun ponsel.
 							</p>
-						</motion.div>
+						</div>
 					</Container>
 				</section>
 
@@ -221,10 +217,8 @@ export function BooksPage() {
 								const isCached = cachedSlugs.has(book.slug);
 								const dimmed = !online && !isCached;
 								return (
-							<motion.article
+							<article
 								key={book.slug}
-								{...fadeUp}
-								transition={entranceTransition}
 								className={cn(
 									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-transform hover:-translate-y-1",
 									dimmed && "opacity-60",
@@ -317,7 +311,7 @@ export function BooksPage() {
 												/>
 											</div>
 										)}
-									</motion.article>
+									</article>
 								);
 							})}
 						</div>

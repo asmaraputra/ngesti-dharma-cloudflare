@@ -80,19 +80,16 @@ ngesti-dharma-cloudflare/
 │   │   ├── query-keys.ts         # TanStack Query key factory
 │   │   ├── offline-books.ts      # IndexedDB layer for offline PDF storage
 │   │   ├── book-progress.ts      # localStorage reading progress
-│   │   ├── book-page-images.ts   # Page image manifest fetching
 │   │   ├── image-transform.ts    # CDN URL normalization/transform
 │   │   ├── image-compression.ts  # Client-side image compression before upload
-│   │   ├── motion.ts             # Shared Framer Motion variants
 │   │   ├── seo-config.ts         # Per-route SEO metadata config
 │   │   ├── structured-data.ts    # JSON-LD structured data helpers
 │   │   ├── utils.ts              # General utilities
 │   │   ├── web-vitals.ts         # Core Web Vitals reporting
 │   │   ├── pwa-register.ts       # Service worker registration
-│   │   ├── fetch-book-pdf.ts       # POST /read + strip NDHARMA envelope
-│   │   ├── pdf-page-image-converter.ts
+│   │   ├── fetch-book-pdf.ts     # POST /read + strip NDHARMA envelope
 │   │   ├── transform-content-images.ts
-│   │   └── errorReporter.ts      # Client error reporting to /api/client-errors
+│   │   └── error-reporter/       # Client error reporting → /api/client-errors
 │   └── sw.ts                     # Service worker (Workbox injectManifest)
 │
 ├── worker/                       # Hono backend (Cloudflare Workers)
@@ -118,8 +115,7 @@ ngesti-dharma-cloudflare/
 │
 ├── shared/
 │   ├── types.ts                  # Shared TypeScript interfaces (Article, Book, etc.)
-│   ├── book-pdf.ts               # NDHARMA envelope + X-Dharma-Reader headers
-│   └── mock-data.ts              # Mock data for tests/dev
+│   └── book-pdf.ts               # NDHARMA envelope + X-Dharma-Reader headers
 │
 ├── migrations/
 │   └── schema/                   # SQL migration files (0001–0011)

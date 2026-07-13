@@ -43,15 +43,10 @@ describe("book-utils", () => {
 		);
 	});
 
-	it("exposes page image manifest URL only when generated images are ready", () => {
-		expect(toPublicBook(baseBook).pageImagesUrl).toBeUndefined();
-		expect(
-			toPublicBook({
-				...baseBook,
-				pageImageReady: 1,
-				pageImageManifestKey: "books/pages/sample-book/v1/manifest.json",
-				pageImageVersion: 1,
-			}).pageImagesUrl,
-		).toBe("/api/v1/books/sample-book/pages");
+	it("maps book records to public DTOs", () => {
+		const pub = toPublicBook(baseBook);
+		expect(pub.slug).toBe("sample-book");
+		expect(pub.pdfUrl).toBe("/api/v1/books/sample-book/read");
+		expect(pub.coverUrl).toBe("/api/v1/books/sample-book/cover");
 	});
 });

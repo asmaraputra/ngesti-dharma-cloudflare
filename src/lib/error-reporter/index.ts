@@ -1,129 +1,106 @@
 /**
- * Error Reporter Module
- * 
- * A modular error reporting system for client-side error tracking.
- * 
- * This module is organized into:
- * - types.ts: Type definitions
- * - categorizer.ts: Error categorization logic
- * - deduplication.ts: Error deduplication system
- * - transport.ts: Error sending to backend
- * - console-interceptors.ts: Console.warn/error interceptors
- * - global-handlers.ts: Window error handlers
- * - index.ts: Main ErrorReporter class
+ * Client error reporter — window errors + unhandled rejections → POST /api/client-errors.
+ * ponytail: single file; expand only if noise/dedupe becomes a problem.
  */
 
-export * from './types';
-export { categorize, isReactRouterFutureFlagMessage, isDeprecatedReactWarningMessage } from './categorizer';
-export { GlobalErrorDeduplication, globalDeduplication } from './deduplication';
-export { sendError, sendImmediateError } from './transport';
-export { 
-  formatConsoleArgs, 
-  hasRelevantSourceInStack, 
-  createImmediateErrorPayload,
-  shouldReportImmediate,
-  installImmediateInterceptors,
-  REACT_WARNING_PATTERN,
-  WARNING_PREFIX,
-  CONSOLE_ERROR_PREFIX,
-} from './console-interceptors';
-export { 
-  createBaseErrorData, 
-  createErrorPayload, 
-  parseStackTrace, 
-  filterError,
-  setupGlobalErrorHandler,
-  setupUnhandledRejectionHandler,
-} from './global-handlers';
+export interface ErrorReport {
+	message: string;
+	stack?: string;
+	componentStack?: string;
+	url: string;
+	userAgent?: string;
+	timestamp: string;
+	level?: "error" | "warning" | "info";
+	category?: string;
+	errorBoundary?: boolean;
+	source?: string;
+}
 
-import type { ErrorReport } from './types';
-import { sendError } from './transport';
-import { installImmediateInterceptors } from './console-interceptors';
-import { 
-  setupGlobalErrorHandler,
-  setupUnhandledRejectionHandler,
-} from './global-handlers';
+const ENDPOINT = "/api/client-errors";
 
-/**
- * Main ErrorReporter class
- * Orchestrates error collection, filtering, and reporting
- */
+const recent = new Map<string, number>();
+const DEDUPE_MS = 30_000;
+
+function shouldSend(message: string): boolean {
+	if (message.includes("[ErrorReporter]")) return false;
+	if (message.includes("ResizeObserver loop")) return false;
+	if (message.includes("Loading chunk") || message.includes("dynamically imported module"))
+		return false;
+	const now = Date.now();
+	const last = recent.get(message);
+	if (last && now - last < DEDUPE_MS) return false;
+	recent.set(message, now);
+	if (recent.size > 50) {
+		const oldest = recent.keys().next().value;
+		if (oldest) recent.delete(oldest);
+	}
+	return true;
+}
+
+async function send(report: ErrorReport): Promise<void> {
+	try {
+		await fetch(ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(report),
+			keepalive: true,
+		});
+	} catch {
+		// swallow
+	}
+}
+
+function base(): Pick<ErrorReport, "url" | "timestamp" | "userAgent"> {
+	return {
+		url: typeof window !== "undefined" ? window.location.href : "",
+		timestamp: new Date().toISOString(),
+		userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+	};
+}
+
 class ErrorReporter {
-  private errorQueue: ErrorReport[] = [];
-  private isReporting = false;
-  private readonly maxQueueSize = 10;
-  private isInitialized = false;
+	private ready = false;
 
-  constructor() {
-    if (typeof window === "undefined") return; // Skip in SSR
+	constructor() {
+		if (typeof window === "undefined") return;
+		window.addEventListener("error", (event) => {
+			const message = event.message || String(event.error ?? "Unknown error");
+			if (!shouldSend(message)) return;
+			void send({
+				...base(),
+				message,
+				stack: event.error?.stack,
+				level: "error",
+				source: event.filename,
+			});
+		});
+		window.addEventListener("unhandledrejection", (event) => {
+			const reason = event.reason;
+			const message =
+				reason instanceof Error
+					? reason.message
+					: typeof reason === "string"
+						? reason
+						: "Unhandled rejection";
+			if (!shouldSend(message)) return;
+			void send({
+				...base(),
+				message,
+				stack: reason instanceof Error ? reason.stack : undefined,
+				level: "error",
+			});
+		});
+		this.ready = true;
+	}
 
-    try {
-      // Console errors go via installImmediateInterceptors() at module load.
-      setupGlobalErrorHandler({ onError: (report) => this.report(report) });
-      setupUnhandledRejectionHandler({ onError: (report) => this.report(report) });
-
-      this.isInitialized = true;
-    } catch (err) {
-      console.error("[ErrorReporter] Failed to initialize:", err);
-    }
-  }
-
-  public report(error: ErrorReport): void {
-    if (!this.isInitialized || typeof window === "undefined") {
-      return;
-    }
-
-    try {
-      this.errorQueue.push(error);
-
-      // Limit queue size
-      if (this.errorQueue.length > this.maxQueueSize) {
-        this.errorQueue.shift(); // Remove oldest error
-      }
-
-      // Process queue
-      this.processQueue();
-    } catch {
-      // Swallow reporting errors in client
-    }
-  }
-
-  private async processQueue() {
-    if (this.isReporting || this.errorQueue.length === 0) {
-      return;
-    }
-
-    this.isReporting = true;
-    const errorsToReport = [...this.errorQueue];
-    this.errorQueue = [];
-
-    try {
-      for (const error of errorsToReport) {
-        await sendError(error);
-      }
-    } catch (err) {
-      // If reporting fails, add errors back to queue
-      console.error("[ErrorReporter] Failed to report errors:", err);
-      this.errorQueue.unshift(...errorsToReport);
-    } finally {
-      this.isReporting = false;
-    }
-  }
-
-  public dispose(): void {
-    this.isInitialized = false;
-  }
+	report(error: Partial<ErrorReport> & { message: string }): void {
+		if (!this.ready || !shouldSend(error.message)) return;
+		void send({
+			...base(),
+			level: "error",
+			...error,
+		});
+	}
 }
 
-// Install immediate interceptors at module load time
-installImmediateInterceptors();
-
-// Create singleton instance
 export const errorReporter = new ErrorReporter();
-
-// Cleanup on page unload
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeunload", () => {
-    errorReporter.dispose();
-  });
-}

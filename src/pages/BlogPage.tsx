@@ -1,7 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import { staggerContainer as containerVariants, staggerItem as itemVariants } from "@/lib/motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, ArrowRight } from "lucide-react";
 import { Container } from "@/components/Container";
@@ -174,10 +172,7 @@ export function BlogPage() {
 					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
 					<Container className="relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
-						<motion.div
-							initial={{ opacity: 0, x: -20 }}
-							animate={{ opacity: 1, x: 0 }}
-							transition={{ duration: 0.6 }}
+						<div
 							className="space-y-3 sm:space-y-4 max-w-lg py-8 sm:py-10 md:py-12"
 						>
 							<h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm">
@@ -187,7 +182,7 @@ export function BlogPage() {
 								Kabar kegiatan umat, artikel budaya, dan filosofi dari Pura
 								Ngesti Dharma.
 							</p>
-						</motion.div>
+						</div>
 
 						{/* Empty right column to show the image clearly */}
 						<div className="hidden md:block"></div>
@@ -242,10 +237,7 @@ export function BlogPage() {
 					</div>
 
 					{/* Content Area */}
-					<motion.div
-						variants={containerVariants}
-						initial="hidden"
-						animate="visible"
+					<div
 						className="space-y-10 sm:space-y-12"
 					>
 						{isPending && page === 1 ? (
@@ -264,8 +256,7 @@ export function BlogPage() {
 							<>
 								{/* Featured Article */}
 								{featuredArticle && (
-						<motion.article
-							variants={itemVariants}
+						<article
 							className="bg-brand-surface rounded-xl p-4 sm:p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-brand-accent/15 border-l-4 border-l-brand-saffron"
 									>
 										<div className="grid md:grid-cols-12 gap-4 sm:gap-6 md:gap-10 lg:gap-12 items-center">
@@ -306,16 +297,15 @@ export function BlogPage() {
 												</Link>
 											</div>
 										</div>
-									</motion.article>
+									</article>
 								)}
 
 								{/* Grid Articles */}
 								{gridArticles.length > 0 && (
 									<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
 										{gridArticles.map((article, index) => (
-								<motion.article
+								<article
 									key={article.slug}
-									variants={itemVariants}
 									className="bg-brand-surface rounded-xl sm:rounded-2xl overflow-hidden shadow-soft hover:shadow-elegant transition-[transform,box-shadow] duration-300 border border-brand-accent/15 group flex flex-col hover:-translate-y-1"
 											>
 												<div className="relative aspect-[4/3] overflow-hidden">
@@ -369,7 +359,7 @@ export function BlogPage() {
 														<ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
 													</Link>
 												</div>
-											</motion.article>
+											</article>
 										))}
 									</div>
 								)}
@@ -397,7 +387,7 @@ export function BlogPage() {
 								</p>
 							</div>
 						)}
-						</motion.div>
+						</div>
 					</Container>
 				</div>
 

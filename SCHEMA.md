@@ -65,9 +65,9 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `description` | TEXT | | Optional rich text |
 | `category` | TEXT | | Optional, matches `categories.name` |
 | `year` | INTEGER | | Publication year |
-| `pageImageManifestKey` | TEXT | | R2 key for pre-rendered page image manifest JSON |
-| `pageImageReady` | INTEGER | NOT NULL DEFAULT `0` | `1` = page images processed |
-| `pageImageVersion` | INTEGER | NOT NULL DEFAULT `0` | Incremented on re-render |
+| `pageImageManifestKey` | TEXT | | **legacy unused** — kept for DB compat; reader is PDF-only |
+| `pageImageReady` | INTEGER | NOT NULL DEFAULT `0` | **legacy unused** |
+| `pageImageVersion` | INTEGER | NOT NULL DEFAULT `0` | **legacy unused** |
 | `created_at` | DATETIME | DEFAULT CURRENT_TIMESTAMP | |
 | `updated_at` | DATETIME | DEFAULT CURRENT_TIMESTAMP | |
 
@@ -135,7 +135,7 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `articles/` | Article hero/thumbnail images | Served via `/articles/*` worker route |
 | `books/covers/` | Book cover images | Key stored in `books.coverKey` |
 | `books/pdfs/` | Book PDF files | Key stored in `books.pdfKey` |
-| `books/pages/` | Pre-rendered page image tiles | Key stored in `books.pageImageManifestKey` |
+| `books/pages/` | **legacy** page-image tiles (no longer written) | May exist from older uploads |
 
 ---
 

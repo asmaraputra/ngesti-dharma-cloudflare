@@ -4,7 +4,6 @@ import { logger } from "hono/logger";
 import { cache } from "hono/cache";
 import { Env } from "./core-utils";
 
-import { setupApiDocs } from "./api-docs";
 import { authRoutes } from "./routes/auth";
 import { articleRoutes } from "./routes/articles";
 import { galleryRoutes } from "./routes/gallery";
@@ -23,8 +22,6 @@ import {
 } from "./lib/error-log";
 import { resolveSeoMeta } from "./lib/seo-meta";
 import { injectSeoMeta } from "./lib/inject-seo";
-// Re-export Durable Object class (required by Cloudflare Workers)
-export { GlobalDurableObject } from "./migrations";
 export interface ClientErrorReport {
 	message: string;
 	url: string;
@@ -92,94 +89,36 @@ if (import.meta.env?.DEV ?? process.env.NODE_ENV === "development") {
 	app.use("*", logger());
 }
 
-// Serve files directly from R2 at /uploads/* and /body/* paths (MUST be before other routes)
-app.get("/uploads/*", async (c) => {
-	try {
-		if (!c.env.R2_IMAGES) {
-			return c.json({ success: false, error: "Storage not configured" }, 503);
+// Serve files from R2 (path prefix = R2 key prefix)
+const R2_PUBLIC_PREFIXES = ["uploads", "body", "articles"] as const;
+for (const prefix of R2_PUBLIC_PREFIXES) {
+	app.get(`/${prefix}/*`, async (c) => {
+		try {
+			if (!c.env.R2_IMAGES) {
+				return c.json({ success: false, error: "Storage not configured" }, 503);
+			}
+			const path = c.req.path.replace(`/${prefix}/`, `${prefix}/`);
+			const object = await c.env.R2_IMAGES.get(path);
+			if (!object) {
+				return c.json({ success: false, error: "File not found" }, 404);
+			}
+			const headers = new Headers();
+			headers.set(
+				"Content-Type",
+				object.httpMetadata?.contentType || "application/octet-stream",
+			);
+			headers.set("Cache-Control", "public, max-age=31536000, immutable");
+			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
+			headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
+			headers.set("Vary", "Accept");
+			return new Response(object.body, { headers });
+		} catch (error) {
+			console.error(`[R2 ${prefix.toUpperCase()} ERROR]`, error);
+			return c.json({ success: false, error: "Failed to serve file" }, 500);
 		}
-		const path = c.req.path.replace("/uploads/", "uploads/");
-		const object = await c.env.R2_IMAGES.get(path);
-		if (!object) {
-			return c.json({ success: false, error: "File not found" }, 404);
-		}
-		const headers = new Headers();
-		headers.set(
-			"Content-Type",
-			object.httpMetadata?.contentType || "application/octet-stream",
-		);
-		// Cache-Control for browser cache (1 year, immutable for hashed assets)
-		headers.set("Cache-Control", "public, max-age=31536000, immutable");
-		// CDN-Cache-Control specifically for Cloudflare edge cache
-		headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
-		headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
-		headers.set("Vary", "Accept");
-		return new Response(object.body, { headers });
-	} catch (error) {
-		console.error("[R2 UPLOADS ERROR]", error);
-		return c.json({ success: false, error: "Failed to serve file" }, 500);
-	}
-});
+	});
+}
 
-app.get("/body/*", async (c) => {
-	try {
-		if (!c.env.R2_IMAGES) {
-			return c.json({ success: false, error: "Storage not configured" }, 503);
-		}
-		const path = c.req.path.replace("/body/", "body/");
-		const object = await c.env.R2_IMAGES.get(path);
-		if (!object) {
-			return c.json({ success: false, error: "File not found" }, 404);
-		}
-		const headers = new Headers();
-		headers.set(
-			"Content-Type",
-			object.httpMetadata?.contentType || "application/octet-stream",
-		);
-		// Cache-Control for browser cache (1 year, immutable for static assets)
-		headers.set("Cache-Control", "public, max-age=31536000, immutable");
-		// CDN-Cache-Control specifically for Cloudflare edge cache
-		headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
-		headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
-		headers.set("Vary", "Accept");
-		return new Response(object.body, { headers });
-	} catch (error) {
-		console.error("[R2 BODY ERROR]", error);
-		return c.json({ success: false, error: "Failed to serve file" }, 500);
-	}
-});
-
-// Serve article thumbnail images from R2 at /articles/* path.
-// Articles use imageUrl values stored as "/articles/<filename>" in D1.
-// Without this handler the request falls through to the SPA catchall which
-// returns index.html — causing OptimizedImage to receive HTML, trigger its
-// error fallback, and make 2-3 round-trips per image (degrading Speed Index).
-app.get("/articles/*", async (c) => {
-	try {
-		if (!c.env.R2_IMAGES) {
-			return c.json({ success: false, error: "Storage not configured" }, 503);
-		}
-		const path = c.req.path.replace("/articles/", "articles/");
-		const object = await c.env.R2_IMAGES.get(path);
-		if (!object) {
-			return c.json({ success: false, error: "File not found" }, 404);
-		}
-		const headers = new Headers();
-		headers.set(
-			"Content-Type",
-			object.httpMetadata?.contentType || "application/octet-stream",
-		);
-		// 1-year immutable cache — same policy as /body/* and /uploads/*
-		headers.set("Cache-Control", "public, max-age=31536000, immutable");
-		headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
-		headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
-		headers.set("Vary", "Accept");
-		return new Response(object.body, { headers });
-	} catch (error) {
-		console.error("[R2 ARTICLES ERROR]", error);
-		return c.json({ success: false, error: "Failed to serve file" }, 500);
-	}
-});
 
 // CORS Configuration - Allow specific origins in production
 // For development: localhost:3000, localhost:4173 (preview)
@@ -190,9 +129,6 @@ const allowedOrigins = [
 	"https://ngesti-dharma.workers.dev",
 	"https://ngesti-dharma.com",
 ];
-
-// Setup API documentation
-setupApiDocs(app);
 
 app.use(
 	"/api/*",
@@ -297,22 +233,6 @@ adminErrorRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
 app.route("/api/v1", v1);
-
-// For backward compatibility, create a separate router instance
-const legacyApi = new Hono<{ Bindings: Env }>();
-authRoutes(legacyApi);
-articleRoutes(legacyApi);
-galleryRoutes(legacyApi);
-uploadRoutes(legacyApi);
-aiRoutes(legacyApi);
-categoryRoutes(legacyApi);
-analyticsRoutes(legacyApi);
-bookRoutes(legacyApi);
-heroRoutes(legacyApi);
-adminErrorRoutes(legacyApi);
-
-// Mount legacy routes at /api prefix
-app.route("/api", legacyApi);
 
 // Health check endpoint with short cache (5 minutes)
 app.get(
