@@ -66,6 +66,8 @@ export function BlogPage() {
 		data: pageData,
 		isPending,
 		isFetching,
+		isError,
+		refetch,
 	} = useQuery({
 		queryKey: queryKeys.articles.list({
 			search: debouncedSearch || undefined,
@@ -187,9 +189,6 @@ export function BlogPage() {
 						{/* Empty right column to show the image clearly */}
 						<div className="hidden md:block"></div>
 					</Container>
-
-					{/* Subtle texture overlay */}
-					<div className="absolute inset-0 bg-[url('/noise.png')] opacity-5 pointer-events-none mix-blend-overlay"></div>
 				</section>
 
 				<Container className="py-8 sm:py-10 md:py-12">
@@ -251,6 +250,19 @@ export function BlogPage() {
 										/>
 									))}
 								</div>
+							</div>
+						) : isError ? (
+							<div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft">
+								<p className="font-display text-2xl font-semibold">
+									Gagal memuat artikel
+								</p>
+								<p className="mt-2 text-brand-text-muted">
+									Terjadi kesalahan saat mengambil data. Periksa koneksi dan coba
+									lagi.
+								</p>
+								<Button className="mt-5" onClick={() => void refetch()}>
+									Coba Lagi
+								</Button>
 							</div>
 						) : articles.length > 0 ? (
 							<>

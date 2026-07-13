@@ -16,9 +16,10 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Changed
 - **Book cover upload:** `BookFileUploader` compress client-side (WebP, max 0.5MB / 1600px) sebelum `POST /books/upload/cover` — samakan path gallery; cover lama di R2 tidak di-reprocess.
 - **Perf (PSI 90+):** beranda eager-load (`main.tsx`); hero `placeholderData` + lazy slide 2+; font subset `display=optional`; carousel tanpa framer-motion + reserved height; section bawah fold lazy; cover buku via `cdn-cgi`; endpoint `POST /api/v1/analytics/web-vitals` (204).
-- **UI/UX audit (plan.md)**: `Card` default `rounded-lg`; hero `min-h-[100dvh]`; Padma hero dihapus (headline naik); Padma section dikurangi (Gallery + Location `decorated={false}`); empty/error + retry di section beranda (artikel, buku, galeri); dark mode dihapus (`ThemeProvider`, `ThemeToggle`, `.dark` vars, dep `next-themes`); 28 komponen shadcn/ui tidak terpakai dihapus.
+- **UI/UX audits:** execution plan anti-slop + open findings recorded in `UI_UX_ANTI_SLOP_PLAN.md`; previous audit set `Card` default `rounded-lg`, hero `min-h-[100dvh]`, reduced Padma repetition, added homepage empty/error states, removed dark mode, and deleted 28 unused shadcn components.
 
 ### Fixed
+- **Blog list errors:** tampilkan “Gagal memuat artikel” + “Coba Lagi” (bukan empty state); hapus overlay `/noise.png` yang hilang di production.
 - **Admin login overlay:** hapus `#hero-lcp` (fixed fullscreen di `index.html`) di non-home routes — form `/admin/login` tertutup background hero.
 - **Admin login:** UI ikut `RECAPTCHA_ENABLED` via `GET /api/admin/login-config` (prod `false` → captcha tidak wajib); toast menampilkan error server (termasuk rate-limit).
 - **Audit 2026-06-28 (ponytail):** keamanan — JSON-LD escape `<` (S1); visitor tracking atomik `INSERT OR IGNORE` + `UPDATE` (S2); rate-limit upsert `RETURNING` (S3); error reporter strip query/hash URL (S4); guard `payload.exp` tipe (S6); dokumentasi sid non-revokable (S5).
