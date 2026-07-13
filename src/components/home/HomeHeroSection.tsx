@@ -72,7 +72,7 @@ export function HomeHeroSection() {
 		<section
 			id="hero"
 			className="relative -mt-20 flex min-h-[100dvh] items-center justify-center overflow-hidden pt-20 text-center text-white"
-			aria-label="Hero section"
+			aria-label="Bagian utama"
 		>
 			<div className="absolute -top-px left-0 right-0 bottom-0 z-0" aria-hidden="true">
 				{slides.map((slide, slideIndex) => {

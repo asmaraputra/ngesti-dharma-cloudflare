@@ -28,7 +28,7 @@ export function AboutPage() {
 			{/* Hero Section */}
 			<section
 				className="relative py-20 md:py-32 overflow-hidden text-center"
-				aria-label="Hero section"
+				aria-label="Bagian utama"
 			>
 				<div className="absolute inset-0 z-0">
 					<div

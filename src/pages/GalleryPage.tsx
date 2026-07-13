@@ -67,7 +67,7 @@ function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
     src: image.src,
     width: DEFAULT_WIDTH,
     height: DEFAULT_HEIGHT,
-    alt: image.alt || 'Gallery image',
+    alt: image.alt || 'Foto galeri',
   };
 }
 
