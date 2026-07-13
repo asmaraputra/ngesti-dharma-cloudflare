@@ -38,14 +38,18 @@ describe("resolveSeoMeta", () => {
 		expect(await resolveSeoMeta("/api/v1/articles", env)).toBeNull();
 	});
 
-	it("injects organization JSON-LD on home", async () => {
+	it("injects organization JSON-LD on home with valid @id", async () => {
 		const meta = await resolveSeoMeta("/", fakeEnv({}));
 		expect(meta).not.toBeNull();
 		expect(meta!.canonical).toBe("https://ngesti-dharma.com/");
 		expect(meta!.jsonLd?.length).toBe(1);
 		expect(meta!.jsonLd![0]).toMatchObject({
 			"@type": ["Organization", "PlaceOfWorship"],
+			"@id": "https://ngesti-dharma.com/#organization",
+			url: "https://ngesti-dharma.com/",
 		});
+		const id = (meta!.jsonLd![0] as { "@id": string })["@id"];
+		expect(id).not.toContain("undefined");
 	});
 
 	it("clamps long article title and description", async () => {

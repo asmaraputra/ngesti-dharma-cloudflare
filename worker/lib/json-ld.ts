@@ -1,11 +1,15 @@
 /**
  * Server-side JSON-LD factories for SSR injection into SPA index.html.
  * Mirrors src/lib/structured-data.ts so bots that skip JS still see schema.
+ *
+ * Imports constants only (not seo-meta) to avoid circular init of PUBLISHER_REF.
  */
-import { SITE_NAME, SITE_URL } from "./seo-meta";
+import {
+	DEFAULT_OG_IMAGE,
+	SITE_NAME,
+	SITE_URL,
+} from "./seo-constants";
 
-const DEFAULT_OG_IMAGE =
-	"https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp";
 const PUBLISHER_REF = `${SITE_URL}/#organization`;
 
 export function organizationJsonLd() {

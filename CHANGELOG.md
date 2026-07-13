@@ -14,6 +14,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **SEO title double-escape:** `inject-seo` no longer pre-escapes title text (`Blog &amp;amp; Artikel` → `Blog & Artikel`).
 - **SEO meta length:** clamp title ≤60 / description ≤160 in `resolveSeoMeta` (long article excerpts no longer flood snippets).
 - **SERP error pollution:** public list error UIs use `data-nosnippet` so “Gagal memuat…” is less likely to appear in Google snippets.
+- **JSON-LD `@id`:** break circular `seo-meta` ↔ `json-ld` init so publisher id is `https://ngesti-dharma.com/#organization` (not `undefined/#organization`).
 
 ### Added
 - **SSR JSON-LD:** Organization (home), BlogPosting + BreadcrumbList (articles), Book + BreadcrumbList (books) injected in HTML head.

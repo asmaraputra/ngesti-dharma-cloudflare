@@ -18,14 +18,15 @@ import {
 	META_DESC_MAX,
 	META_TITLE_MAX,
 } from "./meta-text";
+import {
+	DEFAULT_DESCRIPTION,
+	DEFAULT_OG_IMAGE,
+	SITE_NAME,
+	SITE_URL,
+	TITLE_SUFFIX,
+} from "./seo-constants";
 
-export const SITE_URL = "https://ngesti-dharma.com";
-export const SITE_NAME = "Pura Ngesti Dharma";
-const TITLE_SUFFIX = " - Pura Ngesti Dharma";
-const DEFAULT_DESCRIPTION =
-	"Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.";
-const DEFAULT_OG_IMAGE =
-	"https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp";
+export { SITE_NAME, SITE_URL };
 
 export interface SeoMeta {
 	title: string;
