@@ -130,6 +130,28 @@
 		}
 	}
 
+	/*
+	 * SiteHeader hide-on-scroll.
+	 * Use real translate3d (not Tailwind --tw-translate-y vars) so transform
+	 * actually interpolates. Sticky + CSS-var transforms often snap.
+	 */
+	.site-header {
+		transform: translate3d(0, 0, 0);
+		transition:
+			transform 300ms ease-out,
+			background-color 300ms ease-out,
+			box-shadow 300ms ease-out,
+			border-color 300ms ease-out,
+			backdrop-filter 300ms ease-out,
+			-webkit-backdrop-filter 300ms ease-out;
+		will-change: transform;
+	}
+
+	.site-header--hidden {
+		transform: translate3d(0, -100%, 0);
+		pointer-events: none;
+	}
+
 	/* Respect user preferences for reduced motion */
 	@media (prefers-reduced-motion: reduce) {
 		*,
@@ -139,6 +161,10 @@
 			animation-iteration-count: 1 !important;
 			transition-duration: 0.01ms !important;
 			scroll-behavior: auto !important;
+		}
+
+		.site-header {
+			will-change: auto;
 		}
 	}
 

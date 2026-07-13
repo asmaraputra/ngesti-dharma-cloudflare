@@ -24,9 +24,10 @@ function SiteHeader() {
   const [isVisible, setIsVisible] = useState(true);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const lastScrollYRef = useRef(0);
+  const rafRef = useRef(0);
 
   useEffect(() => {
-    const handleScroll = () => {
+    const updateFromScroll = () => {
       const currentY = window.scrollY;
       setIsScrolled(currentY > 10);
 
@@ -38,7 +39,8 @@ function SiteHeader() {
 
       const lastY = lastScrollYRef.current;
       const delta = currentY - lastY;
-      if (Math.abs(delta) >= 2) {
+      // Ignore micro-jitter; require a clear direction change.
+      if (Math.abs(delta) >= 4) {
         if (currentY < 64) {
           setIsVisible(true);
         } else if (delta > 0) {
@@ -46,15 +48,34 @@ function SiteHeader() {
         } else {
           setIsVisible(true);
         }
+        lastScrollYRef.current = currentY;
       }
+    };
 
-      lastScrollYRef.current = currentY;
+    const handleScroll = () => {
+      if (rafRef.current) return;
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = 0;
+        updateFromScroll();
+      });
     };
 
     lastScrollYRef.current = window.scrollY;
+    updateFromScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
   }, [isMobileMenuOpen]);
+
+  // Reset chrome when navigating so the header never stays hidden on a new page.
+  useEffect(() => {
+    setIsVisible(true);
+    setIsScrolled(window.scrollY > 10);
+    lastScrollYRef.current = window.scrollY;
+  }, [pathname]);
+
   const isHeroOverlay = isHome && !isScrolled;
   const activeLinkClass = isHeroOverlay
     ? 'bg-white/15 text-white shadow-inset-soft'
@@ -65,8 +86,8 @@ function SiteHeader() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 w-full transition-[transform,background-color,box-shadow,backdrop-filter,border-color] duration-300 ease-out motion-reduce:transition-none',
-        isVisible ? 'translate-y-0' : '-translate-y-full',
+        'site-header sticky top-0 z-50 w-full',
+        !isVisible && 'site-header--hidden',
         isHeroOverlay
           ? 'border-b-0 bg-transparent shadow-none backdrop-blur-none'
           : cn(
@@ -76,6 +97,7 @@ function SiteHeader() {
                 : 'border-transparent bg-brand-background/35 backdrop-blur-sm',
             ),
       )}
+      data-visible={isVisible ? 'true' : 'false'}
     >
       <Container>
         <div className="flex items-center justify-between h-20">
