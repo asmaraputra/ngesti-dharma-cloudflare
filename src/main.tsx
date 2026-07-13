@@ -36,6 +36,7 @@ import { initWebVitals } from '@/lib/web-vitals';
 import { registerPWA } from '@/lib/pwa-register';
 
 const OfflineBooksPage = lazy(() => import('@/pages/OfflineBooksPage').then(m => ({ default: m.OfflineBooksPage })));
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -121,6 +122,10 @@ const router = createBrowserRouter([
             element: <Suspense fallback={<PageLoader />}><AdminStoragePage /></Suspense>,
           },
         ],
+      },
+      {
+        path: "*",
+        element: <Suspense fallback={<PageLoader />}><NotFoundPage /></Suspense>,
       },
     ]
   }

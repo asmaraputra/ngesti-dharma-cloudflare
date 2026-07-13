@@ -18,7 +18,11 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Perf (PSI 90+):** beranda eager-load (`main.tsx`); hero `placeholderData` + lazy slide 2+; font subset `display=optional`; carousel tanpa framer-motion + reserved height; section bawah fold lazy; cover buku via `cdn-cgi`; endpoint `POST /api/v1/analytics/web-vitals` (204).
 - **UI/UX audits:** execution plan anti-slop + open findings recorded in `UI_UX_ANTI_SLOP_PLAN.md`; previous audit set `Card` default `rounded-lg`, hero `min-h-[100dvh]`, reduced Padma repetition, added homepage empty/error states, removed dark mode, and deleted 28 unused shadcn components.
 
+### Added
+- **Client 404:** route `*` → `NotFoundPage` (beranda + halaman sebelumnya, `noindex`) — unknown URL tidak lagi lewat error-reporting UI.
+
 ### Fixed
+- **PageLoader a11y:** `role="status"` + teks “Memuat halaman…” untuk screen reader.
 - **Blog list errors:** tampilkan “Gagal memuat artikel” + “Coba Lagi” (bukan empty state); hapus overlay `/noise.png` yang hilang di production.
 - **Admin login overlay:** hapus `#hero-lcp` (fixed fullscreen di `index.html`) di non-home routes — form `/admin/login` tertutup background hero.
 - **Admin login:** UI ikut `RECAPTCHA_ENABLED` via `GET /api/admin/login-config` (prod `false` → captcha tidak wajib); toast menampilkan error server (termasuk rate-limit).
