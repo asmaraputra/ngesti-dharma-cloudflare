@@ -199,9 +199,14 @@ Incoming Request
     ├── /api/client-errors → clientErrorRoutes (public, rate-limited)
     │
     └── /* (catch-all) → SPA fallback
-            → injectSeoMeta() per-route
-            → applyHtmlSecurityHeaders() (CSP, X-Frame-Options, etc.)
+            → trailing-slash 301 (strip `/blog/` → `/blog`)
+            → injectSeoMeta() per-route (title, description, OG, canonical, JSON-LD)
+            → applyHtmlSecurityHeaders() (CSP, X-Frame-Options, HSTS, etc.)
             → c.env.ASSETS.fetch() (Vite-built static files)
+
+**Assets config (local `wrangler.jsonc`, gitignored):** `assets.run_worker_first: true` is required
+so `/` is not served as raw `index.html` from Assets (which skips SEO inject + security headers).
+Without it, only non-file SPA paths (e.g. `/about`) hit the Worker catch-all.
 ```
 
 ### R2 Static Asset Handlers (`worker/index.ts`)

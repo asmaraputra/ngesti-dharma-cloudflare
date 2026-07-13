@@ -227,7 +227,6 @@ export function BookReaderPage() {
 				</Button>
 				{activeBook && (
 					<>
-						<h1 className="sr-only">{activeBook.title}</h1>
 						<div className="h-4 w-px shrink-0 bg-white/20" />
 						<BookOpen className="h-4 w-4 shrink-0 text-brand-accent" />
 						<div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm">
@@ -243,6 +242,26 @@ export function BookReaderPage() {
 					</>
 				)}
 			</div>
+
+			{/* Crawlable book summary — PDF body is not in HTML (reader-only). */}
+			{activeBook && (
+				<section className="sr-only" aria-label="Ringkasan buku">
+					<h1>{activeBook.title}</h1>
+					{activeBook.author && <p>Penulis: {activeBook.author}</p>}
+					{activeBook.pageCount != null && (
+						<p>Jumlah halaman: {activeBook.pageCount}</p>
+					)}
+					{activeBook.year != null && <p>Tahun: {activeBook.year}</p>}
+					<p>
+						{activeBook.description ??
+							`Baca buku digital "${activeBook.title}" di perpustakaan Pura Ngesti Dharma, Sumberjo, Banyuwangi.`}
+					</p>
+					<p>
+						Buku digital dari koleksi perpustakaan Pura Ngesti Dharma. Baca online
+						di situs ini atau simpan untuk dibaca offline.
+					</p>
+				</section>
+			)}
 
 			<div className="min-h-0 flex-1 overflow-hidden">
 				{(isPending && !cachedBook) ||

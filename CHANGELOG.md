@@ -9,11 +9,22 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **SEO (homepage Assets bypass):** `assets.run_worker_first: true` so `/` goes through Worker `injectSeoMeta` + HTML security headers (canonical, OG, HSTS, CSP) instead of raw `index.html`.
+- **SEO title double-escape:** `inject-seo` no longer pre-escapes title text (`Blog &amp;amp; Artikel` → `Blog & Artikel`).
+- **SEO meta length:** clamp title ≤60 / description ≤160 in `resolveSeoMeta` (long article excerpts no longer flood snippets).
+- **SERP error pollution:** public list error UIs use `data-nosnippet` so “Gagal memuat…” is less likely to appear in Google snippets.
+
 ### Added
+- **SSR JSON-LD:** Organization (home), BlogPosting + BreadcrumbList (articles), Book + BreadcrumbList (books) injected in HTML head.
+- **Trailing-slash 301:** strip trailing slashes on public paths (`/blog/` → `/blog`).
+- **Book reader crawlable summary:** `sr-only` title/description block for PDF-only pages.
 - **Admin R2 storage:** `/admin/storage` browse/preview/delete object; API `GET /api/v1/upload/objects` (prefix + cursor + delimiter); harden `DELETE /upload/image/*` path validation; badge **on/off** (terpakai / tidak) dari referensi D1 + folder hero.
 - **Linux dev parity:** `scripts/dev-all.sh` + `bun run dev:all:sh`; `analyze`/`build:analyze` lintas-platform (`xdg-open`/`open`/`start`); `SETUP-LINUX.md` (catatan setup dual-OS); pin `esbuild@0.28.1` (+ overrides) karena binary 0.27.x SIGSEGV di Fedora 44.
 
 ### Changed
+- **Home hero SEO:** H1 = “Pura Ngesti Dharma”; tagline “Keheningan Dalam Dharma” as subtitle; body copy mentions Sumberjo/Banyuwangi; hero slide `alt` from slide data.
+- **Listing meta descriptions:** blog / buku / gallery expanded toward ~150–160 chars (client + SSR).
 - **Book cover upload:** `BookFileUploader` compress client-side (WebP, max 0.5MB / 1600px) sebelum `POST /books/upload/cover` — samakan path gallery; cover lama di R2 tidak di-reprocess.
 - **Perf (PSI 90+):** beranda eager-load (`main.tsx`); hero `placeholderData` + lazy slide 2+; font subset `display=optional`; carousel tanpa framer-motion + reserved height; section bawah fold lazy; cover buku via `cdn-cgi`; endpoint `POST /api/v1/analytics/web-vitals` (204).
 - **UI/UX audits:** execution plan anti-slop + open findings recorded in `UI_UX_ANTI_SLOP_PLAN.md`; previous audit set `Card` default `rounded-lg`, hero `min-h-[100dvh]`, reduced Padma repetition, added homepage empty/error states, removed dark mode, and deleted 28 unused shadcn components.

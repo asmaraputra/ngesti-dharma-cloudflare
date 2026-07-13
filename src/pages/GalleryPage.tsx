@@ -142,7 +142,7 @@ export function GalleryPage() {
     <div className="bg-brand-background font-sans min-h-screen">
       <SEO
         title="Galeri Foto"
-        description="Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi."
+        description="Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi — dokumentasi visual kegiatan dan tempat suci."
         canonical="/gallery"
       />
       <div className="py-16 md:py-24">
@@ -171,7 +171,7 @@ export function GalleryPage() {
             {isPending && page === 1 ? (
               <GallerySkeleton />
             ) : isError ? (
-              <div className="px-4 py-10 text-center">
+              <div className="px-4 py-10 text-center" data-nosnippet role="alert">
                 <p className="font-display text-xl font-semibold text-brand-text">
                   Gagal memuat foto
                 </p>

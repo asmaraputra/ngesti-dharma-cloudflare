@@ -338,12 +338,27 @@ function applyHtmlSecurityHeaders(response: Response): Response {
 // SEO: Dynamic sitemap
 sitemapRoutes(app);
 
+// Canonical trailing-slash policy: strip trailing slashes (except root)
+// so /blog/ and /blog do not compete as soft duplicates.
+app.use("*", async (c, next) => {
+	const url = new URL(c.req.url);
+	const { pathname } = url;
+	if (pathname.length > 1 && pathname.endsWith("/")) {
+		url.pathname = pathname.replace(/\/+$/, "") || "/";
+		return c.redirect(url.toString(), 301);
+	}
+	return next();
+});
+
 // SPA fallback: serve static assets or index.html for client-side routes.
 //
 // For SPA navigation routes (paths without file extension), Cloudflare
 // Workers Static Assets returns the SPA shell (index.html) with 200.
 // We rewrite that HTML for SEO meta and set HTTP 404 when the path is not
 // a known app route (or dynamic content is missing) so crawlers see truth.
+//
+// Requires assets.run_worker_first so "/" (index.html) is not served raw
+// from Assets and skips injectSeoMeta / security headers. See wrangler.jsonc.
 app.all("*", async (c) => {
 	if (!c.env.ASSETS) {
 		return new Response("Not found", { status: 404 });

@@ -290,24 +290,26 @@ All motion defined in `src/lib/motion.ts`. **Do not introduce new motion pattern
 
 ## SEO Baseline
 
-### Configuration (`src/lib/seo-config.ts`)
+### Configuration (`src/lib/seo-config.ts` + `worker/lib/seo-meta.ts`)
 
 | Constant | Value |
 |----------|-------|
 | `SITE_URL` | `https://ngesti-dharma.com` |
 | `SITE_NAME` | `Pura Ngesti Dharma` |
-| `TITLE_SUFFIX` | ` — Pura Ngesti Dharma` (em-dash) |
+| `TITLE_SUFFIX` | ` - Pura Ngesti Dharma` (hyphen; keep client + SSR in sync) |
 | `DEFAULT_DESCRIPTION` | "Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami." |
 | `DEFAULT_OG_IMAGE` | `https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp` |
 | `DEFAULT_LOCALE` | `id_ID` |
+| Title clamp | ≤60 chars (SSR `clampMetaText` / `buildPageTitle`) |
+| Description clamp | ≤160 chars (SSR) |
 
 ### Title Pattern
 
 ```
-{Page Title} — Pura Ngesti Dharma
+{Page Title} - Pura Ngesti Dharma
 ```
 
-**Known issue**: `index.html` uses hyphen (`-`) instead of em-dash (`—`) in title tag. See [Known Issues](#known-issues).
+Home uses absolute title: `Pura Ngesti Dharma - Tempat Suci Spiritual`. Home H1: **Pura Ngesti Dharma** (tagline “Keheningan Dalam Dharma” is subtitle).
 
 ### Canonical URLs
 
@@ -317,12 +319,14 @@ All motion defined in `src/lib/motion.ts`. **Do not introduce new motion pattern
 
 ### Structured Data (JSON-LD)
 
-| Schema | Factory | Location |
-|--------|---------|----------|
-| Organization + PlaceOfWorship | `organizationSchema()` | HomePage |
-| BlogPosting | `articleSchema()` | ArticlePage |
-| Book | `bookSchema()` | BookReaderPage |
-| BreadcrumbList | `breadcrumbSchema()` | ArticlePage, BookReaderPage |
+| Schema | Client factory | SSR (`worker/lib/json-ld.ts`) |
+|--------|----------------|------------------------------|
+| Organization + PlaceOfWorship | `organizationSchema()` on HomePage | home `/` |
+| BlogPosting | `articleSchema()` on ArticlePage | `/blog/:slug` |
+| Book | `bookSchema()` on BookReaderPage | `/buku/:slug` |
+| BreadcrumbList | `breadcrumbSchema()` on Article/Book pages | article + book routes |
+
+SSR injects `<script type="application/ld+json">` via `injectSeoMeta` so bots that skip JS still see schema.
 
 ### Ranking Routes (must not change URL structure)
 

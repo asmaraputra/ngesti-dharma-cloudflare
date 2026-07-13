@@ -60,3 +60,6 @@ prod-*.png
 t1-*.png
 nul
 
+
+# Firecrawl CLI local cache
+.firecrawl/

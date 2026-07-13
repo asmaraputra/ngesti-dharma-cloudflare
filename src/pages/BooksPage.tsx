@@ -102,7 +102,7 @@ export function BooksPage() {
 		<div className="min-h-screen bg-brand-background text-brand-text">
 			<SEO
 				title="Perpustakaan Buku Dharma"
-				description="Koleksi buku digital ajaran Hindu yang dapat dibaca online maupun tersedia untuk akses offline di Pura Ngesti Dharma."
+				description="Koleksi buku digital ajaran Hindu — baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi."
 				canonical="/buku"
 			/>
 			<div>
@@ -336,7 +336,11 @@ export function BooksPage() {
 							</Button>
 						</div>
 					) : isError ? (
-						<div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft">
+						<div
+							className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+							data-nosnippet
+							role="alert"
+						>
 							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
 							<h2 className="font-display text-2xl font-semibold">
 								Gagal memuat koleksi buku

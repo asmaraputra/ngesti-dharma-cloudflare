@@ -91,7 +91,7 @@ export function HomeHeroSection() {
 							src={src}
 							srcSet={srcSet || undefined}
 							sizes={srcSet ? "100vw" : undefined}
-							alt=""
+							alt={slide.alt}
 							width={HERO_LCP_WIDTH}
 							height={HERO_LCP_HEIGHT}
 							loading={slideIndex === 0 ? "eager" : "lazy"}
@@ -115,16 +115,25 @@ export function HomeHeroSection() {
 							"0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)",
 					}}
 				>
-					Keheningan Dalam Dharma
+					Pura Ngesti Dharma
 				</h1>
+				<p
+					className="mx-auto mb-3 max-w-2xl font-display text-xl font-semibold leading-snug text-brand-surface sm:text-2xl md:text-3xl"
+					style={{
+						textShadow: "0 1px 10px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.4)",
+					}}
+				>
+					Keheningan Dalam Dharma
+				</p>
 				<p
 					className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 sm:text-lg md:text-xl"
 					style={{
 						textShadow: "0 1px 8px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.4)",
 					}}
 				>
-					Menyatu dengan semesta, merawat keseimbangan batin. Sebuah tempat suci
-					untuk kontemplasi, persembahyangan, dan pemahaman spiritual yang mendalam.
+					Tempat suci umat Hindu di Sumberjo, Banyuwangi. Menyatu dengan semesta,
+					merawat keseimbangan batin — untuk kontemplasi, persembahyangan, dan
+					pemahaman spiritual yang mendalam.
 				</p>
 				<div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
 					<Button

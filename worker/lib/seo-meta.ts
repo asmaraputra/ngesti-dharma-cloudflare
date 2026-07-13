@@ -6,6 +6,18 @@
  * and social-card scrapers that don't execute JavaScript.
  */
 import type { Env } from "../core-utils";
+import {
+	articleJsonLd,
+	bookJsonLd,
+	breadcrumbJsonLd,
+	organizationJsonLd,
+} from "./json-ld";
+import {
+	buildPageTitle,
+	clampMetaText,
+	META_DESC_MAX,
+	META_TITLE_MAX,
+} from "./meta-text";
 
 export const SITE_URL = "https://ngesti-dharma.com";
 export const SITE_NAME = "Pura Ngesti Dharma";
@@ -25,6 +37,8 @@ export interface SeoMeta {
 	noindex: boolean;
 	/** Suggested Cache-Control header for the HTML response. */
 	cacheControl: string;
+	/** Optional JSON-LD blocks injected as <script type="application/ld+json">. */
+	jsonLd?: object[];
 }
 
 const STATIC_ROUTE_CACHE = "public, max-age=3600, stale-while-revalidate=86400";
@@ -37,8 +51,16 @@ function buildCanonical(path: string): string {
 	return `${SITE_URL}${noTrailing}`;
 }
 
-function defaultMeta(path: string, overrides: Partial<SeoMeta> = {}): SeoMeta {
+function finalizeMeta(meta: SeoMeta): SeoMeta {
 	return {
+		...meta,
+		title: clampMetaText(meta.title, META_TITLE_MAX),
+		description: clampMetaText(meta.description, META_DESC_MAX),
+	};
+}
+
+function defaultMeta(path: string, overrides: Partial<SeoMeta> = {}): SeoMeta {
+	return finalizeMeta({
 		title: SITE_NAME,
 		description: DEFAULT_DESCRIPTION,
 		canonical: buildCanonical(path),
@@ -48,20 +70,25 @@ function defaultMeta(path: string, overrides: Partial<SeoMeta> = {}): SeoMeta {
 		noindex: false,
 		cacheControl: STATIC_ROUTE_CACHE,
 		...overrides,
-	};
+	});
 }
 
 interface ArticleRow {
 	title: string;
 	excerpt: string;
 	imageUrl: string;
+	author: string;
+	date: string;
+	updated_at: string | null;
 }
 
 interface BookRow {
 	title: string;
 	description: string | null;
-	coverUrl: string | null;
 	coverKey: string | null;
+	author: string | null;
+	pageCount: number | null;
+	year: number | null;
 }
 
 /**
@@ -89,25 +116,26 @@ export async function resolveSeoMeta(
 	if (path === "/") {
 		return defaultMeta(path, {
 			title: "Pura Ngesti Dharma - Tempat Suci Spiritual",
+			jsonLd: [organizationJsonLd()],
 		});
 	}
 	if (path === "/blog") {
 		return defaultMeta(path, {
-			title: `Blog & Artikel${TITLE_SUFFIX}`,
+			title: buildPageTitle("Blog & Artikel", TITLE_SUFFIX),
 			description:
-				"Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi.",
+				"Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi. Baca wawasan terbaru.",
 		});
 	}
 	if (path === "/buku") {
 		return defaultMeta(path, {
-			title: `Perpustakaan Buku Dharma${TITLE_SUFFIX}`,
+			title: buildPageTitle("Perpustakaan Buku Dharma", TITLE_SUFFIX),
 			description:
-				"Koleksi buku digital ajaran Hindu yang dapat dibaca online maupun tersedia untuk akses offline di Pura Ngesti Dharma.",
+				"Koleksi buku digital ajaran Hindu — baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi.",
 		});
 	}
 	if (path === "/buku/offline") {
 		return defaultMeta(path, {
-			title: `Buku Tersimpan Offline${TITLE_SUFFIX}`,
+			title: buildPageTitle("Buku Tersimpan Offline", TITLE_SUFFIX),
 			description:
 				"Daftar buku digital Pura Ngesti Dharma yang sudah Anda simpan untuk dibaca tanpa koneksi internet.",
 			noindex: true,
@@ -115,21 +143,21 @@ export async function resolveSeoMeta(
 	}
 	if (path === "/gallery") {
 		return defaultMeta(path, {
-			title: `Galeri Foto${TITLE_SUFFIX}`,
+			title: buildPageTitle("Galeri Foto", TITLE_SUFFIX),
 			description:
-				"Koleksi foto-foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi.",
+				"Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi — dokumentasi visual kegiatan dan tempat suci.",
 		});
 	}
 	if (path === "/about") {
 		return defaultMeta(path, {
-			title: `Tentang Kami${TITLE_SUFFIX}`,
+			title: buildPageTitle("Tentang Kami", TITLE_SUFFIX),
 			description:
 				"Sejarah, visi misi, dan nilai-nilai Pura Ngesti Dharma Sumberjo, Banyuwangi - tempat suci umat Hindu yang menjadi pusat spiritual komunitas sejak 1980.",
 		});
 	}
 	if (path === "/privacy") {
 		return defaultMeta(path, {
-			title: `Kebijakan Privasi${TITLE_SUFFIX}`,
+			title: buildPageTitle("Kebijakan Privasi", TITLE_SUFFIX),
 			description:
 				"Informasi tentang data yang diproses di situs Pura Ngesti Dharma: kunjungan, komentar Disqus, login admin, dan penyimpanan offline di perangkat.",
 			noindex: false,
@@ -142,18 +170,37 @@ export async function resolveSeoMeta(
 		const slug = blogMatch[1];
 		try {
 			const row = await env.DB.prepare(
-				"SELECT title, excerpt, imageUrl FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
+				"SELECT title, excerpt, imageUrl, author, date, updated_at FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
 			)
 				.bind(slug)
 				.first<ArticleRow>();
 			if (row) {
+				const imageUrl = row.imageUrl || DEFAULT_OG_IMAGE;
+				const datePublished = row.date;
+				const dateModified = row.updated_at ?? row.date;
 				return defaultMeta(path, {
-					title: `${row.title}${TITLE_SUFFIX}`,
+					title: buildPageTitle(row.title, TITLE_SUFFIX),
 					description: row.excerpt,
 					ogType: "article",
-					ogImage: row.imageUrl || DEFAULT_OG_IMAGE,
+					ogImage: imageUrl,
 					ogImageAlt: row.title,
 					cacheControl: DYNAMIC_ROUTE_CACHE,
+					jsonLd: [
+						articleJsonLd({
+							title: row.title,
+							slug,
+							excerpt: clampMetaText(row.excerpt, META_DESC_MAX),
+							imageUrl,
+							author: row.author || SITE_NAME,
+							datePublished,
+							dateModified,
+						}),
+						breadcrumbJsonLd([
+							{ name: "Beranda", path: "/" },
+							{ name: "Blog", path: "/blog" },
+							{ name: row.title, path: `/blog/${slug}` },
+						]),
+					],
 				});
 			}
 		} catch (error) {
@@ -170,7 +217,7 @@ export async function resolveSeoMeta(
 		const slug = bookMatch[1];
 		try {
 			const row = await env.DB.prepare(
-				"SELECT title, description, coverKey FROM books WHERE slug = ? AND status = 'published'",
+				"SELECT title, description, coverKey, author, pageCount, year FROM books WHERE slug = ? AND status = 'published'",
 			)
 				.bind(slug)
 				.first<BookRow>();
@@ -178,15 +225,32 @@ export async function resolveSeoMeta(
 				const coverUrl = row.coverKey
 					? `${r2PublicUrl ?? "https://img.ngesti-dharma.com"}/${row.coverKey}`
 					: DEFAULT_OG_IMAGE;
+				const description =
+					row.description ??
+					`Baca buku digital "${row.title}" di perpustakaan Pura Ngesti Dharma.`;
 				return defaultMeta(path, {
-					title: `${row.title}${TITLE_SUFFIX}`,
-					description:
-						row.description ??
-						`Baca buku digital "${row.title}" di perpustakaan Pura Ngesti Dharma.`,
+					title: buildPageTitle(row.title, TITLE_SUFFIX),
+					description,
 					ogType: "book",
 					ogImage: coverUrl,
 					ogImageAlt: `Sampul buku ${row.title}`,
 					cacheControl: DYNAMIC_ROUTE_CACHE,
+					jsonLd: [
+						bookJsonLd({
+							title: row.title,
+							slug,
+							coverUrl,
+							author: row.author,
+							description: clampMetaText(description, META_DESC_MAX),
+							pageCount: row.pageCount,
+							year: row.year,
+						}),
+						breadcrumbJsonLd([
+							{ name: "Beranda", path: "/" },
+							{ name: "Buku", path: "/buku" },
+							{ name: row.title, path: `/buku/${slug}` },
+						]),
+					],
 				});
 			}
 		} catch (error) {
@@ -202,7 +266,7 @@ export async function resolveSeoMeta(
 
 function notFoundMeta(path: string): SeoMeta {
 	return defaultMeta(path, {
-		title: `Halaman Tidak Ditemukan${TITLE_SUFFIX}`,
+		title: buildPageTitle("Halaman Tidak Ditemukan", TITLE_SUFFIX),
 		description:
 			"Halaman yang diminta tidak ada di situs Pura Ngesti Dharma.",
 		noindex: true,

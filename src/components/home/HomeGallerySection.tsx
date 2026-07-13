@@ -58,7 +58,11 @@ export function HomeGallerySection({
 
 				<div aria-busy={isLoading} aria-live="polite">
 					{isError ? (
-						<div className="rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center">
+						<div
+							className="rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center"
+							data-nosnippet
+							role="alert"
+						>
 							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
 							<p className="text-brand-text-muted">
 								Gagal memuat galeri. Periksa koneksi dan coba lagi.

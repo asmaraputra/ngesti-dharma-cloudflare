@@ -148,7 +148,7 @@ export function BlogPage() {
 		<div className="bg-brand-background min-h-screen font-sans text-brand-text">
 			<SEO
 				title="Blog & Artikel"
-				description="Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi."
+				description="Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi. Baca wawasan terbaru."
 				canonical="/blog"
 			/>
 
@@ -255,7 +255,11 @@ export function BlogPage() {
 								</div>
 							</div>
 						) : isError ? (
-							<div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft">
+							<div
+								className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+								data-nosnippet
+								role="alert"
+							>
 								<p className="font-display text-2xl font-semibold">
 									Gagal memuat artikel
 								</p>

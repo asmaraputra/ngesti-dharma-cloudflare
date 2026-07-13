@@ -2,21 +2,15 @@
  * Server-side meta injection for SPA index.html.
  *
  * Uses Cloudflare's HTMLRewriter to mutate the existing <title>,
- * <meta name="description">, and inject OG/Twitter/canonical tags.
+ * <meta name="description">, and inject OG/Twitter/canonical tags + JSON-LD.
  */
 import type { SeoMeta } from "./seo-meta";
+import { serializeJsonLd } from "./json-ld";
 
 function escapeHtmlAttribute(value: string): string {
 	return value
 		.replace(/&/g, "&amp;")
 		.replace(/"/g, "&quot;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;");
-}
-
-function escapeHtmlText(value: string): string {
-	return value
-		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
 		.replace(/>/g, "&gt;");
 }
@@ -27,7 +21,6 @@ function escapeHtmlText(value: string): string {
  */
 export function injectSeoMeta(response: Response, meta: SeoMeta): Response {
 	const e = escapeHtmlAttribute;
-	const t = escapeHtmlText;
 
 	// Tags injected at end of <head>. Keys deduplicate any client-side adds.
 	const ogBlock = [
@@ -48,7 +41,17 @@ export function injectSeoMeta(response: Response, meta: SeoMeta): Response {
 		meta.noindex
 			? `<meta name="robots" content="noindex, nofollow">`
 			: `<meta name="robots" content="index, follow">`,
-	].join("\n    ");
+	];
+
+	if (meta.jsonLd && meta.jsonLd.length > 0) {
+		for (const block of meta.jsonLd) {
+			ogBlock.push(
+				`<script type="application/ld+json">${serializeJsonLd(block)}</script>`,
+			);
+		}
+	}
+
+	const headAppend = ogBlock.join("\n    ");
 
 	let titleReplaced = false;
 	let descriptionReplaced = false;
@@ -58,7 +61,8 @@ export function injectSeoMeta(response: Response, meta: SeoMeta): Response {
 			element(el) {
 				if (titleReplaced) return;
 				titleReplaced = true;
-				el.setInnerContent(t(meta.title));
+				// setInnerContent already escapes text — do not pre-escape (& → &amp;amp;).
+				el.setInnerContent(meta.title);
 			},
 		})
 		.on('meta[name="description"]', {
@@ -70,7 +74,7 @@ export function injectSeoMeta(response: Response, meta: SeoMeta): Response {
 		})
 		.on("head", {
 			element(el) {
-				el.append(`\n    ${ogBlock}\n  `, { html: true });
+				el.append(`\n    ${headAppend}\n  `, { html: true });
 			},
 		});
 

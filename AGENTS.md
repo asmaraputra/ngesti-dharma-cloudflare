@@ -201,7 +201,7 @@ This repo is indexed in **CodeGraphContext** (`ladybugdb`). The graph is **not**
 
 | Service | Config Location | Notes |
 |---------|----------------|-------|
-| Cloudflare Workers | `wrangler.jsonc` | Binding: `DB`, `R2_IMAGES`, `AI`, `ASSETS` |
+| Cloudflare Workers | `wrangler.jsonc` (gitignored) | Binding: `DB`, `R2_IMAGES`, `AI`, `ASSETS`. **Must** set `assets.run_worker_first: true` so `/` gets SEO inject + security headers (raw Assets bypass otherwise). |
 | Cloudflare R2 | Bucket: `ngestidharma-images` | Images + PDFs + book covers |
 | Cloudflare D1 | DB name: `ngesti-dharma` (CLI), binding: `DB` (code) | SQLite database |
 | Google reCAPTCHA v2 | Site key in `.env.local`, secret in `.dev.vars` | Test keys in dev, production keys in Cloudflare dashboard |
