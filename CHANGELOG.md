@@ -19,6 +19,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **UI/UX audits:** execution plan anti-slop + open findings recorded in `UI_UX_ANTI_SLOP_PLAN.md`; previous audit set `Card` default `rounded-lg`, hero `min-h-[100dvh]`, reduced Padma repetition, added homepage empty/error states, removed dark mode, and deleted 28 unused shadcn components.
 
 ### Added
+- **HTTP SPA 404:** worker set status 404 untuk path publik tidak dikenal + artikel/buku hilang (shell SPA tetap, meta `noindex`); `worker/lib/spa-route-status.ts`.
 - **Client 404:** route `*` → `NotFoundPage` (beranda + halaman sebelumnya, `noindex`) — unknown URL tidak lagi lewat error-reporting UI.
 
 ### Changed

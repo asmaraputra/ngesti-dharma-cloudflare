@@ -127,6 +127,14 @@ export async function resolveSeoMeta(
 				"Sejarah, visi misi, dan nilai-nilai Pura Ngesti Dharma Sumberjo, Banyuwangi - tempat suci umat Hindu yang menjadi pusat spiritual komunitas sejak 1980.",
 		});
 	}
+	if (path === "/privacy") {
+		return defaultMeta(path, {
+			title: `Kebijakan Privasi${TITLE_SUFFIX}`,
+			description:
+				"Informasi tentang data yang diproses di situs Pura Ngesti Dharma: kunjungan, komentar Disqus, login admin, dan penyimpanan offline di perangkat.",
+			noindex: false,
+		});
+	}
 
 	// Dynamic: /blog/:slug
 	const blogMatch = path.match(/^\/blog\/([a-z0-9-]+)$/i);
@@ -150,11 +158,10 @@ export async function resolveSeoMeta(
 			}
 		} catch (error) {
 			console.error("[SEO META] article query failed", error);
+			// DB error: keep indexable shell so client can still recover
+			return defaultMeta(path, { cacheControl: DYNAMIC_ROUTE_CACHE });
 		}
-		// Article not found / error → fallback default
-		return defaultMeta(path, {
-			cacheControl: DYNAMIC_ROUTE_CACHE,
-		});
+		return notFoundMeta(path);
 	}
 
 	// Dynamic: /buku/:slug
@@ -184,12 +191,21 @@ export async function resolveSeoMeta(
 			}
 		} catch (error) {
 			console.error("[SEO META] book query failed", error);
+			return defaultMeta(path, { cacheControl: DYNAMIC_ROUTE_CACHE });
 		}
-		return defaultMeta(path, {
-			cacheControl: DYNAMIC_ROUTE_CACHE,
-		});
+		return notFoundMeta(path);
 	}
 
-	// Unknown path → no injection (let SPA handle 404 client-side)
-	return null;
+	// Unknown public path — still inject noindex 404 meta for crawlers
+	return notFoundMeta(path);
+}
+
+function notFoundMeta(path: string): SeoMeta {
+	return defaultMeta(path, {
+		title: `Halaman Tidak Ditemukan${TITLE_SUFFIX}`,
+		description:
+			"Halaman yang diminta tidak ada di situs Pura Ngesti Dharma.",
+		noindex: true,
+		cacheControl: "public, max-age=60, stale-while-revalidate=300",
+	});
 }

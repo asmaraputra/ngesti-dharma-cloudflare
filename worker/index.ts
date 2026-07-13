@@ -22,6 +22,7 @@ import {
 } from "./lib/error-log";
 import { resolveSeoMeta } from "./lib/seo-meta";
 import { injectSeoMeta } from "./lib/inject-seo";
+import { resolveSpaDocumentStatus } from "./lib/spa-route-status";
 export interface ClientErrorReport {
 	message: string;
 	url: string;
@@ -340,10 +341,9 @@ sitemapRoutes(app);
 // SPA fallback: serve static assets or index.html for client-side routes.
 //
 // For SPA navigation routes (paths without file extension), Cloudflare
-// Workers Static Assets returns the SPA shell (index.html). We then
-// rewrite that HTML to inject per-route meta (title, description, OG,
-// Twitter, canonical) so social-card scrapers and crawlers without JS
-// see the correct metadata.
+// Workers Static Assets returns the SPA shell (index.html) with 200.
+// We rewrite that HTML for SEO meta and set HTTP 404 when the path is not
+// a known app route (or dynamic content is missing) so crawlers see truth.
 app.all("*", async (c) => {
 	if (!c.env.ASSETS) {
 		return new Response("Not found", { status: 404 });
@@ -353,18 +353,40 @@ app.all("*", async (c) => {
 	const contentType = response.headers.get("content-type") ?? "";
 	const isHtml = contentType.toLowerCase().includes("text/html");
 
-	if (isHtml && response.ok) {
+	if (isHtml && (response.ok || response.status === 404)) {
 		const pathname = new URL(c.req.url).pathname;
-		const meta = await resolveSeoMeta(
-			pathname,
-			c.env,
-			c.env.R2_PUBLIC_URL,
-		);
+		const [meta, spaStatus] = await Promise.all([
+			resolveSeoMeta(pathname, c.env, c.env.R2_PUBLIC_URL),
+			resolveSpaDocumentStatus(pathname, c.env),
+		]);
+
+		// Asset 404 for missing files (e.g. /missing.png) stays 404 without SEO rewrite.
+		const hasExtension = /\.[a-z0-9]+$/i.test(pathname);
+		if (hasExtension && response.status === 404) {
+			return applyHtmlSecurityHeaders(response);
+		}
+
 		if (meta) {
 			const injected = injectSeoMeta(response, meta);
 			const secured = applyHtmlSecurityHeaders(injected);
 			secured.headers.set("Cache-Control", meta.cacheControl);
+			if (spaStatus === 404 && secured.status !== 404) {
+				return new Response(secured.body, {
+					status: 404,
+					statusText: "Not Found",
+					headers: secured.headers,
+				});
+			}
 			return secured;
+		}
+
+		if (spaStatus === 404 && response.status !== 404) {
+			const secured = applyHtmlSecurityHeaders(response);
+			return new Response(secured.body, {
+				status: 404,
+				statusText: "Not Found",
+				headers: secured.headers,
+			});
 		}
 	}
 
