@@ -114,6 +114,22 @@ function SiteFooter() {
 											Gallery
 										</Link>
 									</li>
+									<li>
+										<Link
+											to="/buku"
+											className="nav-link text-sm sm:text-base text-white/75 hover:text-brand-accent transition-colors inline-block py-1"
+										>
+											Buku
+										</Link>
+									</li>
+									<li>
+										<Link
+											to="/about"
+											className="nav-link text-sm sm:text-base text-white/75 hover:text-brand-accent transition-colors inline-block py-1"
+										>
+											About
+										</Link>
+									</li>
 								</ul>
 							</nav>
 
