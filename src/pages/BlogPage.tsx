@@ -290,7 +290,7 @@ export function BlogPage() {
 													{featuredArticle.category || "UMUM"}
 												</div>
 												<Link to={`/blog/${featuredArticle.slug}`}>
-													<h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight hover:text-brand-accent transition-colors font-display">
+													<h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight hover:text-brand-primary transition-colors font-display">
 														{featuredArticle.title}
 													</h2>
 												</Link>
@@ -302,7 +302,7 @@ export function BlogPage() {
 												</p>
 												<Link
 													to={`/blog/${featuredArticle.slug}`}
-													className="inline-flex items-center text-brand-accent font-bold text-xs sm:text-sm hover:underline mt-2 group min-h-[44px]"
+													className="inline-flex items-center text-brand-primary font-bold text-xs sm:text-sm hover:underline mt-2 group min-h-[44px]"
 												>
 													Baca Selengkapnya
 													<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -350,7 +350,7 @@ export function BlogPage() {
 														to={`/blog/${article.slug}`}
 														className="block mb-2 flex-1 min-h-[44px] flex items-start"
 													>
-														<h3 className="text-lg sm:text-xl font-bold leading-snug font-display group-hover:text-brand-accent transition-colors line-clamp-2">
+														<h3 className="text-lg sm:text-xl font-bold leading-snug font-display group-hover:text-brand-primary transition-colors line-clamp-2">
 															{article.title}
 														</h3>
 													</Link>
@@ -365,7 +365,7 @@ export function BlogPage() {
 
 													<Link
 														to={`/blog/${article.slug}`}
-														className="inline-flex items-center text-brand-accent font-bold text-xs hover:underline mt-auto min-h-[44px]"
+														className="inline-flex items-center text-brand-primary font-bold text-xs hover:underline mt-auto min-h-[44px]"
 													>
 														Baca Selengkapnya
 														<ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />

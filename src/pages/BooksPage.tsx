@@ -291,7 +291,7 @@ export function BooksPage() {
 															{book.year ? ` · ${book.year}` : ""}
 														</span>
 													</span>
-													<span className="inline-flex items-center text-brand-accent">
+													<span className="inline-flex items-center text-brand-primary">
 														{progress > 0 && progress < 100
 															? "Lanjutkan"
 															: "Baca"}

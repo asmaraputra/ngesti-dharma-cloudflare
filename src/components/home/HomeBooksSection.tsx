@@ -45,7 +45,7 @@ export function HomeBooksSection({
 					</div>
 					<Link
 						to="/buku"
-						className="hidden items-center gap-1 border-b border-brand-accent pb-1 text-sm font-semibold uppercase tracking-widest text-brand-primary transition-colors duration-300 hover:text-brand-accent md:inline-flex"
+						className="hidden items-center gap-1 border-b border-brand-accent pb-1 text-sm font-semibold uppercase tracking-widest text-brand-primary transition-colors duration-300 hover:text-brand-primary-hover md:inline-flex"
 					>
 						Lihat Semua Koleksi
 						<ArrowRight className="h-4 w-4" />

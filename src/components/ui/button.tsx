@@ -19,7 +19,7 @@ const buttonVariants = cva(
           "bg-brand-surface-muted text-brand-text shadow-soft hover:bg-brand-surface-muted/80 active:scale-[0.98]",
         ghost:
           "text-brand-text hover:bg-brand-accent/10 hover:text-brand-text active:scale-[0.98]",
-        link: "text-brand-accent underline-offset-4 hover:text-brand-accent-hover hover:underline",
+        link: "text-brand-primary underline-offset-4 hover:text-brand-primary-hover hover:underline",
       },
       size: {
         default: "min-h-11 h-11 px-4 py-2",

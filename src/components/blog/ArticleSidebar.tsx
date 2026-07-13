@@ -28,11 +28,11 @@ function RankedList({ title, articles }: RankedListProps) {
 						className="block group"
 					>
 						<div className="flex gap-3">
-							<span className="text-2xl font-bold text-brand-accent shrink-0 w-8">
+							<span className="text-2xl font-bold text-brand-primary shrink-0 w-8">
 								{index + 1}
 							</span>
 							<div className="flex-1 min-w-0">
-								<h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-accent transition-colors line-clamp-2">
+								<h4 className="font-display font-semibold text-sm mb-1 group-hover:text-brand-primary transition-colors line-clamp-2">
 									{article.title}
 								</h4>
 								<p className="text-xs text-brand-text-muted/80">

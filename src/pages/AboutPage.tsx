@@ -10,7 +10,7 @@ function Eyebrow({ children }: { children: string }) {
 	return (
 		<div className="flex items-center gap-4 mb-4">
 			<span className="h-px w-12 bg-brand-accent" />
-			<span className="font-sans text-sm font-semibold uppercase tracking-widest text-brand-accent">
+			<span className="font-sans text-sm font-semibold uppercase tracking-widest text-brand-primary">
 				{children}
 			</span>
 		</div>

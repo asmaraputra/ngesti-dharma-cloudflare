@@ -22,6 +22,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Client 404:** route `*` → `NotFoundPage` (beranda + halaman sebelumnya, `noindex`) — unknown URL tidak lagi lewat error-reporting UI.
 
 ### Fixed
+- **Contrast (public text):** tautan/label normal di permukaan terang pakai `brand-primary` alih-alih `brand-accent` (gold tetap untuk dekorasi, border, dan teks di permukaan gelap).
 - **Gallery errors:** tombol “Coba Lagi” (bukan teks pasif); empty state tetap terpisah.
 - **Books empty:** CTA “Ke Beranda” menggantikan “Kembali ke Blog” yang tidak relevan.
 - **PageLoader a11y:** `role="status"` + teks “Memuat halaman…” untuk screen reader.

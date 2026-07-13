@@ -119,7 +119,7 @@ export function HomeArticlesSection({
 										/>
 									</CardHeader>
 									<CardContent className="flex-grow p-6">
-										<CardTitle className="mb-2 font-display text-2xl transition-colors group-hover:text-brand-accent">
+										<CardTitle className="mb-2 font-display text-2xl transition-colors group-hover:text-brand-primary">
 											<Link to={`/blog/${article.slug}`}>{article.title}</Link>
 										</CardTitle>
 										<p className="text-brand-text-muted">{article.excerpt}</p>
@@ -128,7 +128,7 @@ export function HomeArticlesSection({
 										<Button
 											asChild
 											variant="link"
-											className="p-0 text-brand-accent hover:text-brand-accent-hover"
+											className="p-0 text-brand-primary hover:text-brand-primary-hover"
 										>
 											<Link to={`/blog/${article.slug}`}>
 												Baca Selengkapnya{" "}
@@ -147,7 +147,7 @@ export function HomeArticlesSection({
 						asChild
 						size="lg"
 						variant="outline"
-						className="border-brand-accent text-brand-accent transition-colors duration-300 hover:bg-brand-accent hover:text-brand-text"
+						className="border-brand-primary text-brand-primary transition-colors duration-300 hover:bg-brand-accent hover:text-brand-text"
 					>
 						<Link to="/blog">
 							<BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel

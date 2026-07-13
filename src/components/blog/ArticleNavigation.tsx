@@ -21,7 +21,7 @@ export function ArticleNavigation({
 				>
 					<div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
 						<div className="shrink-0">
-							<ArrowLeft className="h-5 w-5 text-brand-text-muted group-hover:text-brand-accent transition-colors" />
+							<ArrowLeft className="h-5 w-5 text-brand-text-muted group-hover:text-brand-primary transition-colors" />
 						</div>
 						<div className="hidden sm:block shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded overflow-hidden">
 							<OptimizedImage
@@ -37,7 +37,7 @@ export function ArticleNavigation({
 							<p className="text-[11px] sm:text-xs text-brand-text-muted mb-0.5 sm:mb-1">
 								Artikel Sebelumnya
 							</p>
-							<p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-accent transition-colors">
+							<p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-primary transition-colors">
 								{previousArticle.title}
 							</p>
 						</div>
@@ -56,7 +56,7 @@ export function ArticleNavigation({
 							<p className="text-[11px] sm:text-xs text-brand-text-muted mb-0.5 sm:mb-1">
 								Artikel Berikutnya
 							</p>
-							<p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-accent transition-colors">
+							<p className="font-semibold text-sm line-clamp-2 group-hover:text-brand-primary transition-colors">
 								{nextArticle.title}
 							</p>
 						</div>
@@ -71,7 +71,7 @@ export function ArticleNavigation({
 							/>
 						</div>
 						<div className="shrink-0">
-							<ArrowRight className="h-5 w-5 text-brand-text-muted group-hover:text-brand-accent transition-colors" />
+							<ArrowRight className="h-5 w-5 text-brand-text-muted group-hover:text-brand-primary transition-colors" />
 						</div>
 					</div>
 				</Link>

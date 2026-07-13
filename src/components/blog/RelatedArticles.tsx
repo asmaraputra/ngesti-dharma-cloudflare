@@ -86,7 +86,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 									to={`/blog/${article.slug}`}
 									className="mb-2 block flex-1"
 								>
-									<h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-brand-text transition-colors group-hover:text-brand-accent">
+									<h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-brand-text transition-colors group-hover:text-brand-primary">
 										{article.title}
 									</h3>
 								</Link>
@@ -97,7 +97,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 
 								<Link
 									to={`/blog/${article.slug}`}
-									className="mt-auto inline-flex items-center text-xs font-bold text-brand-accent hover:underline min-h-[44px]"
+									className="mt-auto inline-flex items-center text-xs font-bold text-brand-primary hover:underline min-h-[44px]"
 									aria-label={`Baca selengkapnya: ${article.title}`}
 								>
 									Baca Selengkapnya
