@@ -23,6 +23,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 - **Public card grammar (slice 1):** `HomeArticlesSection` + About Visi/Misi — image/typography + saffron rule, less surface+border+shadow containers.
+- **Events UI:** flatten card elevation; pagination = labelled buttons (`role=group`), bukan orphan `tab`/`tablist`.
 
 ### Fixed
 - **Footer nav:** tambah `Buku` + `About` (lima rute primer); `theme-color` → `#B88A1F` (`brand-accent`). Tidak menambah tautan privacy/terms tanpa salinan disetujui.

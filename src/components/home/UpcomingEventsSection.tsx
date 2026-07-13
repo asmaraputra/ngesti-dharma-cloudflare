@@ -26,12 +26,18 @@ function EventCard({ event }: EventCardProps) {
 	const { day, month, year } = formatEventDate(event.date);
 
 	return (
-		<div className="flex h-full min-h-[7.5rem] flex-col rounded-lg border border-brand-surface-muted bg-brand-surface p-5 shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)] transition-shadow duration-300 hover:shadow-elegant">
+		<div className="flex h-full min-h-[7.5rem] flex-col border-l-2 border-brand-saffron bg-transparent py-1 pl-4">
 			<div className="flex items-start gap-4">
-				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg border border-brand-accent/15 border-l-2 border-l-brand-saffron bg-brand-surface-muted/80">
-					<span className="text-2xl font-bold leading-none text-brand-text">{day}</span>
-					<span className="text-xs font-semibold text-brand-text-muted">{month}</span>
-					<span className="text-xs font-medium text-brand-text-muted/80">{year}</span>
+				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center">
+					<span className="text-2xl font-bold leading-none text-brand-text">
+						{day}
+					</span>
+					<span className="text-xs font-semibold text-brand-text-muted">
+						{month}
+					</span>
+					<span className="text-xs font-medium text-brand-text-muted/80">
+						{year}
+					</span>
 				</div>
 
 				<div className="min-w-0 flex-1">
@@ -120,21 +126,21 @@ export function UpcomingEventsSection() {
 					{count > 1 && (
 						<div
 							className="flex w-full max-w-xs items-center gap-1.5 sm:max-w-sm"
-							role="tablist"
-							aria-label="Posisi carousel"
+							role="group"
+							aria-label="Navigasi halaman agenda"
 						>
 							{Array.from({ length: count }).map((_, index) => {
 								const isActive = index === current;
+								const label = `Ke halaman ${index + 1} dari ${count}`;
 
 								return (
 									<button
 										key={index}
 										type="button"
-										role="tab"
-										aria-selected={isActive}
-										aria-label={`Ke halaman ${index + 1} dari ${count}`}
+										aria-label={label}
+										aria-current={isActive ? "true" : undefined}
 										onClick={() => api?.scrollTo(index)}
-										className="group flex-1 py-2"
+										className="group min-h-[44px] flex-1 py-2"
 									>
 										<span
 											className={`block h-1 rounded-full transition-all duration-300 ${
