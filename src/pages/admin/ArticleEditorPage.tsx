@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/goey-toaster';
 import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';

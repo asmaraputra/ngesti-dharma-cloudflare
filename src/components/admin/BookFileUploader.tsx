@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileText, ImageIcon, Loader2, Upload, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/goey-toaster';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { compressImage } from '@/lib/image-compression';

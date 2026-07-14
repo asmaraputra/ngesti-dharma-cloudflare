@@ -44,7 +44,10 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "disqus-react": "^1.1.7",
+    "dompurify": "^3.2.6",
     "embla-carousel-react": "^8.6.0",
+    "framer-motion": "^12.42.2",
+    "goey-toast": "^0.5.0",
     "hono": "^4.11.9",
     "idb": "^8.0.3",
     "lucide-react": "^1.16.0",
@@ -57,15 +60,13 @@
     "react-photo-album": "^3.4.0",
     "react-router-dom": "6.30.0",
     "recharts": "^3.8.1",
-    "sonner": "^2.0.6",
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
     "web-vitals": "^5.1.0",
     "workbox-window": "^7.4.0",
     "yet-another-react-lightbox": "^3.28.0",
     "zod": "^4.3.6",
-    "zustand": "^5.0.11",
-    "dompurify": "^3.2.6"
+    "zustand": "^5.0.11"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.23.1",

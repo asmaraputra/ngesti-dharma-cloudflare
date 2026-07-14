@@ -25,6 +25,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Linux dev parity:** `scripts/dev-all.sh` + `bun run dev:all:sh`; `analyze`/`build:analyze` lintas-platform (`xdg-open`/`open`/`start`); `SETUP-LINUX.md` (catatan setup dual-OS); pin `esbuild@0.28.1` (+ overrides) karena binary 0.27.x SIGSEGV di Fedora 44.
 
 ### Changed
+- **Toasts:** replace Sonner UI with `goey-toast` (morphing notifications); mount via `src/components/ui/goey-toaster.tsx`; peer `framer-motion`; direct `sonner` dep removed.
 - **Home hero SEO:** H1 = “Pura Ngesti Dharma”; tagline “Keheningan Dalam Dharma” as subtitle; body copy mentions Sumberjo/Banyuwangi; hero slide `alt` from slide data.
 - **Listing meta descriptions:** blog / buku / gallery expanded toward ~150–160 chars (client + SSR).
 - **Book cover upload:** `BookFileUploader` compress client-side (WebP, max 0.5MB / 1600px) sebelum `POST /books/upload/cover` — samakan path gallery; cover lama di R2 tidak di-reprocess.

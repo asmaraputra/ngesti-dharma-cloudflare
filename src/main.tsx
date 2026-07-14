@@ -11,6 +11,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { PageLoader } from '@/components/PageLoader';
 import '@/index.css'
+import 'goey-toast/styles.css'
 
 import { HomePage } from '@/pages/HomePage';
 

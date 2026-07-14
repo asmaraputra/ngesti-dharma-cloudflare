@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, BookOpen, CloudOff, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from '@/components/ui/goey-toaster';
 import { Container } from "@/components/Container";
 import SectionHeading from "@/components/SectionHeading";
 import { SEO } from "@/components/SEO";

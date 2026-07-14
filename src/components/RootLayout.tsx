@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@/components/ui/goey-toaster';
 import { FloatingScrollToTop } from '@/components/FloatingScrollToTop';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import SiteHeader from '@/components/SiteHeader';
@@ -39,7 +39,7 @@ export function RootLayout() {
       </main>
       {!isImmersive && <SiteFooter />}
       <FloatingScrollToTop />
-      <Toaster richColors />
+      <Toaster />
     </div>
   );
 }

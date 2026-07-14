@@ -2,7 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { X, Upload, Loader2, Maximize2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { toast } from '@/components/ui/goey-toaster';
 import { compressImage } from "@/lib/image-compression";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
