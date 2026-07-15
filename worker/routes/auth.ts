@@ -8,11 +8,21 @@ import {
 	isAuthenticated,
 } from "../middleware/auth";
 
+function isRecaptchaEnabled(url: string, configured?: string) {
+	const hostname = new URL(url).hostname;
+	return (
+		(hostname !== "localhost" && hostname !== "127.0.0.1") ||
+		configured === "true"
+	);
+}
+
 export function authRoutes(app: Hono<{ Bindings: Env }>) {
-	// Public: let login UI match server captcha policy (prod may set RECAPTCHA_ENABLED=false).
 	app.get("/admin/login-config", async (c) => {
 		return ok(c, {
-			recaptchaEnabled: c.env.RECAPTCHA_ENABLED !== "false",
+			recaptchaEnabled: isRecaptchaEnabled(
+				c.req.url,
+				c.env.RECAPTCHA_ENABLED,
+			),
 		});
 	});
 
@@ -31,8 +41,10 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 			);
 		}
 
-		// Default to true if not specified, to enforce security
-		const recaptchaEnabled = c.env.RECAPTCHA_ENABLED !== "false";
+		const recaptchaEnabled = isRecaptchaEnabled(
+			c.req.url,
+			c.env.RECAPTCHA_ENABLED,
+		);
 		const recaptchaSecretKey = c.env.RECAPTCHA_SECRET_KEY;
 
 		if (!password || typeof password !== "string" || password.length === 0) {

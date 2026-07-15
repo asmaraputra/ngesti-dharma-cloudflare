@@ -45,19 +45,8 @@ describe('AdminLoginPage', () => {
     mockLoginConfig(true);
   });
 
-  it('does not mount reCAPTCHA until the password field is focused/edited', async () => {
+  it('mounts reCAPTCHA as soon as the server requires it', async () => {
     renderPage();
-    // Wait for login-config so captcha branch is active.
-    expect(await screen.findByLabelText(/kata sandi/i)).toBeInTheDocument();
-    expect(screen.queryByTestId('recaptcha')).not.toBeInTheDocument();
-  });
-
-  it('mounts reCAPTCHA after the user types in the password field', async () => {
-    renderPage();
-    fireEvent.change(await screen.findByLabelText(/kata sandi/i), {
-      target: { value: 'x' },
-    });
-    // reCAPTCHA loads via React.lazy → the Suspense fallback resolves async.
     expect(await screen.findByTestId('recaptcha')).toBeInTheDocument();
   });
 

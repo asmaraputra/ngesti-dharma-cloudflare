@@ -227,6 +227,7 @@ Admin Login
     │
     ├── POST /api/admin/login
     │       ├── reCAPTCHA v2 verification (RECAPTCHA_SECRET_KEY)
+    │       │   enabled on every non-local host; RECAPTCHA_ENABLED only controls localhost
     │       ├── checkRateLimit(ip, 'closed')  — blocks on D1 failure
     │       ├── bcrypt compare ADMIN_PASSWORD
     │       └── Set-Cookie: session=<signed JWT>

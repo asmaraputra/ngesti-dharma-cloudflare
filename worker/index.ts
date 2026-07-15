@@ -219,9 +219,10 @@ app.use("/api/*", async (c, next) => {
 
 // Create v1 router for API versioning
 const v1 = new Hono<{ Bindings: Env }>();
+const admin = new Hono<{ Bindings: Env }>();
 
-// Mount all route modules under v1
-authRoutes(v1);
+// Admin auth uses the public /api/admin/* paths used by the frontend.
+authRoutes(admin);
 articleRoutes(v1);
 galleryRoutes(v1);
 uploadRoutes(v1);
@@ -234,6 +235,7 @@ adminErrorRoutes(v1);
 
 // Mount v1 routes at /api/v1 prefix
 app.route("/api/v1", v1);
+app.route("/api", admin);
 
 // Health check endpoint with short cache (5 minutes)
 app.get(
@@ -265,21 +267,19 @@ clientErrorRoutes(app);
 // Inline-script hashes:
 //   - The error-reporter beacon in index.html is hashed.
 //   - The font-stylesheet `onload="this.media='all'"` event handler is
-//     hashed and 'unsafe-hashes' is set so the browser accepts it without
-//     'unsafe-inline'. CSP3 requires 'unsafe-hashes' for inline event
-//     handlers / style attrs even when an exact hash is provided.
+//     hashed and 'unsafe-hashes' lets script-src-attr accept it.
 // ---------------------------------------------------------------------------
 const SPA_CSP = [
 	"default-src 'self'",
-	// Inline beacon hash + reCAPTCHA + Disqus + TinyMCE
+	// Inline error-reporter hash + reCAPTCHA + Disqus + TinyMCE + Web Analytics
 	"script-src 'self' " +
-		"'sha256-r5zd7dKjpw3Y7V0K0l0FjIdmhxKFKjXXcDEMjQl+6hs=' " +
+		"'sha256-DojiQEISqEBxasUwIjLIU16zfkYk4kDOHixuQPyYQ+c=' " +
 		"https://www.google.com https://www.gstatic.com " +
 		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
-		"https://cdn.tiny.cloud https://*.tiny.cloud",
-	// Allow inline style attribute used by React/Radix + the link onload hash
-	"style-src 'self' 'unsafe-inline' 'unsafe-hashes' " +
-		"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' " +
+		"https://cdn.tiny.cloud https://*.tiny.cloud " +
+		"https://static.cloudflareinsights.com",
+	// React/Radix use inline style attributes.
+	"style-src 'self' 'unsafe-inline' " +
 		"https://fonts.googleapis.com https://*.disquscdn.com",
 	// Same hash needs to live in script-src-attr too for the inline onload handler
 	"script-src-attr 'unsafe-hashes' " +
@@ -294,7 +294,7 @@ const SPA_CSP = [
 		"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
 		"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
 		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
-		"https://www.google.com",
+		"https://www.google.com https://cloudflareinsights.com",
 	// Disqus comments + reCAPTCHA challenge are iframes
 	"frame-src 'self' https://disqus.com https://*.disqus.com " +
 		"https://www.google.com https://recaptcha.google.com",
@@ -302,7 +302,6 @@ const SPA_CSP = [
 	"base-uri 'self'",
 	"form-action 'self'",
 	"object-src 'none'",
-	"upgrade-insecure-requests",
 ].join("; ");
 
 function applyHtmlSecurityHeaders(response: Response): Response {

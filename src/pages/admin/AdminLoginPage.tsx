@@ -5,22 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/goey-toaster';
 import { api } from '@/lib/api-client';
 import type { ReCAPTCHA } from 'react-google-recaptcha';
 
-// PERF-H3: react-google-recaptcha ships a ~70KB script. Keep it out of the
-// login chunk's critical path — load it lazily and only mount once the user
-// has signalled intent by focusing/editing the password field.
+// Keep the package out of the login chunk while showing the widget as soon as
+// the server confirms it is required.
 const ReCAPTCHAComponent = lazy(() => import('react-google-recaptcha'));
 
 export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  // Activated on password focus/edit (covers autofill) so reCAPTCHA loads only
-  // after the user begins interacting with the form, not on page load.
-  const [formActive, setFormActive] = useState(false);
   // Match worker RECAPTCHA_ENABLED (prod may be "false" while VITE site key still exists).
   const [recaptchaEnabled, setRecaptchaEnabled] = useState(true);
   const [configLoaded, setConfigLoaded] = useState(false);
@@ -116,11 +112,7 @@ export function AdminLoginPage() {
                 type="password"
                 autoComplete="current-password"
                 value={password}
-                onFocus={() => setFormActive(true)}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setFormActive(true);
-                }}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan kata sandi"
                 required
               />
@@ -132,7 +124,7 @@ export function AdminLoginPage() {
                     <p className="font-semibold">Kesalahan Konfigurasi CAPTCHA</p>
                     <p className="text-sm">Kunci situs tidak ditemukan. Periksa file .env.local.</p>
                   </div>
-                ) : formActive ? (
+                ) : (
                   <Suspense
                     fallback={
                       <div
@@ -148,7 +140,7 @@ export function AdminLoginPage() {
                       onChange={(token) => setRecaptchaToken(token)}
                     />
                   </Suspense>
-                ) : null}
+                )}
               </div>
             ) : null}
           </CardContent>

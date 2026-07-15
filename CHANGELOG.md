@@ -10,6 +10,10 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Admin login + console:** restore `/api/admin/*`, require and immediately show reCAPTCHA on production, and remove CSP/preload warnings for inline assets and Cloudflare Web Analytics.
+- **Admin content:** article dashboard/editor use `/api/v1/articles`.
+- **Header menu motion:** hide/show 500ms soft settle; desktop nav hover lift; mobile sheet ease-out + staggered link entrance.
+- **Typecheck (TS 6):** `ignoreDeprecations: "6.0"` on root + app tsconfig so `bun run typecheck` no longer fails on deprecated `baseUrl`.
 - **Header hide/show transition:** animasi scroll-hide header kembali lewat `translate3d` CSS (bukan Tailwind `--tw-translate-y` yang sering snap setelah framer-motion dihapus); rAF scroll + reset visible on route change.
 - **SEO (homepage Assets bypass):** `assets.run_worker_first: true` so `/` goes through Worker `injectSeoMeta` + HTML security headers (canonical, OG, HSTS, CSP) instead of raw `index.html`.
 - **SEO title double-escape:** `inject-seo` no longer pre-escapes title text (`Blog &amp;amp; Artikel` → `Blog & Artikel`).
@@ -25,6 +29,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Linux dev parity:** `scripts/dev-all.sh` + `bun run dev:all:sh`; `analyze`/`build:analyze` lintas-platform (`xdg-open`/`open`/`start`); `SETUP-LINUX.md` (catatan setup dual-OS); pin `esbuild@0.28.1` (+ overrides) karena binary 0.27.x SIGSEGV di Fedora 44.
 
 ### Changed
+- **Toasts:** replace Sonner UI with `goey-toast` (morphing notifications); mount via `src/components/ui/goey-toaster.tsx`; peer `framer-motion`; direct `sonner` dep removed.
 - **Home hero SEO:** H1 = “Pura Ngesti Dharma”; tagline “Keheningan Dalam Dharma” as subtitle; body copy mentions Sumberjo/Banyuwangi; hero slide `alt` from slide data.
 - **Listing meta descriptions:** blog / buku / gallery expanded toward ~150–160 chars (client + SSR).
 - **Book cover upload:** `BookFileUploader` compress client-side (WebP, max 0.5MB / 1600px) sebelum `POST /books/upload/cover` — samakan path gallery; cover lama di R2 tidak di-reprocess.

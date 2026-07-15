@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloudCheck, CloudOff, Download, Loader2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from '@/components/ui/goey-toaster';
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,

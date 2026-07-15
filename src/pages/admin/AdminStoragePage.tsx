@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from '@/components/ui/goey-toaster';
 
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";

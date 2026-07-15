@@ -129,7 +129,7 @@ function SiteHeader() {
                   end={link.href === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none transition-[background-color,color,box-shadow] duration-300',
+                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none',
                       isActive ? activeLinkClass : inactiveLinkClass
                     )
                   }
@@ -176,7 +176,7 @@ function SiteHeader() {
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
                           cn(
-                              'nav-link rounded-2xl px-4 py-3 text-xl font-medium transition-colors duration-300',
+                            'nav-link rounded-2xl px-4 py-3 text-xl font-medium',
                             isActive
                               ? 'bg-brand-accent/15 text-brand-text font-semibold'
                               : 'text-brand-text-muted hover:bg-brand-surface hover:text-brand-text'

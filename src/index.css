@@ -134,22 +134,63 @@
 	 * SiteHeader hide-on-scroll.
 	 * Use real translate3d (not Tailwind --tw-translate-y vars) so transform
 	 * actually interpolates. Sticky + CSS-var transforms often snap.
+	 * Easing matches DESIGN fade-in-up (soft settle, not linear snap).
 	 */
 	.site-header {
 		transform: translate3d(0, 0, 0);
 		transition:
-			transform 300ms ease-out,
-			background-color 300ms ease-out,
-			box-shadow 300ms ease-out,
-			border-color 300ms ease-out,
-			backdrop-filter 300ms ease-out,
-			-webkit-backdrop-filter 300ms ease-out;
+			transform 500ms cubic-bezier(0.16, 1, 0.3, 1),
+			background-color 400ms ease-out,
+			box-shadow 400ms ease-out,
+			border-color 400ms ease-out,
+			backdrop-filter 400ms ease-out,
+			-webkit-backdrop-filter 400ms ease-out;
 		will-change: transform;
 	}
 
 	.site-header--hidden {
 		transform: translate3d(0, -100%, 0);
 		pointer-events: none;
+	}
+
+	/* Desktop nav: soft hover/active without layout shift */
+	.site-header .nav-link {
+		transition:
+			background-color 300ms ease-out,
+			color 300ms ease-out,
+			box-shadow 300ms ease-out,
+			transform 300ms ease-out;
+	}
+
+	.site-header .nav-link:hover {
+		transform: translateY(-1px);
+	}
+
+	.site-header .nav-link:active {
+		transform: translateY(0);
+	}
+
+	/* Mobile sheet: stagger nav items on open (Radix data-state) */
+	#mobile-nav[data-state="open"] nav a {
+		animation: site-header-nav-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+
+	#mobile-nav[data-state="open"] nav a:nth-child(1) { animation-delay: 40ms; }
+	#mobile-nav[data-state="open"] nav a:nth-child(2) { animation-delay: 80ms; }
+	#mobile-nav[data-state="open"] nav a:nth-child(3) { animation-delay: 120ms; }
+	#mobile-nav[data-state="open"] nav a:nth-child(4) { animation-delay: 160ms; }
+	#mobile-nav[data-state="open"] nav a:nth-child(5) { animation-delay: 200ms; }
+	#mobile-nav[data-state="open"] nav a:nth-child(6) { animation-delay: 240ms; }
+
+	@keyframes site-header-nav-in {
+		from {
+			opacity: 0;
+			transform: translate3d(12px, 0, 0);
+		}
+		to {
+			opacity: 1;
+			transform: translate3d(0, 0, 0);
+		}
 	}
 
 	/* Respect user preferences for reduced motion */

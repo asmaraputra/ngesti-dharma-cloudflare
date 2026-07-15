@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/goey-toaster';
 import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';
@@ -88,7 +88,7 @@ export function ArticleEditorPage() {
     if (isEditMode) {
       const fetchArticle = async () => {
         try {
-          const data = await api<Article>(`/api/articles/${slug}?include_drafts=true`);
+          const data = await api<Article>(`/api/v1/articles/${slug}?include_drafts=true`);
           form.reset({
             title: data.title,
             category: data.category || '',
@@ -244,12 +244,12 @@ export function ArticleEditorPage() {
       };
       
       if (isEditMode) {
-        await api(`/api/articles/${slug}`, {
+        await api(`/api/v1/articles/${slug}`, {
           method: 'PUT',
           body: JSON.stringify(draftData),
         });
       } else {
-        await api('/api/articles', {
+        await api('/api/v1/articles', {
           method: 'POST',
           body: JSON.stringify(draftData),
         });
@@ -275,7 +275,7 @@ export function ArticleEditorPage() {
       const generatedSlug = generateSlug(values.title);
       
       if (isEditMode) {
-        await api(`/api/articles/${slug}`, {
+        await api(`/api/v1/articles/${slug}`, {
           method: 'PUT',
           body: JSON.stringify({ ...values, slug: slug, status: 'published' as ArticleStatus }),
         });
@@ -287,7 +287,7 @@ export function ArticleEditorPage() {
           slug: generatedSlug,
           status: 'published',
         };
-        await api('/api/articles', {
+        await api('/api/v1/articles', {
           method: 'POST',
           body: JSON.stringify(articleData),
         });

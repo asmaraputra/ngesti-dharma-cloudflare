@@ -272,6 +272,7 @@ All motion defined in `src/lib/motion.ts`. **Do not introduce new motion pattern
 - Easing: `easeOut` only (no spring, no custom bezier unless approved)
 - Viewport: `once: true` — animations do not replay on scroll-back
 - Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
+- **Toast exception:** app notifications use `goey-toast` morph (spring presets). Prefer global `preset="smooth"`. Do not reintroduce raw `sonner` Toaster.
 
 ### Custom Animations (`tailwind.config.js`)
 

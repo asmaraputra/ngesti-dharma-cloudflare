@@ -121,7 +121,7 @@ export default ({ mode }: { mode: string }) => {
 						return html.replace(
 							/<link rel="stylesheet" crossorigin href="(\/assets\/index-[^"]+\.css)">/,
 							(_, href) =>
-								`<link rel="preload" as="style" href="${href}"><link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="${href}"><noscript><link rel="stylesheet" crossorigin href="${href}"></noscript>`,
+								`<link rel="preload" as="style" crossorigin href="${href}"><link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="${href}"><noscript><link rel="stylesheet" crossorigin href="${href}"></noscript>`,
 						);
 					},
 				},

@@ -11,7 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/goey-toaster';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
 import { Container } from '@/components/Container';
 
