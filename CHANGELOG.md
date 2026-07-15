@@ -10,6 +10,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Admin login + console:** restore `/api/admin/*`, require and immediately show reCAPTCHA on production, and remove CSP/preload warnings for inline assets and Cloudflare Web Analytics.
+- **Admin content:** article dashboard/editor use `/api/v1/articles`.
 - **Header menu motion:** hide/show 500ms soft settle; desktop nav hover lift; mobile sheet ease-out + staggered link entrance.
 - **Typecheck (TS 6):** `ignoreDeprecations: "6.0"` on root + app tsconfig so `bun run typecheck` no longer fails on deprecated `baseUrl`.
 - **Header hide/show transition:** animasi scroll-hide header kembali lewat `translate3d` CSS (bukan Tailwind `--tw-translate-y` yang sering snap setelah framer-motion dihapus); rAF scroll + reset visible on route change.

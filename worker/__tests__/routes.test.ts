@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import worker from "../index";
 import { createSession } from "../middleware/auth";
 import { authRoutes } from "../routes/auth";
 import { articleRoutes } from "../routes/articles";
@@ -286,6 +287,64 @@ async function issueSessionCookie(env: Record<string, unknown>) {
 }
 
 describe("worker routes regressions", () => {
+	it("keeps CAPTCHA enabled on production hosts despite a stale false flag", async () => {
+		const { app, env } = createTestApp({ RECAPTCHA_ENABLED: "false" });
+		const response = await app.request(
+			"https://ngesti-dharma.com/admin/login-config",
+			{},
+			env,
+		);
+		const payload = (await response.json()) as {
+			data: { recaptchaEnabled: boolean };
+		};
+
+		expect(payload.data.recaptchaEnabled).toBe(true);
+	});
+
+	it("registers the admin login endpoint outside the v1 API prefix", async () => {
+		const response = await worker.request(
+			"http://localhost/api/admin/login",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({}),
+			},
+			{ ADMIN_PASSWORD: "secret-password" } as never,
+		);
+
+		expect(response.status).toBe(400);
+	});
+
+	it("serves SPA HTML with a warning-free report-only CSP", async () => {
+		const response = await worker.request(
+			"https://ngesti-dharma.com/admin/login",
+			{},
+			{
+				ASSETS: {
+					fetch: () =>
+						Promise.resolve(
+							new Response("<!doctype html><html></html>", {
+								headers: { "Content-Type": "text/html" },
+							}),
+						),
+				},
+			} as never,
+		);
+		const policy = response.headers.get(
+			"Content-Security-Policy-Report-Only",
+		);
+		const stylePolicy = policy
+			?.split("; ")
+			.find((directive) => directive.startsWith("style-src "));
+
+		expect(policy).toContain("https://static.cloudflareinsights.com");
+		expect(policy).toContain("https://cloudflareinsights.com");
+		expect(policy).not.toContain("upgrade-insecure-requests");
+		expect(stylePolicy).toBe(
+			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.disquscdn.com",
+		);
+	});
+
 	it("does not expose drafts publicly via include_drafts=true", async () => {
 		const env = {
 			DB: new FakeDb([
