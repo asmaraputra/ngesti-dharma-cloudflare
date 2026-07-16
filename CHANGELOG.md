@@ -10,6 +10,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Maintenance tooling:** gunakan paket `dompurify` yang terpasang, aktifkan future flags React Router hanya pada test router admin, dan segarkan metadata kompatibilitas browser.
 - **Offline book fallback:** buka PDF IndexedDB saat metadata API gagal dan isolasi state PDF/cache per slug.
 - **Offline book refresh:** muat blob IndexedDB terbaru ke reader aktif setelah “Perbarui”.
 - **PDF raster lifecycle:** serialkan eager/window rendering, revoke URL halaman sebelum overwrite, dan hancurkan loading task pdf.js saat data berubah atau reader unmount.
@@ -39,6 +40,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Linux dev parity:** `scripts/dev-all.sh` + `bun run dev:all:sh`; `analyze`/`build:analyze` lintas-platform (`xdg-open`/`open`/`start`); `SETUP-LINUX.md` (catatan setup dual-OS); pin `esbuild@0.28.1` (+ overrides) karena binary 0.27.x SIGSEGV di Fedora 44.
 
 ### Changed
+- **Book reader maintenance:** pecah lifecycle/rendering reader, route buku Worker, dan regression suite per domain agar setiap file tetap di bawah batas 600 baris tanpa mengubah perilaku.
 - **Toasts:** replace Sonner UI with `goey-toast` (morphing notifications); mount via `src/components/ui/goey-toaster.tsx`; peer `framer-motion`; direct `sonner` dep removed.
 - **Home hero SEO:** H1 = “Pura Ngesti Dharma”; tagline “Keheningan Dalam Dharma” as subtitle; body copy mentions Sumberjo/Banyuwangi; hero slide `alt` from slide data.
 - **Listing meta descriptions:** blog / buku / gallery expanded toward ~150–160 chars (client + SSR).
