@@ -10,6 +10,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Hero slideshow:** pertahankan rotasi background 5 detik meski pengaturan animasi OS dinonaktifkan.
+- **Hero mobile:** stabilkan tinggi viewport agar background tidak tampak membesar/mengecil saat browser chrome berubah ketika scroll.
 - **Admin login + console:** restore `/api/admin/*`, require and immediately show reCAPTCHA on production, and remove CSP/preload warnings for inline assets and Cloudflare Web Analytics.
 - **Admin content:** article dashboard/editor use `/api/v1/articles`.
 - **Header menu motion:** hide/show 500ms soft settle; desktop nav hover lift; mobile sheet ease-out + staggered link entrance.

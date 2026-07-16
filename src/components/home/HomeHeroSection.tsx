@@ -57,9 +57,6 @@ export function HomeHeroSection() {
 	useEffect(() => {
 		if (slideCount <= 1) return;
 
-		const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-		if (motionQuery.matches) return;
-
 		const timer = window.setInterval(
 			() => setIndex((current) => (current + 1) % slideCount),
 			INTERVAL_MS,
@@ -71,7 +68,7 @@ export function HomeHeroSection() {
 	return (
 		<section
 			id="hero"
-			className="relative -mt-20 flex min-h-[100dvh] items-center justify-center overflow-hidden pt-20 text-center text-white"
+			className="relative -mt-20 flex min-h-svh items-center justify-center overflow-hidden pt-20 text-center text-white"
 			aria-label="Bagian utama"
 		>
 			<div className="absolute -top-px left-0 right-0 bottom-0 z-0" aria-hidden="true">

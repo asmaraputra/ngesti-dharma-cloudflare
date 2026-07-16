@@ -213,9 +213,9 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 
 ### B. Hero (Homepage)
 
-- Background: slideshow dari `GET /api/v1/hero-backgrounds` (R2 `body/hero-bgn/`); crossfade 5 detik via `<img loading="eager">` + opacity
+- Background: slideshow dari `GET /api/v1/hero-backgrounds` (R2 `body/hero-bgn/`); crossfade 5 detik via `<img loading="eager">` + opacity, tetap aktif saat OS memakai reduced motion
 - Fallback: `HERO_IMAGE_URL` di `src/components/home/constants.ts` (`hero-pura-ngestidharma.avif`)
-- Layout: `min-h-[100dvh]`, full-bleed, header transparan di `/` sampai scroll
+- Layout: `min-h-svh`, full-bleed, header transparan di `/` sampai scroll
 - Konten: headline `font-display` `text-4xl..lg:text-7xl`, tanpa ornamen Padma (headline lebih atas)
 - Tagline voice: puitis, formal Indonesian
 
@@ -272,6 +272,7 @@ All motion defined in `src/lib/motion.ts`. **Do not introduce new motion pattern
 - Easing: `easeOut` only (no spring, no custom bezier unless approved)
 - Viewport: `once: true` — animations do not replay on scroll-back
 - Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
+- Hero slideshow tetap berotasi setiap 5 detik meski OS mengaktifkan reduced motion
 - **Toast exception:** app notifications use `goey-toast` morph (spring presets). Prefer global `preset="smooth"`. Do not reintroduce raw `sonner` Toaster.
 
 ### Custom Animations (`tailwind.config.js`)
