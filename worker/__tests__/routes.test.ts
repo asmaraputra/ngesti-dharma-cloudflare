@@ -512,6 +512,24 @@ describe("worker routes regressions", () => {
 		expect(response.headers.get("Location")).toBe("/buku/sample-book");
 	});
 
+	it("keeps book creation protected by admin authentication", async () => {
+		const { app, env } = createTestApp({});
+		const response = await app.request(
+			"http://localhost/books",
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://localhost",
+				},
+				body: JSON.stringify({ slug: "sample-book", title: "Sample Book" }),
+			},
+			env,
+		);
+
+		expect(response.status).toBe(401);
+	});
+
 	it("streams book covers without buffering the R2 object", async () => {
 		const coverBytes = new TextEncoder().encode("cover-bytes");
 		const arrayBuffer = vi.fn().mockResolvedValue(coverBytes.buffer);
