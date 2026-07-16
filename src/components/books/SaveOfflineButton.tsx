@@ -41,7 +41,7 @@ export function SaveOfflineButton({
 }: SaveOfflineButtonProps) {
 	const online = useOnline();
 	const { isCached, isCaching, progress, error, save, remove, cancel } =
-		useOfflineBook(book);
+		useOfflineBook(book, !hideWhenCached);
 	const [showSaveDialog, setShowSaveDialog] = useState(false);
 	const [showRemoveDialog, setShowRemoveDialog] = useState(false);
 	const [estimatedSize, setEstimatedSize] = useState<number | null>(null);

@@ -37,6 +37,7 @@ const IDLE_PROGRESS: CacheProgress = {
 
 export function useOfflineBook(
 	book: DigitalBook | undefined | null,
+	syncCachedState = true,
 ): UseOfflineBookResult {
 	const [cached, setCached] = useState(false);
 	const [caching, setCaching] = useState(false);
@@ -48,6 +49,7 @@ export function useOfflineBook(
 
 	// Sync cached state on mount + on broadcast
 	useEffect(() => {
+		if (!syncCachedState) return;
 		if (!slug) {
 			setCached(false);
 			return;
@@ -70,7 +72,7 @@ export function useOfflineBook(
 			mounted = false;
 			unsubscribe();
 		};
-	}, [slug]);
+	}, [slug, syncCachedState]);
 
 	const cancel = useCallback(() => {
 		abortRef.current?.abort();
