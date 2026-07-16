@@ -176,6 +176,7 @@ export function CleanFlipbookReader({
 	const [currentPage, setCurrentPage] = useState(initialPage);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [renderProgress, setRenderProgress] = useState(0);
+	const [windowRenderReady, setWindowRenderReady] = useState(false);
 	const [isZoomed, setIsZoomed] = useState(false);
 	const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 	// Inline zoom level for the in-page "Perbesar / Perkecil" controls.
@@ -418,11 +419,13 @@ export function CleanFlipbookReader({
 	//      load. This keeps compositor frames available for flip animations.
 	useEffect(() => {
 		let cancelled = false;
+		let loadingTask: { destroy: () => Promise<void> } | null = null;
 
 		setLoadError(null);
 		setPageImages([]);
 		setNumPages(0);
 		setRenderProgress(0);
+		setWindowRenderReady(false);
 		setPageAspectRatio(DEFAULT_PAGE_RATIO);
 
 		// Reset the imperative page registry alongside state.
@@ -471,6 +474,12 @@ export function CleanFlipbookReader({
 					cMapPacked: true,
 				};
 				const task = pdfjs.getDocument({ data: sourceData, ...fontConfig });
+				loadingTask = task;
+				if (cancelled) {
+					void loadingTask.destroy();
+					loadingTask = null;
+					return;
+				}
 				const pdf = await task.promise;
 				pdfRef.current = pdf;
 				if (cancelled) return;
@@ -567,6 +576,10 @@ export function CleanFlipbookReader({
 					if (!blob || cancelled) return false;
 
 					const url = URL.createObjectURL(blob);
+					const previousUrl = blobUrlsRef.current.get(pageNum);
+					if (previousUrl && previousUrl !== url) {
+						URL.revokeObjectURL(previousUrl);
+					}
 					blobUrlsRef.current.set(pageNum, url);
 
 					// Single write path: updates the imperative registry + mirrors
@@ -615,7 +628,10 @@ export function CleanFlipbookReader({
 				// just primes the first spread for immediate cover visibility.
 				// Whole-book progress no longer applies (pages render on demand),
 				// so mark complete to retire the slim top progress bar.
-				if (!cancelled) startTransition(() => setRenderProgress(100));
+				if (!cancelled) {
+					setWindowRenderReady(true);
+					startTransition(() => setRenderProgress(100));
+				}
 			} catch (err) {
 				if (!cancelled) {
 					setLoadError("Gagal memuat PDF. Silakan coba lagi.");
@@ -630,6 +646,8 @@ export function CleanFlipbookReader({
 			renderPageRef.current = null;
 			activeRenderTaskRef.current?.cancel();
 			activeRenderTaskRef.current = null;
+			void loadingTask?.destroy();
+			loadingTask = null;
 		};
 	}, [pdfUrl, pdfData, notifyPage]); // eslint-disable-line react-hooks/exhaustive-deps -- pageAspectRatio is intentionally omitted: the effect must not re-run when ratio changes; the closure captures the initial DEFAULT value for comparison only
 
@@ -653,6 +671,7 @@ export function CleanFlipbookReader({
 	// outside the window to bound memory. Desktop uses a wider window than
 	// mobile (more RAM headroom); both reuse the same render + eviction path.
 	useEffect(() => {
+		if (!windowRenderReady) return;
 		const pdf = pdfRef.current;
 		const renderPage = renderPageRef.current;
 		if (!pdf || !renderPage) return;
@@ -705,7 +724,7 @@ export function CleanFlipbookReader({
 	// renderPageRef.current is null during the new load and the effect bails
 	// early, leaving pages around currentPage unrendered until the user flips.
 	// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [currentPage, isMobileViewport, numPages, notifyPage, pdfUrl]);
+	}, [currentPage, isMobileViewport, numPages, notifyPage, pdfUrl, windowRenderReady]);
 
 	const handleFlip = useCallback(
 		(page: number) => {
