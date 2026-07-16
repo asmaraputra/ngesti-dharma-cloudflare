@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -52,12 +60,21 @@ function cachedBookToDigitalBook(record: CachedBook): DigitalBook {
 	};
 }
 
+interface LoadedPdf {
+	slug: string;
+	bytes: Uint8Array;
+}
+
 export function BookReaderPage() {
 	const { slug = "" } = useParams<{ slug: string }>();
-	const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
+	const [loadedPdf, setLoadedPdf] = useState<LoadedPdf | null>(null);
 	const [cachedBook, setCachedBook] = useState<DigitalBook | null>(null);
 	const [offlineChecked, setOfflineChecked] = useState(false);
 	const [pdfFetchError, setPdfFetchError] = useState(false);
+	const activeSlugRef = useRef(slug);
+	activeSlugRef.current = slug;
+	const pdfData = loadedPdf?.slug === slug ? loadedPdf.bytes : null;
+	const currentCachedBook = cachedBook?.slug === slug ? cachedBook : null;
 	const online = useOnline();
 
 	useEffect(() => {
@@ -81,7 +98,7 @@ export function BookReaderPage() {
 		if (!slug) return;
 		let cancelled = false;
 		setOfflineChecked(false);
-		setPdfData(null);
+		setLoadedPdf(null);
 		setCachedBook(null);
 		setPdfFetchError(false);
 		(async () => {
@@ -91,7 +108,7 @@ export function BookReaderPage() {
 				try {
 					const buffer = await cached.blob.arrayBuffer();
 					if (!cancelled) {
-						setPdfData(new Uint8Array(buffer));
+						setLoadedPdf({ slug, bytes: new Uint8Array(buffer) });
 						setCachedBook(cachedBookToDigitalBook(cached));
 						void touchLastRead(slug);
 					}
@@ -123,7 +140,7 @@ export function BookReaderPage() {
 					signal: controller.signal,
 				});
 				if (cancelled) return;
-				setPdfData(bytes);
+				setLoadedPdf({ slug, bytes });
 			} catch (err) {
 				// Cleanup-triggered aborts (component unmount, dependency change,
 				// React StrictMode double-mount) are normal flow — not failures.
@@ -143,10 +160,10 @@ export function BookReaderPage() {
 			window.clearTimeout(timeoutId);
 			controller.abort();
 		};
-	}, [book?.pdfUrl, pdfData]);
+	}, [book?.pdfUrl, pdfData, slug]);
 
 	const isOfflineNoCache = !online && offlineChecked && !pdfData;
-	const activeBook = book ?? cachedBook;
+	const activeBook = book ?? currentCachedBook;
 
 	const initialPage = useMemo(() => {
 		if (!slug) return 0;
@@ -175,6 +192,17 @@ export function BookReaderPage() {
 	const freshness = useOfflineBookFreshness(slug);
 	const { save: refreshOfflineCopy, isCaching: isRefreshingOffline } =
 		useOfflineBook(activeBook);
+	const handleRefreshOfflineCopy = useCallback(async () => {
+		await refreshOfflineCopy();
+
+		const refreshed = await getBookBlob(slug);
+		if (!refreshed || activeSlugRef.current !== slug) return;
+
+		const buffer = await refreshed.blob.arrayBuffer();
+		if (activeSlugRef.current !== slug) return;
+
+		setLoadedPdf({ slug, bytes: new Uint8Array(buffer) });
+	}, [refreshOfflineCopy, slug]);
 	const showStaleBanner =
 		freshness.state === "stale" && Boolean(activeBook) && online;
 
@@ -264,7 +292,7 @@ export function BookReaderPage() {
 			)}
 
 			<div className="min-h-0 flex-1 overflow-hidden">
-				{(isPending && !cachedBook) ||
+				{(isPending && !currentCachedBook) ||
 				!offlineChecked ||
 				(offlineChecked &&
 					!pdfData &&
@@ -298,7 +326,7 @@ export function BookReaderPage() {
 							</Button>
 						</div>
 					</div>
-				) : isError || !activeBook ? (
+				) : !activeBook ? (
 					<div className="flex h-full items-center justify-center p-6">
 						<div className="max-w-md rounded-2xl border border-red-400/20 bg-red-950/20 p-10 text-center">
 							<AlertCircle className="mx-auto mb-3 h-10 w-10 text-red-400" />
@@ -335,7 +363,7 @@ export function BookReaderPage() {
 								className="mt-4"
 								onClick={() => {
 									setPdfFetchError(false);
-									setPdfData(null);
+									setLoadedPdf(null);
 								}}
 							>
 								Coba Lagi
@@ -347,7 +375,7 @@ export function BookReaderPage() {
 						{showStaleBanner && (
 							<StaleBookBanner
 								isRefreshing={isRefreshingOffline}
-								onRefresh={() => void refreshOfflineCopy()}
+								onRefresh={() => void handleRefreshOfflineCopy()}
 							/>
 						)}
 						<div className="min-h-0 flex-1">
