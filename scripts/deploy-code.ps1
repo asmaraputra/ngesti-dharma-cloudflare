@@ -21,7 +21,15 @@ function Invoke-Wrangler {
         [string[]]$Args
     )
 
-    & $script:WranglerCmd @Args
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        # Native stderr contains Wrangler warnings; callers decide failure from LASTEXITCODE.
+        $ErrorActionPreference = "Continue"
+        & $script:WranglerCmd @Args
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
 }
 
 Write-Host ""

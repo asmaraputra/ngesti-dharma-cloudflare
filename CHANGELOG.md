@@ -10,6 +10,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Windows deploy:** jangan perlakukan warning `stderr` Wrangler sebagai kegagalan ketika native exit code tetap 0.
 - **Maintenance tooling:** gunakan paket `dompurify` yang terpasang, aktifkan future flags React Router hanya pada test router admin, dan segarkan metadata kompatibilitas browser.
 - **Offline book fallback:** buka PDF IndexedDB saat metadata API gagal dan isolasi state PDF/cache per slug.
 - **Offline book refresh:** muat blob IndexedDB terbaru ke reader aktif setelah “Perbarui”.
