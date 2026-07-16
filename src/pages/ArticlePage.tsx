@@ -33,7 +33,7 @@ import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
 import RelatedArticles from "@/components/blog/RelatedArticles";
 import ArticleSidebar from "@/components/blog/ArticleSidebar";
 import type { Article, ArticleListResponse } from "@shared/types";
-import DOMPurify from "isomorphic-dompurify";
+import DOMPurify from "dompurify";
 
 const CommentSection = lazy(() =>
 	import("@/components/blog/CommentSection").then((module) => ({
