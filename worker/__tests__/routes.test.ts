@@ -512,6 +512,52 @@ describe("worker routes regressions", () => {
 		expect(response.headers.get("Location")).toBe("/buku/sample-book");
 	});
 
+	it("streams book covers without buffering the R2 object", async () => {
+		const coverBytes = new TextEncoder().encode("cover-bytes");
+		const arrayBuffer = vi.fn().mockResolvedValue(coverBytes.buffer);
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "sample-book",
+						slug: "sample-book",
+						title: "Sample Book",
+						coverKey: "books/covers/sample.webp",
+						pdfKey: "books/pdf/sample.pdf",
+						status: "published" as const,
+						created_at: "2026-04-28 10:00:00",
+						updated_at: "2026-04-28 10:00:00",
+					},
+				],
+			),
+			R2_IMAGES: {
+				get: vi.fn().mockResolvedValue({
+					body: new ReadableStream<Uint8Array>({
+						start(controller) {
+							controller.enqueue(coverBytes);
+							controller.close();
+						},
+					}),
+					arrayBuffer,
+					httpMetadata: { contentType: "image/webp" },
+				}),
+			},
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book/cover",
+			{},
+			env,
+		);
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Content-Type")).toBe("image/webp");
+		expect(new Uint8Array(await response.arrayBuffer())).toEqual(coverBytes);
+		expect(arrayBuffer).not.toHaveBeenCalled();
+	});
+
 	it("serves enveloped PDF bytes via POST /read with reader header", async () => {
 		const pdfBytes = new TextEncoder().encode("%PDF-1.4 sample");
 		const env = {

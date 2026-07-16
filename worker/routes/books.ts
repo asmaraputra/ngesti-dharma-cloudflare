@@ -488,8 +488,7 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 					: "private, no-store",
 			);
 			headers.set("X-Content-Type-Options", "nosniff");
-			const body = await object.arrayBuffer();
-			return new Response(body, { headers });
+			return new Response(object.body, { headers });
 		} catch (error) {
 			return internalError(c, "Failed to serve book cover", error);
 		}
