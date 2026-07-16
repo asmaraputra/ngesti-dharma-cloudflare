@@ -10,6 +10,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Offline book fallback:** buka PDF IndexedDB saat metadata API gagal dan isolasi state PDF/cache per slug.
+- **Offline book refresh:** muat blob IndexedDB terbaru ke reader aktif setelah “Perbarui”.
+- **PDF raster lifecycle:** serialkan eager/window rendering, revoke URL halaman sebelum overwrite, dan hancurkan loading task pdf.js saat data berubah atau reader unmount.
 - **Hero slideshow:** pertahankan rotasi background 5 detik meski pengaturan animasi OS dinonaktifkan.
 - **Hero mobile:** stabilkan tinggi viewport agar background tidak tampak membesar/mengecil saat browser chrome berubah ketika scroll.
 - **Admin login + console:** restore `/api/admin/*`, require and immediately show reCAPTCHA on production, and remove CSP/preload warnings for inline assets and Cloudflare Web Analytics.
@@ -22,6 +25,11 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **SEO meta length:** clamp title ≤60 / description ≤160 in `resolveSeoMeta` (long article excerpts no longer flood snippets).
 - **SERP error pollution:** public list error UIs use `data-nosnippet` so “Gagal memuat…” is less likely to appear in Google snippets.
 - **JSON-LD `@id`:** break circular `seo-meta` ↔ `json-ld` init so publisher id is `https://ngesti-dharma.com/#organization` (not `undefined/#organization`).
+
+### Performance
+- **PDF download memory:** prealokasi buffer dari `Content-Length`, tolak response terpotong/berlebih, dan pertahankan concat sebagai fallback tanpa header.
+- **Offline book cards:** lewati lookup IndexedDB dan BroadcastChannel per kartu karena `BooksPage` sudah menyinkronkan `cachedSlugs` secara terpusat.
+- **Book covers:** stream body R2 langsung ke response Worker tanpa `arrayBuffer()`.
 
 ### Added
 - **SSR JSON-LD:** Organization (home), BlogPosting + BreadcrumbList (articles), Book + BreadcrumbList (books) injected in HTML head.
