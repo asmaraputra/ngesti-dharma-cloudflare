@@ -23,13 +23,16 @@ export async function fetchBookPdfBytes(
 		throw new Error(`HTTP ${response.status}`);
 	}
 
-	const totalHeader = response.headers.get("Content-Length");
-	const total = totalHeader ? Number(totalHeader) : 0;
+	const expectedLength = Number(response.headers.get("Content-Length"));
+	const hasKnownLength =
+		Number.isSafeInteger(expectedLength) && expectedLength > 0;
+	const total = hasKnownLength ? expectedLength : 0;
 	const reader = response.body?.getReader();
 	if (!reader) {
 		throw new Error("Empty response body");
 	}
 
+	const combined = hasKnownLength ? new Uint8Array(expectedLength) : null;
 	const chunks: Uint8Array[] = [];
 	let loaded = 0;
 
@@ -37,18 +40,32 @@ export async function fetchBookPdfBytes(
 		const { done, value } = await reader.read();
 		if (done) break;
 		if (value) {
-			chunks.push(value);
+			if (combined) {
+				if (loaded + value.byteLength > combined.byteLength) {
+					throw new Error("PDF response exceeded Content-Length");
+				}
+				combined.set(value, loaded);
+			} else {
+				chunks.push(value);
+			}
 			loaded += value.byteLength;
 			options?.onProgress?.(loaded, total);
 		}
 	}
 
-	const combined = new Uint8Array(loaded);
+	if (combined) {
+		if (loaded < combined.byteLength) {
+			throw new Error("PDF response shorter than Content-Length");
+		}
+		return stripBookPdfEnvelope(combined);
+	}
+
+	const fallback = new Uint8Array(loaded);
 	let offset = 0;
 	for (const chunk of chunks) {
-		combined.set(chunk, offset);
+		fallback.set(chunk, offset);
 		offset += chunk.byteLength;
 	}
 
-	return stripBookPdfEnvelope(combined);
+	return stripBookPdfEnvelope(fallback);
 }

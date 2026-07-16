@@ -57,4 +57,39 @@ describe("fetchBookPdfBytes", () => {
 			fetchBookPdfBytes("/api/v1/books/sample/read"),
 		).rejects.toThrow(/missing envelope/i);
 	});
+
+	it("uses a valid Content-Length for envelope-aware progress", async () => {
+		const body = makeEnvelopedBody(makePdfBytes());
+		const onProgress = vi.fn();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(body, {
+					status: 200,
+					headers: { "Content-Length": String(body.byteLength) },
+				}),
+			),
+		);
+
+		await fetchBookPdfBytes("/api/v1/books/sample/read", { onProgress });
+
+		expect(onProgress).toHaveBeenLastCalledWith(body.byteLength, body.byteLength);
+	});
+
+	it("rejects a response shorter than its Content-Length", async () => {
+		const body = makeEnvelopedBody(makePdfBytes());
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(body, {
+					status: 200,
+					headers: { "Content-Length": String(body.byteLength + 1) },
+				}),
+			),
+		);
+
+		await expect(
+			fetchBookPdfBytes("/api/v1/books/sample/read"),
+		).rejects.toThrow(/shorter than Content-Length/i);
+	});
 });
