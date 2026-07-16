@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => ({
 	pageRequests: [] as number[],
 	firstPageRender: null as { resolve: () => void } | null,
 	getDocument: vi.fn(),
+	normalViewProps: null as {
+		hiResImages: Map<number, string>;
+		onRequestHiRes: (pages: number[], zoomFactor?: number) => void;
+	} | null,
 }));
 
 vi.mock("pdfjs-dist", () => ({
@@ -26,9 +30,17 @@ vi.mock("pdfjs-dist", () => ({
 vi.mock("pdfjs-dist/build/pdf.worker.min.mjs?url", () => ({
 	default: "/pdf.worker.mjs",
 }));
-vi.mock("../FlipbookNormalView", () => ({
-	FlipbookNormalView: () => null,
-}));
+vi.mock("../FlipbookNormalView", async () => {
+	const { forwardRef } = await import("react");
+	return {
+		FlipbookNormalView: forwardRef(
+			(props: NonNullable<typeof mocks.normalViewProps>, _ref) => {
+				mocks.normalViewProps = props;
+				return null;
+			},
+		),
+	};
+});
 vi.mock("../FlipbookZoomView", () => ({ FlipbookZoomView: () => null }));
 vi.mock("../MobilePageReader", () => ({ MobilePageReader: () => null }));
 
@@ -76,6 +88,7 @@ describe("CleanFlipbookReader", () => {
 		mocks.loadingTasks.length = 0;
 		mocks.pageRequests.length = 0;
 		mocks.firstPageRender = { resolve: () => undefined };
+		mocks.normalViewProps = null;
 		mocks.getDocument.mockReset().mockImplementation(() => {
 			const task: LoadingTaskMock = {
 				promise: Promise.resolve(makePdfDocument()),
@@ -85,7 +98,15 @@ describe("CleanFlipbookReader", () => {
 			return task;
 		});
 		globalThis.ResizeObserver = class ResizeObserver {
-			observe() {}
+			constructor(
+				private readonly callback: ResizeObserverCallback,
+			) {}
+			observe() {
+				this.callback(
+					[{ contentRect: { width: 1000, height: 800 } } as ResizeObserverEntry],
+					this,
+				);
+			}
 			unobserve() {}
 			disconnect() {}
 		};
@@ -139,5 +160,18 @@ describe("CleanFlipbookReader", () => {
 
 		await waitFor(() => expect(mocks.loadingTasks).toHaveLength(2));
 		expect(mocks.loadingTasks[0].destroy).toHaveBeenCalledOnce();
+	});
+
+	it("publishes a hi-res page requested by the desktop view", async () => {
+		renderReader();
+		await waitFor(() => expect(mocks.pageRequests).toContain(1));
+		await act(async () => {
+			mocks.firstPageRender?.resolve();
+		});
+		await waitFor(() => expect(mocks.normalViewProps).not.toBeNull());
+
+		act(() => mocks.normalViewProps?.onRequestHiRes([1], 2));
+
+		await waitFor(() => expect(mocks.normalViewProps?.hiResImages.has(1)).toBe(true));
 	});
 });
