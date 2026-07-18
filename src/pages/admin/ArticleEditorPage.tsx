@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useRef, useDeferredValue, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
-import { useParams, useNavigate, Link, useBlocker } from 'react-router-dom';
+import { useParams, useNavigate, useBlocker } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -17,10 +17,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from '@/components/ui/goey-toaster';
-import { ArrowLeft, Home, Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
+import { Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';
 import { Container } from '@/components/Container';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const RichTextEditor = lazy(() =>
   import('@/components/admin/RichTextEditor').then((module) => ({ default: module.RichTextEditor }))
@@ -301,36 +302,65 @@ export function ArticleEditorPage() {
     }
   };
   return (
-    <div className="min-h-screen bg-brand-background">
-      <Container className="py-4 sm:py-6 lg:py-8">
+    <>
+      {/* Sticky action bar: keeps save/publish reachable over the long form */}
+      <div className="sticky top-0 z-30 border-b bg-brand-surface/95 backdrop-blur supports-[backdrop-filter]:bg-brand-surface/80">
+        <Container className="py-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              <h1 className="font-display text-lg sm:text-xl font-bold text-brand-text truncate">
+                {isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}
+              </h1>
+              {isEditMode && (
+                <Badge variant={articleStatus === 'draft' ? 'secondary' : 'default'} className="shrink-0">
+                  {articleStatus === 'draft' ? 'Draf' : 'Dipublikasikan'}
+                </Badge>
+              )}
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSavingDraft || form.formState.isSubmitting}
+                onClick={saveDraft}
+              >
+                {isSavingDraft ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan…</>
+                ) : (
+                  <><Save className="mr-2 h-4 w-4" /> Simpan Draft</>
+                )}
+              </Button>
+              <Button
+                type="submit"
+                form="article-editor-form"
+                size="sm"
+                disabled={form.formState.isSubmitting || isSavingDraft}
+              >
+                {form.formState.isSubmitting ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Mempublikasikan…</>
+                ) : (
+                  <><Send className="mr-2 h-4 w-4" /> Publikasikan</>
+                )}
+              </Button>
+            </div>
+          </div>
+        </Container>
+      </div>
+
+      <Container className="py-6">
       <div className="max-w-screen-2xl mx-auto">
-        <div className="mb-4 flex gap-2">
-          <Button type="button" variant="ghost" asChild>
-            <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali</Link>
-          </Button>
-          <Button type="button" variant="ghost" asChild>
-            <Link to="/"><Home className="mr-2 h-4 w-4" /> Beranda</Link>
-          </Button>
-        </div>
-        
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
           {/* Editor Form */}
           <div className="xl:col-span-8">
             <Card>
               <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="font-display text-2xl">{isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}</CardTitle>
-                  {isEditMode && (
-                    <Badge variant={articleStatus === 'draft' ? 'secondary' : 'default'}>
-                      {articleStatus === 'draft' ? 'Draf' : 'Dipublikasikan'}
-                    </Badge>
-                  )}
-                </div>
+                <CardTitle className="font-display text-xl">Konten</CardTitle>
                 <CardDescription>Lengkapi formulir di bawah untuk {isEditMode ? 'memperbarui' : 'membuat'} artikel.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <form id="article-editor-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     {/* Row 1: Judul & Kategori */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                       <FormField control={form.control} name="title" render={({ field }) => (
@@ -455,32 +485,6 @@ export function ArticleEditorPage() {
                       </FormItem>
                     )} />
 
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        disabled={isSavingDraft || form.formState.isSubmitting}
-                        onClick={saveDraft}
-                        className="w-full sm:w-auto"
-                      >
-                        {isSavingDraft ? (
-                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan…</>
-                        ) : (
-                          <><Save className="mr-2 h-4 w-4" /> Simpan Draft</>
-                        )}
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        disabled={form.formState.isSubmitting || isSavingDraft} 
-                        className="w-full sm:w-auto"
-                      >
-                        {form.formState.isSubmitting ? (
-                          <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Mempublikasikan…</>
-                        ) : (
-                          <><Send className="mr-2 h-4 w-4" /> {isEditMode ? 'Publikasikan' : 'Publikasikan Artikel'}</>
-                        )}
-                      </Button>
-                    </div>
                   </form>
                 </Form>
               </CardContent>
@@ -489,7 +493,7 @@ export function ArticleEditorPage() {
 
           {/* Mobile Preview - Hidden on smaller screens */}
           <aside className="hidden xl:block xl:col-span-4">
-            <div className="sticky top-8">
+            <div className="sticky top-20">
               <MobilePreview data={previewData} />
             </div>
           </aside>
@@ -604,6 +608,6 @@ export function ArticleEditorPage() {
           </AlertDialogContent>
         </AlertDialog>
       )}
-    </div>
+    </>
   );
 }

@@ -1,12 +1,9 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   ChevronRight,
   Folder,
   HardDrive,
-  Home,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -15,6 +12,7 @@ import { toast } from '@/components/ui/goey-toaster';
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { Container } from "@/components/Container";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -179,45 +177,24 @@ export function AdminStoragePage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-background">
-      <Container className="py-4 sm:py-6 lg:py-8">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="font-display text-3xl font-bold text-brand-text">
-              Penyimpanan R2
-            </h1>
-            <p className="mt-1 text-sm text-brand-text-muted">
-              Browse & hapus object di bucket. Badge{" "}
-              <span className="font-medium text-brand-text">on</span> =
-              terpakai,{" "}
-              <span className="font-medium text-brand-text">off</span> = tidak
-              direferensikan (aman ditinjau untuk hapus).
-            </p>
-            <div className="mt-2 flex gap-2 -ml-4">
-              <Button variant="ghost" asChild>
-                <Link to="/admin/dashboard">
-                  <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard
-                </Link>
-              </Button>
-              <Button variant="ghost" asChild>
-                <Link to="/">
-                  <Home className="mr-2 h-4 w-4" /> Beranda
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void listQuery.refetch()}
-            disabled={listQuery.isFetching}
-          >
-            <RefreshCw
-              className={`mr-2 h-4 w-4 ${listQuery.isFetching ? "animate-spin" : ""}`}
-            />
-            Muat ulang
-          </Button>
-        </div>
+      <Container className="py-6">
+        <AdminPageHeader
+          title="Penyimpanan R2"
+          description='Browse & hapus object di bucket. Badge "on" = terpakai, "off" = tidak direferensikan (aman ditinjau untuk hapus).'
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void listQuery.refetch()}
+              disabled={listQuery.isFetching}
+            >
+              <RefreshCw
+                className={`mr-2 h-4 w-4 ${listQuery.isFetching ? "animate-spin" : ""}`}
+              />
+              Muat ulang
+            </Button>
+          }
+        />
 
         <Card className="mb-6">
           <CardHeader className="pb-3">
@@ -384,8 +361,6 @@ export function AdminStoragePage() {
                           <TableCell>
                             {obj.usage === "used" ? (
                               <Badge
-                                variant="secondary"
-                                className="bg-emerald-100 text-emerald-900 hover:bg-emerald-100"
                                 title="on — direferensikan di D1 atau folder hero"
                               >
                                 on
@@ -498,7 +473,6 @@ export function AdminStoragePage() {
             </div>
           </CardContent>
         </Card>
-      </Container>
 
       <Dialog open={Boolean(preview)} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-2xl">
@@ -532,6 +506,6 @@ export function AdminStoragePage() {
           ) : null}
         </DialogContent>
       </Dialog>
-    </div>
+    </Container>
   );
 }

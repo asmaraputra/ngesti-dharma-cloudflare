@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Copy, Edit, Home, PlusCircle, Trash2 } from 'lucide-react';
+import { BookOpen, Copy, Edit, PlusCircle, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/goey-toaster';
 import { api } from '@/lib/api-client';
@@ -8,6 +7,7 @@ import { queryKeys } from '@/lib/query-keys';
 import type { BookStatus, DigitalBookAdmin, PaginationInfo } from '@shared/types';
 import { BookFileUploader } from '@/components/admin/BookFileUploader';
 import { Container } from '@/components/Container';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -186,25 +186,16 @@ export function AdminBooksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-background">
-      <Container className="py-4 sm:py-6 lg:py-8">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-display font-bold">Buku Digital</h1>
-            <div className="mt-2 flex flex-wrap gap-2 -ml-4">
-              <Button variant="ghost" asChild>
-                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard</Link>
-              </Button>
-              <Button variant="ghost" asChild>
-                <Link to="/"><Home className="mr-2 h-4 w-4" /> Beranda</Link>
-              </Button>
-            </div>
-          </div>
+    <Container className="py-6">
+      <AdminPageHeader
+        title="Buku Digital"
+        description="Upload PDF, atur cover, status, dan link baca publik."
+        actions={
           <Button type="button" onClick={openCreateDialog}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Tambah Buku
+            <PlusCircle className="mr-2 h-4 w-4" /> Tambah Buku
           </Button>
-        </div>
+        }
+      />
 
         <Card>
           <CardHeader>
@@ -309,7 +300,6 @@ export function AdminBooksPage() {
             </div>
           </CardContent>
         </Card>
-      </Container>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
@@ -449,6 +439,6 @@ export function AdminBooksPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </Container>
   );
 }

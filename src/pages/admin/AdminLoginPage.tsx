@@ -92,8 +92,44 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-brand-background">
-      <Card className="w-full max-w-sm">
+    <div className="min-h-screen bg-brand-background lg:grid lg:grid-cols-2">
+      {/* Identity panel */}
+      <div className="hidden lg:flex flex-col justify-between bg-brand-deep p-12 text-brand-surface">
+        <div className="flex items-center gap-3">
+          <img
+            src="https://ngesti-dharma.com/cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/https://ngesti-dharma.com/body/Icon-Site-Gold.png"
+            alt=""
+            className="h-10 w-10"
+            width={40}
+            height={40}
+          />
+          <p className="font-display text-xl font-semibold">Pura Ngesti Dharma</p>
+        </div>
+        <div>
+          <p className="font-display text-3xl leading-snug">
+            Menjaga tradisi,<br />merawat spiritualitas.
+          </p>
+          <p className="mt-4 text-sm text-brand-surface/70">
+            Panel admin untuk mengelola artikel, galeri, buku digital, dan konten situs.
+          </p>
+        </div>
+        <p className="text-xs text-brand-surface/50">Sumberjo, Banyuwangi, Jawa Timur</p>
+      </div>
+
+      {/* Form panel */}
+      <div className="flex min-h-screen lg:min-h-0 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm">
+          <div className="mb-6 flex items-center justify-center gap-2.5 lg:hidden">
+            <img
+              src="https://ngesti-dharma.com/cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/https://ngesti-dharma.com/body/Icon-Site-Gold.png"
+              alt=""
+              className="h-8 w-8"
+              width={32}
+              height={32}
+            />
+            <p className="font-display text-lg font-semibold text-brand-text">Pura Ngesti Dharma</p>
+          </div>
+      <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-display">Masuk Admin</CardTitle>
           <CardDescription>
@@ -155,6 +191,8 @@ export function AdminLoginPage() {
           </CardFooter>
         </form>
       </Card>
+        </div>
+      </div>
     </div>
   );
 }

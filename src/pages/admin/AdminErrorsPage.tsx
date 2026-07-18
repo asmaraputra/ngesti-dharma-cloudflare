@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  ArrowLeft,
   Bug,
   ChevronDown,
   ChevronUp,
@@ -54,6 +52,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/components/ui/goey-toaster';
 import { Container } from '@/components/Container';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const SEVERITY_OPTIONS = [
   { value: 'all', label: 'Semua severity' },
@@ -154,7 +153,7 @@ function ErrorDetailRow({ log }: { log: ErrorLog }) {
               {log.stack ? (
                 <div>
                   <p className="mb-1 font-semibold text-brand-text">Stack trace</p>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-stone-900 p-3 text-stone-100">
+                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-brand-deep p-3 text-brand-surface">
                     {log.stack}
                   </pre>
                 </div>
@@ -236,16 +235,11 @@ export function AdminErrorsPage() {
   const pagination = data?.pagination;
 
   return (
-    <div className="min-h-screen bg-brand-background">
-      <Container className="py-4 sm:py-6 lg:py-8">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-display font-bold">Log Kesalahan</h1>
-            <p className="text-sm text-brand-text-muted">
-              Pantau error klien dan server yang tersimpan di D1.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <Container className="py-6">
+        <AdminPageHeader
+          title="Log Kesalahan"
+          description="Pantau error klien dan server yang tersimpan di D1."
+          actions={
             <Button
               type="button"
               variant="outline"
@@ -255,13 +249,8 @@ export function AdminErrorsPage() {
               <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
               Muat Ulang
             </Button>
-            <Button asChild variant="outline">
-              <Link to="/admin/dashboard">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard
-              </Link>
-            </Button>
-          </div>
-        </div>
+          }
+        />
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {summaryLoading ? (
@@ -419,7 +408,6 @@ export function AdminErrorsPage() {
           </CardContent>
         </Card>
       </Container>
-    </div>
   );
 }
 

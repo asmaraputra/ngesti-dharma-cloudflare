@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { PlusCircle, Edit, Trash2, ArrowLeft, Home } from 'lucide-react';
+import { PlusCircle, Edit, Trash2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
@@ -14,6 +13,7 @@ import { OptimizedImage } from '@/components/OptimizedImage';
 import { toast } from '@/components/ui/goey-toaster';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
 import { Container } from '@/components/Container';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 interface GalleryListResponse {
   items: GalleryImage[];
@@ -60,24 +60,17 @@ export function AdminGalleryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-background">
-      <Container className="py-4 sm:py-6 lg:py-8">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-3xl font-display font-bold">Manajemen Galeri</h1>
-            <div className="flex gap-2 -ml-4 mt-2">
-              <Button variant="ghost" asChild>
-                <Link to="/admin/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard</Link>
-              </Button>
-              <Button variant="ghost" asChild>
-                <Link to="/"><Home className="mr-2 h-4 w-4" /> Beranda</Link>
-              </Button>
-            </div>
-          </div>
-          <Button type="button" onClick={() => handleOpenDialog()}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Tambah Gambar Baru
-          </Button>
-        </div>
+    <>
+      <Container className="py-6">
+        <AdminPageHeader
+          title="Manajemen Galeri"
+          description="Unggah, edit, dan hapus foto galeri."
+          actions={
+            <Button type="button" onClick={() => handleOpenDialog()}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Tambah Gambar
+            </Button>
+          }
+        />
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="rounded-lg aspect-[4/3]" />)}
@@ -158,6 +151,6 @@ export function AdminGalleryPage() {
           />
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

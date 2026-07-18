@@ -33,6 +33,7 @@ const AdminStoragePage = lazy(() => import('@/pages/admin/AdminStoragePage').the
 
 import { RootLayout } from '@/components/RootLayout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { AdminLayout } from '@/components/admin/AdminLayout';
 import { initWebVitals } from '@/lib/web-vitals';
 import { registerPWA } from '@/lib/pwa-register';
 
@@ -92,6 +93,9 @@ const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
           {
+            element: <AdminLayout />,
+            children: [
+          {
             index: true,
             element: <Suspense fallback={<PageLoader />}><AdminDashboardPage /></Suspense>,
           },
@@ -126,6 +130,8 @@ const router = createBrowserRouter([
           {
             path: "storage",
             element: <Suspense fallback={<PageLoader />}><AdminStoragePage /></Suspense>,
+          },
+            ],
           },
         ],
       },

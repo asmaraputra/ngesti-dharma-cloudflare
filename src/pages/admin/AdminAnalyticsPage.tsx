@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   BookOpen,
   Eye,
   FileText,
@@ -27,6 +26,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Container } from '@/components/Container';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const CategoryBarChart = lazy(() =>
   import('@/components/admin/AnalyticsCharts').then((mod) => ({ default: mod.CategoryBarChart }))
@@ -75,19 +75,11 @@ export function AdminAnalyticsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-brand-background">
-      <Container className="py-4 sm:py-6 lg:py-8">
-        <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-display font-bold">Dasbor Analitik</h1>
-            <p className="text-sm text-brand-text-muted">Ringkasan konten dan aktivitas pengunjung Pura Ngesti Dharma.</p>
-          </div>
-          <Button asChild variant="outline">
-            <Link to="/admin/dashboard">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dashboard
-            </Link>
-          </Button>
-        </div>
+      <Container className="py-6">
+        <AdminPageHeader
+          title="Dasbor Analitik"
+          description="Ringkasan konten dan aktivitas pengunjung Pura Ngesti Dharma."
+        />
 
         {isError ? (
           <Card>
@@ -115,21 +107,18 @@ export function AdminAnalyticsPage() {
                     value={data?.books.total ?? 0}
                     description={`${data?.books.published ?? 0} publik \u00B7 ${data?.books.private ?? 0} privat \u00B7 ${(data?.books.totalPages ?? 0).toLocaleString('id-ID')} halaman`}
                     icon={<BookOpen className="h-5 w-5" />}
-                    accent="text-cyan-700"
                   />
                   <StatCard
                     title="Foto Galeri"
                     value={data?.gallery.total ?? 0}
                     description="Total gambar di galeri"
                     icon={<ImageIcon className="h-5 w-5" />}
-                    accent="text-purple-700"
                   />
                   <StatCard
                     title="Pengunjung"
                     value={data?.visitors.total ?? 0}
                     description={`Hari ini: ${(data?.visitors.today ?? 0).toLocaleString('id-ID')}`}
                     icon={<Users className="h-5 w-5" />}
-                    accent="text-emerald-700"
                   />
                 </>
               )}
@@ -184,7 +173,7 @@ export function AdminAnalyticsPage() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-cyan-700" />
+                    <Layers className="h-5 w-5 text-brand-accent" />
                     <CardTitle>Status Buku</CardTitle>
                   </div>
                   <CardDescription>Distribusi buku publik vs privat.</CardDescription>
@@ -274,7 +263,7 @@ export function AdminAnalyticsPage() {
                           {article.status === 'draft' ? (
                             <Badge variant="secondary" className="shrink-0">Draf</Badge>
                           ) : (
-                            <Badge className="shrink-0 bg-emerald-600 hover:bg-emerald-700">Dipublikasikan</Badge>
+                            <Badge className="shrink-0">Dipublikasikan</Badge>
                           )}
                         </li>
                       ))}
@@ -319,7 +308,7 @@ export function AdminAnalyticsPage() {
                               <Eye className="mr-1 h-3 w-3" /> Privat
                             </Badge>
                           ) : (
-                            <Badge className="shrink-0 bg-cyan-700 hover:bg-cyan-800">Publik</Badge>
+                            <Badge className="shrink-0">Publik</Badge>
                           )}
                         </li>
                       ))}
@@ -333,7 +322,6 @@ export function AdminAnalyticsPage() {
           </div>
         )}
       </Container>
-    </div>
   );
 }
 

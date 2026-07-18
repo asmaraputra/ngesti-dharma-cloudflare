@@ -150,14 +150,18 @@ Falls back to `scroll` on screens < 1366px wide.
 
 ### Admin Shell
 
-There is **no** shared `AdminLayout` component. Each protected admin page is a standalone route under `ProtectedRoute` with a consistent shell:
+Semua route admin ter-proteksi dibungkus `AdminLayout` (`src/components/admin/AdminLayout.tsx`) — sidebar kiri 240px di desktop (sticky, `bg-brand-surface`, item aktif `bg-brand-accent/15`), drawer `Sheet` di mobile via top bar. Logout & link Beranda tinggal di footer sidebar. Header halaman distandarkan lewat `AdminPageHeader` (`src/components/admin/AdminPageHeader.tsx`): `title` + `description` + slot `actions` untuk CTA.
 
 ```
-min-h-screen bg-brand-background
-  └── <Container className="py-4 sm:py-6 lg:py-8"> … </Container>
+AdminLayout (sidebar + <Outlet/>)
+  └── <Container className="py-6"> … </Container>
 ```
 
-`AdminLoginPage` centers its form on `bg-brand-background` without `<Container>`. Admin copy (labels, errors, form validation) is **Indonesian** — distinct from public-site voice (see § Copy Voice).
+- `ArticleEditorPage` memakai sticky action bar sendiri (`sticky top-0 z-30`) berisi judul + badge status + tombol Simpan Draft/Publikasikan — menggantikan `AdminPageHeader` agar aksi tetap terlihat saat scroll form panjang. Tombol submit memakai atribut `form="article-editor-form"`.
+- `AdminLoginPage`: split layout desktop — panel kiri `bg-brand-deep` berisi identitas pura + tagline, panel kanan form. Mobile: logo kecil di atas form.
+- Aksen warna: satu aksen `brand-accent` untuk semua ikon/stat; hijau/amber hanya untuk status semantik (mis. badge on/off penyimpanan, ikon peringatan).
+
+Admin copy (labels, errors, form validation) is **Indonesian** — distinct from public-site voice (see § Copy Voice).
 
 ### Navigation Labels (`src/components/SiteHeader.tsx`)
 
@@ -378,7 +382,7 @@ Inferred from current codebase state. Use as baseline for design decisions.
 |------|---------|-------|
 | `DESIGN_VARIANCE` | 6/10 (Moderate-High) | Strong unique identity (Padma, cultural tokens, serif stack) but mixed with unaligned shadcn defaults |
 | `MOTION_INTENSITY` | 4/10 (Low-Moderate) | Fade-up/down + stagger + scroll-reveal applied consistently across all public pages. Appropriate for religious/spiritual audience — do not increase further |
-| `VISUAL_DENSITY` | 5/10 (Moderate) | Homepage has 6 sections (hero, articles, buku, gallery, location, lightbox) with consistent 3-tier spacing. Gallery masonry is visually dense but each tile breathes |
+| `VISUAL_DENSITY` | 5/10 (Moderate) | Homepage has 6 sections (hero, articles, buku, gallery, location, lightbox) with consistent 3-tier spacing. Gallery masonry is visually dense but each tile breathes. Admin lebih rapat (6/10): sidebar + tabel padat |
 
 ---
 
