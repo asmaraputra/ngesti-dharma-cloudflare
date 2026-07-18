@@ -92,7 +92,7 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-background lg:grid lg:grid-cols-2">
+    <div className="min-h-svh bg-brand-background lg:grid lg:grid-cols-2">
       {/* Identity panel */}
       <div className="hidden lg:flex flex-col justify-between bg-brand-deep p-12 text-brand-surface">
         <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ export function AdminLoginPage() {
       </div>
 
       {/* Form panel */}
-      <div className="flex min-h-screen lg:min-h-0 items-center justify-center px-4 py-12">
+      <div className="flex min-h-svh lg:min-h-0 items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-6 flex items-center justify-center gap-2.5 lg:hidden">
             <img

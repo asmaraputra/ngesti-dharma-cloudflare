@@ -304,7 +304,7 @@ export function ArticleEditorPage() {
   return (
     <>
       {/* Sticky action bar: keeps save/publish reachable over the long form */}
-      <div className="sticky top-0 z-30 border-b bg-brand-surface/95 backdrop-blur supports-[backdrop-filter]:bg-brand-surface/80">
+      <div className="sticky top-[57px] lg:top-0 z-30 border-b bg-brand-surface/95 backdrop-blur supports-[backdrop-filter]:bg-brand-surface/80">
         <Container className="py-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3 min-w-0">
@@ -322,6 +322,7 @@ export function ArticleEditorPage() {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-touch sm:min-h-0"
                 disabled={isSavingDraft || form.formState.isSubmitting}
                 onClick={saveDraft}
               >
@@ -335,6 +336,7 @@ export function ArticleEditorPage() {
                 type="submit"
                 form="article-editor-form"
                 size="sm"
+                className="min-h-touch sm:min-h-0"
                 disabled={form.formState.isSubmitting || isSavingDraft}
               >
                 {form.formState.isSubmitting ? (

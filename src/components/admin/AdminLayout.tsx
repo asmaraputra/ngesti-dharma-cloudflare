@@ -38,7 +38,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+              'flex items-center gap-3 rounded-md px-3 py-2.5 min-h-touch text-sm font-medium transition-colors',
               isActive
                 ? 'bg-brand-accent/15 text-brand-text font-semibold'
                 : 'text-brand-text-muted hover:bg-brand-surface-muted hover:text-brand-text'
@@ -56,7 +56,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 function SidebarFooter({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="mt-auto border-t px-3 py-3 space-y-1">
-      <Button variant="ghost" size="sm" asChild className="w-full justify-start">
+      <Button variant="ghost" size="sm" asChild className="w-full justify-start min-h-touch lg:min-h-0">
         <Link to="/">
           <Home className="mr-2 h-4 w-4" />
           Beranda
@@ -66,7 +66,7 @@ function SidebarFooter({ onLogout }: { onLogout: () => void }) {
         variant="ghost"
         size="sm"
         onClick={onLogout}
-        className="w-full justify-start text-brand-text-muted hover:text-brand-text"
+        className="w-full justify-start min-h-touch lg:min-h-0 text-brand-text-muted hover:text-brand-text"
       >
         <LogOut className="mr-2 h-4 w-4" />
         Keluar
@@ -86,7 +86,7 @@ export function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-background lg:flex">
+    <div className="min-h-svh bg-brand-background lg:flex">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:border-r bg-brand-surface lg:sticky lg:top-0 lg:h-screen">
         <div className="flex items-center gap-2.5 px-4 py-4 border-b">
@@ -108,7 +108,7 @@ export function AdminLayout() {
       <div className="lg:hidden sticky top-0 z-40 flex items-center gap-2 border-b bg-brand-surface px-3 py-2.5">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Buka menu admin">
+            <Button variant="ghost" size="icon" aria-label="Buka menu admin" className="min-h-touch min-w-touch">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>

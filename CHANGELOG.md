@@ -13,6 +13,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Admin UI/UX:** rombak navigasi admin ke `AdminLayout` bersama — sidebar kiri (desktop) + drawer (mobile) dengan active state, menghapus header "Kembali/Beranda/Keluar" duplikat di 8 halaman. Header halaman distandarkan via `AdminPageHeader` (title + description + actions). Dashboard kini menampilkan stat artikel nyata (total/terbit/draf) menggantikan grid 6 kartu link. Editor artikel mendapat sticky action bar (Simpan Draft/Publikasikan selalu terlihat). Login admin memakai split layout dengan panel identitas pura `bg-brand-deep`. Aksen warna analytics disatukan ke `brand-accent` (hapus cyan/purple/emerald stray).
 
 ### Fixed
+- **Admin mobile polish:** sticky action bar editor diberi offset `top-[57px]` di <lg agar tidak tertutup top bar mobile; stat cards dashboard jadi 1 kolom di mobile (`grid-cols-1 sm:grid-cols-3`); `min-h-screen` diganti `min-h-svh` di AdminLayout & AdminLoginPage; touch target 44px (`min-h-touch`) untuk item nav sidebar/drawer, tombol hamburger, dan tombol aksi editor.
 - **Windows deploy:** jangan perlakukan warning `stderr` Wrangler sebagai kegagalan ketika native exit code tetap 0.
 - **Maintenance tooling:** gunakan paket `dompurify` yang terpasang, aktifkan future flags React Router hanya pada test router admin, dan segarkan metadata kompatibilitas browser.
 - **Offline book fallback:** buka PDF IndexedDB saat metadata API gagal dan isolasi state PDF/cache per slug.
