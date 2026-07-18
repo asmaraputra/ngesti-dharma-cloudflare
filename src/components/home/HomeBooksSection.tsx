@@ -34,7 +34,7 @@ export function HomeBooksSection({
 					<div className="max-w-2xl">
 						<h2
 							id="books-heading"
-							className="mb-4 font-display text-4xl tracking-tight text-brand-primary md:text-5xl"
+							className="mb-4 text-4xl font-bold tracking-tight text-brand-text md:text-5xl"
 						>
 							Pustaka Digital
 						</h2>
@@ -45,7 +45,7 @@ export function HomeBooksSection({
 					</div>
 					<Link
 						to="/buku"
-						className="hidden items-center gap-1 border-b border-brand-accent pb-1 text-sm font-semibold uppercase tracking-widest text-brand-primary transition-colors duration-300 hover:text-brand-primary-hover md:inline-flex"
+						className="hidden items-center gap-1 text-sm font-bold text-apple-blue hover:underline md:inline-flex"
 					>
 						Lihat Semua Koleksi
 						<ArrowRight className="h-4 w-4" />
@@ -95,7 +95,7 @@ export function HomeBooksSection({
 									className="group block cursor-pointer"
 								>
 									<div
-										className={`relative mb-4 aspect-[2/3] overflow-hidden rounded-lg border border-brand-surface-muted ${STITCH_CARD_SHADOW}`}
+										className="relative mb-4 aspect-[2/3] overflow-hidden rounded-2xl glass-card border-none shadow-soft transition-all duration-300 group-hover:shadow-elegant group-hover:-translate-y-1"
 									>
 										<OptimizedImage
 											src={book.coverUrl}
@@ -108,9 +108,8 @@ export function HomeBooksSection({
 											quality={70}
 											srcsetWidths={CARD_SRCSET_WIDTHS}
 										/>
-										<div className="absolute inset-0 bg-black/10 transition-colors duration-300 group-hover:bg-transparent" />
 									</div>
-									<h3 className="mb-1 line-clamp-2 font-display text-base font-semibold text-brand-primary md:text-lg">
+									<h3 className="mb-1 line-clamp-2 text-base font-bold text-brand-text md:text-lg">
 										{book.title}
 									</h3>
 									{book.author && (

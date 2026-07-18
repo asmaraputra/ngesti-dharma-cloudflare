@@ -120,42 +120,31 @@ export function HomeHeroSection() {
 						/>
 					);
 				})}
-				<div className="absolute inset-0 bg-gradient-to-b from-brand-deep/40 via-transparent to-brand-background" />
+				<div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-white" />
 			</div>
 
 			<div className="relative z-10 mx-auto mt-8 max-w-4xl px-4 sm:px-6">
 				<h1
-					className="mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
-					style={{
-						textShadow:
-							"0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)",
-					}}
+					className="mb-6 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl md:text-7xl lg:text-8xl"
 				>
-					Pura Ngesti Dharma
+					Ngesti Dharma
 				</h1>
 				<p
-					className="mx-auto mb-3 max-w-2xl font-display text-xl font-semibold leading-snug text-brand-surface sm:text-2xl md:text-3xl"
-					style={{
-						textShadow: "0 1px 10px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.4)",
-					}}
+					className="mx-auto mb-6 max-w-2xl text-xl font-semibold leading-snug text-white/90 sm:text-2xl md:text-3xl"
 				>
 					Keheningan Dalam Dharma
 				</p>
 				<p
-					className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 sm:text-lg md:text-xl"
-					style={{
-						textShadow: "0 1px 8px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.4)",
-					}}
+					className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg md:text-xl font-medium"
 				>
 					Tempat suci umat Hindu di Sumberjo, Banyuwangi. Menyatu dengan semesta,
-					merawat keseimbangan batin — untuk kontemplasi, persembahyangan, dan
-					pemahaman spiritual yang mendalam.
+					merawat keseimbangan batin.
 				</p>
 				<div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
 					<Button
 						type="button"
 						size="lg"
-						className="w-full rounded-full bg-brand-accent px-8 text-brand-text shadow-floating hover:bg-brand-accent-hover sm:w-auto"
+						className="w-full sm:w-auto"
 						onClick={() => scrollToElementId("events")}
 					>
 						Agenda & Upacara
@@ -164,7 +153,7 @@ export function HomeHeroSection() {
 						type="button"
 						size="lg"
 						variant="outline"
-						className="w-full rounded-full border-brand-accent/80 bg-white/10 px-8 text-white backdrop-blur-sm hover:bg-brand-accent/10 hover:text-white sm:w-auto"
+						className="w-full sm:w-auto border-white/40 text-white hover:bg-white/10 hover:border-white/60"
 						onClick={() => scrollToElementId("location")}
 					>
 						Lokasi Kami

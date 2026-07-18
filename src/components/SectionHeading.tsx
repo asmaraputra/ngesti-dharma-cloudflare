@@ -43,13 +43,19 @@ function SectionHeading({ as: Tag = 'h2', children, id, className, decorated = t
       <Tag
         id={id}
         className={cn(
-          'text-4xl md:text-5xl font-display text-brand-text mb-3 tracking-tight leading-[1.06]',
+          'text-4xl md:text-5xl lg:text-6xl font-bold text-brand-text mb-4 tracking-tight leading-[1.05]',
           className
         )}
       >
         {children}
       </Tag>
-      {decorated && <PadmaOrnament centered={center} />}
+      {decorated && (
+        <div className={cn('flex items-center gap-2 mb-8', center && 'justify-center')}>
+          <span className="block h-1.5 w-12 rounded-full bg-apple-blue" />
+          <span className="block h-1.5 w-1.5 rounded-full bg-apple-blue/40" />
+          <span className="block h-1.5 w-1.5 rounded-full bg-apple-blue/20" />
+        </div>
+      )}
     </div>
   );
 }

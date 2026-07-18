@@ -26,25 +26,27 @@ function EventCard({ event }: EventCardProps) {
 	const { day, month, year } = formatEventDate(event.date);
 
 	return (
-		<div className="flex h-full min-h-[7.5rem] flex-col border-l-2 border-brand-saffron bg-transparent py-1 pl-4">
-			<div className="flex items-start gap-4">
-				<div className="flex h-20 w-16 flex-shrink-0 flex-col items-center justify-center">
-					<span className="text-2xl font-bold leading-none text-brand-text">
-						{day}
-					</span>
-					<span className="text-xs font-semibold text-brand-text-muted">
-						{month}
-					</span>
-					<span className="text-xs font-medium text-brand-text-muted/80">
-						{year}
-					</span>
+		<div className="group h-full p-1">
+			<div className="flex h-full flex-col rounded-3xl glass-card p-6 transition-all duration-300 hover:shadow-elegant hover:-translate-y-1">
+				<div className="mb-4 flex items-center justify-between">
+					<div className="flex flex-col">
+						<span className="text-3xl font-bold tracking-tighter text-apple-blue">
+							{day}
+						</span>
+						<span className="text-sm font-semibold uppercase tracking-wider text-brand-text-muted">
+							{month} {year}
+						</span>
+					</div>
+					<div className="rounded-full bg-apple-blue/10 px-3 py-1">
+						<span className="text-xs font-bold text-apple-blue">UPACARA</span>
+					</div>
 				</div>
 
-				<div className="min-w-0 flex-1">
-					<h3 className="line-clamp-2 font-display text-lg font-semibold leading-tight text-brand-text">
+				<div className="flex-1">
+					<h3 className="mb-2 text-xl font-bold leading-tight text-brand-text">
 						{event.name}
 					</h3>
-					<p className="mt-1 line-clamp-2 text-sm text-brand-text-muted">
+					<p className="text-sm leading-relaxed text-brand-text-muted">
 						{event.description}
 					</p>
 				</div>
@@ -143,10 +145,10 @@ export function UpcomingEventsSection() {
 										className="group min-h-[44px] flex-1 py-2"
 									>
 										<span
-											className={`block h-1 rounded-full transition-all duration-300 ${
+											className={`block h-1.5 rounded-full transition-all duration-300 ${
 												isActive
-													? "bg-brand-accent"
-													: "bg-brand-accent/25 group-hover:bg-brand-accent/45"
+													? "bg-apple-blue w-full"
+													: "bg-black/10 group-hover:bg-black/20 w-1/2 mx-auto"
 											}`}
 										/>
 									</button>

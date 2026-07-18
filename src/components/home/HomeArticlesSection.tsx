@@ -93,12 +93,12 @@ export function HomeArticlesSection({
 					) : (
 						articles.map((article, index) => (
 							<FadeInView key={article.slug} delayMs={index * 100}>
-								<article className="group flex h-full flex-col border-l-2 border-brand-saffron pl-4 sm:pl-5">
-									<div className="overflow-hidden rounded-lg">
+								<article className="group flex h-full flex-col rounded-3xl glass-card overflow-hidden transition-all duration-300 hover:shadow-elegant hover:-translate-y-1">
+									<div className="relative overflow-hidden aspect-[16/9]">
 										<OptimizedImage
 											src={article.imageUrl}
 											alt={article.title}
-											className="h-64 w-full"
+											className="h-full w-full transition-transform duration-500 group-hover:scale-105"
 											objectFit="cover"
 											sizes="(max-width: 768px) 100vw, 50vw"
 											width={768}
@@ -107,23 +107,22 @@ export function HomeArticlesSection({
 											srcsetWidths={CARD_SRCSET_WIDTHS}
 										/>
 									</div>
-									<div className="flex flex-grow flex-col pt-5">
-										<h3 className="mb-2 font-display text-2xl font-semibold text-brand-text transition-colors group-hover:text-brand-primary">
-											<Link to={`/blog/${article.slug}`}>{article.title}</Link>
+									<div className="flex flex-grow flex-col p-6 lg:p-8">
+										<h3 className="mb-3 text-2xl font-bold text-brand-text leading-tight">
+											<Link to={`/blog/${article.slug}`} className="hover:text-apple-blue transition-colors">
+												{article.title}
+											</Link>
 										</h3>
-										<p className="flex-grow text-brand-text-muted">
+										<p className="flex-grow text-brand-text-muted leading-relaxed mb-6">
 											{article.excerpt}
 										</p>
-										<Button
-											asChild
-											variant="link"
-											className="mt-4 h-auto min-h-[44px] justify-start p-0 text-brand-primary hover:text-brand-primary-hover"
+										<Link 
+											to={`/blog/${article.slug}`}
+											className="inline-flex items-center text-sm font-bold text-apple-blue hover:underline"
 										>
-											<Link to={`/blog/${article.slug}`}>
-												Baca Selengkapnya{" "}
-												<ArrowRight className="ml-2 h-4 w-4" />
-											</Link>
-										</Button>
+											Baca Selengkapnya
+											<ArrowRight className="ml-1.5 h-4 w-4 transition-transform group-hover:translate-x-1" />
+										</Link>
 									</div>
 								</article>
 							</FadeInView>
@@ -136,7 +135,7 @@ export function HomeArticlesSection({
 						asChild
 						size="lg"
 						variant="outline"
-						className="border-brand-primary text-brand-primary transition-colors duration-300 hover:bg-brand-accent hover:text-brand-text"
+						className="min-w-[200px]"
 					>
 						<Link to="/blog">
 							<BookOpen className="mr-2 h-5 w-5" /> Lihat Semua Artikel

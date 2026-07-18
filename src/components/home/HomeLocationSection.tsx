@@ -40,15 +40,17 @@ export function HomeLocationSection() {
 
 				<div className="grid items-start gap-10 lg:grid-cols-2">
 					<FadeInView className="flex h-full flex-col">
-						<div className="flex h-full flex-col rounded-xl border border-brand-surface-muted bg-brand-surface p-6 md:p-8">
+						<div className="flex h-full flex-col rounded-3xl glass-card p-6 md:p-8 lg:p-10">
 							<div className="space-y-8">
 								<div className="flex items-start gap-4">
-									<MapPin className="mt-1 h-5 w-5 flex-shrink-0 text-brand-accent" />
+									<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-apple-blue/10">
+										<MapPin className="h-5 w-5 text-apple-blue" />
+									</div>
 									<div>
-										<h3 className="mb-1 text-sm font-semibold uppercase tracking-widest text-brand-primary">
+										<h3 className="mb-1 text-sm font-bold uppercase tracking-wider text-apple-blue">
 											Alamat
 										</h3>
-										<p className="text-sm text-brand-text-muted">
+										<p className="text-base text-brand-text leading-relaxed font-medium">
 											Pura Ngesti Dharma, Dusun Sumberjo, Desa Jambewangi, Kec.
 											Sempu, Kab. Banyuwangi
 										</p>
@@ -56,27 +58,27 @@ export function HomeLocationSection() {
 								</div>
 
 								<div>
-									<h3 className="mb-4 font-display text-xl text-brand-text">
+									<h3 className="mb-6 text-xl font-bold text-brand-text">
 										Etika Berkunjung
 									</h3>
-									<div className="grid grid-cols-1 gap-3 text-brand-text-muted sm:grid-cols-2">
+									<div className="grid grid-cols-1 gap-4 text-brand-text-muted sm:grid-cols-2">
 										{VISIT_ETIQUETTE.map((item) => (
 											<div key={item} className="flex items-center gap-3">
-												<span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent/15">
-													<Check className="h-4 w-4 text-brand-accent" />
+												<span className="inline-flex h-8 w-8 items-center justify-center rounded-2xl bg-apple-blue/10">
+													<Check className="h-5 w-5 text-apple-blue" />
 												</span>
-												<span>{item}</span>
+												<span className="font-medium">{item}</span>
 											</div>
 										))}
 									</div>
 								</div>
 							</div>
 
-							<div className="mt-auto pt-8">
+							<div className="mt-12">
 								<Button
 									asChild
 									size="lg"
-									className="rounded-full bg-brand-accent px-7 text-brand-text hover:bg-brand-accent-hover"
+									className="w-full sm:w-auto"
 								>
 									<a
 										href={GOOGLE_MAPS_URL}
@@ -92,7 +94,7 @@ export function HomeLocationSection() {
 
 					<FadeInView delayMs={100}>
 						<div
-							className={`relative h-[400px] overflow-hidden rounded-xl border border-brand-surface-muted bg-brand-surface ${STITCH_CARD_SHADOW}`}
+							className="relative h-[450px] overflow-hidden rounded-3xl glass-card border-none shadow-soft"
 						>
 							<LazyGoogleMap
 								src={GOOGLE_MAPS_EMBED_URL}

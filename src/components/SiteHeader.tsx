@@ -78,48 +78,43 @@ function SiteHeader() {
 
   const isHeroOverlay = isHome && !isScrolled;
   const activeLinkClass = isHeroOverlay
-    ? 'bg-white/15 text-white shadow-inset-soft'
-    : 'bg-brand-accent/15 text-brand-text shadow-inset-soft';
+    ? 'bg-white/20 text-white shadow-soft'
+    : 'bg-apple-blue text-white shadow-soft';
   const inactiveLinkClass = isHeroOverlay
     ? 'text-white/80 hover:text-white hover:bg-white/10'
-    : 'text-brand-text-muted hover:text-brand-text hover:bg-brand-surface';
+    : 'text-brand-text-muted hover:text-brand-text hover:bg-apple-light-gray';
   return (
     <header
       className={cn(
         'site-header sticky top-0 z-50 w-full',
         !isVisible && 'site-header--hidden',
         isHeroOverlay
-          ? 'border-b-0 bg-transparent shadow-none backdrop-blur-none'
-          : cn(
-              'border-b',
-              isScrolled
-                ? 'bg-brand-background/84 backdrop-blur-lg shadow-soft border-black/5'
-                : 'border-transparent bg-brand-background/35 backdrop-blur-sm',
-            ),
+          ? 'border-b-0 bg-transparent shadow-none'
+          : 'border-b border-black/5 bg-white/70 backdrop-blur-xl shadow-soft',
       )}
       data-visible={isVisible ? 'true' : 'false'}
     >
       <Container>
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-16 md:h-18">
           <Link
             to="/"
             className={cn(
-              'flex items-center gap-2 text-2xl font-bold font-display',
+              'flex items-center gap-2 text-xl font-bold tracking-tight',
               isHeroOverlay ? 'text-white' : 'text-brand-text',
             )}
             aria-label="Pura Ngesti Dharma - Kembali ke Beranda"
           >
-            <img src={SITE_ICON} alt="" width="28" height="28" className="h-7 w-7" aria-hidden="true" />
-            <span>Pura Ngesti Dharma</span>
+            <img src={SITE_ICON} alt="" width="24" height="24" className="h-6 w-6" aria-hidden="true" />
+            <span>Ngesti Dharma</span>
           </Link>
           <div className="hidden md:flex items-center">
             <nav
               aria-label="Main navigation"
               className={cn(
-                'flex items-center gap-1 rounded-full px-2 py-1 shadow-inset-soft',
+                'flex items-center gap-1 rounded-full px-1.5 py-1',
                 isHeroOverlay
-                  ? 'border border-white/25 bg-black/20 backdrop-blur-sm'
-                  : 'border border-black/10 bg-brand-surface/70',
+                  ? 'bg-black/10 backdrop-blur-md'
+                  : 'bg-apple-light-gray/50 backdrop-blur-md',
               )}
             >
               {navLinks.map((link) => (
@@ -129,7 +124,7 @@ function SiteHeader() {
                   end={link.href === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none',
+                      'nav-link rounded-full px-5 py-2 text-[13px] font-semibold transition-all duration-200',
                       isActive ? activeLinkClass : inactiveLinkClass
                     )
                   }

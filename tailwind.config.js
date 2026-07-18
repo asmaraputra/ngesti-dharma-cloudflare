@@ -6,17 +6,21 @@ export default {
 	  	extend: {
   		fontFamily: {
   			sans: [
-  				'Lora',
-  				'Georgia',
-  				'Cambria',
-  				'Times New Roman',
-  				'serif'
+  				'Inter',
+  				'system-ui',
+  				'-apple-system',
+  				'BlinkMacSystemFont',
+  				'Segoe UI',
+  				'Roboto',
+  				'Helvetica Neue',
+  				'Arial',
+  				'sans-serif'
   			],
   			display: [
-  				'Cormorant Garamond',
-  				'Playfair Display',
-  				'Georgia',
-  				'serif'
+  				'SF Pro Display',
+  				'Inter',
+  				'system-ui',
+  				'sans-serif'
   			],
   			mono: [
   				'JetBrains Mono',
@@ -29,11 +33,11 @@ export default {
   			'2xs': ['0.625rem', { lineHeight: '0.75rem' }],
   			'3xl': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.02em' }],
   			'4xl': ['2.25rem', { lineHeight: '2.5rem', letterSpacing: '-0.02em' }],
-  			'5xl': ['3rem', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
-  			'6xl': ['3.75rem', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
-  			'7xl': ['4.5rem', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
-  			'8xl': ['6rem', { lineHeight: '1', letterSpacing: '-0.03em' }],
-  			'9xl': ['8rem', { lineHeight: '1', letterSpacing: '-0.03em' }]
+  			'5xl': ['3rem', { lineHeight: '1.1', letterSpacing: '-0.03em' }],
+  			'6xl': ['3.75rem', { lineHeight: '1.1', letterSpacing: '-0.03em' }],
+  			'7xl': ['4.5rem', { lineHeight: '1.1', letterSpacing: '-0.04em' }],
+  			'8xl': ['6rem', { lineHeight: '1', letterSpacing: '-0.04em' }],
+  			'9xl': ['8rem', { lineHeight: '1', letterSpacing: '-0.04em' }]
   		},
   		spacing: {
   			'18': '4.5rem',
@@ -52,24 +56,24 @@ export default {
   		borderRadius: {
   			'4xl': '2rem',
   			'5xl': '2.5rem',
-  			lg: 'var(--radius)',
-  			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+  			lg: '1.25rem',
+  			md: '1rem',
+  			sm: '0.75rem'
   		},
 	  		colors: {
-	        'brand-background': '#F9F5EE',
-	        'brand-surface': '#FFFCF6',
-	        'brand-surface-muted': '#F2E9D9',
-	        'brand-text': '#231C15',
-	        'brand-text-muted': '#65574B',
-	        'brand-accent': '#B88A1F',
-	        'brand-accent-hover': '#9B7317',
-		        'brand-primary': '#780000',
-		        'brand-primary-hover': '#5E0000',
-		        // Cultural maximalist tokens (R5): deep maroon ink, saffron accent, immersive maroon panel
-		        'brand-ink': '#780000',
-		        'brand-saffron': '#C26A1B',
-		        'brand-deep': '#1f1712',
+	        'brand-background': '#ffffff',
+	        'brand-surface': 'rgba(255, 255, 255, 0.7)',
+	        'brand-surface-muted': 'rgba(242, 242, 247, 0.8)',
+	        'brand-text': '#1d1d1f',
+	        'brand-text-muted': '#86868b',
+	        'brand-accent': '#0071e3',
+	        'brand-accent-hover': '#0077ed',
+		        'brand-primary': '#000000',
+		        'brand-primary-hover': '#333333',
+		        // Apple-inspired palette
+		        'apple-blue': '#0071e3',
+		        'apple-gray': '#86868b',
+		        'apple-light-gray': '#f5f5f7',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			muted: {
@@ -122,14 +126,14 @@ export default {
   			}
   		},
 	  		boxShadow: {
-	  			soft: '0 8px 28px -10px rgba(35, 28, 21, 0.2)',
-        elegant: '0 22px 60px -26px rgba(35, 28, 21, 0.35)',
-	  			floating: '0 16px 46px -24px rgba(35, 28, 21, 0.4)',
-	  			glow: '0 0 20px -5px rgba(197, 160, 40, 0.4)',
-	  			'glow-lg': '0 0 40px -10px rgba(197, 160, 40, 0.3)',
+	  			soft: '0 4px 12px rgba(0, 0, 0, 0.05)',
+        elegant: '0 20px 40px rgba(0, 0, 0, 0.1)',
+	  			floating: '0 30px 60px rgba(0, 0, 0, 0.12)',
+	  			glow: '0 0 20px -5px rgba(0, 113, 227, 0.4)',
+	  			'glow-lg': '0 0 40px -10px rgba(0, 113, 227, 0.3)',
 	  			primary: '0 0 20px -5px hsl(var(--primary) / 0.4)',
-	  			glass: '0 8px 32px 0 rgba(255, 255, 255, 0.37)',
-	  			'inset-soft': 'inset 0 1px 0 rgba(255, 255, 255, 0.5)'
+	  			glass: '0 8px 32px 0 rgba(0, 0, 0, 0.08)',
+	  			'inset-soft': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
 	  		},
   		keyframes: {
   			'fade-in': {
