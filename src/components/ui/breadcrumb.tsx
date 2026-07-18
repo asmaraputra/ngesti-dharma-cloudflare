@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
-import { ChevronRight, MoreHorizontal } from "lucide-react"
+import { MoreHorizontal } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -19,7 +19,8 @@ const BreadcrumbList = React.forwardRef<
   <ol
     ref={ref}
     className={cn(
-      "flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5",
+      // inline flow: same line-box for labels + text separator (no flex baseline bugs)
+      "flex flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-sm leading-normal text-muted-foreground",
       className
     )}
     {...props}
@@ -33,7 +34,7 @@ const BreadcrumbItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <li
     ref={ref}
-    className={cn("inline-flex items-center gap-1.5", className)}
+    className={cn("inline", className)}
     {...props}
   />
 ))
@@ -80,10 +81,11 @@ const BreadcrumbSeparator = ({
   <li
     role="presentation"
     aria-hidden="true"
-    className={cn("[&>svg]:w-3.5 [&>svg]:h-3.5", className)}
+    className={cn("inline select-none opacity-50", className)}
     {...props}
   >
-    {children ?? <ChevronRight />}
+    {/* plain text — never SVG; flex+icon was the alignment bug */}
+    {children ?? "/"}
   </li>
 )
 BreadcrumbSeparator.displayName = "BreadcrumbSeparator"

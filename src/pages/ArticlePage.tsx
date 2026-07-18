@@ -22,7 +22,6 @@ import {
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
-	BreadcrumbPage,
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { api } from "@/lib/api-client";
@@ -229,20 +228,20 @@ export function ArticlePage() {
 		const latestArticles = getLatestArticles(article, allArticles);
 
 		return (
-			<div
-			>
-				<Container className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pt-4 pb-12">
+			<div>
+				<Container className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pb-12">
 					<div className="lg:col-span-8">
 						<Button
 							asChild
 							variant="ghost"
-							className="mb-6 text-brand-text-muted hover:text-brand-text -ml-4"
+							className="mb-2 min-h-11 px-0 text-brand-text-muted hover:bg-transparent hover:text-brand-text"
 						>
 							<Link to="/blog" className="flex items-center">
 								<ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
 							</Link>
 						</Button>
 
+						{/* ponytail: no current-page crumb — h1 already shows the title */}
 						<Breadcrumb className="mb-4">
 							<BreadcrumbList>
 								<BreadcrumbItem>
@@ -255,12 +254,6 @@ export function ArticlePage() {
 									<BreadcrumbLink asChild>
 										<Link to="/blog">Blog</Link>
 									</BreadcrumbLink>
-								</BreadcrumbItem>
-								<BreadcrumbSeparator />
-								<BreadcrumbItem>
-									<BreadcrumbPage className="line-clamp-1">
-										{article.title}
-									</BreadcrumbPage>
 								</BreadcrumbItem>
 							</BreadcrumbList>
 						</Breadcrumb>
@@ -300,12 +293,7 @@ export function ArticlePage() {
 							nextArticle={adjacentArticles.next}
 						/>
 
-						{/* Mobile/tablet sidebar — konten sama dengan aside desktop,
-						    dirender inline sebelum RelatedArticles. */}
-						<div className="lg:hidden mt-12">
-							<ArticleSidebar latestArticles={latestArticles} />
-						</div>
-
+						{/* ponytail: sidebar (Artikel Terbaru / Tentang Pura) desktop-only */}
 						<RelatedArticles slug={article.slug} />
 
 						<Suspense
@@ -526,7 +514,7 @@ export function ArticlePage() {
 					/>
 				</>
 			)}
-			<div className="py-12 md:py-16">
+			<div className="pt-4 pb-12 md:pt-6 md:pb-16">
 				{renderContent()}
 			</div>
 

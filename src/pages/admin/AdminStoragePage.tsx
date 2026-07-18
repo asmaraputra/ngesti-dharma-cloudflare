@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronRight,
   Folder,
   HardDrive,
   RefreshCw,
@@ -241,8 +240,12 @@ export function AdminStoragePage() {
               className="flex flex-wrap items-center gap-1 text-sm text-brand-text-muted"
             >
               {breadcrumb.map((crumb, i) => (
-                <span key={crumb.value || "root"} className="flex items-center gap-1">
-                  {i > 0 ? <ChevronRight className="h-3.5 w-3.5" /> : null}
+                <span key={crumb.value || "root"} className="inline">
+                  {i > 0 ? (
+                    <span className="mx-1 select-none opacity-50" aria-hidden="true">
+                      /
+                    </span>
+                  ) : null}
                   <button
                     type="button"
                     className="rounded px-1 py-0.5 hover:bg-brand-surface-muted hover:text-brand-text"

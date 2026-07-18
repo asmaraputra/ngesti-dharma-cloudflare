@@ -36,8 +36,12 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 
 	if (isError) return null;
 
+	// ponytail: desktop only — mobile article page stays lean
 	return (
-		<section className="mt-16" aria-labelledby="related-articles-heading">
+		<section
+			className="mt-16 hidden lg:block"
+			aria-labelledby="related-articles-heading"
+		>
 			<SectionHeading
 				id="related-articles-heading"
 				className="text-3xl md:text-4xl"
