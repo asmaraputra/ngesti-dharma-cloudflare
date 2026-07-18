@@ -53,7 +53,7 @@ describe('BlogPage', () => {
     renderBlogPage();
 
     expect(
-      await screen.findByText('Belum ada artikel yang ditemukan.'),
+      await screen.findByText('Belum ada artikel yang ditemukan'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Gagal memuat artikel')).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe('BlogPage', () => {
     expect(await screen.findByText('Gagal memuat artikel')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Coba Lagi' })).toBeInTheDocument();
     expect(
-      screen.queryByText('Belum ada artikel yang ditemukan.'),
+      screen.queryByText('Belum ada artikel yang ditemukan'),
     ).not.toBeInTheDocument();
   });
 });

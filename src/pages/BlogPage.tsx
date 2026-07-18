@@ -1,11 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, CalendarDays } from "lucide-react";
 import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
+import OrnamentalDivider from "@/components/OrnamentalDivider";
+import { FadeInView } from "@/components/FadeInView";
+import { ArticleCard } from "@/components/blog/ArticleCard";
+import { CategoryBadge } from "@/components/blog/CategoryBadge";
 import { SEO } from "@/components/SEO";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -21,15 +25,12 @@ const STATIC_CATEGORIES = [
 	"Pembangunan",
 ];
 
-
-const formatDate = (dateStr: string) => {
-	const date = new Date(dateStr);
-	return date.toLocaleDateString("id-ID", {
+const formatDate = (dateStr: string) =>
+	new Date(dateStr).toLocaleDateString("id-ID", {
 		day: "numeric",
 		month: "short",
 		year: "numeric",
 	});
-};
 
 export function BlogPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -41,12 +42,40 @@ export function BlogPage() {
 	);
 	const [page, setPage] = useState(1);
 	const [articles, setArticles] = useState<Article[]>([]);
+	const [isFilterBarVisible, setFilterBarVisible] = useState(true);
 
 	const selectedCategory = searchParams.get("category") || "Semua";
+	const isFiltering = Boolean(debouncedSearch) || selectedCategory !== "Semua";
 
 	// Scroll to top on mount
 	useEffect(() => {
 		window.scrollTo({ top: 0, behavior: "instant" });
+	}, []);
+
+	// Sembunyikan filter bar saat scroll ke bawah (mengikuti header), tampilkan lagi saat scroll ke atas.
+	useEffect(() => {
+		let lastY = window.scrollY;
+		let raf = 0;
+
+		const update = () => {
+			raf = 0;
+			const currentY = window.scrollY;
+			const delta = currentY - lastY;
+			if (Math.abs(delta) >= 4) {
+				setFilterBarVisible(currentY < 64 || delta < 0);
+				lastY = currentY;
+			}
+		};
+
+		const onScroll = () => {
+			if (!raf) raf = window.requestAnimationFrame(update);
+		};
+
+		window.addEventListener("scroll", onScroll, { passive: true });
+		return () => {
+			window.removeEventListener("scroll", onScroll);
+			if (raf) window.cancelAnimationFrame(raf);
+		};
 	}, []);
 
 	// Debounce search to avoid frequent query-key changes
@@ -134,15 +163,16 @@ export function BlogPage() {
 		setSearchParams(newParams);
 	};
 
-	// Split articles into featured and grid
+	// Featured layout only when browsing unfiltered — search results read as a plain list.
 	const { featuredArticle, gridArticles } = useMemo(() => {
 		if (articles.length === 0)
 			return { featuredArticle: null, gridArticles: [] };
+		if (isFiltering) return { featuredArticle: null, gridArticles: articles };
 		return {
 			featuredArticle: articles[0],
 			gridArticles: articles.slice(1),
 		};
-	}, [articles]);
+	}, [articles, isFiltering]);
 
 	return (
 		<div className="bg-brand-background min-h-screen font-sans text-brand-text">
@@ -174,9 +204,11 @@ export function BlogPage() {
 					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
 					<Container className="relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
-						<div
-							className="space-y-3 sm:space-y-4 max-w-lg py-8 sm:py-10 md:py-12"
-						>
+						<div className="space-y-4 sm:space-y-5 max-w-lg py-8 sm:py-10 md:py-12 animate-fade-in-up">
+							<OrnamentalDivider
+								variant="simple"
+								className="justify-start py-0 [&>span:first-child]:bg-white/40 [&>span:last-child]:bg-white/40 [&>span:nth-child(2)]:bg-white/60"
+							/>
 							<h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm">
 								Warta & Pengetahuan
 							</h1>
@@ -191,31 +223,16 @@ export function BlogPage() {
 					</Container>
 				</section>
 
-				<Container className="py-8 sm:py-10 md:py-12">
-					{/* Search & Filter */}
-					<div className="mb-8 flex flex-col items-stretch justify-between gap-4 border-b border-brand-accent/15 pb-6 sm:mb-10 sm:gap-5 md:mb-12 lg:flex-row lg:items-center">
-						<div className="relative w-full flex-shrink-0 lg:w-80">
-							<label htmlFor="blog-search" className="sr-only">
-								Cari artikel
-							</label>
-							<div className="relative">
-								<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-text-muted sm:left-4 sm:h-5 sm:w-5" />
-								<input
-									id="blog-search"
-									name="search"
-									type="text"
-									autoComplete="off"
-									aria-label="Cari artikel"
-									placeholder="Cari artikel…"
-									value={searchInput}
-									onChange={handleSearchChange}
-									className="min-h-[44px] w-full border-0 border-b border-brand-accent/25 bg-transparent py-2.5 pl-10 pr-3 text-sm transition-colors focus:border-brand-primary focus:outline-none focus:ring-0 sm:pl-12 sm:pr-4"
-								/>
-							</div>
-						</div>
-
+				{/* Search & Filter — sticky, ikut sembunyi saat scroll ke bawah seperti header */}
+				<div
+					className={cn(
+						"sticky top-20 z-30 border-b border-black/5 bg-brand-background/90 backdrop-blur-md transition-transform duration-500 ease-out",
+						!isFilterBarVisible && "-translate-y-[calc(100%+5rem)]",
+					)}
+				>
+					<Container className="flex flex-col items-stretch justify-between gap-3 py-3 sm:gap-4 lg:flex-row lg:items-center">
 						<div
-							className="flex w-full items-center gap-1 overflow-x-auto px-1 pb-1 scrollbar-hide snap-x snap-mandatory scroll-smooth lg:pb-0"
+							className="flex w-full items-center gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory scroll-smooth lg:order-1 lg:w-auto"
 							role="group"
 							aria-label="Filter kategori"
 						>
@@ -226,37 +243,55 @@ export function BlogPage() {
 									onClick={() => handleCategoryClick(category)}
 									aria-pressed={selectedCategory === category}
 									className={cn(
-										"flex min-h-[44px] flex-shrink-0 snap-start items-center justify-center whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm",
+										"flex min-h-[40px] flex-shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold transition-all duration-300 sm:text-sm",
 										selectedCategory === category
-											? "border-brand-primary text-brand-primary"
-											: "border-transparent text-brand-text-muted hover:text-brand-text",
+											? "border-brand-primary bg-brand-primary text-brand-background shadow-soft"
+											: "border-black/10 bg-brand-surface text-brand-text-muted hover:border-brand-accent/50 hover:text-brand-text",
 									)}
 								>
 									{category}
 								</button>
 							))}
 						</div>
-					</div>
 
+						<div className="relative w-full flex-shrink-0 lg:order-2 lg:w-72">
+							<label htmlFor="blog-search" className="sr-only">
+								Cari artikel
+							</label>
+							<Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-text-muted" aria-hidden="true" />
+							<input
+								id="blog-search"
+								name="search"
+								type="text"
+								autoComplete="off"
+								aria-label="Cari artikel"
+								placeholder="Cari artikel…"
+								value={searchInput}
+								onChange={handleSearchChange}
+								className="min-h-[44px] w-full rounded-full border border-black/10 bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-all placeholder:text-brand-text-muted/70 focus:border-brand-accent/60 focus:outline-none focus:ring-2 focus:ring-brand-accent/25"
+							/>
+						</div>
+					</Container>
+				</div>
+
+				<Container className="py-10 sm:py-12 md:py-16">
 					{/* Content Area */}
-					<div
-						className="space-y-10 sm:space-y-12"
-					>
+					<div className="space-y-12 sm:space-y-16">
 						{isPending && page === 1 ? (
-							<div className="space-y-6 sm:space-y-8">
-								<Skeleton className="w-full h-[350px] sm:h-[400px] rounded-2xl sm:rounded-3xl" />
+							<div className="space-y-8 sm:space-y-10">
+								<Skeleton className="w-full h-[350px] sm:h-[420px] rounded-3xl" />
 								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
 									{[1, 2, 3].map((i) => (
 										<Skeleton
 											key={i}
-											className="h-[400px] rounded-2xl sm:rounded-3xl"
+											className="h-[400px] rounded-3xl"
 										/>
 									))}
 								</div>
 							</div>
 						) : isError ? (
 							<div
-								className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+								className="rounded-3xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
 								data-nosnippet
 								role="alert"
 							>
@@ -273,117 +308,97 @@ export function BlogPage() {
 							</div>
 						) : articles.length > 0 ? (
 							<>
-								{/* Featured Article */}
+								{/* Featured Article — gambar full-bleed dengan panel konten glass */}
 								{featuredArticle && (
-									<article className="border-l-2 border-brand-saffron pl-4 sm:pl-6">
-										<div className="grid items-center gap-4 sm:gap-6 md:grid-cols-12 md:gap-10 lg:gap-12">
-											<div className="relative aspect-video h-full overflow-hidden rounded-lg md:col-span-7 md:aspect-[16/9]">
-												<Link to={`/blog/${featuredArticle.slug}`}>
+									<FadeInView>
+										<article className="group relative">
+											<Link
+												to={`/blog/${featuredArticle.slug}`}
+												className="relative block overflow-hidden rounded-3xl shadow-soft transition-shadow duration-500 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50"
+												aria-label={featuredArticle.title}
+											>
+												<div className="relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[21/9]">
 													<OptimizedImage
 														src={featuredArticle.imageUrl}
-														alt={featuredArticle.title}
+														alt=""
 														priority={true}
-														width={1600}
-														height={900}
+														width={1920}
+														height={1080}
 														objectFit="cover"
-														className="h-full w-full transition-transform duration-700 hover:scale-105"
+														className="absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
 													/>
-												</Link>
-											</div>
-											<div className="space-y-3 sm:space-y-4 md:col-span-5">
-												<p className="text-[10px] font-semibold uppercase tracking-widest text-brand-primary sm:text-xs">
-													{featuredArticle.category || "UMUM"}
-												</p>
-												<Link to={`/blog/${featuredArticle.slug}`}>
-													<h2 className="font-display text-2xl font-bold leading-tight transition-colors hover:text-brand-primary sm:text-3xl md:text-4xl">
-														{featuredArticle.title}
-													</h2>
-												</Link>
-												<p className="text-xs font-medium text-brand-text-muted sm:text-sm">
-													{formatDate(featuredArticle.date)}
-												</p>
-												<p className="line-clamp-3 text-sm leading-relaxed text-brand-text-muted sm:text-base">
-													{featuredArticle.excerpt}
-												</p>
-												<Link
-													to={`/blog/${featuredArticle.slug}`}
-													className="group mt-2 inline-flex min-h-[44px] items-center text-xs font-bold text-brand-primary hover:underline sm:text-sm"
-												>
-													Baca Selengkapnya
-													<ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-												</Link>
-											</div>
-										</div>
-									</article>
+												</div>
+												<div
+													className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent"
+													aria-hidden="true"
+												/>
+
+												{/* Panel konten di atas gambar */}
+												<div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 md:p-10">
+													<div className="max-w-2xl space-y-3 sm:space-y-4">
+														<div className="flex flex-wrap items-center gap-3">
+															<span className="rounded-full bg-brand-background/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-primary shadow-soft backdrop-blur-sm">
+																{featuredArticle.category || "UMUM"}
+															</span>
+															<span className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
+																Tulisan Terbaru
+															</span>
+														</div>
+														<h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl md:text-4xl lg:text-5xl">
+															{featuredArticle.title}
+														</h2>
+														<p className="flex items-center gap-1.5 text-xs font-medium text-white/75 sm:text-sm">
+															<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+															{formatDate(featuredArticle.date)}
+															{featuredArticle.author ? (
+																<>
+																	<span aria-hidden="true" className="mx-1">·</span>
+																	{featuredArticle.author}
+																</>
+															) : null}
+														</p>
+														<p className="hidden line-clamp-2 max-w-xl text-sm leading-relaxed text-white/85 sm:block sm:text-base">
+															{featuredArticle.excerpt}
+														</p>
+														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 px-5 text-xs font-bold text-white backdrop-blur-sm transition-all duration-300 group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
+															Baca Selengkapnya
+															<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+														</span>
+													</div>
+												</div>
+											</Link>
+										</article>
+									</FadeInView>
+								)}
+
+								{featuredArticle && gridArticles.length > 0 && (
+									<OrnamentalDivider variant="simple" className="py-0" />
 								)}
 
 								{/* Grid Articles */}
 								{gridArticles.length > 0 && (
-									<div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-3">
+									<div className="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3">
 										{gridArticles.map((article, index) => (
-											<article
-												key={article.slug}
-												className="group flex flex-col border-l-2 border-brand-saffron pl-4 sm:pl-5"
-											>
-												<div className="aspect-[4/3] overflow-hidden rounded-lg">
-													<Link to={`/blog/${article.slug}`}>
-														<OptimizedImage
-															src={article.imageUrl}
-															alt={article.title}
-															priority={index < 3}
-															width={1200}
-															height={900}
-															objectFit="cover"
-															className="h-full w-full transition-transform duration-700 group-hover:scale-105"
-														/>
-													</Link>
-												</div>
-
-												<div className="flex flex-1 flex-col pt-4">
-													<p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-brand-primary">
-														{article.category || "UMUM"}
-													</p>
-
-													<Link
-														to={`/blog/${article.slug}`}
-														className="mb-2 flex min-h-[44px] flex-1 items-start"
-													>
-														<h3 className="line-clamp-2 font-display text-lg font-bold leading-snug transition-colors group-hover:text-brand-primary sm:text-xl">
-															{article.title}
-														</h3>
-													</Link>
-
-													<p className="mb-2 text-[10px] font-medium text-brand-text-muted sm:mb-3 sm:text-xs">
-														{formatDate(article.date)}
-													</p>
-
-													<p className="mb-3 line-clamp-3 text-xs leading-relaxed text-brand-text-muted sm:mb-4 sm:text-sm">
-														{article.excerpt}
-													</p>
-
-													<Link
-														to={`/blog/${article.slug}`}
-														className="mt-auto inline-flex min-h-[44px] items-center text-xs font-bold text-brand-primary hover:underline"
-													>
-														Baca Selengkapnya
-														<ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-													</Link>
-												</div>
-											</article>
+											<FadeInView key={article.slug} delayMs={(index % 3) * 100}>
+												<ArticleCard
+													article={article}
+													priority={index < 3}
+												/>
+											</FadeInView>
 										))}
 									</div>
 								)}
 
 								{/* Load More Button */}
 								{pageData?.pagination && page < pageData.pagination.pages ? (
-									<div className="flex justify-center pb-4 pt-6 sm:pt-8">
+									<div className="flex justify-center pb-4 pt-2 sm:pt-4">
 										<Button
 											type="button"
 											variant="outline"
 											size="lg"
 											onClick={() => setPage((prev) => prev + 1)}
 											disabled={isFetching}
-											className="min-h-[44px] border-brand-primary px-6 py-3 text-sm font-medium text-brand-primary transition-colors hover:bg-brand-accent hover:text-brand-text sm:px-8 sm:text-base"
+											className="min-h-[44px] rounded-full border-brand-primary px-6 py-3 text-sm font-medium text-brand-primary transition-all duration-300 hover:bg-brand-primary hover:text-brand-background sm:px-8 sm:text-base"
 										>
 											{isFetching ? "Memuat…" : "Muat Lebih Banyak Artikel"}
 										</Button>
@@ -391,16 +406,46 @@ export function BlogPage() {
 								) : null}
 							</>
 						) : (
-							<div className="text-center py-12 sm:py-16 md:py-20">
-								<p className="text-base sm:text-lg md:text-xl text-brand-text-muted font-serif italic">
-									Belum ada artikel yang ditemukan.
+							<div className="flex flex-col items-center py-16 text-center sm:py-20 md:py-24">
+								<svg
+									viewBox="0 0 20 20"
+									className="mb-6 h-10 w-10 text-brand-saffron/60"
+									fill="currentColor"
+									aria-hidden="true"
+								>
+									<ellipse cx="10" cy="5.5" rx="1.8" ry="3.5" />
+									<ellipse cx="10" cy="14.5" rx="1.8" ry="3.5" />
+									<ellipse cx="5.5" cy="10" rx="3.5" ry="1.8" />
+									<ellipse cx="14.5" cy="10" rx="3.5" ry="1.8" />
+									<ellipse cx="6.7" cy="6.7" rx="1.5" ry="3" transform="rotate(45 6.7 6.7)" />
+									<ellipse cx="13.3" cy="6.7" rx="1.5" ry="3" transform="rotate(-45 13.3 6.7)" />
+									<ellipse cx="6.7" cy="13.3" rx="1.5" ry="3" transform="rotate(-45 6.7 13.3)" />
+									<ellipse cx="13.3" cy="13.3" rx="1.5" ry="3" transform="rotate(45 13.3 13.3)" />
+									<circle cx="10" cy="10" r="2" />
+								</svg>
+								<p className="font-display text-xl font-semibold sm:text-2xl">
+									Belum ada artikel yang ditemukan
 								</p>
+								<p className="mt-2 max-w-sm text-sm text-brand-text-muted sm:text-base">
+									Coba kata kunci lain atau pilih kategori berbeda.
+								</p>
+								{isFiltering && (
+									<Button
+										variant="outline"
+										className="mt-6 rounded-full border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-brand-background"
+										onClick={() => {
+											setSearchInput("");
+											setSearchParams(new URLSearchParams());
+										}}
+									>
+										Hapus Filter
+									</Button>
+								)}
 							</div>
 						)}
-						</div>
-					</Container>
-				</div>
-
+					</div>
+				</Container>
 			</div>
+		</div>
 	);
 }
