@@ -278,7 +278,7 @@ Shared entrance motion is defined in `src/lib/motion.ts`. Component-specific exc
 - Viewport: `once: true` — animations do not replay on scroll-back
 - Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
 - Hero slideshow tetap berotasi setiap 5 detik meski OS mengaktifkan reduced motion
-- **Gallery exception:** `gallery-animation.tsx` uses Motion layout animation over `flex-grow` for 500ms with `easeInOut`; keyboard focus mirrors hover and `useReducedMotion()` disables layout/overlay transitions.
+- **Gallery exception:** `gallery-animation.tsx` directly interpolates numeric `flexGrow` targets with Motion for 500ms using `easeInOut`; keyboard focus mirrors hover and `useReducedMotion()` disables panel/overlay transitions.
 - **Toast exception:** app notifications use `goey-toast` morph (spring presets). Prefer global `preset="smooth"`. Do not reintroduce raw `sonner` Toaster.
 
 ### Custom Animations (`tailwind.config.js`)

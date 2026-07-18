@@ -178,6 +178,18 @@ describe('GalleryPage', () => {
               alt: 'Momen acak pertama',
               title: 'Persembahyangan bersama',
             },
+            {
+              id: 'random-2',
+              src: 'https://example.com/random-2.jpg',
+              alt: 'Momen acak kedua',
+              title: 'Kebersamaan umat',
+            },
+            {
+              id: 'random-3',
+              src: 'https://example.com/random-3.jpg',
+              alt: 'Momen acak ketiga',
+              title: 'Persiapan upacara',
+            },
           ]
         : {
             items: [],
@@ -197,13 +209,19 @@ describe('GalleryPage', () => {
     const moment = await screen.findByRole('button', {
       name: 'Buka foto: Momen acak pertama',
     });
+    const siblingMoment = screen.getByRole('button', {
+      name: 'Buka foto: Momen acak kedua',
+    });
     expect(moment).toHaveAttribute('data-expanded', 'false');
+    expect(moment).toHaveStyle({ flexGrow: '1', flexBasis: '0px' });
 
     fireEvent.mouseEnter(moment);
     expect(moment).toHaveAttribute('data-expanded', 'true');
+    expect(moment).toHaveStyle({ flexGrow: '1' });
     await waitFor(() => {
       expect(moment.style.flex).toBe('');
       expect(moment).toHaveStyle({ flexGrow: '2', flexBasis: '0px' });
+      expect(siblingMoment).toHaveStyle({ flexGrow: '0.5', flexBasis: '0px' });
     });
 
     fireEvent.mouseLeave(moment);

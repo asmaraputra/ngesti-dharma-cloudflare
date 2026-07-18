@@ -23,25 +23,24 @@ export function ExpandableGallery({
 		<div className={cn("flex h-96 w-full gap-2", className)}>
 			{images.map((image, index) => {
 				const isExpanded = hoveredIndex === index;
+				const flexGrow = reduceMotion
+					? 1
+					: hoveredIndex === null
+						? 1
+						: isExpanded
+							? 2
+							: 0.5;
 
 				return (
 					<motion.button
 						key={image.id}
-						layout={!reduceMotion}
 						type="button"
 						data-expanded={isExpanded}
 						aria-label={`Buka foto: ${image.alt || `Momen ${index + 1}`}`}
 						className="group relative min-w-0 cursor-pointer overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
-						style={{
-							flexBasis: 0,
-							flexGrow: reduceMotion
-								? 1
-								: hoveredIndex === null
-									? 1
-									: isExpanded
-										? 2
-										: 0.5,
-						}}
+						style={{ flexBasis: 0 }}
+						initial={false}
+						animate={{ flexGrow }}
 						transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeInOut" }}
 						onMouseEnter={() => setHoveredIndex(index)}
 						onMouseLeave={() => setHoveredIndex(null)}
