@@ -19,8 +19,8 @@ const BreadcrumbList = React.forwardRef<
   <ol
     ref={ref}
     className={cn(
-      // inline flow: same line-box for labels + text separator (no flex baseline bugs)
-      "flex flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-sm leading-normal text-muted-foreground",
+      // brand muted ≥4.5:1 on brand-background (LH failed on text-muted-foreground #737373)
+      "flex flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-sm leading-normal text-brand-text-muted",
       className
     )}
     {...props}
@@ -51,7 +51,11 @@ const BreadcrumbLink = React.forwardRef<
   return (
     <Comp
       ref={ref}
-      className={cn("transition-colors hover:text-foreground", className)}
+      className={cn(
+        // min-h-11: WCAG 2.5.8 / web.dev tap target (was ~18px tall)
+        "inline-flex min-h-11 items-center py-2 text-brand-text-muted transition-colors hover:text-brand-text",
+        className,
+      )}
       {...props}
     />
   )
@@ -67,7 +71,7 @@ const BreadcrumbPage = React.forwardRef<
     role="link"
     aria-disabled="true"
     aria-current="page"
-    className={cn("font-normal text-foreground", className)}
+    className={cn("font-normal text-brand-text", className)}
     {...props}
   />
 ))

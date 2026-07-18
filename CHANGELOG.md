@@ -16,6 +16,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 - **Article page mobile chrome:** sembunyikan “Artikel Terkait”, “Artikel Terbaru”, dan “Tentang Pura” di <lg; rapatkan jarak header → “Kembali ke Blog”; breadcrumb hanya `Beranda / Blog` (tanpa judul kecil dobel); separator breadcrumb plain text (bukan SVG), `BreadcrumbItem` tidak lagi `inline-flex` (penyebab teks & `/` tidak sejajar). Admin R2 breadcrumb ikut teks `/`.
+- **Article/blog a11y + filter bar:** breadcrumb pakai `text-brand-text-muted` (≥4.5:1) + `min-h-11` tap target; filter kategori di `/blog` sticky fixed di bawah header (tidak lagi hide-on-scroll mengikuti menu utama).
 - **Gallery desktop motion:** animasikan lebar top moments melalui target numerik `flexGrow` milik Motion, bukan melompat antar-nilai inline style React.
 - **Admin mobile polish:** sticky action bar editor diberi offset `top-[57px]` di <lg agar tidak tertutup top bar mobile; stat cards dashboard jadi 1 kolom di mobile (`grid-cols-1 sm:grid-cols-3`); `min-h-screen` diganti `min-h-svh` di AdminLayout & AdminLoginPage; touch target 44px (`min-h-touch`) untuk item nav sidebar/drawer, tombol hamburger, dan tombol aksi editor.
 - **Windows deploy:** jangan perlakukan warning `stderr` Wrangler sebagai kegagalan ketika native exit code tetap 0.

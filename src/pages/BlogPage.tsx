@@ -42,7 +42,6 @@ export function BlogPage() {
 	);
 	const [page, setPage] = useState(1);
 	const [articles, setArticles] = useState<Article[]>([]);
-	const [isFilterBarVisible, setFilterBarVisible] = useState(true);
 
 	const selectedCategory = searchParams.get("category") || "Semua";
 	const isFiltering = Boolean(debouncedSearch) || selectedCategory !== "Semua";
@@ -50,32 +49,6 @@ export function BlogPage() {
 	// Scroll to top on mount
 	useEffect(() => {
 		window.scrollTo({ top: 0, behavior: "instant" });
-	}, []);
-
-	// Sembunyikan filter bar saat scroll ke bawah (mengikuti header), tampilkan lagi saat scroll ke atas.
-	useEffect(() => {
-		let lastY = window.scrollY;
-		let raf = 0;
-
-		const update = () => {
-			raf = 0;
-			const currentY = window.scrollY;
-			const delta = currentY - lastY;
-			if (Math.abs(delta) >= 4) {
-				setFilterBarVisible(currentY < 64 || delta < 0);
-				lastY = currentY;
-			}
-		};
-
-		const onScroll = () => {
-			if (!raf) raf = window.requestAnimationFrame(update);
-		};
-
-		window.addEventListener("scroll", onScroll, { passive: true });
-		return () => {
-			window.removeEventListener("scroll", onScroll);
-			if (raf) window.cancelAnimationFrame(raf);
-		};
 	}, []);
 
 	// Debounce search to avoid frequent query-key changes
@@ -223,13 +196,8 @@ export function BlogPage() {
 					</Container>
 				</section>
 
-				{/* Search & Filter — sticky, ikut sembunyi saat scroll ke bawah seperti header */}
-				<div
-					className={cn(
-						"sticky top-20 z-30 border-b border-black/5 bg-brand-background/90 backdrop-blur-md transition-transform duration-500 ease-out",
-						!isFilterBarVisible && "-translate-y-[calc(100%+5rem)]",
-					)}
-				>
+				{/* ponytail: sticky fixed under header — no hide-on-scroll chase */}
+				<div className="sticky top-20 z-30 border-b border-black/5 bg-brand-background/90 backdrop-blur-md">
 					<Container className="flex flex-col items-stretch justify-between gap-3 py-3 sm:gap-4 lg:flex-row lg:items-center">
 						<div
 							className="flex w-full items-center gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory scroll-smooth lg:order-1 lg:w-auto"
