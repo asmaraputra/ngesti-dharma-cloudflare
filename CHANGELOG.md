@@ -10,6 +10,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Changed
+- **Home agenda cards:** kartu “Agenda & Upacara Terdekat” memakai layout card padat (tanggal besar + badge + judul) ala branch arena, dengan token brand (`brand-surface` / `brand-saffron` / `brand-accent`) — bukan palet apple/glass global.
 - **Gallery UI/UX:** ubah `/gallery` menjadi editorial archive—desktop menampilkan lima momen acak dengan panel expand-on-hover sebelum koleksi dibuka, koleksi memakai grid persegi reguler yang rapi, dan pagination bernomor memuat 10 foto per halaman tanpa menumpuk seluruh koleksi.
 - **Admin UI/UX:** rombak navigasi admin ke `AdminLayout` bersama — sidebar kiri (desktop) + drawer (mobile) dengan active state, menghapus header "Kembali/Beranda/Keluar" duplikat di 8 halaman. Header halaman distandarkan via `AdminPageHeader` (title + description + actions). Dashboard kini menampilkan stat artikel nyata (total/terbit/draf) menggantikan grid 6 kartu link. Editor artikel mendapat sticky action bar (Simpan Draft/Publikasikan selalu terlihat). Login admin memakai split layout dengan panel identitas pura `bg-brand-deep`. Aksen warna analytics disatukan ke `brand-accent` (hapus cyan/purple/emerald stray).
 
