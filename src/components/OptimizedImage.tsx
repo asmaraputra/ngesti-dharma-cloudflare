@@ -288,10 +288,8 @@ export function OptimizedImage({
 				onLoad={handleLoad}
 				onError={handleError}
 				className={`w-full h-full ${
-					isLoaded
-						? "opacity-100 blur-0 scale-100"
-						: "opacity-0 blur-sm scale-105"
-				} transition-[opacity,filter,transform] duration-300 ease-out ${objectFitClass}`}
+					isLoaded ? "opacity-100" : "opacity-0"
+				} transition-opacity duration-300 ease-out ${objectFitClass}`}
 				{...props}
 			/>
 		</div>

@@ -110,7 +110,7 @@ Always use `<Container>` — never re-type padding per section.
 
 ### Background Treatment
 
-Body uses layered radial gradients (gold + maroon) with `background-attachment: fixed`:
+Body uses layered radial gradients (gold + maroon) with `background-attachment: scroll` (not `fixed` — fixed attachment recomposites every scroll frame):
 
 ```css
 background-image:
@@ -118,8 +118,6 @@ background-image:
   radial-gradient(circle at 92% 0%, rgba(120, 0, 0, 0.06), transparent 34%),
   linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
 ```
-
-Falls back to `scroll` on screens < 1366px wide.
 
 ---
 
@@ -239,7 +237,8 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 ### E. OptimizedImage + Cloudflare Transform
 
 - All images through `OptimizedImage` (`src/components/OptimizedImage.tsx`)
-- Auto format (AVIF/WebP), responsive srcset, lazy loading, blur placeholder
+- Auto format (AVIF/WebP), responsive srcset, lazy loading, skeleton placeholder while loading
+- Load reveal: opacity fade only (no CSS `filter: blur` / scale — cheaper during scroll decode)
 - Priority images: eager load + `fetchpriority="high"` (lowercase for React 18)
 - Fallback timeout: 3s (priority) / 8s (lazy)
 - Max retries: 2

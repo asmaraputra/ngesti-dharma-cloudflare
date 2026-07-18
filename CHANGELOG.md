@@ -33,6 +33,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **JSON-LD `@id`:** break circular `seo-meta` ↔ `json-ld` init so publisher id is `https://ngesti-dharma.com/#organization` (not `undefined/#organization`).
 
 ### Performance
+- **Home scroll paint:** `body` `background-attachment: scroll` (bukan `fixed`) agar gradient tidak recomposite tiap frame; `OptimizedImage` load reveal hanya opacity (hapus blur/scale filter); hero slideshow pause via IntersectionObserver saat off-screen.
 - **PDF download memory:** prealokasi buffer dari `Content-Length`, tolak response terpotong/berlebih, dan pertahankan concat sebagai fallback tanpa header.
 - **Offline book cards:** lewati lookup IndexedDB dan BroadcastChannel per kartu karena `BooksPage` sudah menyinkronkan `cachedSlugs` secara terpusat.
 - **Book covers:** stream body R2 langsung ke response Worker tanpa `arrayBuffer()`.

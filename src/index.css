@@ -58,13 +58,8 @@
 			),
 			radial-gradient(circle at 92% 0%, rgba(120, 0, 0, 0.06), transparent 34%),
 			linear-gradient(180deg, #fffdf8 0%, #f9f5ee 100%);
-		background-attachment: fixed;
-	}
-
-	@media (max-width: 1366px) {
-		body {
-			background-attachment: scroll;
-		}
+		/* ponytail: scroll not fixed — fixed attachment recomposites every frame */
+		background-attachment: scroll;
 	}
 	h1,
 	h2,

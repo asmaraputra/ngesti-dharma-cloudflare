@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,10 @@ const FALLBACK_SLIDES: HeroBackgroundSlide[] = [
 ];
 
 export function HomeHeroSection() {
+	const sectionRef = useRef<HTMLElement>(null);
+	// Default true so first paint rotates before IO fires (and tests without IO callback).
+	const [isInView, setIsInView] = useState(true);
+
 	const { data } = useQuery({
 		queryKey: queryKeys.hero.backgrounds,
 		queryFn: () => api<HeroBackgroundSlide[]>("/api/v1/hero-backgrounds"),
@@ -55,7 +59,21 @@ export function HomeHeroSection() {
 	}, []);
 
 	useEffect(() => {
-		if (slideCount <= 1) return;
+		const el = sectionRef.current;
+		if (!el) return;
+
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				setIsInView(entry?.isIntersecting ?? false);
+			},
+			{ threshold: 0 },
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
+
+	useEffect(() => {
+		if (slideCount <= 1 || !isInView) return;
 
 		const timer = window.setInterval(
 			() => setIndex((current) => (current + 1) % slideCount),
@@ -63,10 +81,11 @@ export function HomeHeroSection() {
 		);
 
 		return () => window.clearInterval(timer);
-	}, [slideCount, slideKey]);
+	}, [slideCount, slideKey, isInView]);
 
 	return (
 		<section
+			ref={sectionRef}
 			id="hero"
 			className="relative -mt-20 flex min-h-svh items-center justify-center overflow-hidden pt-20 text-center text-white"
 			aria-label="Bagian utama"
