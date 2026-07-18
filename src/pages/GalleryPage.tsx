@@ -1,248 +1,436 @@
-import { lazy, Suspense, useState, useCallback, useMemo, useEffect } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { MasonryPhotoAlbum } from 'react-photo-album';
-import 'react-photo-album/masonry.css';
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Container } from '@/components/Container';
-import SectionHeading from '@/components/SectionHeading';
-import { SEO } from '@/components/SEO';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api-client';
-import { queryKeys } from '@/lib/query-keys';
-import { 
-  getTransformUrl, 
-  isTransformEnabled, 
-  isTransformableUrl,
-  SRCSET_WIDTHS 
-} from '@/lib/image-transform';
+import { Container } from "@/components/Container";
+import { OptimizedImage } from "@/components/OptimizedImage";
+import SectionHeading from "@/components/SectionHeading";
+import { SEO } from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import { ExpandableGallery } from "@/components/ui/gallery-animation";
+import { Skeleton } from "@/components/ui/skeleton";
+import { api } from "@/lib/api-client";
+import {
+	CARD_SRCSET_WIDTHS,
+	getTransformUrl,
+	isTransformableUrl,
+	isTransformEnabled,
+} from "@/lib/image-transform";
+import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 
-import type { GalleryImage, PaginationInfo } from '@shared/types';
+import type { GalleryImage, PaginationInfo } from "@shared/types";
 
-const ZoomLightbox = lazy(() => import('@/components/media/ZoomLightbox'));
+const ZoomLightbox = lazy(() => import("@/components/media/ZoomLightbox"));
 
 interface GalleryListResponse {
-  items: GalleryImage[];
-  pagination: PaginationInfo;
+	items: GalleryImage[];
+	pagination: PaginationInfo;
 }
 
-interface PhotoAlbumImage {
-  src: string;
-  width: number;
-  height: number;
-  alt: string;
-  srcSet?: { src: string; width: number; height: number }[];
+type PaginationItem = number | "start-ellipsis" | "end-ellipsis";
+type LightboxSource = "top" | "collection";
+
+const PAGE_SIZE = 10;
+const TOP_MOMENTS_LIMIT = 5;
+const GALLERY_TILE_LAYOUTS = [
+	"col-span-2 aspect-[16/10] md:col-span-7 md:row-span-3 md:aspect-auto",
+	"aspect-[4/5] md:col-span-5 md:row-span-2 md:aspect-auto",
+	"aspect-[4/5] md:col-span-5 md:row-span-2 md:aspect-auto",
+	"col-span-2 aspect-[16/10] md:col-span-4 md:row-span-2 md:aspect-auto",
+	"aspect-[4/5] md:col-span-4 md:row-span-2 md:aspect-auto",
+	"aspect-[4/5] md:col-span-4 md:row-span-2 md:aspect-auto",
+	"col-span-2 aspect-[16/10] md:col-span-5 md:row-span-2 md:aspect-auto",
+	"aspect-[4/5] md:col-span-3 md:row-span-2 md:aspect-auto",
+	"aspect-[4/5] md:col-span-4 md:row-span-2 md:aspect-auto",
+	"col-span-2 aspect-[16/10] md:col-span-12 md:row-span-2 md:aspect-auto",
+] as const;
+
+function getPaginationItems(page: number, totalPages: number): PaginationItem[] {
+	if (totalPages <= 7) {
+		return Array.from({ length: totalPages }, (_, index) => index + 1);
+	}
+
+	if (page <= 4) {
+		return [1, 2, 3, 4, 5, "end-ellipsis", totalPages];
+	}
+
+	if (page >= totalPages - 3) {
+		return [
+			1,
+			"start-ellipsis",
+			totalPages - 4,
+			totalPages - 3,
+			totalPages - 2,
+			totalPages - 1,
+			totalPages,
+		];
+	}
+
+	return [
+		1,
+		"start-ellipsis",
+		page - 1,
+		page,
+		page + 1,
+		"end-ellipsis",
+		totalPages,
+	];
 }
 
-// Default aspect ratio for images without dimensions (4:3)
-const DEFAULT_WIDTH = 800;
-const DEFAULT_HEIGHT = 600;
-const GALLERY_SKELETON_KEYS = [
-  'gs-1', 'gs-2', 'gs-3', 'gs-4', 'gs-5', 'gs-6', 'gs-7', 'gs-8', 'gs-9', 'gs-10', 'gs-11', 'gs-12',
-];
+function buildLightboxSlides(images: GalleryImage[]) {
+	return images.map((image) => {
+		const shouldTransform = isTransformEnabled() && isTransformableUrl(image.src);
 
-// Transform GalleryImage to PhotoAlbum format with Cloudflare Image Transformations
-function transformToPhotoAlbumFormat(image: GalleryImage): PhotoAlbumImage {
-  const shouldTransform = isTransformEnabled() && isTransformableUrl(image.src);
-  
-  if (shouldTransform) {
-    // Generate srcSet with transformed images
-    const srcSet = SRCSET_WIDTHS.map(width => ({
-      src: getTransformUrl(image.src, { width, quality: 80, format: 'auto' }),
-      width,
-      height: Math.round(width * (DEFAULT_HEIGHT / DEFAULT_WIDTH)),
-    }));
-    
-    return {
-      src: getTransformUrl(image.src, { width: DEFAULT_WIDTH, quality: 80, format: 'auto' }),
-      width: DEFAULT_WIDTH,
-      height: DEFAULT_HEIGHT,
-      alt: image.alt || 'Foto galeri',
-      srcSet,
-    };
-  }
-  
-  // Fallback for non-transformable images
-  return {
-    src: image.src,
-    width: DEFAULT_WIDTH,
-    height: DEFAULT_HEIGHT,
-    alt: image.alt || 'Foto galeri',
-  };
+		return {
+			src: shouldTransform
+				? getTransformUrl(image.src, { width: 1920, quality: 85, format: "auto" })
+				: image.src,
+			alt: image.alt || "Foto galeri",
+			title: image.title || "",
+			description: image.alt || "",
+			width: 1920,
+			height: 1440,
+		};
+	});
 }
 
-// Skeleton for loading state
-const GallerySkeleton = () => (
-  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-    {GALLERY_SKELETON_KEYS.map((key) => (
-      <Skeleton key={key} className="w-full aspect-[4/3] rounded-lg" />
-    ))}
-  </div>
-);
+function GallerySkeleton() {
+	return (
+		<div
+			className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-12 md:auto-rows-[9rem]"
+			aria-label="Memuat foto galeri"
+		>
+			{GALLERY_TILE_LAYOUTS.map((layout, index) => (
+				<Skeleton key={`${index}-${layout}`} className={cn("w-full rounded-md", layout)}>
+					<span className="sr-only">Memuat foto {index + 1}</span>
+				</Skeleton>
+			))}
+		</div>
+	);
+}
+
+function TopMomentsSkeleton() {
+	return (
+		<div className="flex h-96 gap-2" aria-label="Memuat momen pilihan">
+			{Array.from({ length: TOP_MOMENTS_LIMIT }, (_, index) => (
+				<Skeleton key={index} className="min-w-0 flex-1 rounded-md" />
+			))}
+		</div>
+	);
+}
 
 export function GalleryPage() {
-  const [lightboxIndex, setLightboxIndex] = useState(-1);
-  const [page, setPage] = useState(1);
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  // Store original image URLs for lightbox (need full-res for zoom)
-  const {
-    data,
-    isPending,
-    isFetching,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: queryKeys.gallery.list({ page, limit: 24 }),
-    queryFn: () => api<GalleryListResponse>(`/api/v1/gallery?limit=24&page=${page}`),
-    staleTime: 10 * 60 * 1000,
-    placeholderData: keepPreviousData,
-  });
+	const [lightboxIndex, setLightboxIndex] = useState(-1);
+	const [lightboxSource, setLightboxSource] =
+		useState<LightboxSource>("collection");
+	const [page, setPage] = useState(1);
+	const [isGalleryExpanded, setGalleryExpanded] = useState(false);
+	const collectionRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    if (!data) return;
+	const {
+		data,
+		isPending,
+		isFetching,
+		isError,
+		refetch,
+	} = useQuery({
+		queryKey: queryKeys.gallery.list({ page, limit: PAGE_SIZE }),
+		queryFn: () =>
+			api<GalleryListResponse>(
+				`/api/v1/gallery?limit=${PAGE_SIZE}&page=${page}`,
+			),
+		staleTime: 10 * 60 * 1000,
+		placeholderData: keepPreviousData,
+	});
 
-    setImages((prev) => {
-      if (page === 1) {
-        return data.items || [];
-      }
+	const {
+		data: topMomentsData,
+		isPending: isTopMomentsPending,
+		isError: isTopMomentsError,
+		refetch: refetchTopMoments,
+	} = useQuery({
+		queryKey: queryKeys.gallery.list({ random: true, limit: TOP_MOMENTS_LIMIT }),
+		queryFn: () =>
+			api<GalleryImage[]>(
+				`/api/v1/gallery?random=1&limit=${TOP_MOMENTS_LIMIT}`,
+			),
+		staleTime: 5 * 60 * 1000,
+	});
 
-      const seen = new Set(prev.map((item) => item.id));
-      const uniqueNext = (data.items || []).filter((item) => !seen.has(item.id));
-      return [...prev, ...uniqueNext];
-    });
-  }, [data, page]);
+	const images = useMemo(() => data?.items ?? [], [data?.items]);
+	const topMoments = useMemo(() => topMomentsData ?? [], [topMomentsData]);
+	const pagination = data?.pagination;
+	const paginationItems = useMemo(
+		() => getPaginationItems(page, pagination?.pages ?? 0),
+		[page, pagination?.pages],
+	);
+	const collectionSlides = useMemo(() => buildLightboxSlides(images), [images]);
+	const topMomentSlides = useMemo(
+		() => buildLightboxSlides(topMoments),
+		[topMoments],
+	);
+	const lightboxSlides =
+		lightboxSource === "top" ? topMomentSlides : collectionSlides;
 
-  const photos = useMemo(() => images.map(transformToPhotoAlbumFormat), [images]);
-  const originalUrls = useMemo(() => images.map((img) => img.src), [images]);
-  
-  const lightboxSlides = useMemo(() => 
-    originalUrls.map((src, index) => {
-      const shouldTransform = isTransformEnabled() && isTransformableUrl(src);
-      const img = images[index];
-      return {
-        src: shouldTransform 
-          ? getTransformUrl(src, { width: 1920, quality: 85, format: 'auto' })
-          : src,
-        alt: photos[index]?.alt || 'Foto galeri',
-        title: img?.title || '',
-        description: photos[index]?.alt || '',
-        width: 1920,
-        height: 1440,
-      };
-    }),
-    [originalUrls, photos, images]
-  );
+	useEffect(() => {
+		if (!isGalleryExpanded) return;
+		collectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+	}, [isGalleryExpanded]);
 
-  // Handle photo click
-  const handleClick = useCallback(({ index }: { index: number }) => {
-    setLightboxIndex(index);
-  }, []);
+	const openLightbox = useCallback(
+		({ source, index }: { source: LightboxSource; index: number }) => {
+			setLightboxSource(source);
+			setLightboxIndex(index);
+		},
+		[],
+	);
 
-  return (
-    <div className="bg-brand-background font-sans min-h-screen">
-      <SEO
-        title="Galeri Foto"
-        description="Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi — dokumentasi visual kegiatan dan tempat suci."
-        canonical="/gallery"
-      />
-      <div className="py-16 md:py-24">
-        <Container>
-          {/* Header */}
-          <div
-            className="text-center mb-10 sm:mb-12 md:mb-16"
-          >
-            <SectionHeading as="h1" center className="text-4xl sm:text-5xl md:text-6xl">
-              Galeri Pura Ngesti Dharma
-            </SectionHeading>
-            <p className="text-lg text-brand-text-muted max-w-3xl mx-auto">
-              Abadikan momen-momen suci dan keindahan arsitektur pura kami melalui koleksi foto ini.
-            </p>
-            {photos.length > 0 && (
-              <p className="text-sm text-brand-text-muted/80 mt-2">
-                {photos.length.toLocaleString('id-ID')} foto
-              </p>
-            )}
-          </div>
+	const goToPage = (nextPage: number) => {
+		if (nextPage === page || nextPage < 1 || nextPage > (pagination?.pages ?? 0)) {
+			return;
+		}
 
-          {/* Gallery */}
-          <div
-            className="rounded-2xl sm:rounded-3xl border border-brand-accent/15 bg-brand-surface p-3 sm:p-5 md:p-6 shadow-soft"
-          >
-            {isPending && page === 1 ? (
-              <GallerySkeleton />
-            ) : isError ? (
-              <div className="px-4 py-10 text-center" data-nosnippet role="alert">
-                <p className="font-display text-xl font-semibold text-brand-text">
-                  Gagal memuat foto
-                </p>
-                <p className="mt-2 text-brand-text-muted">
-                  Terjadi kesalahan saat mengambil galeri. Coba lagi.
-                </p>
-                <Button className="mt-5" onClick={() => void refetch()}>
-                  Coba Lagi
-                </Button>
-              </div>
-            ) : photos.length === 0 ? (
-              <p className="text-center text-brand-text-muted py-8">
-                Belum ada foto di galeri
-              </p>
-            ) : (
-              <MasonryPhotoAlbum
-                photos={photos}
-                columns={(containerWidth) => {
-                  if (containerWidth < 520) return 1;
-                  if (containerWidth < 860) return 2;
-                  if (containerWidth < 1200) return 3;
-                  return 4;
-                }}
-                spacing={10}
-                onClick={handleClick}
-                componentsProps={{
-                  image: {
-                    loading: 'lazy',
-                    decoding: 'async',
-                  },
-                }}
-                breakpoints={[520, 860, 1200]}
-              />
-            )}
+		setPage(nextPage);
+		collectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+	};
 
-            {data?.pagination && page < data.pagination.pages ? (
-              <div className="flex justify-center pt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setPage((prev) => prev + 1)}
-                  disabled={isFetching}
-                >
-                  {isFetching ? 'Memuat…' : 'Muat Lebih Banyak'}
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        </Container>
-      </div>
+	return (
+		<div className="min-h-screen bg-brand-background font-sans text-brand-text">
+			<SEO
+				title="Galeri Foto"
+				description="Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi — dokumentasi visual kegiatan dan tempat suci."
+				canonical="/gallery"
+			/>
 
-      {/* Lightbox */}
-      {lightboxIndex >= 0 ? (
-        <Suspense fallback={null}>
-          <ZoomLightbox
-            open={lightboxIndex >= 0}
-            index={lightboxIndex}
-            close={() => setLightboxIndex(-1)}
-            slides={lightboxSlides}
-            zoom={{
-              maxZoomPixelRatio: 4,
-              scrollToZoom: true,
-            }}
-            carousel={{ finite: false }}
-            controller={{ closeOnBackdropClick: true }}
-            styles={{
-              container: { backgroundColor: 'rgba(0, 0, 0, 0.9)' },
-            }}
-          />
-        </Suspense>
-      ) : null}
-    </div>
-  );
+			<div className="py-16 md:py-24">
+				<Container>
+					<header className="mb-9 grid items-end gap-6 md:mb-12 md:grid-cols-[minmax(0,1.3fr)_minmax(12rem,0.7fr)] md:gap-12">
+						<div>
+							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent-hover">
+								Dokumentasi visual pura
+							</p>
+							<SectionHeading
+								as="h1"
+								decorated={false}
+								className="max-w-3xl text-4xl leading-[0.98] sm:text-5xl md:text-6xl lg:text-7xl"
+							>
+								Jejak yang dirawat,
+								<br />
+								momen yang tinggal.
+							</SectionHeading>
+							<p className="mt-4 max-w-2xl text-base leading-relaxed text-brand-text-muted sm:text-lg">
+								Arsip kehidupan, upacara, dan ruang sakral Pura Ngesti Dharma.
+							</p>
+						</div>
+
+						{pagination && pagination.total > 0 ? (
+							<div className="flex items-end gap-3 border-l-2 border-brand-accent pl-4 md:justify-self-end">
+								<strong className="font-display text-4xl font-semibold leading-none text-brand-primary md:text-5xl">
+									{pagination.total.toLocaleString("id-ID")}
+								</strong>
+								<span className="pb-1 text-sm leading-tight text-brand-text-muted">
+									foto dalam
+									<br />
+									koleksi
+								</span>
+							</div>
+						) : null}
+					</header>
+
+					<div className="mb-12 hidden md:block">
+						{isTopMomentsPending ? (
+							<TopMomentsSkeleton />
+						) : isTopMomentsError ? (
+							<div className="border-y border-brand-accent/20 py-10 text-center" role="alert">
+								<p className="text-brand-text-muted">Momen pilihan belum dapat dimuat.</p>
+								<Button
+									type="button"
+									variant="ghost"
+									className="mt-3"
+									aria-label="Coba Lagi Memuat Momen Pilihan"
+									onClick={() => void refetchTopMoments()}
+								>
+									Coba Lagi
+								</Button>
+							</div>
+						) : topMoments.length > 0 ? (
+							<ExpandableGallery
+								images={topMoments}
+								onImageClick={(index) => openLightbox({ source: "top", index })}
+							/>
+						) : null}
+
+						<div className="flex justify-center pt-7">
+							<button
+								type="button"
+								className="min-h-touch border-b border-brand-accent px-1 text-sm font-semibold text-brand-primary transition-colors hover:border-brand-primary hover:text-brand-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-4"
+								onClick={() => setGalleryExpanded(true)}
+							>
+								Lihat Semua Momen <span aria-hidden="true">›</span>
+							</button>
+						</div>
+					</div>
+
+					<section
+						ref={collectionRef}
+						aria-label="Semua momen"
+						aria-busy={isFetching}
+						className={cn(
+							"scroll-mt-28 border-t border-brand-accent/20 pt-8 md:pt-10",
+							!isGalleryExpanded && "md:hidden",
+						)}
+					>
+						<div className="mb-6 flex items-end justify-between gap-4">
+							<div>
+								<h2 className="font-display text-2xl font-semibold sm:text-3xl">
+									Semua momen
+								</h2>
+								{pagination && pagination.total > 0 ? (
+									<p className="mt-1 text-sm text-brand-text-muted">
+										{(page - 1) * PAGE_SIZE + 1}–
+										{Math.min(page * PAGE_SIZE, pagination.total)} dari{" "}
+										{pagination.total.toLocaleString("id-ID")} foto
+									</p>
+								) : null}
+							</div>
+						</div>
+
+						{isPending ? (
+							<GallerySkeleton />
+						) : isError ? (
+							<div className="border-y border-destructive/20 bg-destructive/5 px-4 py-12 text-center" data-nosnippet role="alert">
+								<p className="font-display text-xl font-semibold">Gagal memuat foto</p>
+								<p className="mt-2 text-brand-text-muted">
+									Terjadi kesalahan saat mengambil galeri. Coba lagi.
+								</p>
+								<Button
+									className="mt-5"
+									aria-label="Coba Lagi Memuat Galeri"
+									onClick={() => void refetch()}
+								>
+									Coba Lagi
+								</Button>
+							</div>
+						) : images.length === 0 ? (
+							<p className="border-y border-brand-accent/15 py-12 text-center text-brand-text-muted">
+								Belum ada foto di galeri
+							</p>
+						) : (
+							<div
+								className={cn(
+									"grid grid-cols-2 gap-2 transition-opacity duration-300 sm:gap-3 md:grid-cols-12 md:auto-rows-[9rem]",
+									isFetching && "opacity-55",
+								)}
+							>
+								{images.map((image, index) => (
+									<button
+										key={image.id}
+										type="button"
+										aria-label={`Buka foto: ${image.alt || `Momen ${index + 1}`}`}
+										className={cn(
+											"group relative overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2",
+											GALLERY_TILE_LAYOUTS[index],
+										)}
+										onClick={() => openLightbox({ source: "collection", index })}
+									>
+										<OptimizedImage
+											src={image.src}
+											alt={image.alt || `Foto galeri ${index + 1}`}
+											className="absolute inset-0 h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+											width={960}
+											height={640}
+											quality={78}
+											sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 33vw"
+											srcsetWidths={CARD_SRCSET_WIDTHS}
+										/>
+										<span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-deep/90 via-brand-deep/35 to-transparent px-3 pb-3 pt-12 text-left text-xs font-semibold text-brand-background opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 md:text-sm">
+											{image.title || image.alt}
+										</span>
+									</button>
+								))}
+							</div>
+						)}
+
+						{pagination && pagination.pages > 1 ? (
+							<nav
+								className="mt-8 flex flex-wrap items-center justify-center gap-1.5"
+								aria-label="Pagination galeri"
+							>
+								<Button
+									type="button"
+									variant="outline"
+									size="icon"
+									aria-label="Halaman sebelumnya"
+									disabled={page === 1 || isFetching}
+									onClick={() => goToPage(page - 1)}
+								>
+									<ChevronLeft className="h-4 w-4" aria-hidden="true" />
+								</Button>
+
+								{paginationItems.map((item) =>
+									typeof item === "number" ? (
+										<Button
+											key={item}
+											type="button"
+											variant={item === page ? "default" : "outline"}
+											size="icon"
+											aria-label={`Halaman ${item}`}
+											aria-current={item === page ? "page" : undefined}
+											disabled={isFetching}
+											onClick={() => goToPage(item)}
+										>
+											{item}
+										</Button>
+									) : (
+										<span
+											key={item}
+											className="grid min-h-touch min-w-8 place-items-center text-brand-text-muted"
+											aria-hidden="true"
+										>
+											…
+										</span>
+									),
+								)}
+
+								<Button
+									type="button"
+									variant="outline"
+									size="icon"
+									aria-label="Halaman berikutnya"
+									disabled={page === pagination.pages || isFetching}
+									onClick={() => goToPage(page + 1)}
+								>
+									<ChevronRight className="h-4 w-4" aria-hidden="true" />
+								</Button>
+							</nav>
+						) : null}
+					</section>
+				</Container>
+			</div>
+
+			{lightboxIndex >= 0 ? (
+				<Suspense fallback={null}>
+					<ZoomLightbox
+						open={lightboxIndex >= 0}
+						index={lightboxIndex}
+						close={() => setLightboxIndex(-1)}
+						slides={lightboxSlides}
+						zoom={{ maxZoomPixelRatio: 4, scrollToZoom: true }}
+						carousel={{ finite: false }}
+						controller={{ closeOnBackdropClick: true }}
+						styles={{ container: { backgroundColor: "rgba(20, 14, 10, 0.94)" } }}
+					/>
+				</Suspense>
+			) : null}
+		</div>
+	);
 }

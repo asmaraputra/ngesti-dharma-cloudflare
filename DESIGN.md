@@ -221,11 +221,13 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 - Konten: headline `font-display` `text-4xl..lg:text-7xl`, tanpa ornamen Padma (headline lebih atas)
 - Tagline voice: puitis, formal Indonesian
 
-### C. Masonry Gallery Grid
+### C. Gallery Patterns
 
-- Custom 12-column grid with 7 asymmetric tile positions (`HOME_GALLERY_MASONRY` in `HomeGallerySection.tsx`)
-- Click -> lazy-loaded `HomeLightbox`
-- Pattern is dynamic and non-generic — preserve
+- **Homepage:** custom 12-column grid with 7 asymmetric tile positions (`HOME_GALLERY_MASONRY` in `HomeGallerySection.tsx`); click -> lazy-loaded `HomeLightbox`.
+- **Full Gallery desktop:** editorial header + five random top moments in `ExpandableGallery`; collection stays collapsed until “Lihat Semua Momen” is clicked.
+- **Full Gallery mobile:** collection grid is visible immediately; first tile spans both columns, followed by mixed 1/2-column tiles.
+- **Pagination:** numbered pages, 10 photos per request; use a five-number window + ellipsis/first/last for large collections. Do not append all pages into memory.
+- These asymmetric patterns are dynamic and non-generic — preserve.
 
 ### D. Copy Voice
 
@@ -259,7 +261,7 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 
 ## Motion Language
 
-All motion defined in `src/lib/motion.ts`. **Do not introduce new motion patterns** without updating this file.
+Shared entrance motion is defined in `src/lib/motion.ts`. Component-specific exceptions must be documented below.
 
 | Export | Type | Details |
 |--------|------|---------|
@@ -276,6 +278,7 @@ All motion defined in `src/lib/motion.ts`. **Do not introduce new motion pattern
 - Viewport: `once: true` — animations do not replay on scroll-back
 - Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
 - Hero slideshow tetap berotasi setiap 5 detik meski OS mengaktifkan reduced motion
+- **Gallery exception:** `gallery-animation.tsx` animates panel `flex` for 500ms with `easeInOut`; keyboard focus mirrors hover and `useReducedMotion()` disables flex/overlay transitions.
 - **Toast exception:** app notifications use `goey-toast` morph (spring presets). Prefer global `preset="smooth"`. Do not reintroduce raw `sonner` Toaster.
 
 ### Custom Animations (`tailwind.config.js`)

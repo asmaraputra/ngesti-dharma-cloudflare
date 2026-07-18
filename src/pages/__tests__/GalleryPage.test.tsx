@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,16 +37,20 @@ describe('GalleryPage', () => {
   });
 
   it('keeps empty gallery separate from failures', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          success: true,
-          data: {
-            items: [],
-            pagination: { page: 1, limit: 24, total: 0, pages: 0 },
-          },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: String(input).includes('random=1')
+              ? []
+              : {
+                  items: [],
+                  pagination: { page: 1, limit: 10, total: 0, pages: 0 },
+                },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
       ),
     );
 
@@ -58,17 +62,142 @@ describe('GalleryPage', () => {
 
   it('shows retry on gallery load failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({ success: false, error: 'An internal error occurred' }),
-        { status: 500, headers: { 'Content-Type': 'application/json' } },
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ success: false, error: 'An internal error occurred' }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } },
+        ),
       ),
     );
 
     renderGalleryPage();
 
     expect(await screen.findByText('Gagal memuat foto')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Coba Lagi' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Coba Lagi Memuat Galeri' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Belum ada foto di galeri')).not.toBeInTheDocument();
+  });
+
+  it('reveals the desktop collection after the top moments teaser', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      const data = url.includes('random=1')
+        ? []
+        : {
+            items: [],
+            pagination: { page: 1, limit: 10, total: 0, pages: 0 },
+          };
+
+      return Promise.resolve(
+        new Response(JSON.stringify({ success: true, data }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+
+    renderGalleryPage();
+
+    const collection = await screen.findByRole('region', { name: 'Semua momen' });
+    expect(collection).toHaveClass('md:hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat Semua Momen' }));
+
+    expect(collection).not.toHaveClass('md:hidden');
+  });
+
+  it('replaces the grid with 10 photos from the selected numbered page', async () => {
+    const makeItems = (page: number) =>
+      Array.from({ length: 10 }, (_, index) => ({
+        id: `${page}-${index + 1}`,
+        src: `https://example.com/${page}-${index + 1}.jpg`,
+        alt: `Halaman ${page} foto ${index + 1}`,
+        title: '',
+      }));
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      const data = url.includes('random=1')
+        ? []
+        : {
+            items: makeItems(url.includes('page=2') ? 2 : 1),
+            pagination: {
+              page: url.includes('page=2') ? 2 : 1,
+              limit: 10,
+              total: 190,
+              pages: 19,
+            },
+          };
+
+      return Promise.resolve(
+        new Response(JSON.stringify({ success: true, data }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+
+    renderGalleryPage();
+
+    expect(await screen.findByAltText('Halaman 1 foto 1')).toBeInTheDocument();
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/gallery?limit=10&page=1'),
+      expect.anything(),
+    );
+    expect(screen.getByRole('button', { name: 'Halaman 5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Halaman 19' })).toBeInTheDocument();
+    expect(screen.getByText('…')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Halaman 2' }));
+
+    expect(await screen.findByAltText('Halaman 2 foto 1')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByAltText('Halaman 1 foto 1')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Halaman 2' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+  });
+
+  it('exposes the random desktop moments as expandable image buttons', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      const data = url.includes('random=1')
+        ? [
+            {
+              id: 'random-1',
+              src: 'https://example.com/random-1.jpg',
+              alt: 'Momen acak pertama',
+              title: 'Persembahyangan bersama',
+            },
+          ]
+        : {
+            items: [],
+            pagination: { page: 1, limit: 10, total: 0, pages: 0 },
+          };
+
+      return Promise.resolve(
+        new Response(JSON.stringify({ success: true, data }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+
+    renderGalleryPage();
+
+    const moment = await screen.findByRole('button', {
+      name: 'Buka foto: Momen acak pertama',
+    });
+    expect(moment).toHaveAttribute('data-expanded', 'false');
+
+    fireEvent.mouseEnter(moment);
+    expect(moment).toHaveAttribute('data-expanded', 'true');
+
+    fireEvent.mouseLeave(moment);
+    expect(moment).toHaveAttribute('data-expanded', 'false');
   });
 });
