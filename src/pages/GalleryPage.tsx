@@ -41,18 +41,6 @@ type LightboxSource = "top" | "collection";
 
 const PAGE_SIZE = 10;
 const TOP_MOMENTS_LIMIT = 5;
-const GALLERY_TILE_LAYOUTS = [
-	"col-span-2 aspect-[16/10] md:col-span-7 md:row-span-3 md:aspect-auto",
-	"aspect-[4/5] md:col-span-5 md:row-span-2 md:aspect-auto",
-	"aspect-[4/5] md:col-span-5 md:row-span-2 md:aspect-auto",
-	"col-span-2 aspect-[16/10] md:col-span-4 md:row-span-2 md:aspect-auto",
-	"aspect-[4/5] md:col-span-4 md:row-span-2 md:aspect-auto",
-	"aspect-[4/5] md:col-span-4 md:row-span-2 md:aspect-auto",
-	"col-span-2 aspect-[16/10] md:col-span-5 md:row-span-2 md:aspect-auto",
-	"aspect-[4/5] md:col-span-3 md:row-span-2 md:aspect-auto",
-	"aspect-[4/5] md:col-span-4 md:row-span-2 md:aspect-auto",
-	"col-span-2 aspect-[16/10] md:col-span-12 md:row-span-2 md:aspect-auto",
-] as const;
 
 function getPaginationItems(page: number, totalPages: number): PaginationItem[] {
 	if (totalPages <= 7) {
@@ -106,11 +94,11 @@ function buildLightboxSlides(images: GalleryImage[]) {
 function GallerySkeleton() {
 	return (
 		<div
-			className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-12 md:auto-rows-[9rem]"
+			className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4"
 			aria-label="Memuat foto galeri"
 		>
-			{GALLERY_TILE_LAYOUTS.map((layout, index) => (
-				<Skeleton key={`${index}-${layout}`} className={cn("w-full rounded-md", layout)}>
+			{Array.from({ length: PAGE_SIZE }, (_, index) => (
+				<Skeleton key={index} className="aspect-square w-full rounded-md">
 					<span className="sr-only">Memuat foto {index + 1}</span>
 				</Skeleton>
 			))}
@@ -327,7 +315,7 @@ export function GalleryPage() {
 						) : (
 							<div
 								className={cn(
-									"grid grid-cols-2 gap-2 transition-opacity duration-300 sm:gap-3 md:grid-cols-12 md:auto-rows-[9rem]",
+									"grid grid-cols-2 gap-2 transition-opacity duration-300 sm:gap-3 md:grid-cols-3 lg:grid-cols-4",
 									isFetching && "opacity-55",
 								)}
 							>
@@ -337,8 +325,7 @@ export function GalleryPage() {
 										type="button"
 										aria-label={`Buka foto: ${image.alt || `Momen ${index + 1}`}`}
 										className={cn(
-											"group relative overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2",
-											GALLERY_TILE_LAYOUTS[index],
+											"group relative aspect-square overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2",
 										)}
 										onClick={() => openLightbox({ source: "collection", index })}
 									>

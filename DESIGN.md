@@ -225,7 +225,7 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 
 - **Homepage:** custom 12-column grid with 7 asymmetric tile positions (`HOME_GALLERY_MASONRY` in `HomeGallerySection.tsx`); click -> lazy-loaded `HomeLightbox`.
 - **Full Gallery desktop:** editorial header + five random top moments in `ExpandableGallery`; collection stays collapsed until “Lihat Semua Momen” is clicked.
-- **Full Gallery mobile:** collection grid is visible immediately; first tile spans both columns, followed by mixed 1/2-column tiles.
+- **Full Gallery collection:** visible immediately on mobile and revealed via CTA on desktop; use a regular square grid (2 columns mobile, 3 tablet, 4 desktop).
 - **Pagination:** numbered pages, 10 photos per request; use a five-number window + ellipsis/first/last for large collections. Do not append all pages into memory.
 - These asymmetric patterns are dynamic and non-generic — preserve.
 
@@ -278,7 +278,7 @@ Shared entrance motion is defined in `src/lib/motion.ts`. Component-specific exc
 - Viewport: `once: true` — animations do not replay on scroll-back
 - Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
 - Hero slideshow tetap berotasi setiap 5 detik meski OS mengaktifkan reduced motion
-- **Gallery exception:** `gallery-animation.tsx` animates panel `flex` for 500ms with `easeInOut`; keyboard focus mirrors hover and `useReducedMotion()` disables flex/overlay transitions.
+- **Gallery exception:** `gallery-animation.tsx` uses Motion layout animation over `flex-grow` for 500ms with `easeInOut`; keyboard focus mirrors hover and `useReducedMotion()` disables layout/overlay transitions.
 - **Toast exception:** app notifications use `goey-toast` morph (spring presets). Prefer global `preset="smooth"`. Do not reintroduce raw `sonner` Toaster.
 
 ### Custom Animations (`tailwind.config.js`)

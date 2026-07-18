@@ -27,13 +27,20 @@ export function ExpandableGallery({
 				return (
 					<motion.button
 						key={image.id}
+						layout={!reduceMotion}
 						type="button"
 						data-expanded={isExpanded}
 						aria-label={`Buka foto: ${image.alt || `Momen ${index + 1}`}`}
 						className="group relative min-w-0 cursor-pointer overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
-						style={{ flex: 1 }}
-						animate={{
-							flex: reduceMotion ? 1 : hoveredIndex === null ? 1 : isExpanded ? 2 : 0.5,
+						style={{
+							flexBasis: 0,
+							flexGrow: reduceMotion
+								? 1
+								: hoveredIndex === null
+									? 1
+									: isExpanded
+										? 2
+										: 0.5,
 						}}
 						transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeInOut" }}
 						onMouseEnter={() => setHoveredIndex(index)}

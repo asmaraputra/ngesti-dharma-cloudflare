@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -142,6 +142,11 @@ describe('GalleryPage', () => {
     renderGalleryPage();
 
     expect(await screen.findByAltText('Halaman 1 foto 1')).toBeInTheDocument();
+    const collectionButtons = within(
+      screen.getByRole('region', { name: 'Semua momen' }),
+    ).getAllByRole('button', { name: /^Buka foto:/ });
+    expect(collectionButtons).toHaveLength(10);
+    collectionButtons.forEach((button) => expect(button).toHaveClass('aspect-square'));
     expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/v1/gallery?limit=10&page=1'),
       expect.anything(),
@@ -196,6 +201,10 @@ describe('GalleryPage', () => {
 
     fireEvent.mouseEnter(moment);
     expect(moment).toHaveAttribute('data-expanded', 'true');
+    await waitFor(() => {
+      expect(moment.style.flex).toBe('');
+      expect(moment).toHaveStyle({ flexGrow: '2', flexBasis: '0px' });
+    });
 
     fireEvent.mouseLeave(moment);
     expect(moment).toHaveAttribute('data-expanded', 'false');
