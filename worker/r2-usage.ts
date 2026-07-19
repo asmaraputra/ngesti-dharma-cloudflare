@@ -1,5 +1,7 @@
 export type R2UsageStatus = "used" | "orphan";
 
+export const R2_PUBLIC_IMAGE_PREFIXES = ["uploads", "body", "articles"] as const;
+
 /** Reject path traversal / empty keys before R2 delete or list prefix. */
 export function isSafeR2Key(key: string): boolean {
 	if (!key || key.length > 1024) return false;
@@ -7,6 +9,13 @@ export function isSafeR2Key(key: string): boolean {
 		return false;
 	if (key.split("/").some((seg) => seg === ".." || seg === ".")) return false;
 	return true;
+}
+
+export function isPublicR2ImageKey(key: string): boolean {
+	return (
+		isSafeR2Key(key) &&
+		R2_PUBLIC_IMAGE_PREFIXES.some((prefix) => key.startsWith(`${prefix}/`))
+	);
 }
 
 export interface R2UsageIndex {

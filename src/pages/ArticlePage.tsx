@@ -32,7 +32,7 @@ import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
 import RelatedArticles from "@/components/blog/RelatedArticles";
 import ArticleSidebar from "@/components/blog/ArticleSidebar";
 import type { Article, ArticleListResponse } from "@shared/types";
-import DOMPurify from "dompurify";
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 
 const CommentSection = lazy(() =>
 	import("@/components/blog/CommentSection").then((module) => ({
@@ -95,7 +95,7 @@ export function ArticlePage() {
 	const sanitizedContent = useMemo(
 		() =>
 			article
-				? DOMPurify.sanitize(transformContentImages(article.content))
+				? sanitizeContentHtml(transformContentImages(article.content))
 				: "",
 		[article],
 	);

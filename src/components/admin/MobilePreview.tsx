@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import DOMPurify from 'dompurify';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 interface ArticlePreviewData {
   title: string;
@@ -20,7 +20,7 @@ export const MobilePreview = memo(function MobilePreview({ data, className = '' 
   const sanitizedContent = useMemo(() => {
     if (!data.content) return '';
     const truncated = data.content.substring(0, 800) + (data.content.length > 800 ? '...' : '');
-    return DOMPurify.sanitize(truncated);
+    return sanitizeContentHtml(truncated);
   }, [data.content]);
 
   const formattedDate = data.date

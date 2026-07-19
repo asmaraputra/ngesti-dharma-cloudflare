@@ -11,6 +11,7 @@ import {
 } from "workbox-strategies";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
 import { ExpirationPlugin } from "workbox-expiration";
+import { getRuntimeCachePolicy } from "./lib/sw-cache-policy";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -22,27 +23,12 @@ cleanupOutdatedCaches();
 // `self.__WB_MANIFEST` is injected by vite-plugin-pwa at build time
 precacheAndRoute(self.__WB_MANIFEST || []);
 
-/**
- * Privacy guard: never cache requests that may carry private/admin data.
- * Returns true when the request is safe to consider for runtime caching.
- */
-function isPublicGetRequest({ url, request }: { url: URL; request: Request }) {
-	if (request.method !== "GET") return false;
-	if (url.pathname.startsWith("/api/v1/admin")) return false;
-	if (url.pathname.startsWith("/api/v1/auth")) return false;
-	if (url.pathname.startsWith("/admin")) return false;
-	if (url.searchParams.has("include_private")) return false;
-	return true;
-}
-
 // ---------------------------------------------------------------------------
-// Eksplisit bypass untuk auth/admin: pastikan SW tidak menyimpan response apapun
+// Private/admin/detail API requests always bypass Cache Storage.
 // ---------------------------------------------------------------------------
 registerRoute(
-	({ url }) =>
-		url.pathname.startsWith("/api/v1/admin") ||
-		url.pathname.startsWith("/api/v1/auth") ||
-		url.pathname.startsWith("/admin"),
+	({ url, request }) =>
+		getRuntimeCachePolicy({ url, method: request.method }) === "network-only",
 	new NetworkOnly(),
 );
 
@@ -51,8 +37,10 @@ registerRoute(
 // ---------------------------------------------------------------------------
 registerRoute(
 	(params) =>
-		isPublicGetRequest(params) &&
-		/\/api\/v1\/books(\/[^/]+)?$/.test(params.url.pathname),
+		getRuntimeCachePolicy({
+			url: params.url,
+			method: params.request.method,
+		}) === "public-api" && params.url.pathname === "/api/v1/books",
 	new StaleWhileRevalidate({
 		cacheName: "books-metadata-v1",
 		plugins: [
@@ -65,38 +53,15 @@ registerRoute(
 	}),
 );
 
-// Book covers (CacheFirst, public images)
-registerRoute(
-	(params) =>
-		isPublicGetRequest(params) &&
-		/\/api\/v1\/books\/[^/]+\/cover$/.test(params.url.pathname),
-	new CacheFirst({
-		cacheName: "book-covers-v1",
-		plugins: [
-			new CacheableResponsePlugin({ statuses: [200] }),
-			new ExpirationPlugin({
-				maxEntries: 60,
-				maxAgeSeconds: 60 * 60 * 24 * 60,
-			}),
-		],
-	}),
-);
-
-// PDF endpoint: NetworkOnly. Saved to IndexedDB explicitly by client (SaveOfflineButton).
-registerRoute(
-	({ url, request }) =>
-		request.method === "GET" &&
-		/\/api\/v1\/books\/[^/]+\/(read|pdf)$/.test(url.pathname),
-	new NetworkOnly(),
-);
-
 // ---------------------------------------------------------------------------
 // Articles API (StaleWhileRevalidate, public only)
 // ---------------------------------------------------------------------------
 registerRoute(
 	(params) =>
-		isPublicGetRequest(params) &&
-		params.url.pathname.startsWith("/api/v1/articles"),
+		getRuntimeCachePolicy({
+			url: params.url,
+			method: params.request.method,
+		}) === "public-api" && params.url.pathname === "/api/v1/articles",
 	new StaleWhileRevalidate({
 		cacheName: "articles-api-v1",
 		plugins: [
@@ -112,7 +77,10 @@ registerRoute(
 // Categories & gallery list (low-volume public read endpoints)
 registerRoute(
 	(params) =>
-		isPublicGetRequest(params) &&
+		getRuntimeCachePolicy({
+			url: params.url,
+			method: params.request.method,
+		}) === "public-api" &&
 		(params.url.pathname.startsWith("/api/v1/categories") ||
 			params.url.pathname.startsWith("/api/v1/gallery")),
 	new StaleWhileRevalidate({
@@ -129,9 +97,7 @@ registerRoute(
 // ---------------------------------------------------------------------------
 registerRoute(
 	({ url, request }) =>
-		request.method === "GET" &&
-		(url.hostname === "img.ngesti-dharma.com" ||
-			url.hostname.endsWith(".r2.dev")),
+		getRuntimeCachePolicy({ url, method: request.method }) === "public-image",
 	new CacheFirst({
 		cacheName: "r2-images-v1",
 		plugins: [

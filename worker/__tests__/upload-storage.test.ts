@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createSession } from "../middleware/auth";
 import { isSafeR2Key, uploadRoutes } from "../routes/upload";
 
@@ -68,8 +68,21 @@ class FakeR2Bucket {
 		this.objects.delete(key);
 	}
 
-	async get() {
-		return null;
+	async get(key: string) {
+		const object = this.objects.get(key);
+		if (!object) return null;
+		return {
+			body: object.body,
+			size: object.body.byteLength,
+			httpEtag: `"${key}"`,
+			httpMetadata: {
+				contentType: key.endsWith(".webp")
+					? "image/webp"
+					: key.endsWith(".html")
+						? "text/html"
+						: "application/pdf",
+			},
+		};
 	}
 
 	async put() {
@@ -110,6 +123,47 @@ describe("isSafeR2Key", () => {
 });
 
 describe("upload storage routes", () => {
+	it("serves only public-prefix image objects", async () => {
+		vi.stubGlobal("caches", {
+			default: {
+				match: vi.fn().mockResolvedValue(undefined),
+				put: vi.fn().mockResolvedValue(undefined),
+			},
+		});
+		const r2 = new FakeR2Bucket(
+			new Map([
+				[
+					"uploads/public.webp",
+					{ body: new Uint8Array([1, 2, 3]), uploaded: new Date() },
+				],
+				[
+					"books/pdf/private.pdf",
+					{ body: new Uint8Array([4, 5]), uploaded: new Date() },
+				],
+				[
+					"body/active.html",
+					{ body: new Uint8Array([6]), uploaded: new Date() },
+				],
+			]),
+		);
+		const { app, env } = createApp(r2);
+		const executionCtx = { waitUntil: vi.fn() };
+
+		const publicImage = await app.request(
+			"/images/uploads/public.webp",
+			{},
+			env,
+			executionCtx as never,
+		);
+		const privatePdf = await app.request("/images/books/pdf/private.pdf", {}, env);
+		const activeContent = await app.request("/images/body/active.html", {}, env);
+
+		expect(publicImage.status).toBe(200);
+		expect(publicImage.headers.get("X-Content-Type-Options")).toBe("nosniff");
+		expect(privatePdf.status).toBe(404);
+		expect(activeContent.status).toBe(404);
+	});
+
 	it("requires auth for object list", async () => {
 		const r2 = new FakeR2Bucket();
 		const { app, env } = createApp(r2);

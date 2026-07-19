@@ -185,8 +185,9 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const article = results[0];
 			const response = ok(c, article);
-			// Only cache published articles — drafts must not be served from cache
-			if (article.status !== "draft") {
+			if (authenticated) {
+				response.headers.set("Cache-Control", "private, no-store");
+			} else if (article.status !== "draft") {
 				response.headers.set(
 					"Cache-Control",
 					`public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`,

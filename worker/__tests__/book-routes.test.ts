@@ -9,9 +9,39 @@ import {
 	createTestApp,
 	FakeDb,
 	FakeR2Bucket,
+	issueSessionCookie,
 } from "./route-test-fixtures";
 
 describe("book routes regressions", () => {
+	it("marks authenticated published book detail as private", async () => {
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "sample-book",
+						slug: "sample-book",
+						title: "Sample Book",
+						coverKey: "books/covers/sample.webp",
+						pdfKey: "books/pdf/sample.pdf",
+						status: "published" as const,
+						created_at: "2026-04-28 10:00:00",
+						updated_at: "2026-04-28 10:00:00",
+					},
+				],
+			),
+			SESSION_SECRET: "session-secret",
+		};
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book",
+			{ headers: { Cookie: await issueSessionCookie(env) } },
+			env,
+		);
+
+		expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+	});
+
 	it("redirects legacy /pdf URLs to the SPA reader", async () => {
 		const env = {
 			DB: new FakeDb([], []),

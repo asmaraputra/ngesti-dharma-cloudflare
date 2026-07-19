@@ -1,7 +1,8 @@
-import { Hono } from "hono";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { cache } from "hono/cache";
+import { bodyLimit } from "hono/body-limit";
 import { Env } from "./core-utils";
 
 import { authRoutes } from "./routes/auth";
@@ -23,6 +24,10 @@ import {
 import { resolveSeoMeta } from "./lib/seo-meta";
 import { injectSeoMeta } from "./lib/inject-seo";
 import { resolveSpaDocumentStatus } from "./lib/spa-route-status";
+import {
+	isPublicR2ImageKey,
+	R2_PUBLIC_IMAGE_PREFIXES,
+} from "./r2-usage";
 export interface ClientErrorReport {
 	message: string;
 	url: string;
@@ -42,6 +47,10 @@ const app = new Hono<{ Bindings: Env }>();
 // Global error handler - ensures all errors return JSON format
 // SECURITY: Never expose internal error details to clients
 app.onError((err, c) => {
+	if (err instanceof SyntaxError) {
+		return c.json({ success: false, error: "Invalid request body" }, 400);
+	}
+
 	console.error("[GLOBAL ERROR]", {
 		path: c.req.path,
 		method: c.req.method,
@@ -91,23 +100,26 @@ if (import.meta.env?.DEV ?? process.env.NODE_ENV === "development") {
 }
 
 // Serve files from R2 (path prefix = R2 key prefix)
-const R2_PUBLIC_PREFIXES = ["uploads", "body", "articles"] as const;
-for (const prefix of R2_PUBLIC_PREFIXES) {
+for (const prefix of R2_PUBLIC_IMAGE_PREFIXES) {
 	app.get(`/${prefix}/*`, async (c) => {
 		try {
 			if (!c.env.R2_IMAGES) {
 				return c.json({ success: false, error: "Storage not configured" }, 503);
 			}
 			const path = c.req.path.replace(`/${prefix}/`, `${prefix}/`);
+			if (!isPublicR2ImageKey(path)) {
+				return c.json({ success: false, error: "File not found" }, 404);
+			}
 			const object = await c.env.R2_IMAGES.get(path);
 			if (!object) {
 				return c.json({ success: false, error: "File not found" }, 404);
 			}
-			const headers = new Headers();
-			headers.set(
-				"Content-Type",
-				object.httpMetadata?.contentType || "application/octet-stream",
-			);
+			const contentType = object.httpMetadata?.contentType;
+			if (!contentType?.startsWith("image/")) {
+				return c.json({ success: false, error: "File not found" }, 404);
+			}
+			const headers = new Headers({ "Content-Type": contentType });
+			headers.set("X-Content-Type-Options", "nosniff");
 			headers.set("Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
@@ -221,6 +233,48 @@ app.use("/api/*", async (c, next) => {
 const v1 = new Hono<{ Bindings: Env }>();
 const admin = new Hono<{ Bindings: Env }>();
 
+const limitedBody = (
+	maxSize: number,
+): MiddlewareHandler<{ Bindings: Env }> => {
+	const tooLarge = (c: Context<{ Bindings: Env }>) =>
+		c.json({ success: false, error: "Request body too large" }, 413);
+	const limit = bodyLimit({
+		maxSize,
+		onError: tooLarge,
+	});
+	return async (c, next) => {
+		if (c.req.raw.body && c.req.raw.headers.has("Content-Length")) {
+			const declaredSize = Number(c.req.raw.headers.get("Content-Length"));
+			if (Number.isFinite(declaredSize) && declaredSize > maxSize) {
+				return tooLarge(c);
+			}
+			const headers = new Headers(c.req.raw.headers);
+			headers.delete("Content-Length");
+			c.req.raw = new Request(c.req.raw, {
+				headers,
+				body: c.req.raw.body,
+				duplex: "half",
+			} as RequestInit);
+		}
+		return limit(c, next);
+	};
+};
+
+app.use("/api/admin/login", limitedBody(8 * 1024));
+app.use("/api/v1/analytics/*", limitedBody(8 * 1024));
+app.use("/api/v1/ai/*", limitedBody(32 * 1024));
+app.use("/api/client-errors", limitedBody(32 * 1024));
+app.use("/api/v1/articles", limitedBody(1024 * 1024));
+app.use("/api/v1/articles/:slug", limitedBody(1024 * 1024));
+app.use("/api/v1/books", limitedBody(1024 * 1024));
+app.use("/api/v1/books/:slug", limitedBody(1024 * 1024));
+app.use("/api/v1/gallery", limitedBody(1024 * 1024));
+app.use("/api/v1/gallery/:id", limitedBody(1024 * 1024));
+app.use("/api/v1/categories", limitedBody(1024 * 1024));
+app.use("/api/v1/upload/image", limitedBody(5 * 1024 * 1024));
+app.use("/api/v1/books/upload/cover", limitedBody(5 * 1024 * 1024));
+app.use("/api/v1/books/upload/pdf", limitedBody(50 * 1024 * 1024));
+
 // Admin auth uses the public /api/admin/* paths used by the frontend.
 authRoutes(admin);
 articleRoutes(v1);
@@ -256,13 +310,10 @@ clientErrorRoutes(app);
 // ---------------------------------------------------------------------------
 // HTML CSP for SPA pages (index.html and any HTML response from ASSETS)
 //
-// Two distinct CSPs run in this worker:
-//   1. Strict CSP on /api/* JSON responses (above) — enforce mode.
-//   2. HTML CSP on SPA pages (below) — starts in REPORT-ONLY mode so we can
-//      observe Disqus / TinyMCE / reCAPTCHA / Google Fonts violations in the
-//      console without actually breaking the page. After QA, switch the
-//      header name from 'Content-Security-Policy-Report-Only' to
-//      'Content-Security-Policy' to enforce.
+// Two enforced CSPs run in this worker:
+//   1. Strict CSP on /api/* JSON responses (above).
+//   2. SPA CSP below with the external origins required by Disqus, TinyMCE,
+//      reCAPTCHA, Google Fonts, and Cloudflare Web Analytics.
 //
 // Inline-script hashes:
 //   - The error-reporter beacon in index.html is hashed.
@@ -321,11 +372,7 @@ function applyHtmlSecurityHeaders(response: Response): Response {
 		"Strict-Transport-Security",
 		"max-age=31536000; includeSubDomains; preload",
 	);
-	// REPORT-ONLY: violations are logged in the browser console but not blocked.
-	// After running through admin (TinyMCE) + article page (Disqus) + login
-	// (reCAPTCHA) and confirming there are no violations, swap the header name
-	// to "Content-Security-Policy" to enforce.
-	headers.set("Content-Security-Policy-Report-Only", SPA_CSP);
+	headers.set("Content-Security-Policy", SPA_CSP);
 
 	return new Response(response.body, {
 		status: response.status,

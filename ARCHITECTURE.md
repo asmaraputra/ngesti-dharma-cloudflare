@@ -29,7 +29,7 @@ Single source of truth for stack, data flow, auth, book reader, PWA, security, a
 | Client state | Zustand v5 |
 | Animations | Framer Motion v12 |
 | Forms | React Hook Form v7 + Zod |
-| Backend | Hono v4.8+ on Cloudflare Workers |
+| Backend | Hono v4.12+ on Cloudflare Workers |
 | Database | Cloudflare D1 (SQLite) |
 | File storage | Cloudflare R2 (`R2_IMAGES` binding) |
 | AI | Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct`) |
@@ -149,8 +149,9 @@ User Browser
     ├── Zustand                 → client-only state (admin session, UI toggles)
     │
     └── Service Worker (sw.ts)  → Workbox precache (app shell)
-                                → runtime cache (covers, fonts, metadata)
-                                → bypass: /admin, /api/admin, /auth, ?include_private
+                                → runtime cache (public list APIs, public images, fonts)
+                                → NetworkOnly: admin/auth, detail/cover, mutations,
+                                  include_drafts/include_private, R2 books/*
 ```
 
 ### Query Key Structure (`src/lib/query-keys.ts`)
@@ -215,6 +216,7 @@ Without it, only non-file SPA paths (e.g. `/about`) hit the Worker catch-all.
 - `Cache-Control: public, max-age=31536000, immutable` (1 year)
 - `CDN-Cache-Control: public, max-age=31536000, immutable`
 - Correct `Content-Type` from R2 object metadata
+- `X-Content-Type-Options: nosniff`; non-`image/*` objects hard-404
 
 Book covers and PDFs are **not** exposed as direct `/books/pdfs/*` R2 paths. Covers use `GET /api/v1/books/:slug/cover`; PDF delivery uses the anti-IDM `/read` endpoint (see § Book PDF Delivery).
 
@@ -407,10 +409,9 @@ Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
 
 - **Precache**: app shell, critical assets
 - **Runtime cache**:
-  - Covers, fonts: StaleWhileRevalidate, 30 days
-  - Article thumbnails: CacheFirst, 30 days
-  - API metadata: NetworkFirst, 5 min
-- **Privacy guard**: bypass `/admin`, `/api/admin`, `/auth`, `?include_private`
+  - Exact public list APIs (`articles`, `books`, `categories`, `gallery`): StaleWhileRevalidate
+  - Public R2 image prefixes (`uploads/`, `body/`, `articles/`) and fonts: CacheFirst/StaleWhileRevalidate
+- **Privacy policy** (`src/lib/sw-cache-policy.ts`): `NetworkOnly` for `/admin`, all non-list APIs, mutations, detail/cover responses, `include_drafts`, `include_private`, and every `books/*`/`*.r2.dev` object
 - **PWA dev mode disabled**: `devOptions.enabled: false` — SW only in production/preview
 
 ### Multi-Tab Sync
@@ -448,6 +449,9 @@ Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
 | HTML | `sanitizeHtml()` worker-side (tripwire) + DOMPurify on frontend (real defense) |
 | URL validation | `isValidUrl(url, host)` — exact hostname match, no `String.includes` |
 | Cookie Secure | Checked via `new URL(c.req.url).hostname === 'localhost'` (exact) |
+| Request body | Hono `bodyLimit()` before parsing: 8 KiB login/analytics, 32 KiB AI/error intake, 1 MiB content JSON, 5 MiB image/cover, 50 MiB PDF |
+| reCAPTCHA | Successful verification hostname must exactly match the request hostname |
+| Private cache | Authenticated article/book details use `private, no-store`; SW treats all detail and cover routes as `NetworkOnly` |
 
 ---
 

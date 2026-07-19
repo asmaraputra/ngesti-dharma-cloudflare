@@ -16,6 +16,13 @@ function isRecaptchaEnabled(url: string, configured?: string) {
 	);
 }
 
+export function isRecaptchaHostnameValid(
+	requestUrl: string,
+	verifiedHostname?: string,
+): boolean {
+	return verifiedHostname === new URL(requestUrl).hostname;
+}
+
 export function authRoutes(app: Hono<{ Bindings: Env }>) {
 	app.get("/admin/login-config", async (c) => {
 		return ok(c, {
@@ -101,7 +108,10 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 					hostname?: string;
 				}>();
 
-				if (!verifyData.success) {
+				if (
+					!verifyData.success ||
+					!isRecaptchaHostnameValid(c.req.url, verifyData.hostname)
+				) {
 					console.error(
 						"reCAPTCHA verification failed:",
 						verifyData["error-codes"],

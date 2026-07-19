@@ -112,7 +112,9 @@ export function bookRoutes(app: Hono<{ Bindings: Env }>) {
 				c,
 				authenticated ? toAdminBook(book) : toPublicBook(book),
 			);
-			if (book.status === "published") {
+			if (authenticated) {
+				response.headers.set("Cache-Control", "private, no-store");
+			} else if (book.status === "published") {
 				response.headers.set(
 					"Cache-Control",
 					`public, max-age=${CACHE_TTL_BOOK_DETAIL}, stale-while-revalidate=600`,

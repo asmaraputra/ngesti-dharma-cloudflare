@@ -137,6 +137,11 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `books/pdfs/` | Book PDF files | Key stored in `books.pdfKey` |
 | `books/pages/` | **legacy** page-image tiles (no longer written) | May exist from older uploads |
 
+Only `uploads/`, `body/`, and `articles/` may be served anonymously, and only
+when R2 metadata declares `image/*`. `books/*` is never exposed through public
+image routes. `img.ngesti-dharma.com` must target the Worker, not an R2 public
+custom domain, so the same prefix/MIME policy is enforced.
+
 ---
 
 ## Migration History

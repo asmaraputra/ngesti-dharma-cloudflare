@@ -9,6 +9,156 @@ import {
 } from "./route-test-fixtures";
 
 describe("worker routes regressions", () => {
+	it("rejects malformed JSON as a client error", async () => {
+		const response = await worker.request(
+			"http://localhost/api/admin/login",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: "{",
+			},
+			{ ADMIN_PASSWORD: "secret-password" } as never,
+		);
+
+		expect(response.status).toBe(400);
+	});
+
+	it("rejects oversized declared and streaming login bodies", async () => {
+		const oversized = JSON.stringify({ password: "x".repeat(9 * 1024) });
+		const env = {
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_ENABLED: "false",
+			SESSION_SECRET: "session-secret",
+			DB: new FakeDb(),
+		};
+		const declared = await worker.request(
+			"http://localhost/api/admin/login",
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": String(oversized.length),
+				},
+				body: oversized,
+			},
+			env as never,
+		);
+		const understated = await worker.request(
+			"http://localhost/api/admin/login",
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": "2",
+				},
+				body: oversized,
+			},
+			env as never,
+		);
+
+		const bytes = new TextEncoder().encode(oversized);
+		const request = new Request("http://localhost/api/admin/login", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(bytes.subarray(0, 4096));
+					controller.enqueue(bytes.subarray(4096));
+					controller.close();
+				},
+			}),
+			duplex: "half",
+		} as RequestInit);
+		const streaming = await worker.request(request, undefined, env as never);
+
+		expect(declared.status).toBe(413);
+		expect(understated.status).toBe(413);
+		expect(streaming.status).toBe(413);
+	});
+
+	it.each([
+		["/api/v1/analytics/web-vitals", 8 * 1024 + 1],
+		["/api/v1/ai/summary", 32 * 1024 + 1],
+		["/api/client-errors", 32 * 1024 + 1],
+		["/api/v1/articles", 1024 * 1024 + 1],
+		["/api/v1/upload/image", 5 * 1024 * 1024 + 1],
+		["/api/v1/books/upload/cover", 5 * 1024 * 1024 + 1],
+		["/api/v1/books/upload/pdf", 50 * 1024 * 1024 + 1],
+	])("rejects an oversized body on %s", async (path, contentLength) => {
+		const response = await worker.request(
+			`http://localhost${path}`,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": String(contentLength),
+				},
+				body: "{}",
+			},
+			{ DB: new FakeDb() } as never,
+		);
+
+		expect(response.status).toBe(413);
+	});
+
+	it("rejects a successful reCAPTCHA result from another hostname", async () => {
+		const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ success: true, hostname: "attacker.example" }),
+		);
+		const env = {
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_SECRET_KEY: "recaptcha-secret",
+			RECAPTCHA_ENABLED: "true",
+			SESSION_SECRET: "session-secret",
+			DB: new FakeDb(),
+		};
+
+		const response = await worker.request(
+			"https://ngesti-dharma.com/api/admin/login",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					password: "secret-password",
+					recaptchaToken: "valid-token",
+				}),
+			},
+			env as never,
+		);
+
+		fetchSpy.mockRestore();
+		expect(response.status).toBe(400);
+	});
+
+	it("accepts a successful reCAPTCHA result from the request hostname", async () => {
+		const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ success: true, hostname: "ngesti-dharma.com" }),
+		);
+		const env = {
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_SECRET_KEY: "recaptcha-secret",
+			RECAPTCHA_ENABLED: "true",
+			SESSION_SECRET: "session-secret",
+			DB: new FakeDb(),
+		};
+
+		const response = await worker.request(
+			"https://ngesti-dharma.com/api/admin/login",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					password: "secret-password",
+					recaptchaToken: "valid-token",
+				}),
+			},
+			env as never,
+		);
+
+		fetchSpy.mockRestore();
+		expect(response.status).toBe(200);
+	});
+
 	it("keeps CAPTCHA enabled on production hosts despite a stale false flag", async () => {
 		const { app, env } = createTestApp({ RECAPTCHA_ENABLED: "false" });
 		const response = await app.request(
@@ -37,7 +187,7 @@ describe("worker routes regressions", () => {
 		expect(response.status).toBe(400);
 	});
 
-	it("serves SPA HTML with a warning-free report-only CSP", async () => {
+	it("serves SPA HTML with an enforced CSP", async () => {
 		const response = await worker.request(
 			"https://ngesti-dharma.com/admin/login",
 			{},
@@ -52,9 +202,7 @@ describe("worker routes regressions", () => {
 				},
 			} as never,
 		);
-		const policy = response.headers.get(
-			"Content-Security-Policy-Report-Only",
-		);
+		const policy = response.headers.get("Content-Security-Policy");
 		const stylePolicy = policy
 			?.split("; ")
 			.find((directive) => directive.startsWith("style-src "));
@@ -62,6 +210,9 @@ describe("worker routes regressions", () => {
 		expect(policy).toContain("https://static.cloudflareinsights.com");
 		expect(policy).toContain("https://cloudflareinsights.com");
 		expect(policy).not.toContain("upgrade-insecure-requests");
+		expect(response.headers.has("Content-Security-Policy-Report-Only")).toBe(
+			false,
+		);
 		expect(stylePolicy).toBe(
 			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.disquscdn.com",
 		);
@@ -151,6 +302,33 @@ describe("worker routes regressions", () => {
 
 		expect(response.status).toBe(200);
 		expect(payload.data.slug).toBe("draft-post");
+	});
+
+	it("marks authenticated published article detail as private", async () => {
+		const env = {
+			DB: new FakeDb([
+				{
+					id: "published-post",
+					slug: "published-post",
+					title: "Published",
+					author: "Admin",
+					date: "2026-04-28",
+					imageUrl: "/cover.webp",
+					excerpt: "excerpt",
+					content: "content",
+					status: "published",
+				},
+			]),
+			SESSION_SECRET: "session-secret",
+		};
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/articles/published-post",
+			{ headers: { Cookie: await issueSessionCookie(env) } },
+			env,
+		);
+
+		expect(response.headers.get("Cache-Control")).toBe("private, no-store");
 	});
 
 	it("keeps the login rate limit active for more than one second", async () => {

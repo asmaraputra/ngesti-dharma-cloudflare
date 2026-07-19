@@ -3,6 +3,7 @@ import { Env, verifyImageMagicBytes } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
 import {
 	buildR2UsageIndex,
+	isPublicR2ImageKey,
 	isSafeR2Key,
 	usageForKey,
 } from "../r2-usage";
@@ -134,6 +135,9 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 
 			const path = c.req.param("path");
+			if (!isPublicR2ImageKey(path)) {
+				return c.json({ success: false, error: "Image not found" }, 404);
+			}
 
 			// Try to get from cache first
 			let response: Response | undefined;
@@ -146,7 +150,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 				console.warn("[CACHE ERROR]", e);
 			}
 
-			if (response) {
+			if (response?.headers.get("Content-Type")?.startsWith("image/")) {
 				return response;
 			}
 
@@ -157,9 +161,13 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 
 			const headers = new Headers();
-			const contentType = object.httpMetadata?.contentType || "image/jpeg";
+			const contentType = object.httpMetadata?.contentType;
+			if (!contentType?.startsWith("image/")) {
+				return c.json({ success: false, error: "Image not found" }, 404);
+			}
 
 			headers.set("Content-Type", contentType);
+			headers.set("X-Content-Type-Options", "nosniff");
 			headers.set("Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("ETag", object.httpEtag);
