@@ -144,8 +144,31 @@ export const MobilePreview = memo(function MobilePreview({ data, className = '' 
                   )}
 
                   {/* Content Preview */}
+                  {/* Mirror the published page's .prose rules (scaled down) so
+                      rich content (blockquote, headings, lists) previews the way
+                      it will actually render. */}
+                  <style>{`
+                    .mp-prose h2 { font-size: 1.05rem; font-weight: 700; color: var(--color-brand-text, #2a2018); margin: 0.75rem 0 0.35rem; }
+                    .mp-prose h3 { font-size: 0.95rem; font-weight: 600; color: var(--color-brand-text, #2a2018); margin: 0.65rem 0 0.3rem; }
+                    .mp-prose h4 { font-size: 0.85rem; font-weight: 600; color: var(--color-brand-text, #2a2018); margin: 0.6rem 0 0.25rem; }
+                    .mp-prose p { margin-bottom: 0.6rem; }
+                    .mp-prose ul { list-style-type: disc; margin-left: 1rem; margin-bottom: 0.6rem; }
+                    .mp-prose ol { list-style-type: decimal; margin-left: 1rem; margin-bottom: 0.6rem; }
+                    .mp-prose li { margin-bottom: 0.25rem; display: list-item; }
+                    .mp-prose blockquote {
+                      border-left: 3px solid var(--color-brand-saffron, #b88a1f);
+                      padding-left: 0.65rem;
+                      margin: 0.75rem 0;
+                      font-style: italic;
+                      color: var(--color-brand-text-muted, #7b6c5f);
+                    }
+                    .mp-prose code { background: var(--color-brand-surface-muted, #f3ede2); padding: 0.1rem 0.25rem; border-radius: 0.25rem; font-size: 0.9em; }
+                    .mp-prose pre { background: #1f1712; color: #fffdf8; padding: 0.6rem; border-radius: 0.4rem; overflow-x: auto; margin-bottom: 0.75rem; }
+                    .mp-prose pre code { background: transparent; color: inherit; padding: 0; }
+                    .mp-prose img { border-radius: 0.4rem; margin: 0.5rem 0; }
+                  `}</style>
                   <div 
-                    className="prose prose-sm max-w-none text-brand-text-muted"
+                    className="mp-prose max-w-none text-brand-text-muted"
                     style={{
                       fontSize: '12px',
                       lineHeight: '1.6'

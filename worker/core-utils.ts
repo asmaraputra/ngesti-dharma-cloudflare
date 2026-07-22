@@ -2,6 +2,7 @@
  * Core utilities and API helpers
  */
 import type { ApiResponse } from "@shared/types";
+import { sanitizeHtml } from "@shared/html-policy";
 import type { Context } from "hono";
 import type { D1Database, R2Bucket, Fetcher, Ai } from "@cloudflare/workers-types";
 
@@ -151,7 +152,7 @@ export function isValidUrl(url: string, host?: string): boolean {
 /**
  * Validate slug format (alphanumeric with hyphens only)
  */
-export function isValidSlug(slug: string): boolean {
+export function isValidSlug(slug: string | undefined): slug is string {
 	if (typeof slug !== "string" || slug.length === 0) return false;
 	return /^[a-z0-9-]+$/.test(slug);
 }
@@ -357,20 +358,9 @@ export async function verifyImageMagicBytes(
 }
 
 /**
- * Basic HTML sanitization for rich text content
- * Uses regex-based sanitization (Workers runtime has no DOM/window).
- * DOMPurify is used on the frontend only (ArticlePage, MobilePreview).
+ * Basic HTML sanitization for rich text content.
+ * Re-exported from the shared policy so the Worker and tests share one
+ * implementation. DOMPurify is used on the frontend render path as a second
+ * (DOM-aware) layer.
  */
-export function sanitizeHtml(html: string): string {
-	if (typeof html !== "string") return "";
-
-	// Workers runtime has no DOM/window — use regex-based sanitization.
-	// DOMPurify is only used on the frontend (ArticlePage, MobilePreview).
-	return html
-		.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-		.replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, "")
-		.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-		.replace(/<form\b[^<]*(?:(?!<\/form>)<[^<]*)*<\/form>/gi, "")
-		.replace(/on\w+\s*=\s*["'][^"']*["']/gi, "")
-		.replace(/javascript:/gi, "");
-}
+export { sanitizeHtml };

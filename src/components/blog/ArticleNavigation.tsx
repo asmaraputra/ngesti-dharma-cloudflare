@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { OptimizedImage } from "@/components/OptimizedImage";
-import type { Article } from "@shared/types";
+import type { ArticleSummary } from "@shared/types";
 
 interface ArticleNavigationProps {
-	previousArticle?: Article;
-	nextArticle?: Article;
+	previousArticle?: ArticleSummary | null;
+	nextArticle?: ArticleSummary | null;
 }
 
 export function ArticleNavigation({

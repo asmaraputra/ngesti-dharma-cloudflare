@@ -31,7 +31,7 @@ import { AuthorCard } from "@/components/blog/AuthorCard";
 import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
 import RelatedArticles from "@/components/blog/RelatedArticles";
 import ArticleSidebar from "@/components/blog/ArticleSidebar";
-import type { Article, ArticleListResponse } from "@shared/types";
+import type { Article, AdjacentArticlesResponse } from "@shared/types";
 import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 
 const CommentSection = lazy(() =>
@@ -77,16 +77,22 @@ export function ArticlePage() {
 		enabled: Boolean(slug),
 	});
 
-	// ponytail: limit=100 fetches the full list just for prev/next adjacency
-	// + 3 sidebar items. Adjacency needs global ordering, so a dedicated
-	// /articles/:slug/adjacent endpoint is the upgrade path if the list grows large.
-	const { data: allArticlesResponse } = useQuery({
-		queryKey: queryKeys.articles.list({ limit: 100 }),
-		queryFn: () => api<ArticleListResponse>("/api/v1/articles?limit=100"),
+	// Prev/next adjacency + latest sidebar items come from a dedicated endpoint.
+	// (Previously this fetched up to 100 article summaries just to compute
+	// neighbours — wasteful as the list grows.)
+	const { data: adjacent } = useQuery({
+		queryKey: queryKeys.articles.adjacent(slug || ""),
+		queryFn: () =>
+			api<AdjacentArticlesResponse>(`/api/v1/articles/${slug}/adjacent`),
 		staleTime: 5 * 60 * 1000,
+		enabled: Boolean(slug),
 	});
 
-	const allArticles = allArticlesResponse?.items || [];
+	const adjacentArticles = useMemo(
+		() => ({ previous: adjacent?.previous, next: adjacent?.next }),
+		[adjacent],
+	);
+	const latestArticles = useMemo(() => adjacent?.latest ?? [], [adjacent]);
 	const errorMessage = isArticleError ? "Artikel tidak ditemukan." : null;
 
 	// Sanitisasi konten sekali per artikel — bukan tiap render. Tanpa ini,
@@ -177,31 +183,6 @@ export function ArticlePage() {
 		};
 	}, [article, isArticleLoading, openLightbox]);
 
-	const getLatestArticles = (
-		currentArticle: Article,
-		allArticles: Article[],
-	) => {
-		return allArticles
-			.filter((a) => a.slug !== currentArticle.slug)
-			.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-			.slice(0, 3);
-	};
-
-	const getAdjacentArticles = (
-		currentArticle: Article,
-		allArticles: Article[],
-	) => {
-		const currentIndex = allArticles.findIndex(
-			(a) => a.slug === currentArticle.slug,
-		);
-		return {
-			previous: currentIndex > 0 ? allArticles[currentIndex - 1] : undefined,
-			next:
-				currentIndex < allArticles.length - 1
-					? allArticles[currentIndex + 1]
-					: undefined,
-		};
-	};
 	const renderContent = () => {
 		if (isArticleLoading) {
 			return <ArticlePageSkeleton />;
@@ -223,9 +204,6 @@ export function ArticlePage() {
 				</div>
 			);
 		}
-
-		const adjacentArticles = getAdjacentArticles(article, allArticles);
-		const latestArticles = getLatestArticles(article, allArticles);
 
 		return (
 			<div>

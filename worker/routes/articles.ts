@@ -11,7 +11,14 @@ import {
 	isValidSlug,
 } from "../core-utils";
 import { isAuthenticated, requireAuthCompat } from "../middleware/auth";
-import type { Article, ArticleSummary } from "@shared/types";
+import type { Article, ArticleStatus, ArticleSummary } from "@shared/types";
+
+// Only two persisted states exist. Never trust a raw `status` from the request
+// body — an arbitrary value silently hides the article from every public query
+// (which matches only 'published' / NULL). Coerce to a known state.
+function normalizeStatus(input: unknown): ArticleStatus {
+	return input === "draft" ? "draft" : "published";
+}
 
 // Explicit column list for list/card views — omits the heavy `content` HTML
 // body that list consumers never render. Keeps D1 reads + payload small.
@@ -159,6 +166,78 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 	});
 
+	// Prev/next adjacency for article navigation + a short "latest" sidebar list.
+	// Replaces the client fetching up to 100 article summaries just to compute
+	// neighbours. Registered BEFORE "/articles/:slug" so Hono matches the more
+	// specific path first.
+	app.get("/articles/:slug/adjacent", async (c) => {
+		const slug = c.req.param("slug");
+
+		if (!isValidSlug(slug)) {
+			return bad(c, "Invalid slug format");
+		}
+
+		try {
+			// Source article's date drives the adjacency window.
+			const source = await c.env.DB.prepare(
+				"SELECT date FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
+			)
+				.bind(slug)
+				.first<{ date: string }>();
+
+			if (!source) {
+				return notFound(c, "Article not found");
+			}
+
+			const listColumns = "slug, title, date, imageUrl, category";
+			const publishedClause =
+				"(status = 'published' OR status IS NULL)";
+
+			const [previous, next, latestRows] = await Promise.all([
+				// "previous" = the article just before this one in date-DESC order
+				// (older or equal date; ties broken by slug for determinism).
+				c.env.DB.prepare(
+					`SELECT ${listColumns} FROM articles
+					 WHERE ${publishedClause} AND slug != ?
+					   AND (date < ? OR (date = ? AND slug > ?))
+					 ORDER BY date DESC, slug ASC LIMIT 1`,
+				)
+					.bind(slug, source.date, source.date, slug)
+					.first<ArticleSummary>(),
+				// "next" = the article just after this one (newer date).
+				c.env.DB.prepare(
+					`SELECT ${listColumns} FROM articles
+					 WHERE ${publishedClause} AND slug != ?
+					   AND (date > ? OR (date = ? AND slug < ?))
+					 ORDER BY date ASC, slug DESC LIMIT 1`,
+				)
+					.bind(slug, source.date, source.date, slug)
+					.first<ArticleSummary>(),
+				// Latest few for the sidebar, excluding the current article.
+				c.env.DB.prepare(
+					`SELECT ${listColumns} FROM articles
+					 WHERE ${publishedClause} AND slug != ?
+					 ORDER BY date DESC LIMIT 3`,
+				)
+					.bind(slug)
+					.all<ArticleSummary>(),
+			]);
+
+			const response = ok(c, {
+				previous: previous ?? null,
+				next: next ?? null,
+				latest: latestRows.results ?? [],
+			});
+			response.headers.set(
+				"Cache-Control",
+				`public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`,
+			);
+			return response;
+		} catch (error) {
+			return internalError(c, "Failed to fetch adjacent articles", error);
+		}
+	});
+
 	app.get("/articles/:slug", async (c) => {
 		const slug = c.req.param("slug");
 
@@ -242,7 +321,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 
 			articleData.id = articleData.slug;
-			const status = articleData.status || "published";
+			const status = normalizeStatus(articleData.status);
 			await c.env.DB.prepare(
 				`INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content, status, category)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -326,7 +405,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 			if (articleData.status !== undefined) {
 				updateFields.push("status = ?");
-				bindValues.push(articleData.status);
+				bindValues.push(normalizeStatus(articleData.status));
 			}
 			if (articleData.category !== undefined) {
 				updateFields.push("category = ?");
@@ -390,7 +469,7 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 				.run();
 
 			const changes = result.meta?.changes ?? 0;
-			if (!changes || changes === 0) {
+			if (changes === 0) {
 				return notFound(c, "Article not found");
 			}
 			return ok(c, { slug, deleted: true });

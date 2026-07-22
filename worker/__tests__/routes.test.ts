@@ -470,4 +470,89 @@ describe("worker routes regressions", () => {
 		);
 		expect(response.status).toBe(404);
 	});
+
+	it("returns prev/next adjacency and latest, excluding drafts", async () => {
+		const make = (slug: string, date: string, status = "published") => ({
+			id: slug,
+			slug,
+			title: slug,
+			author: "A",
+			date,
+			imageUrl: "/x.webp",
+			excerpt: "e",
+			content: "c",
+			status: status as "draft" | "published",
+			category: "Umum",
+		});
+		const env = {
+			DB: new FakeDb([
+				make("oldest", "2026-01-01"),
+				make("current", "2026-02-01"),
+				make("newest", "2026-03-01"),
+				make("draft-new", "2026-04-01", "draft"),
+			]),
+		};
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/articles/current/adjacent",
+			undefined,
+			env,
+		);
+
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			data: {
+				previous: { slug: string } | null;
+				next: { slug: string } | null;
+				latest: { slug: string }[];
+			};
+		};
+		expect(body.data.previous?.slug).toBe("oldest");
+		expect(body.data.next?.slug).toBe("newest");
+		// Latest excludes current + drafts, newest first.
+		expect(body.data.latest.map((a) => a.slug)).toEqual(["newest", "oldest"]);
+	});
+
+	it("returns null neighbours for the only article", async () => {
+		const env = {
+			DB: new FakeDb([
+				{
+					id: "solo",
+					slug: "solo",
+					title: "Solo",
+					author: "A",
+					date: "2026-02-01",
+					imageUrl: "/x.webp",
+					excerpt: "e",
+					content: "c",
+					status: "published",
+					category: null,
+				},
+			]),
+		};
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/articles/solo/adjacent",
+			undefined,
+			env,
+		);
+		const body = (await response.json()) as {
+			data: { previous: unknown; next: unknown; latest: unknown[] };
+		};
+		expect(response.status).toBe(200);
+		expect(body.data.previous).toBeNull();
+		expect(body.data.next).toBeNull();
+		expect(body.data.latest).toEqual([]);
+	});
+
+	it("returns 404 for adjacent when source slug missing", async () => {
+		const env = { DB: new FakeDb([]) };
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/articles/ghost/adjacent",
+			undefined,
+			env,
+		);
+		expect(response.status).toBe(404);
+	});
 });

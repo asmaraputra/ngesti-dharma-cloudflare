@@ -8,6 +8,7 @@ export const queryKeys = {
 			category?: string;
 		}) => ["articles", "list", params] as const,
 		detail: (slug: string) => ["articles", slug] as const,
+		adjacent: (slug: string) => ["articles", slug, "adjacent"] as const,
 		related: (slug: string, limit?: number) =>
 			["articles", slug, "related", limit ?? 4] as const,
 	},

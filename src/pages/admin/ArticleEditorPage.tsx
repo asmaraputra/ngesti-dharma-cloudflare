@@ -59,6 +59,14 @@ export function ArticleEditorPage() {
   // Article status state
   const [articleStatus, setArticleStatus] = useState<ArticleStatus>('draft');
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  // Holds the form values while we confirm an irreversible slug change with the
+  // admin. When the title no longer matches the existing slug, publishing
+  // under a new slug breaks the old public URL — so we ask first.
+  const [slugChangeRequest, setSlugChangeRequest] = useState<{
+    oldSlug: string;
+    newSlug: string;
+    values: z.infer<typeof articleSchema>;
+  } | null>(null);
   
   const queryClient = useQueryClient();
   const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
@@ -245,22 +253,31 @@ export function ArticleEditorPage() {
       };
       
       if (isEditMode) {
-        await api(`/api/v1/articles/${slug}`, {
+        const saved = await api<Article>(`/api/v1/articles/${slug}`, {
           method: 'PUT',
           body: JSON.stringify(draftData),
+        });
+        setArticleStatus('draft');
+        toast.success('Draft berhasil disimpan!');
+        // Reset to the server-returned record so the form's dirty flag clears
+        // against the true persisted state (covers AI-generated excerpt, etc).
+        form.reset({
+          title: saved.title,
+          category: saved.category || '',
+          author: saved.author,
+          date: saved.date,
+          imageUrl: saved.imageUrl,
+          excerpt: saved.excerpt,
+          content: saved.content,
         });
       } else {
         await api('/api/v1/articles', {
           method: 'POST',
           body: JSON.stringify(draftData),
         });
-      }
-      
-      setArticleStatus('draft');
-      toast.success('Draft berhasil disimpan!');
-      form.reset(values);
-
-      if (!isEditMode) {
+        setArticleStatus('draft');
+        toast.success('Draft berhasil disimpan!');
+        form.reset(values);
         navigate(`/admin/edit-article/${generatedSlug}`);
       }
     } catch (error) {
@@ -271,19 +288,55 @@ export function ArticleEditorPage() {
     }
   };
 
+  // Publish while keeping the existing slug (safe default — no URL breakage).
+  const publishKeepingSlug = async (values: z.infer<typeof articleSchema>) => {
+    await api(`/api/v1/articles/${slug}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...values, slug, status: 'published' as ArticleStatus }),
+    });
+    toast.success('Artikel berhasil dipublikasikan!');
+    form.reset(values);
+    navigate('/admin/dashboard');
+  };
+
+  // Publish under the NEW slug: create the renamed article, then remove the old
+  // one. The old public URL stops working — admin has confirmed this.
+  const publishWithNewSlug = async (
+    oldSlug: string,
+    newSlug: string,
+    values: z.infer<typeof articleSchema>,
+  ) => {
+    await api('/api/v1/articles', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...values,
+        id: newSlug,
+        slug: newSlug,
+        status: 'published' as ArticleStatus,
+      }),
+    });
+    await api(`/api/v1/articles/${oldSlug}`, { method: 'DELETE' });
+    toast.success('Artikel dipublikasikan dengan URL baru.');
+    form.reset(values);
+    navigate('/admin/dashboard');
+  };
+
   const onSubmit = async (values: z.infer<typeof articleSchema>) => {
+    const generatedSlug = generateSlug(values.title);
+
+    // In edit mode, if the title now maps to a different slug, renaming would
+    // break the existing public URL. Ask before doing anything irreversible.
+    if (isEditMode && generatedSlug !== slug) {
+      setSlugChangeRequest({ oldSlug: slug!, newSlug: generatedSlug, values });
+      return;
+    }
+
     try {
-      const generatedSlug = generateSlug(values.title);
-      
       if (isEditMode) {
-        await api(`/api/v1/articles/${slug}`, {
-          method: 'PUT',
-          body: JSON.stringify({ ...values, slug: slug, status: 'published' as ArticleStatus }),
-        });
-        toast.success('Artikel berhasil dipublikasikan!');
+        await publishKeepingSlug(values);
       } else {
-        const articleData: Article = { 
-          ...values, 
+        const articleData: Article = {
+          ...values,
           id: generatedSlug,
           slug: generatedSlug,
           status: 'published',
@@ -293,9 +346,9 @@ export function ArticleEditorPage() {
           body: JSON.stringify(articleData),
         });
         toast.success('Artikel berhasil dipublikasikan!');
+        form.reset(values);
+        navigate('/admin/dashboard');
       }
-      form.reset(values);
-      navigate('/admin/dashboard');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An error occurred.';
       toast.error(errorMessage);
@@ -585,6 +638,58 @@ export function ArticleEditorPage() {
               <AlertDialogCancel>Batal</AlertDialogCancel>
               <AlertDialogAction onClick={confirmDeleteCategory} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
                 Hapus
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
+      {/* Confirm an irreversible slug (URL) change before publishing */}
+      {slugChangeRequest && (
+        <AlertDialog open>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Judul berubah — ganti URL artikel?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Judul baru menghasilkan URL berbeda:{" "}
+                <span className="block mt-2 font-mono text-xs break-all">
+                  /blog/{slugChangeRequest.newSlug}
+                </span>{" "}
+                URL lama <span className="font-mono text-xs break-all">/blog/{slugChangeRequest.oldSlug}</span>{" "}
+                akan berhenti berfungsi (berdampak pada tautan & SEO). Anda bisa
+                mempertahankan URL lama, atau menggantinya.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setSlugChangeRequest(null)}>
+                Batal
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={async () => {
+                  const req = slugChangeRequest;
+                  setSlugChangeRequest(null);
+                  try {
+                    await publishKeepingSlug(req.values);
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : 'Gagal mempublikasikan');
+                  }
+                }}
+              >
+                Pertahankan URL lama
+              </AlertDialogAction>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={async () => {
+                  const req = slugChangeRequest;
+                  setSlugChangeRequest(null);
+                  try {
+                    await publishWithNewSlug(req.oldSlug, req.newSlug, req.values);
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : 'Gagal mengganti URL');
+                  }
+                }}
+              >
+                Ganti URL
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

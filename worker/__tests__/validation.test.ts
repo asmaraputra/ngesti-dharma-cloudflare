@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
 	sanitizeString,
+	sanitizeHtml,
 	isValidUrl,
 	isValidSlug,
 	isValidImageExtension,
@@ -36,6 +37,47 @@ describe("sanitizeString", () => {
 		expect(sanitizeString(null as any)).toBe("");
 		expect(sanitizeString(undefined as any)).toBe("");
 		expect(sanitizeString(123 as any)).toBe("");
+	});
+});
+
+describe("sanitizeHtml", () => {
+	it("removes script/style/iframe blocks", () => {
+		expect(sanitizeHtml('<p>ok</p><script>alert(1)</script>')).toBe("<p>ok</p>");
+		expect(sanitizeHtml('<style>body{x:1}</style><p>ok</p>')).toBe("<p>ok</p>");
+		expect(sanitizeHtml('<iframe src="//evil"></iframe><p>ok</p>')).toBe("<p>ok</p>");
+	});
+
+	it("strips quoted inline event handlers", () => {
+		expect(sanitizeHtml('<img src="x" onerror="alert(1)">')).not.toMatch(/onerror/i);
+		expect(sanitizeHtml("<a href='#' onclick='x()'>y</a>")).not.toMatch(/onclick/i);
+	});
+
+	it("strips UNQUOTED inline event handlers (previous bypass)", () => {
+		const out = sanitizeHtml("<img src=x onerror=alert(1)>");
+		expect(out).not.toMatch(/onerror/i);
+	});
+
+	it("collapses nested javascript: URLs to a fixed point (previous bypass)", () => {
+		const out = sanitizeHtml('<a href="javajavascript:alert(1)">x</a>');
+		expect(out.toLowerCase()).not.toContain("javascript:");
+	});
+
+	it("removes whitespace-obfuscated javascript: schemes", () => {
+		// Tab/newline inside the scheme is ignored by browsers → still executable.
+		const out = sanitizeHtml('<a href="java\tscript:alert(1)">x</a>');
+		expect(out.toLowerCase()).not.toContain("script:");
+		const out2 = sanitizeHtml('<a href="j a v a s c r i p t:alert(1)">x</a>');
+		expect(out2.toLowerCase()).not.toContain("script:");
+	});
+
+	it("keeps benign markup intact", () => {
+		const html = '<h2>Judul</h2><p>Isi <strong>tebal</strong> <a href="https://ok.com">tautan</a></p>';
+		expect(sanitizeHtml(html)).toBe(html);
+	});
+
+	it("handles non-string input", () => {
+		expect(sanitizeHtml(null as any)).toBe("");
+		expect(sanitizeHtml(undefined as any)).toBe("");
 	});
 });
 

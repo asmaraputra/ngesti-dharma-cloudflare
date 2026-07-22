@@ -2,15 +2,15 @@ import { memo } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Article } from "@shared/types";
+import type { ArticleSummary } from "@shared/types";
 
 interface ArticleSidebarProps {
-	latestArticles: Article[];
+	latestArticles: ArticleSummary[];
 }
 
 interface RankedListProps {
 	title: string;
-	articles: Article[];
+	articles: ArticleSummary[];
 }
 
 function RankedList({ title, articles }: RankedListProps) {

@@ -80,6 +80,15 @@ export interface ArticleListResponse {
   pagination: PaginationInfo;
 }
 
+// Prev/next neighbours + latest sidebar items for the article detail page.
+// Served by GET /articles/:slug/adjacent so the client avoids fetching the
+// full article list to compute adjacency.
+export interface AdjacentArticlesResponse {
+  previous: ArticleSummary | null;
+  next: ArticleSummary | null;
+  latest: ArticleSummary[];
+}
+
 export interface BookListResponse {
   items: DigitalBook[];
   pagination: PaginationInfo;

@@ -134,6 +134,25 @@ export class FakeDb {
 							return { results: mapped as T[] };
 						}
 
+						// Adjacent: latest 3 — SELECT ... WHERE published AND slug != ?
+						// ORDER BY date DESC LIMIT 3 (no date-comparison predicate).
+						if (
+							sql.includes("FROM articles") &&
+							sql.includes("slug != ?") &&
+							sql.includes("ORDER BY date DESC LIMIT 3")
+						) {
+							const excludeSlug = String(params[0]);
+							const published = this.articles.filter(
+								(article) =>
+									article.slug !== excludeSlug &&
+									(article.status === "published" || article.status == null),
+							);
+							const sorted = [...published].sort((a, b) =>
+								b.date.localeCompare(a.date),
+							);
+							return { results: sorted.slice(0, 3) as T[] };
+						}
+
 						if (sql.includes("SELECT * FROM books WHERE slug = ?")) {
 							const slug = String(params[0]);
 							const results = this.books.filter((book) => book.slug === slug);
@@ -160,6 +179,57 @@ export class FakeDb {
 					},
 
 					first: async <T>() => {
+						// Adjacent: source article date lookup.
+						if (sql.includes("SELECT date FROM articles WHERE slug = ?")) {
+							const slug = String(params[0]);
+							const match = this.articles.find(
+								(article) =>
+									article.slug === slug &&
+									(article.status === "published" || article.status == null),
+							);
+							return (match ? { date: match.date } : null) as T;
+						}
+
+						// Adjacent: previous (date DESC) / next (date ASC) single row.
+						if (
+							sql.includes("FROM articles") &&
+							sql.includes("slug != ?") &&
+							sql.includes("date < ?")
+						) {
+							const [slug, date] = params as [string, string];
+							const candidates = this.articles.filter(
+								(article) =>
+									article.slug !== slug &&
+									(article.status === "published" || article.status == null) &&
+									(article.date < date ||
+										(article.date === date && article.slug > slug)),
+							);
+							const sorted = [...candidates].sort(
+								(a, b) =>
+									b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug),
+							);
+							return (sorted[0] ?? null) as T;
+						}
+						if (
+							sql.includes("FROM articles") &&
+							sql.includes("slug != ?") &&
+							sql.includes("date > ?")
+						) {
+							const [slug, date] = params as [string, string];
+							const candidates = this.articles.filter(
+								(article) =>
+									article.slug !== slug &&
+									(article.status === "published" || article.status == null) &&
+									(article.date > date ||
+										(article.date === date && article.slug < slug)),
+							);
+							const sorted = [...candidates].sort(
+								(a, b) =>
+									a.date.localeCompare(b.date) || b.slug.localeCompare(a.slug),
+							);
+							return (sorted[0] ?? null) as T;
+						}
+
 						const all = await (async () => {
 							if (sql.includes("RETURNING count, reset_at")) {
 								const key = String(params[0]);
