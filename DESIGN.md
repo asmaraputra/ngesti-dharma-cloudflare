@@ -257,6 +257,17 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 - Padma ornament auto-appended when `decorated=true`
 - **Eyebrow restraint (homepage)**: maks ~1 Padma per 3 section — Gallery & Location pakai `decorated={false}`; Pustaka Digital pakai heading kiri custom (tanpa `SectionHeading`)
 
+### G. Home — Artikel & Pustaka (redesign)
+
+**Artikel & Wawasan** (`HomeArticlesSection.tsx`):
+- Layout 2-kolom: featured kiri (gambar besar + badge Featured + judul overlay) + daftar kanan (thumbnail + judul + tanggal + “Baca →”)
+- Eyebrow emas “Artikel & Wawasan”, H2 “Renungan & Wawasan”, CTA underline “Lihat semua artikel”
+- 1 featured + sisa list (limit default 4)
+
+**Pustaka Digital** (`HomeBooksSection.tsx`):
+- Copy kiri (pill label, H2 “Buku & Naskah Suci”, CTA full “Buka Pustaka” + outline “Baca Offline”)
+- Kanan: cascade cover miring (max 4), tiap cover link ke `/buku/:slug`
+
 ---
 
 ## Motion Language

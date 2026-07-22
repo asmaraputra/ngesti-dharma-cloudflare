@@ -495,57 +495,43 @@ Admin
 
 ---
 
-## CodeGraphContext MCP
+## codebase-memory-mcp
 
-ZCode (Claude Code-style CLI/IDE) connects to a local **CodeGraphContext** MCP server to give the AI assistant token-efficient code-graph queries (`find_code`, `analyze_code_relationships`, `find_dead_code`, `find_most_complex_functions`, `execute_cypher_query`, dll).
+Grok (and other agents) connect to a local **codebase-memory-mcp** server for token-efficient code-graph queries (`search_graph`, `query_graph`, `trace_path`, `get_architecture`, `detect_changes`, dll). Replaces the retired CodeGraphContext / ladybugdb stack.
 
 | Item | Value |
 |------|-------|
-| Package | `codegraphcontext` 0.5.x (pip) |
-| Python | 3.10+ (verified on 3.14.6) |
-| Command | `cgc mcp start` (stdio JSON-RPC) |
-| ZCode config | `~/.zcode/v2/config.json` → `mcp.codegraphcontext` (user scope) |
-| Database backend | `ladybugdb` (default — embedded, per `AGENTS.md` "Keep index fresh") |
-| CGC config | `~/.codegraphcontext/.env` (auto-loaded by `cgc`) |
-| DB path | `C:\Users\laptop-koperasi\.codegraphcontext\global\db\ladybugdb` |
+| Binary | `~/.local/bin/codebase-memory-mcp` (v0.9+, pure C static binary) |
+| Upstream | https://github.com/DeusData/codebase-memory-mcp |
+| Command | `codebase-memory-mcp` (stdio JSON-RPC, no args) |
+| Grok config | `~/.grok/config.toml` → `[mcp_servers.codebase-memory-mcp]` |
+| Graph cache | `~/.cache/codebase-memory-mcp/` |
 
-### ZCode MCP entry
+### Grok MCP entry
 
-```json
-{
-  "mcp": {
-    "codegraphcontext": {
-      "type": "local",
-      "command": ["cgc", "mcp", "start"],
-      "enabled": true
-    }
-  }
-}
+```toml
+[mcp_servers.codebase-memory-mcp]
+command = "/home/asmaraputra/.local/bin/codebase-memory-mcp"
+enabled = true
+startup_timeout_sec = 60
 ```
 
-No `environment` block needed — CGC reads `~/.codegraphcontext/.env` on its own.
-
-### Setup commands (one-time)
+### Setup (one-time)
 
 ```bash
-pip install codegraphcontext ladybug   # CGC + LadybugDB backend
-cgc doctor                             # verify tree-sitter, parsers, DB
-cgc index .                            # index this repo
+curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash -s -- --skip-config
+# then add the Grok block above (or run without --skip-config for auto agent wiring)
+codebase-memory-mcp update   # later upgrades
 ```
 
-### Known gotchas
+Index: say "Index this project" or call `index_repository`. Optional auto-index: `codebase-memory-mcp config set auto_index true`.
 
-- **`ladybugdb` lock Error 33**: stale `cgc.exe` / `python.exe` still holding the DB file. Fix: `Get-Process cgc,python | Stop-Process -Force`, then retry `cgc mcp start`. Mirrors the `AGENTS.md` warning about CGC indexing.
-- **Restart ZCode after editing `~/.zcode/v2/config.json`** — MCP servers are spawned at session start, not hot-reloaded.
-- **First `cgc mcp start` is slow** (~10–30 s) because it opens the LadybugDB and loads the code graph; subsequent calls are fast.
-- **Stdout must stay clean**: the server writes `"MCP Server is running..."` to stdout *before* the JSON-RPC loop, which some strict MCP clients reject. ZCode handles this fine.
+### When to use vs. plain Grep/Explore
 
-### When to use CGC vs. plain Grep/Explore
-
-- **Use CGC** when: tracing call graphs, finding dead code, scoping refactor impact, navigating unfamiliar modules (`find_callers` / `find_callees`).
+- **Use graph MCP** when: tracing call paths, architecture overview, refactor impact (`detect_changes`), navigating unfamiliar modules.
 - **Use Grep/Explore** when: the file is small enough to read whole, the symbol is grep-friendly and localized, or the graph isn't indexed yet.
 
-Reference tool list: `mcps/CodeGraphContext/tools/*.json` (read-only docs of available tools — not a runtime config).
+Agent workflow detail → `AGENTS.md` § codebase-memory-mcp.
 
 ---
 

@@ -315,52 +315,91 @@ clientErrorRoutes(app);
 //   2. SPA CSP below with the external origins required by Disqus, TinyMCE,
 //      reCAPTCHA, Google Fonts, and Cloudflare Web Analytics.
 //
-// Inline-script hashes:
+// Inline-script hashes (production):
 //   - The error-reporter beacon in index.html is hashed.
 //   - The font-stylesheet `onload="this.media='all'"` event handler is
 //     hashed and 'unsafe-hashes' lets script-src-attr accept it.
+//
+// Local dev (localhost / 127.0.0.1):
+//   Vite injects a React Refresh preamble as an inline <script type="module">.
+//   That body is not hash-pinned (it can change with @vitejs/plugin-react).
+//   Without 'unsafe-inline', the browser blocks the preamble and every
+//   transformed module throws: "@vitejs/plugin-react can't detect preamble".
 // ---------------------------------------------------------------------------
-const SPA_CSP = [
-	"default-src 'self'",
-	// Inline error-reporter hash + reCAPTCHA + Disqus + TinyMCE + Web Analytics
-	"script-src 'self' " +
-		"'sha256-DojiQEISqEBxasUwIjLIU16zfkYk4kDOHixuQPyYQ+c=' " +
-		"https://www.google.com https://www.gstatic.com " +
-		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
-		"https://cdn.tiny.cloud https://*.tiny.cloud " +
-		"https://static.cloudflareinsights.com",
-	// React/Radix use inline style attributes.
-	"style-src 'self' 'unsafe-inline' " +
-		"https://fonts.googleapis.com https://*.disquscdn.com",
-	// Same hash needs to live in script-src-attr too for the inline onload handler
-	"script-src-attr 'unsafe-hashes' " +
-		"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
-	"font-src 'self' https://fonts.gstatic.com",
-	"img-src 'self' data: blob: https: https://ngesti-dharma.com https://img.ngesti-dharma.com",
-	"worker-src 'self' blob:",
-	// Disqus + reCAPTCHA need to call out; uploadthing kept for legacy uploads
-	"connect-src 'self' blob: " +
-		"https://images.unsplash.com " +
-		"https://uploadthing.com https://*.uploadthing.com " +
-		"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
-		"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
-		"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
-		"https://www.google.com https://cloudflareinsights.com",
-	// Disqus comments + reCAPTCHA challenge are iframes
-	"frame-src 'self' https://disqus.com https://*.disqus.com " +
-		"https://www.google.com https://recaptcha.google.com",
-	"frame-ancestors 'none'",
-	"base-uri 'self'",
-	"form-action 'self'",
-	"object-src 'none'",
-].join("; ");
+const SPA_SCRIPT_SRC_EXTERNAL =
+	"https://www.google.com https://www.gstatic.com " +
+	"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+	"https://cdn.tiny.cloud https://*.tiny.cloud " +
+	"https://static.cloudflareinsights.com";
 
-function applyHtmlSecurityHeaders(response: Response): Response {
+/** Error-reporter beacon in index.html — recompute if that inline script changes. */
+const SPA_ERROR_REPORTER_HASH =
+	"'sha256-DojiQEISqEBxasUwIjLIU16zfkYk4kDOHixuQPyYQ+c='";
+
+function buildSpaCsp(isLocalDev: boolean): string {
+	// Production: hash-only for our known inline script.
+	// Local dev: allow Vite HMR / React Refresh preamble (+ eval for tooling).
+	const scriptSrc = isLocalDev
+		? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${SPA_SCRIPT_SRC_EXTERNAL}`
+		: `script-src 'self' ${SPA_ERROR_REPORTER_HASH} ${SPA_SCRIPT_SRC_EXTERNAL}`;
+
+	const connectSrc = isLocalDev
+		? "connect-src 'self' blob: ws: wss: http://localhost:* http://127.0.0.1:* " +
+			"https://images.unsplash.com " +
+			"https://uploadthing.com https://*.uploadthing.com " +
+			"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
+			"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
+			"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+			"https://www.google.com https://cloudflareinsights.com"
+		: "connect-src 'self' blob: " +
+			"https://images.unsplash.com " +
+			"https://uploadthing.com https://*.uploadthing.com " +
+			"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
+			"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
+			"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+			"https://www.google.com https://cloudflareinsights.com";
+
+	return [
+		"default-src 'self'",
+		scriptSrc,
+		// React/Radix use inline style attributes.
+		"style-src 'self' 'unsafe-inline' " +
+			"https://fonts.googleapis.com https://*.disquscdn.com",
+		// Same hash needs to live in script-src-attr too for the inline onload handler
+		"script-src-attr 'unsafe-hashes' " +
+			"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
+		"font-src 'self' https://fonts.gstatic.com",
+		"img-src 'self' data: blob: https: https://ngesti-dharma.com https://img.ngesti-dharma.com",
+		"worker-src 'self' blob:",
+		connectSrc,
+		// Disqus comments + reCAPTCHA challenge are iframes
+		"frame-src 'self' https://disqus.com https://*.disqus.com " +
+			"https://www.google.com https://recaptcha.google.com",
+		"frame-ancestors 'none'",
+		"base-uri 'self'",
+		"form-action 'self'",
+		"object-src 'none'",
+	].join("; ");
+}
+
+function isLocalDevHostname(hostname: string): boolean {
+	return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+function applyHtmlSecurityHeaders(
+	response: Response,
+	requestUrl?: string,
+): Response {
 	// Only mutate HTML responses; static assets keep their existing headers.
 	const contentType = response.headers.get("Content-Type") || "";
 	if (!contentType.includes("text/html")) {
 		return response;
 	}
+
+	const hostname = requestUrl
+		? new URL(requestUrl).hostname
+		: "localhost";
+	const isLocalDev = isLocalDevHostname(hostname);
 
 	// Clone headers because Cloudflare ASSETS responses can be immutable.
 	const headers = new Headers(response.headers);
@@ -372,7 +411,7 @@ function applyHtmlSecurityHeaders(response: Response): Response {
 		"Strict-Transport-Security",
 		"max-age=31536000; includeSubDomains; preload",
 	);
-	headers.set("Content-Security-Policy", SPA_CSP);
+	headers.set("Content-Security-Policy", buildSpaCsp(isLocalDev));
 
 	return new Response(response.body, {
 		status: response.status,
@@ -424,12 +463,12 @@ app.all("*", async (c) => {
 		// Asset 404 for missing files (e.g. /missing.png) stays 404 without SEO rewrite.
 		const hasExtension = /\.[a-z0-9]+$/i.test(pathname);
 		if (hasExtension && response.status === 404) {
-			return applyHtmlSecurityHeaders(response);
+			return applyHtmlSecurityHeaders(response, c.req.url);
 		}
 
 		if (meta) {
 			const injected = injectSeoMeta(response, meta);
-			const secured = applyHtmlSecurityHeaders(injected);
+			const secured = applyHtmlSecurityHeaders(injected, c.req.url);
 			secured.headers.set("Cache-Control", meta.cacheControl);
 			if (spaStatus === 404 && secured.status !== 404) {
 				return new Response(secured.body, {
@@ -442,7 +481,7 @@ app.all("*", async (c) => {
 		}
 
 		if (spaStatus === 404 && response.status !== 404) {
-			const secured = applyHtmlSecurityHeaders(response);
+			const secured = applyHtmlSecurityHeaders(response, c.req.url);
 			return new Response(secured.body, {
 				status: 404,
 				statusText: "Not Found",
@@ -451,7 +490,7 @@ app.all("*", async (c) => {
 		}
 	}
 
-	return applyHtmlSecurityHeaders(response);
+	return applyHtmlSecurityHeaders(response, c.req.url);
 });
 
 export default app;

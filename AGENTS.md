@@ -131,31 +131,34 @@ git checkout -b feature/<slug>   # or fix/<slug>
 
 **Book reader agent work:** read `ARCHITECTURE.md` § Book Reader first; operational traps live in [Known Gotchas](#known-gotchas) below (react-pageflip, FlipbookZoomView, Offline & PWA).
 
-## CodeGraphContext MCP (token-efficient analysis)
+## codebase-memory-mcp (token-efficient analysis)
 
-This repo is indexed in **CodeGraphContext** (`ladybugdb`). The graph is **not** auto-loaded — call MCP tools **before** reading large files or launching broad explore subagents.
+Knowledge graph MCP (`codebase-memory-mcp` v0.9+, binary at `~/.local/bin/codebase-memory-mcp`). Prefer its tools **before** reading large files or launching broad explore subagents.
 
-**Prefer CGC when:**
-- Tracing callers/callees or module dependencies
+**Prefer when:**
+- Tracing callers/callees, paths, or module architecture
 - Finding where a symbol is defined or used
-- Scoping impact before a refactor or bugfix
-- Locating high-complexity hotspots (`CleanFlipbookReader`, reader routes, etc.)
+- Scoping impact before a refactor or bugfix (`detect_changes`)
+- Architecture overview in one call (`get_architecture`)
 
-**Primary tools** (server: `CodeGraphContext`):
+**Primary tools** (server: `codebase-memory-mcp`):
 
 | Tool | Use for |
 |------|---------|
-| `analyze_code_relationships` | `find_callers`, `find_callees`, `find_importers`, `call_chain` |
-| `find_code` | Symbol / string search with ranked hits |
-| `find_most_complex_functions` | Prioritize review targets |
-| `find_dead_code` | Unused symbols after refactors |
+| `index_repository` | First-time / full reindex of the project |
+| `search_graph` / `search_code` | Symbol or code search over the graph |
+| `query_graph` | Cypher-like structural queries |
+| `trace_path` | Call / dependency paths between symbols |
+| `get_architecture` | Languages, entry points, routes, hotspots |
+| `detect_changes` | Map uncommitted diffs to affected symbols |
+| `get_code_snippet` | Jump to implementation without full-file read |
 
 **Token-saving workflow:**
-1. CGC query first → get file path + function name.
+1. Graph query first → get file path + symbol.
 2. `Read` only the matched file/line range — not whole directories.
-3. Full-file read only when editing or CGC result is ambiguous.
+3. Full-file read only when editing or graph result is ambiguous.
 
-**Keep index fresh:** after major refactors or new modules, run `cgc index` (retry if `ladybugdb` lock Error 33 — close other CGC processes first). Tool descriptors live in `mcps/CodeGraphContext/`.
+**Keep index fresh:** say "Index this project" or call `index_repository`. Optional: `codebase-memory-mcp config set auto_index true`. Graph cache lives under `~/.cache/codebase-memory-mcp/`.
 
 ---
 

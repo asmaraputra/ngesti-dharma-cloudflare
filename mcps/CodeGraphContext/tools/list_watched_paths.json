@@ -1,8 +1,0 @@
-{
-  "name": "list_watched_paths",
-  "description": "List all watched directories.",
-  "inputSchema": {
-    "type": "object",
-    "properties": {}
-  }
-}

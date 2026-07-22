@@ -10,11 +10,15 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Changed
+- **Home Artikel & Wawasan:** layout editorial featured + list (featured kiri, daftar kanan, CTA “Lihat semua artikel”) mengikuti redesign clean.
+- **Home Pustaka Digital:** copy kiri + cascade cover kanan, CTA “Buka Pustaka” / “Baca Offline” — bukan grid 4 kolom.
+- **Agent tooling:** retire CodeGraphContext / ladybugdb; switch code-graph MCP to `codebase-memory-mcp` (Grok `config.toml` + `AGENTS.md` / `ARCHITECTURE.md`).
 - **Home agenda cards:** kartu “Agenda & Upacara Terdekat” memakai layout card padat (tanggal besar + badge + judul) ala branch arena, dengan token brand (`brand-surface` / `brand-saffron` / `brand-accent`) — bukan palet apple/glass global.
 - **Gallery UI/UX:** ubah `/gallery` menjadi editorial archive—desktop menampilkan lima momen acak dengan panel expand-on-hover sebelum koleksi dibuka, koleksi memakai grid persegi reguler yang rapi, dan pagination bernomor memuat 10 foto per halaman tanpa menumpuk seluruh koleksi.
 - **Admin UI/UX:** rombak navigasi admin ke `AdminLayout` bersama — sidebar kiri (desktop) + drawer (mobile) dengan active state, menghapus header "Kembali/Beranda/Keluar" duplikat di 8 halaman. Header halaman distandarkan via `AdminPageHeader` (title + description + actions). Dashboard kini menampilkan stat artikel nyata (total/terbit/draf) menggantikan grid 6 kartu link. Editor artikel mendapat sticky action bar (Simpan Draft/Publikasikan selalu terlihat). Login admin memakai split layout dengan panel identitas pura `bg-brand-deep`. Aksen warna analytics disatukan ke `brand-accent` (hapus cyan/purple/emerald stray).
 
 ### Fixed
+- **Dev React Refresh preamble:** SPA CSP di `localhost`/`127.0.0.1` mengizinkan Vite inline preamble (`'unsafe-inline'` / `'unsafe-eval'` + `ws:`) agar tidak memblokir `@vitejs/plugin-react` HMR. Production tetap hash-pinned.
 - **Security hardening:** isolate private/admin responses from Service Worker and HTTP caches; restrict anonymous R2 serving to public image prefixes; cap request bodies before parsing; validate reCAPTCHA hostname; enforce SPA CSP; centralize DOMPurify with SVG namespace defense; update vulnerable runtime and build dependencies to patched releases.
 - **Article page mobile chrome:** sembunyikan “Artikel Terkait”, “Artikel Terbaru”, dan “Tentang Pura” di <lg; rapatkan jarak header → “Kembali ke Blog”; breadcrumb hanya `Beranda / Blog` (tanpa judul kecil dobel); separator breadcrumb plain text (bukan SVG), `BreadcrumbItem` tidak lagi `inline-flex` (penyebab teks & `/` tidak sejajar). Admin R2 breadcrumb ikut teks `/`.
 - **Article/blog a11y + filter bar:** breadcrumb pakai `text-brand-text-muted` (≥4.5:1) + `min-h-11` tap target; filter kategori di `/blog` sticky fixed di bawah header (tidak lagi hide-on-scroll mengikuti menu utama).
