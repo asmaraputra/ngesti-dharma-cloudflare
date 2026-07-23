@@ -38,6 +38,9 @@ describe("book-utils", () => {
 		expect(buildBookAssetUrl(baseBook, "cover")).toBe(
 			"/api/v1/books/sample-book/cover",
 		);
+		expect(buildBookAssetUrl(baseBook, "cover", "2026-04-25 10:00:00")).toBe(
+			"/api/v1/books/sample-book/cover?v=2026-04-25%2010%3A00%3A00",
+		);
 		expect(buildBookAssetUrl(baseBook, "pdf")).toBe(
 			"/api/v1/books/sample-book/read",
 		);
@@ -47,6 +50,8 @@ describe("book-utils", () => {
 		const pub = toPublicBook(baseBook);
 		expect(pub.slug).toBe("sample-book");
 		expect(pub.pdfUrl).toBe("/api/v1/books/sample-book/read");
-		expect(pub.coverUrl).toBe("/api/v1/books/sample-book/cover");
+		expect(pub.coverUrl).toBe(
+			"/api/v1/books/sample-book/cover?v=2026-04-25%2010%3A00%3A00",
+		);
 	});
 });

@@ -83,7 +83,10 @@ export function useOfflineBook(
 
 	const save = useCallback(
 		async (estimatedSize?: number) => {
-			if (!book) return;
+			// Guard against double-click / double-tab: an in-flight save already
+			// holds abortRef — a second run would orphan the first controller and
+			// let a 40MB download run on with no way to cancel it.
+			if (!book || abortRef.current) return;
 			setError(null);
 			setCaching(true);
 			setProgress({
@@ -170,6 +173,10 @@ export function useOfflineBook(
 			} catch (err) {
 				if ((err as Error).name === "AbortError") {
 					// User cancelled, no error message
+				} else if ((err as Error).name === "QuotaExceededError") {
+					setError(
+						"Memori HP penuh. Hapus beberapa buku tersimpan lalu coba lagi.",
+					);
 				} else {
 					setError((err as Error).message || "Gagal menyimpan buku");
 				}

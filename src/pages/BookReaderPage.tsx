@@ -126,7 +126,10 @@ export function BookReaderPage() {
 	// POST + octet-stream envelope keeps download managers (IDM, etc.) from
 	// sniffing the PDF and hijacking the in-page fetch.
 	useEffect(() => {
-		if (!book?.pdfUrl || pdfData) return;
+		// Wait for the IndexedDB check to settle first — otherwise we'd start a
+		// full PDF POST even when the book is already cached offline (wasted
+		// bandwidth, then aborted mid-download once the cached blob lands).
+		if (!offlineChecked || !book?.pdfUrl || pdfData) return;
 		let cancelled = false;
 		let timedOut = false;
 		const controller = new AbortController();
@@ -160,7 +163,7 @@ export function BookReaderPage() {
 			window.clearTimeout(timeoutId);
 			controller.abort();
 		};
-	}, [book?.pdfUrl, pdfData, slug]);
+	}, [book?.pdfUrl, pdfData, slug, offlineChecked]);
 
 	const isOfflineNoCache = !online && offlineChecked && !pdfData;
 	const activeBook = book ?? currentCachedBook;

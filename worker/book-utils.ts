@@ -38,8 +38,15 @@ export function isBookVisibleToPublic(
 export function buildBookAssetUrl(
 	book: Pick<BookRecord, "slug">,
 	kind: BookAssetKind,
+	version?: string,
 ): string {
-	return `/api/v1/books/${book.slug}/${BOOK_ASSET_PATH[kind]}`;
+	const url = `/api/v1/books/${book.slug}/${BOOK_ASSET_PATH[kind]}`;
+	// Cover is cached `immutable` for 1y at a stable URL — bust it on change
+	// via ?v=updated_at so admins see the new cover immediately after edit.
+	if (kind === "cover" && version) {
+		return `${url}?v=${encodeURIComponent(version)}`;
+	}
+	return url;
 }
 
 export function toPublicBook(book: BookRecord): DigitalBook {
@@ -47,7 +54,7 @@ export function toPublicBook(book: BookRecord): DigitalBook {
 		id: book.id,
 		slug: book.slug,
 		title: book.title,
-		coverUrl: buildBookAssetUrl(book, "cover"),
+		coverUrl: buildBookAssetUrl(book, "cover", book.updated_at),
 		pdfUrl: buildBookAssetUrl(book, "pdf"),
 		status: book.status,
 		pageCount: book.pageCount ?? undefined,
