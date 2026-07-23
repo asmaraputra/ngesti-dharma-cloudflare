@@ -32,8 +32,8 @@ const AdminErrorsPage = lazy(() => import('@/pages/admin/AdminErrorsPage').then(
 const AdminStoragePage = lazy(() => import('@/pages/admin/AdminStoragePage').then(m => ({ default: m.AdminStoragePage })));
 
 import { RootLayout } from '@/components/RootLayout';
-import { ProtectedRoute } from '@/components/ProtectedRoute';
-import { AdminLayout } from '@/components/admin/AdminLayout';
+const ProtectedRoute = lazy(() => import('@/components/ProtectedRoute').then(m => ({ default: m.ProtectedRoute })));
+const AdminLayout = lazy(() => import('@/components/admin/AdminLayout').then(m => ({ default: m.AdminLayout })));
 import { initWebVitals } from '@/lib/web-vitals';
 import { registerPWA } from '@/lib/pwa-register';
 
@@ -90,10 +90,10 @@ const router = createBrowserRouter([
       // Protected admin routes
       {
         path: "/admin",
-        element: <ProtectedRoute />,
+        element: <Suspense fallback={<PageLoader />}><ProtectedRoute /></Suspense>,
         children: [
           {
-            element: <AdminLayout />,
+            element: <Suspense fallback={<PageLoader />}><AdminLayout /></Suspense>,
             children: [
           {
             index: true,
