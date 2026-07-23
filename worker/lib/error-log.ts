@@ -5,6 +5,13 @@ import type { Env } from "../core-utils";
 const MAX_FIELD = 4000;
 const RETENTION_DAYS = 90;
 const MAX_ROWS = 1000;
+// Probabilistic prune: only ~1-in-N calls actually scan/delete. The DELETEs
+// are unbounded full-table scans, and running them on every error report
+// risks breaching the D1 50ms duration limit on the public /client-errors
+// path. Skipping most runs keeps the table near-bounded without a cron.
+// ponytail: coarse rate-limit on pruning; move to a Cron Trigger if the
+// table needs a hard guarantee of timely retention.
+const PRUNE_SAMPLE_RATE = 0.05;
 
 export interface ErrorLogInput {
 	message: string;
@@ -80,6 +87,7 @@ export function scheduleBackgroundTask(
 }
 
 export async function pruneErrorLogs(db: D1Database): Promise<void> {
+	if (Math.random() >= PRUNE_SAMPLE_RATE) return;
 	const cutoff = new Date(
 		Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000,
 	).toISOString();

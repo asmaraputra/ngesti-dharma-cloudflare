@@ -171,9 +171,12 @@ export function BookReaderPage() {
 	const initialPage = useMemo(() => {
 		if (!slug) return 0;
 		const saved = getBookProgress(slug);
-		if (saved && saved.total > 0 && saved.page > 0) return saved.page;
-		return 0;
-	}, [slug]);
+		if (!saved || saved.total <= 0 || saved.page <= 0) return 0;
+		// Clamp to the live pageCount: an admin may have replaced the PDF with
+		// fewer pages, leaving saved.page past the last page → turnToPage no-op.
+		const maxPage = (activeBook?.pageCount ?? saved.total) - 1;
+		return Math.min(saved.page, maxPage);
+	}, [slug, activeBook?.pageCount]);
 
 	const handlePageChange = useCallback(
 		(page: number, total: number) => {
