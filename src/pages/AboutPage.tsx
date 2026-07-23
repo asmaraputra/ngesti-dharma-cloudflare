@@ -116,9 +116,9 @@ export function AboutPage() {
 					</div>
 					<div className="mt-14 grid gap-8 sm:grid-cols-3">
 						{[
-							{ img: "/design/about-sections/nilai-bhakti.jpg", title: "Bhakti", body: "Devosi yang tulus kepada Ida Sang Hyang Widhi Wasa.", offset: "" },
-							{ img: "/design/about-sections/nilai-sewa.jpg", title: "Sewa", body: "Pelayanan kepada sesama dan lingkungan.", offset: "sm:mt-16" },
-							{ img: "/design/about-sections/nilai-satya.jpg", title: "Satya", body: "Kebenaran dalam pikiran, perkataan, dan perbuatan.", offset: "sm:mt-32" },
+							{ img: `${R2_BASE_URL}/body/about/nilai-bhakti.webp`, title: "Bhakti", body: "Devosi yang tulus kepada Ida Sang Hyang Widhi Wasa.", offset: "" },
+							{ img: `${R2_BASE_URL}/body/about/nilai-sewa.webp`, title: "Sewa", body: "Pelayanan kepada sesama dan lingkungan.", offset: "sm:mt-16" },
+							{ img: `${R2_BASE_URL}/body/about/nilai-satya.webp`, title: "Satya", body: "Kebenaran dalam pikiran, perkataan, dan perbuatan.", offset: "sm:mt-32" },
 						].map(({ img, title, body, offset }) => (
 							<figure key={title} className={offset}>
 								<div className="aspect-[5/4] overflow-hidden [clip-path:polygon(6%_0,100%_0,94%_100%,0_100%)]">
