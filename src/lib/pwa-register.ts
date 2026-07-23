@@ -1,8 +1,8 @@
 // Service worker registration helper.
 // Uses the auto-generated `virtual:pwa-register` module from vite-plugin-pwa.
-// We do not surface an update toast for now to keep UX simple — autoUpdate
-// will refresh on next navigation. Wire `onNeedRefresh` if a manual prompt
-// is desired later.
+// Prompt mode (registerType: "prompt" in vite.config.ts): the new SW installs
+// but stays "waiting" and does NOT auto-reload. It activates on the next natural
+// navigation. Wire a real update toast into `onNeedRefresh` if desired later.
 
 export async function registerPWA(): Promise<void> {
   if (typeof window === 'undefined') return;
@@ -13,6 +13,10 @@ export async function registerPWA(): Promise<void> {
     const { registerSW } = await import('virtual:pwa-register');
     registerSW({
       immediate: true,
+      // ponytail: empty onNeedRefresh switches vite-plugin-pwa out of autoUpdate mode,
+      // preventing the automatic location.reload() that caused mid-session refreshes on mobile.
+      // New SW stays in "waiting" state; activates on next natural page load.
+      onNeedRefresh() {},
       onRegisteredSW(_swUrl, registration) {
         // Periodically check for SW updates while the app is open.
         if (!registration) return;

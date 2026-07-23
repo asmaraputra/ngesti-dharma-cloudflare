@@ -15,7 +15,9 @@ import { getRuntimeCachePolicy } from "./lib/sw-cache-policy";
 
 declare const self: ServiceWorkerGlobalScope;
 
-self.skipWaiting();
+// ponytail: no top-level skipWaiting — new SW waits until next navigation.
+// Immediate activation (old autoUpdate path) caused mid-session reloads on mobile.
+// skipWaiting is still triggered via postMessage("SKIP_WAITING") if needed.
 clientsClaim();
 
 cleanupOutdatedCaches();

@@ -80,7 +80,7 @@ export default ({ mode }: { mode: string }) => {
 				strategies: "injectManifest",
 				srcDir: "src",
 				filename: "sw.ts",
-				registerType: "autoUpdate",
+				registerType: "prompt",
 				injectRegister: false,
 				manifest: false, // Use the static public/manifest.webmanifest
 				injectManifest: {
