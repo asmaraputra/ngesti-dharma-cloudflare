@@ -1,220 +1,135 @@
-import { Target, Eye, Heart, HandHeart, Shield } from "lucide-react";
+import { ArrowDownRight } from "lucide-react";
 import { Container } from "@/components/Container";
-import SectionHeading from "@/components/SectionHeading";
 import { OptimizedImage } from "@/components/OptimizedImage";
+import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { SEO } from "@/components/SEO";
 
 const R2_BASE_URL = "https://img.ngesti-dharma.com";
 
-function Eyebrow({ children }: { children: string }) {
+function RuleLabel({ children }: { children: string }) {
 	return (
-		<div className="flex items-center gap-4 mb-4">
-			<span className="h-px w-12 bg-brand-accent" />
-			<span className="font-sans text-sm font-semibold uppercase tracking-widest text-brand-primary">
-				{children}
-			</span>
+		<div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] text-brand-primary">
+			<span className="h-px w-10 bg-brand-accent" />
+			{children}
 		</div>
 	);
 }
 
 export function AboutPage() {
 	return (
-		<div className="bg-brand-background font-sans">
+		<div className="bg-brand-background font-sans text-brand-text">
 			<SEO
 				title="Tentang Kami"
 				description="Sejarah, visi misi, dan nilai-nilai Pura Ngesti Dharma Sumberjo, Banyuwangi - tempat suci umat Hindu yang menjadi pusat spiritual komunitas sejak 1980."
 				canonical="/about"
 			/>
-			{/* Hero Section */}
-			<section
-				className="relative py-20 md:py-32 overflow-hidden text-center"
-				aria-label="Bagian utama"
-			>
-				<div className="absolute inset-0 z-0">
-					<div
-						className="h-full w-full bg-cover bg-center opacity-100"
-						style={{
-							backgroundImage: `url('${R2_BASE_URL}/body/hero-image1.jpg')`,
-						}}
-					/>
-					<div className="absolute inset-0 bg-gradient-to-b from-brand-background/80 via-brand-background/95 to-brand-background" />
-				</div>
-				<Container className="relative z-10 max-w-4xl mx-auto">
-					<svg
-						viewBox="0 0 20 20"
-						className="mx-auto mb-6 h-7 w-7 text-brand-saffron"
-						fill="currentColor"
-						aria-hidden="true"
-					>
-						<ellipse cx="10" cy="5.5" rx="1.8" ry="3.5" />
-						<ellipse cx="10" cy="14.5" rx="1.8" ry="3.5" />
-						<ellipse cx="5.5" cy="10" rx="3.5" ry="1.8" />
-						<ellipse cx="14.5" cy="10" rx="3.5" ry="1.8" />
-						<ellipse cx="6.7" cy="6.7" rx="1.5" ry="3" transform="rotate(45 6.7 6.7)" />
-						<ellipse cx="13.3" cy="6.7" rx="1.5" ry="3" transform="rotate(-45 13.3 6.7)" />
-						<ellipse cx="6.7" cy="13.3" rx="1.5" ry="3" transform="rotate(-45 6.7 13.3)" />
-						<ellipse cx="13.3" cy="13.3" rx="1.5" ry="3" transform="rotate(45 13.3 13.3)" />
-						<circle cx="10" cy="10" r="2" />
-					</svg>
-					<h1
-						className="font-display font-bold text-brand-primary text-4xl sm:text-5xl md:text-7xl leading-tight mb-6 tracking-tight"
-					>
-						Menjaga Tradisi, Menerangi Nurani.
-					</h1>
-					<p
-						className="text-lg md:text-xl max-w-2xl mx-auto text-brand-text-muted leading-relaxed"
-					>
-						Pura Ngesti Dharma berdiri sebagai suaka kedamaian di tengah dinamika
-						zaman. Kami berkomitmen untuk merawat warisan leluhur dan membina
-						keharmonisan komunitas melalui ajaran Dharma.
-					</p>
-				</Container>
-			</section>
-			{/* History Section — asymmetric layout */}
-			<section className="py-16 md:py-24 bg-brand-surface-muted/40">
-				<Container className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-					<div className="md:col-span-5 order-2 md:order-1">
-						<Eyebrow>Sejarah Singkat</Eyebrow>
-						<h2 className="font-display text-3xl md:text-4xl text-brand-primary mb-6 tracking-tight leading-[1.1]">
-							Akar yang Kokoh dalam Dharma
-						</h2>
-						<div className="space-y-4 text-brand-text-muted leading-relaxed">
-							<p>
-								Pura Ngesti Dharma didirikan pada tahun 1980 oleh para tetua
-								masyarakat dengan visi untuk menciptakan sebuah pusat spiritual
-								yang kokoh bagi komunitas Hindu di wilayah ini. Dibangun di atas
-								tanah anugerah, pura ini merupakan simbol gotong royong dan
-								dedikasi.
-							</p>
-							<p>
-								Nama "Ngesti Dharma" sendiri memiliki arti "Membangun
-								Kebenaran", yang mencerminkan tujuan utama pura: menjadi tempat
-								di mana umat dapat belajar, mempraktikkan, dan melestarikan
-								ajaran Dharma untuk generasi yang akan datang.
-							</p>
-						</div>
-					</div>
-					<div
-						className="md:col-span-7 order-1 md:order-2 relative"
-					>
-						<div className="grid grid-cols-2 gap-4">
-							<div className="h-64 rounded-lg overflow-hidden border border-brand-accent/15">
-								<OptimizedImage
-									src={`${R2_BASE_URL}/body/hero-image3.jpg`}
-									alt="Detail ukiran batu Pura Ngesti Dharma"
-									priority={true}
-									width={600}
-									height={512}
-									className="w-full h-full"
-								/>
-							</div>
-							<div className="h-64 mt-12 rounded-lg overflow-hidden border border-brand-accent/15">
-								<OptimizedImage
-									src={`${R2_BASE_URL}/body/hero-image1.jpg`}
-									alt="Kebersamaan umat di Pura Ngesti Dharma"
-									width={600}
-									height={512}
-									className="w-full h-full"
-								/>
-							</div>
-						</div>
-						<div className="absolute -z-10 -bottom-8 -right-8 w-64 h-64 bg-brand-accent/10 rounded-full blur-3xl opacity-60" />
-					</div>
-				</Container>
-			</section>
-			{/* Vision & Mission Section */}
-			<section className="py-16 md:py-24">
-				<Container>
-					<div className="text-center mb-12">
-						<SectionHeading center>Visi & Misi Kami</SectionHeading>
-						<p className="text-lg text-brand-text-muted max-w-3xl mx-auto">
-							Menjadi mercusuar spiritual yang menyinari jalan Dharma,
-							mempromosikan keharmonisan, dan melayani umat dengan tulus.
-						</p>
-					</div>
-					<div className="mx-auto grid max-w-4xl gap-10 md:grid-cols-2 md:gap-12">
-						<div className="border-l-2 border-brand-saffron pl-5 sm:pl-6">
-							<div className="mb-4 flex items-center gap-3">
-								<Eye className="h-7 w-7 text-brand-accent" aria-hidden="true" />
-								<h3 className="font-display text-3xl text-brand-text">Visi</h3>
-							</div>
-							<p className="leading-relaxed text-brand-text-muted">
-								Terwujudnya komunitas Hindu yang religius, berbudaya, dan
-								harmonis, yang berlandaskan pada ajaran Tri Hita Karana.
-							</p>
-						</div>
-						<div className="border-l-2 border-brand-saffron pl-5 sm:pl-6">
-							<div className="mb-4 flex items-center gap-3">
-								<Target
-									className="h-7 w-7 text-brand-accent"
-									aria-hidden="true"
-								/>
-								<h3 className="font-display text-3xl text-brand-text">Misi</h3>
-							</div>
-							<ul className="list-inside list-disc space-y-2 leading-relaxed text-brand-text-muted">
-								<li>Menyelenggarakan upacara keagamaan secara rutin.</li>
-								<li>Menjadi pusat pendidikan dan pelestarian budaya Hindu.</li>
-								<li>Membangun kerukunan internal dan eksternal umat.</li>
-								<li>Mengembangkan kegiatan sosial yang bermanfaat.</li>
-							</ul>
-						</div>
-					</div>
-				</Container>
-			</section>
-			{/* Values Section */}
-			<section className="py-16 md:py-24 bg-brand-surface-muted/40">
-				<Container>
-					<div className="grid items-start gap-10 lg:grid-cols-5 lg:gap-14">
-						<div className="lg:col-span-2">
-							<Eyebrow>Nilai-Nilai Kami</Eyebrow>
-							<h2 className="font-display text-3xl md:text-4xl text-brand-primary mb-4 tracking-tight leading-[1.1]">
-								Landasan Komunitas
-							</h2>
-							<p className="text-lg text-brand-text-muted leading-relaxed">
-								Tiga landasan yang menuntun setiap kegiatan dan hubungan
-								komunitas di Pura Ngesti Dharma.
-							</p>
-						</div>
 
-						<div className="space-y-6 lg:col-span-3">
-							{[
-								{
-									icon: Heart,
-									title: "Bhakti (Devosi)",
-									body: "Menumbuhkan rasa cinta dan pengabdian yang tulus kepada Ida Sang Hyang Widhi Wasa.",
-								},
-								{
-									icon: HandHeart,
-									title: "Sewa (Pelayanan)",
-									body: "Mengabdi kepada sesama dan lingkungan sebagai wujud implementasi ajaran Dharma.",
-								},
-								{
-									icon: Shield,
-									title: "Satya (Kebenaran)",
-									body: "Menjunjung tinggi kejujuran dan kebenaran dalam pikiran, perkataan, dan perbuatan.",
-								},
-							].map((value) => {
-								const Icon = value.icon;
-								return (
-									<div
-										key={value.title}
-										className="flex gap-5 border-l-4 border-l-brand-saffron py-2 pl-5"
-									>
-										<div className="mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-brand-accent/15">
-											<Icon className="h-5 w-5 text-brand-accent" />
-										</div>
-										<div>
-											<h3 className="font-display text-2xl text-brand-text mb-2">
-												{value.title}
-											</h3>
-											<p className="text-brand-text-muted leading-relaxed">
-												{value.body}
-											</p>
-										</div>
-									</div>
-								);
-							})}
+			<section className="relative min-h-[clamp(42rem,88svh,60rem)] overflow-hidden bg-brand-deep" aria-label="Bagian utama">
+				<img
+					src={`${R2_BASE_URL}/body/hero-image1.jpg`}
+					alt="Pura Ngesti Dharma dalam cahaya pagi"
+					className="absolute inset-0 h-full w-full object-cover opacity-70"
+					fetchPriority="high"
+				/>
+				<div className="absolute inset-0 bg-gradient-to-t from-brand-deep via-brand-deep/25 to-brand-deep/10" />
+				<Container className="relative flex min-h-[clamp(42rem,88svh,60rem)] flex-col justify-between py-8 sm:py-10">
+					<div className="flex items-start justify-between text-sm text-brand-background/80">
+						<span className="font-display text-2xl tracking-tight">Ngesti Dharma</span>
+						<span className="hidden sm:block">ABOUT / 01</span>
+					</div>
+					<div className="max-w-4xl pb-10 sm:pb-14">
+						<RuleLabel>Tentang Pura</RuleLabel>
+						<h1 className="mt-6 max-w-3xl font-display text-5xl leading-[0.94] tracking-[-0.035em] text-brand-background sm:text-7xl lg:text-8xl">
+							Menjaga Tradisi, Menerangi Nurani.
+						</h1>
+						<p className="mt-7 max-w-xl text-base leading-relaxed text-brand-background/80 sm:text-lg">
+							Pura Ngesti Dharma merawat warisan leluhur dan membina keharmonisan komunitas melalui ajaran Dharma.
+						</p>
+						<a href="#sejarah" className="mt-8 inline-flex min-h-touch items-center gap-3 border-b border-brand-accent pb-2 text-sm font-semibold text-brand-background transition-colors hover:text-brand-accent">
+							Jelajahi kisah kami <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+						</a>
+					</div>
+				</Container>
+			</section>
+
+			<section id="sejarah" className="py-20 sm:py-28" aria-labelledby="sejarah-heading">
+				<Container>
+					<div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+						<div className="lg:col-span-4">
+							<div className="sticky top-28">
+								<p className="font-display text-[clamp(7rem,15vw,13rem)] leading-none tracking-[-0.08em] text-brand-primary/15">1980</p>
+								<RuleLabel>Sejarah Singkat</RuleLabel>
+								<h2 id="sejarah-heading" className="mt-5 font-display text-4xl leading-none tracking-tight text-brand-primary sm:text-5xl">Akar yang Kokoh dalam Dharma</h2>
+							</div>
 						</div>
+						<div className="grid gap-8 sm:grid-cols-5 lg:col-span-8">
+							<div className="sm:col-span-3">
+								<div className="aspect-[4/5] overflow-hidden border border-brand-accent/20">
+									<OptimizedImage src={`${R2_BASE_URL}/body/hero-image3.jpg`} alt="Detail ukiran batu Pura Ngesti Dharma" priority width={720} height={900} className="h-full w-full" />
+								</div>
+								<p className="mt-3 text-xs uppercase tracking-widest text-brand-text-muted">Batu, doa, dan tangan yang merawat</p>
+							</div>
+							<div className="flex flex-col justify-end sm:col-span-2">
+								<p className="border-l border-brand-accent pl-5 text-base leading-relaxed text-brand-text-muted">Pura ini didirikan oleh para tetua masyarakat sebagai pusat spiritual bagi komunitas Hindu di wilayah ini.</p>
+								<p className="mt-6 border-l border-brand-accent pl-5 text-base leading-relaxed text-brand-text-muted">“Ngesti Dharma” berarti membangun kebenaran—sebuah tujuan untuk belajar, mempraktikkan, dan melestarikan Dharma.</p>
+							</div>
+						</div>
+					</div>
+				</Container>
+			</section>
+
+			<section className="bg-brand-surface-muted/50 py-20 sm:py-28" aria-labelledby="visi-heading">
+				<Container>
+					<div className="max-w-3xl">
+						<h2 id="visi-heading" className="font-display text-5xl uppercase leading-none tracking-tight text-brand-text sm:text-6xl">Visi &amp; Misi Kami</h2>
+						<p className="mt-4 text-lg text-brand-accent sm:text-xl">Terwujudnya komunitas Hindu yang religius, berbudaya, dan harmonis.</p>
+					</div>
+					<OrnamentalDivider className="!py-10" />
+					<div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+						<div className="border-l border-brand-accent/60 pl-6 lg:col-span-3">
+							<h3 className="font-display text-3xl text-brand-primary">Visi</h3>
+							<p className="mt-5 leading-relaxed text-brand-text-muted">Terwujudnya komunitas Hindu yang religius, berbudaya, dan harmonis, yang berlandaskan pada ajaran Tri Hita Karana.</p>
+						</div>
+						<div className="border-l border-brand-accent/60 pl-6 lg:col-span-4">
+							<h3 className="font-display text-3xl text-brand-primary">Misi</h3>
+							<p className="mt-5 leading-relaxed text-brand-text-muted">Menyelenggarakan upacara keagamaan secara rutin, menjadi pusat pendidikan dan pelestarian budaya Hindu, serta membangun kerukunan dan kegiatan sosial yang bermanfaat bagi umat.</p>
+						</div>
+						<div className="relative lg:col-span-5">
+							<div className="aspect-[16/10] overflow-hidden">
+								<OptimizedImage src={`${R2_BASE_URL}/body/hero-image1.jpg`} alt="Halaman dalam Pura Ngesti Dharma" width={720} height={450} className="h-full w-full" />
+							</div>
+							<div className="absolute -bottom-6 -right-2 w-28 overflow-hidden border-4 border-brand-surface bg-brand-surface shadow-lg sm:w-36">
+								<div className="aspect-square overflow-hidden">
+									<OptimizedImage src={`${R2_BASE_URL}/body/hero-image3.jpg`} alt="Relief teratai pada batu candi" width={288} height={288} className="h-full w-full" />
+								</div>
+							</div>
+						</div>
+					</div>
+				</Container>
+			</section>
+
+			<section className="py-20 sm:py-28" aria-labelledby="nilai-heading">
+				<Container>
+					<div className="max-w-xl">
+						<h2 id="nilai-heading" className="inline-block border-b-2 border-brand-accent pb-2 font-display text-4xl uppercase tracking-tight text-brand-primary sm:text-5xl">&ldquo;Nilai-Nilai Kami&rdquo;</h2>
+						<p className="mt-4 font-display text-2xl text-brand-text sm:text-3xl">Landasan Komunitas</p>
+					</div>
+					<div className="mt-14 grid gap-8 sm:grid-cols-3">
+						{[
+							{ img: "/design/about-sections/nilai-bhakti.jpg", title: "Bhakti", body: "Devosi yang tulus kepada Ida Sang Hyang Widhi Wasa.", offset: "" },
+							{ img: "/design/about-sections/nilai-sewa.jpg", title: "Sewa", body: "Pelayanan kepada sesama dan lingkungan.", offset: "sm:mt-16" },
+							{ img: "/design/about-sections/nilai-satya.jpg", title: "Satya", body: "Kebenaran dalam pikiran, perkataan, dan perbuatan.", offset: "sm:mt-32" },
+						].map(({ img, title, body, offset }) => (
+							<figure key={title} className={offset}>
+								<div className="aspect-[5/4] overflow-hidden [clip-path:polygon(6%_0,100%_0,94%_100%,0_100%)]">
+									<OptimizedImage src={img} alt={`Perwujudan nilai ${title} di Pura Ngesti Dharma`} width={560} height={448} className="h-full w-full" />
+								</div>
+								<figcaption className="mt-4 border-l-2 border-brand-saffron pl-4">
+									<h3 className="font-display text-2xl text-brand-text">{title}</h3>
+									<p className="mt-1 leading-relaxed text-brand-text-muted">{body}</p>
+								</figcaption>
+							</figure>
+						))}
 					</div>
 				</Container>
 			</section>
