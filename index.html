@@ -28,8 +28,7 @@
     />
 
     <!-- Preconnect to critical origins FIRST (before any requests) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- fonts.googleapis.com preconnect removed — fonts are now self-hosted under /fonts/ -->
     <link rel="preconnect" href="https://ngesti-dharma.com" crossorigin />
     <link rel="preconnect" href="https://img.ngesti-dharma.com" crossorigin />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
@@ -42,24 +41,9 @@
       fetchpriority="high"
     />
 
-    <!-- Google Fonts — subset weights, display=optional prevents CLS from font swap -->
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=optional"
-    />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=optional"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=optional"
-      />
-    </noscript>
+    <!-- Self-hosted fonts — eliminates 2 external origins + DNS/TLS round-trips -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/lora-400-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/cormorant-garamond-600.woff2" crossorigin />
     <!-- Critical styles inlined to eliminate the render-blocking index.css request
          for the initial paint. The full stylesheet still loads as a regular link
          (inserted by Vite at build time), but inlining the Tailwind reset, CSS
