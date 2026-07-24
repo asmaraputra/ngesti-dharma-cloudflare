@@ -2,6 +2,9 @@
 # Deploy code only (without data sync) - Linux/Mac version
 # Usage: bash scripts/deploy-code.sh
 # Mirror of scripts/deploy-code.ps1
+#
+# Non-interactive: CI=true + versions deploy --yes.
+# Wrangler still prints a tree-style summary; that is not a real prompt.
 
 set -euo pipefail
 
@@ -16,14 +19,22 @@ RED='\033[1;31m'
 GRAY='\033[0;37m'
 NC='\033[0m'
 
-# Resolve wrangler binary
-if command -v wrangler >/dev/null 2>&1; then
+# Prefer npm-global wrangler over a stale Bun shim on PATH (same idea as .ps1)
+if [ -x "${HOME}/.npm-global/bin/wrangler" ]; then
+    WRANGLER_CMD="${HOME}/.npm-global/bin/wrangler"
+elif command -v wrangler >/dev/null 2>&1; then
     WRANGLER_CMD="$(command -v wrangler)"
 else
     echo -e "${RED}ERROR: wrangler not found in PATH${NC}" >&2
     echo -e "${YELLOW}Install: npm i -g wrangler  (or: bun add -g wrangler)${NC}" >&2
     exit 1
 fi
+
+# Label this version/deploy for Cloudflare history (avoid "message skipped")
+GIT_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+GIT_SUBJECT="$(git log -1 --pretty=format:%s 2>/dev/null || echo deploy)"
+# Cloudflare message field is free text; keep it one line and short
+DEPLOY_MSG="$(printf '%s %s' "$GIT_SHA" "$GIT_SUBJECT" | tr '\n\r' '  ' | cut -c1-100)"
 
 echo ""
 echo -e "${MAGENTA}======================================${NC}"
@@ -32,6 +43,7 @@ echo -e "${MAGENTA}======================================${NC}"
 echo ""
 echo -e "${GRAY}Using Wrangler: ${WRANGLER_CMD}${NC}"
 "$WRANGLER_CMD" --version
+echo -e "${GRAY}Deploy message: ${DEPLOY_MSG}${NC}"
 echo ""
 
 # Load .env.local for cache purge vars (optional).
@@ -80,7 +92,11 @@ UPLOAD_LOG="$(mktemp)"
 trap 'rm -f "$UPLOAD_LOG"' EXIT
 
 set +o pipefail
-"$WRANGLER_CMD" versions upload --env="" 2>&1 | tee "$UPLOAD_LOG"
+"$WRANGLER_CMD" versions upload \
+    --env="" \
+    --tag "$GIT_SHA" \
+    --message "$DEPLOY_MSG" \
+    2>&1 | tee "$UPLOAD_LOG"
 UPLOAD_EXIT=${PIPESTATUS[0]}
 set -o pipefail
 
@@ -89,27 +105,37 @@ if [ "$UPLOAD_EXIT" -ne 0 ]; then
     exit 1
 fi
 
-# Extract Worker Version ID from streamed output
+# Extract Worker Version ID from streamed output (format varies slightly by Wrangler version)
 VERSION_ID=$(grep -oE '(Worker )?Version ID:[[:space:]]*[a-f0-9-]{36}' "$UPLOAD_LOG" \
     | grep -oE '[a-f0-9-]{36}' \
     | head -n1 || true)
+if [ -z "$VERSION_ID" ]; then
+    # Fallback: UUID near "Version" lines
+    VERSION_ID=$(grep -oE '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}' "$UPLOAD_LOG" \
+        | tail -n1 || true)
+fi
 
 if [ -z "$VERSION_ID" ]; then
     echo -e "${RED}ERROR: Could not determine version ID${NC}"
     echo -e "${YELLOW}Please deploy manually:${NC}"
     echo -e "${GRAY}  wrangler versions list${NC}"
-    echo -e "${GRAY}  wrangler versions deploy [version-id]@100 --yes${NC}"
+    echo -e "${GRAY}  wrangler versions deploy [version-id]@100 --yes --message \"...\"${NC}"
     exit 1
 fi
 echo -e "${GREEN}Version uploaded: ${VERSION_ID}${NC}"
 echo ""
 
-echo -e "${CYAN}[Step 3/3] Deploying version ${VERSION_ID} to production...${NC}"
-if ! "$WRANGLER_CMD" versions deploy "${VERSION_ID}@100" --yes --env="" 2>&1; then
+echo -e "${CYAN}[Step 3/3] Deploying version ${VERSION_ID} to production (100%, non-interactive)...${NC}"
+# Tree UI below is Wrangler decoration; --yes accepts defaults (no real prompts).
+if ! "$WRANGLER_CMD" versions deploy "${VERSION_ID}@100" \
+    --yes \
+    --message "$DEPLOY_MSG" \
+    --env="" \
+    2>&1; then
     echo -e "${RED}ERROR: Deployment failed!${NC}"
     echo -e "${YELLOW}The version was uploaded but deployment failed.${NC}"
     echo -e "${YELLOW}Try deploying manually:${NC}"
-    echo -e "${GRAY}  wrangler versions deploy ${VERSION_ID}@100 --yes${NC}"
+    echo -e "${GRAY}  wrangler versions deploy ${VERSION_ID}@100 --yes --message \"${DEPLOY_MSG}\"${NC}"
     exit 1
 fi
 echo -e "${GREEN}Deployment successful!${NC}"

@@ -1,6 +1,9 @@
 #!/usr/bin/env pwsh
 # Deploy code only (without data sync)
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/deploy-code.ps1
+#
+# Non-interactive: CI=true + versions deploy --yes.
+# Wrangler still prints a tree-style summary; that is not a real prompt.
 
 $ErrorActionPreference = "Stop"
 
@@ -32,6 +35,22 @@ function Invoke-Wrangler {
     }
 }
 
+# Label this version/deploy for Cloudflare history (avoid "message skipped")
+$gitSha = "unknown"
+$gitSubject = "deploy"
+try {
+    $gitSha = (git rev-parse --short HEAD 2>$null).Trim()
+    if (-not $gitSha) { $gitSha = "unknown" }
+    $gitSubject = (git log -1 --pretty=format:%s 2>$null)
+    if (-not $gitSubject) { $gitSubject = "deploy" }
+} catch {
+    # offline / not a git checkout
+}
+$deployMsg = ("{0} {1}" -f $gitSha, $gitSubject) -replace '[\r\n]+', ' '
+if ($deployMsg.Length -gt 100) {
+    $deployMsg = $deployMsg.Substring(0, 100)
+}
+
 Write-Host ""
 Write-Host "======================================" -ForegroundColor Magenta
 Write-Host "  Ngesti Dharma - Code Deployment" -ForegroundColor Magenta
@@ -39,6 +58,7 @@ Write-Host "======================================" -ForegroundColor Magenta
 Write-Host ""
 Write-Host "Using Wrangler: $script:WranglerCmd" -ForegroundColor Gray
 Invoke-Wrangler --version
+Write-Host "Deploy message: $deployMsg" -ForegroundColor Gray
 Write-Host ""
 
 # Load environment variables from .env.local if exists (for cache purge)
@@ -93,7 +113,7 @@ Write-Host ""
 Write-Host "[Step 2/3] Uploading to Cloudflare..." -ForegroundColor Cyan
 # Capture output, warnings go to stderr but we check exit code
 # Use --env="" to suppress multiple environments warning (safe, config is correct)
-$uploadOutput = Invoke-Wrangler versions upload --env="" 2>&1 | Out-String
+$uploadOutput = Invoke-Wrangler versions upload --env="" --tag $gitSha --message $deployMsg 2>&1 | Out-String
 $uploadExitCode = $LASTEXITCODE
 
 if ($uploadExitCode -ne 0) {
@@ -103,23 +123,30 @@ if ($uploadExitCode -ne 0) {
 }
 
 # Extract version ID from output (format: Worker Version ID: xxx-xxx-xxx)
-if ($uploadOutput -match "Worker Version ID:\s*([a-f0-9\-]+)") {
+$versionId = $null
+if ($uploadOutput -match "(?:Worker )?Version ID:\s*([a-f0-9\-]{36})") {
     $versionId = $Matches[1]
-    Write-Host "Version uploaded: $versionId" -ForegroundColor Green
-} else {
+} elseif ($uploadOutput -match "([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})") {
+    # Fallback: last UUID-looking token in upload output
+    $versionId = $Matches[1]
+}
+
+if (-not $versionId) {
     Write-Host "ERROR: Could not extract version ID from upload output" -ForegroundColor Red
     Write-Host "Output was:" -ForegroundColor Yellow
     Write-Host $uploadOutput -ForegroundColor Gray
     Write-Host ""
     Write-Host "Please deploy manually:" -ForegroundColor Yellow
     Write-Host "  wrangler versions list" -ForegroundColor Gray
-    Write-Host "  wrangler versions deploy [version-id]@100 --yes" -ForegroundColor Gray
+    Write-Host "  wrangler versions deploy [version-id]@100 --yes --message `"$deployMsg`"" -ForegroundColor Gray
     exit 1
 }
+Write-Host "Version uploaded: $versionId" -ForegroundColor Green
 Write-Host ""
 
-Write-Host "[Step 3/3] Deploying version $versionId to production..." -ForegroundColor Cyan
-$deployOutput = Invoke-Wrangler versions deploy "${versionId}@100" --yes --env="" 2>&1 | Out-String
+Write-Host "[Step 3/3] Deploying version $versionId to production (100%, non-interactive)..." -ForegroundColor Cyan
+# Tree UI below is Wrangler decoration; --yes accepts defaults (no real prompts).
+$deployOutput = Invoke-Wrangler versions deploy "${versionId}@100" --yes --message $deployMsg --env="" 2>&1 | Out-String
 $deployExitCode = $LASTEXITCODE
 
 if ($deployExitCode -ne 0) {
@@ -128,7 +155,7 @@ if ($deployExitCode -ne 0) {
     Write-Host ""
     Write-Host "The version was uploaded but deployment failed." -ForegroundColor Yellow
     Write-Host "Try deploying manually:" -ForegroundColor Yellow
-    Write-Host "  wrangler versions deploy ${versionId}@100 --yes" -ForegroundColor Gray
+    Write-Host "  wrangler versions deploy ${versionId}@100 --yes --message `"$deployMsg`"" -ForegroundColor Gray
     exit 1
 }
 
