@@ -203,7 +203,7 @@ export function AdminStoragePage() {
             </CardTitle>
             <CardDescription>
               Hapus object lepas (orphan). Cover/PDF buku yang masih dipakai di
-              D1 bisa putus jika dihapus di sini — prefer Edit Buku.
+              D1 bisa putus jika dihapus di sini. Prefer Edit Buku.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -364,7 +364,7 @@ export function AdminStoragePage() {
                           <TableCell>
                             {obj.usage === "used" ? (
                               <Badge
-                                title="on — direferensikan di D1 atau folder hero"
+                                title="on: direferensikan di D1 atau folder hero"
                               >
                                 on
                               </Badge>
@@ -372,7 +372,7 @@ export function AdminStoragePage() {
                               <Badge
                                 variant="outline"
                                 className="border-amber-300 bg-amber-50 text-amber-900"
-                                title="off — tidak di D1; kandidat hapus"
+                                title="off: tidak di D1; kandidat hapus"
                               >
                                 off
                               </Badge>
@@ -428,7 +428,7 @@ export function AdminStoragePage() {
                                         {obj.key}
                                       </code>
                                       <br />
-                                      ({formatBytes(obj.size)}) — tidak bisa
+                                      ({formatBytes(obj.size)}). Tidak bisa
                                       dibatalkan.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
@@ -495,7 +495,7 @@ export function AdminStoragePage() {
             </div>
           ) : preview ? (
             <p className="text-sm text-brand-text-muted">
-              Bukan gambar —{" "}
+              Bukan gambar.{" "}
               <a
                 className="text-brand-accent underline"
                 href={preview.url}

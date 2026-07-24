@@ -181,7 +181,7 @@ export function AdminBooksPage() {
       await navigator.clipboard.writeText(url);
       toast.success('Link publik disalin');
     } catch {
-      toast.error('Gagal menyalin link — izinkan akses clipboard');
+      toast.error('Gagal menyalin link. Izinkan akses clipboard.');
     }
   };
 

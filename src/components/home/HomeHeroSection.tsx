@@ -148,7 +148,7 @@ export function HomeHeroSection() {
 					}}
 				>
 					Tempat suci umat Hindu di Sumberjo, Banyuwangi. Menyatu dengan semesta,
-					merawat keseimbangan batin — untuk kontemplasi, persembahyangan, dan
+					merawat keseimbangan batin, untuk kontemplasi, persembahyangan, dan
 					pemahaman spiritual yang mendalam.
 				</p>
 				<div className="flex flex-col items-center justify-center gap-4 sm:flex-row">

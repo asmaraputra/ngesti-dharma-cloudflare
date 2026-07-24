@@ -131,7 +131,7 @@ export async function resolveSeoMeta(
 		return defaultMeta(path, {
 			title: buildPageTitle("Perpustakaan Buku Dharma", TITLE_SUFFIX),
 			description:
-				"Koleksi buku digital ajaran Hindu — baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi.",
+				"Koleksi buku digital ajaran Hindu: baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi.",
 		});
 	}
 	if (path === "/buku/offline") {
@@ -146,7 +146,7 @@ export async function resolveSeoMeta(
 		return defaultMeta(path, {
 			title: buildPageTitle("Galeri Foto", TITLE_SUFFIX),
 			description:
-				"Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi — dokumentasi visual kegiatan dan tempat suci.",
+				"Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi: dokumentasi visual kegiatan dan tempat suci.",
 		});
 	}
 	if (path === "/about") {

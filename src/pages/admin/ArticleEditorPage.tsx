@@ -649,7 +649,7 @@ export function ArticleEditorPage() {
         <AlertDialog open>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Judul berubah — ganti URL artikel?</AlertDialogTitle>
+              <AlertDialogTitle>Judul berubah. Ganti URL artikel?</AlertDialogTitle>
               <AlertDialogDescription>
                 Judul baru menghasilkan URL berbeda:{" "}
                 <span className="block mt-2 font-mono text-xs break-all">

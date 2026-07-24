@@ -237,7 +237,7 @@ export async function requireAuth(
 		const origin = c.req.header("Origin") || c.req.header("Referer") || "";
 		if (!origin) {
 			return c.json(
-				{ success: false, error: "Forbidden — missing Origin header" },
+				{ success: false, error: "Forbidden: missing Origin header" },
 				403,
 			);
 		}
@@ -247,7 +247,7 @@ export async function requireAuth(
 			originUrl = new URL(origin);
 		} catch {
 			return c.json(
-				{ success: false, error: "Forbidden — invalid Origin" },
+				{ success: false, error: "Forbidden: invalid Origin" },
 				403,
 			);
 		}
@@ -260,7 +260,7 @@ export async function requireAuth(
 		]);
 		if (!allowedHosts.has(originUrl.hostname)) {
 			return c.json(
-				{ success: false, error: "Forbidden — origin not allowed" },
+				{ success: false, error: "Forbidden: origin not allowed" },
 				403,
 			);
 		}

@@ -92,7 +92,7 @@ export function PrivacyPage() {
 								<strong className="text-brand-text">Laporan kesalahan.</strong>{" "}
 								Kesalahan teknis di browser dapat dikirim ke server kami agar
 								staf dapat memperbaiki bug (pesan error, URL halaman, ringkasan
-								teknis — tanpa form isian pribadi dari Anda).
+								teknis, tanpa form isian pribadi dari Anda).
 							</li>
 						</ul>
 					</section>

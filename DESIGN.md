@@ -233,8 +233,9 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 
 - **Headings/taglines**: Formal-puitis Indonesian ("Menjaga Api Spiritualitas, Merawat Warisan Budaya")
 - **Public UI labels**: Casual Indonesian ("Muat Lebih Banyak", "Pelajari Lebih Lanjut", "Coba Lagi")
-- **Admin UI**: Practical Indonesian throughout (`src/pages/admin/*`, `src/components/admin/*`) — form labels, validation messages, uploaders, analytics/errors dashboards
+- **Admin UI**: Practical Indonesian throughout (`src/pages/admin/*`, `src/components/admin/*`): form labels, validation messages, uploaders, analytics/errors dashboards
 - **Cultural vocabulary**: "Dharma", "Ida Sang Hyang Widhi Wasa", "Satya", "Dana", "Bhakti", "gotong royong"
+- **No em dash (`—`) in user-facing copy** (public, admin, SEO, toast, API error string). Prefer `.` / `,` / `:` / parentheses. Empty-cell placeholder `—` and range en-dash `–` (e.g. `1–3`) are OK.
 
 ### E. OptimizedImage + Cloudflare Transform
 
@@ -267,6 +268,12 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 **Pustaka Digital** (`HomeBooksSection.tsx`):
 - Copy kiri (pill label, H2 “Buku & Naskah Suci”, CTA full “Buka Pustaka” + outline “Baca Offline”)
 - Kanan: cascade cover miring (max 4), tiap cover link ke `/buku/:slug`
+
+**Hari Suci** (`UpcomingEventsSection.tsx`):
+- Bukan carousel kartu padat — **timeline peziarah** horizontal
+- Kiri: eyebrow emas “Hari Suci”, H2 “Langkah Ritual Selanjutnya”, panel detail aktif (nama + deskripsi + chip status)
+- Kanan: Embla snap (`align: center`); waypoint (dot + tanggal + nama); garis progress **ujungnya = pusat node aktif** (measure `getBoundingClientRect` + interpolasi antar snap saat drag); node aktif membesar + bar maroon
+- Interaksi: swipe, ketuk node, prev/next, dots; detail crossfade via `animate-fade-in-up` + `aria-live="polite"`; drag = progress instant, settle/click = transition 300ms; hormati `motion-reduce`
 
 ---
 

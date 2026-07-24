@@ -233,8 +233,8 @@ export function SaveOfflineButton({
 						<DialogDescription className="space-y-2">
 							<span className="block">
 								Buku <span className="font-semibold">{book.title}</span> akan
-								disimpan di HP Anda — ukuran{" "}
-								<span className="font-semibold">{sizeLabel}</span>. Setelah
+								disimpan di HP Anda (ukuran{" "}
+								<span className="font-semibold">{sizeLabel}</span>). Setelah
 								tersimpan, Anda bisa membacanya tanpa internet.
 							</span>
 							{isLarge && (

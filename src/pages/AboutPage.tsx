@@ -71,7 +71,7 @@ export function AboutPage() {
 							</div>
 							<div className="flex flex-col justify-end sm:col-span-2">
 								<p className="border-l border-brand-accent pl-5 text-base leading-relaxed text-brand-text-muted">Pura ini didirikan oleh para tetua masyarakat sebagai pusat spiritual bagi komunitas Hindu di wilayah ini.</p>
-								<p className="mt-6 border-l border-brand-accent pl-5 text-base leading-relaxed text-brand-text-muted">“Ngesti Dharma” berarti membangun kebenaran—sebuah tujuan untuk belajar, mempraktikkan, dan melestarikan Dharma.</p>
+								<p className="mt-6 border-l border-brand-accent pl-5 text-base leading-relaxed text-brand-text-muted">“Ngesti Dharma” berarti membangun kebenaran, sebuah tujuan untuk belajar, mempraktikkan, dan melestarikan Dharma.</p>
 							</div>
 						</div>
 					</div>

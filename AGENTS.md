@@ -46,6 +46,18 @@ vite
 - Manual testing only by the developer
 - **Allowed verification commands:** `bun lint`, `bun build`, `bun run test`
 
+### 🔴 NO EM DASH (`—`)
+**Do not use Unicode em dash `—` (U+2014).** It reads as AI-generated prose.
+
+Applies to:
+- Public and admin UI copy, SEO meta, toasts, dialogs, API error strings
+- New comments, commit messages, and new docs agents write
+- Chat explanations of work on this repo
+
+Prefer: `.` / `,` / `:` / parentheses. Ranges may use en dash `–` (`1–3`, `2026–2027`). Lone empty-cell placeholder `—` is OK (not inside a sentence).
+
+When you touch a user-facing string that already has `—`, replace it. Do not mass-rewrite historical docs unless asked. Detail: `DESIGN.md` § Copy Voice; global Grok: `~/.grok/rules/no-em-dash.md`.
+
 ---
 
 ## Core Commands

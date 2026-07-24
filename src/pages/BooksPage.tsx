@@ -102,7 +102,7 @@ export function BooksPage() {
 		<div className="min-h-screen bg-brand-background text-brand-text">
 			<SEO
 				title="Perpustakaan Buku Dharma"
-				description="Koleksi buku digital ajaran Hindu — baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi."
+				description="Koleksi buku digital ajaran Hindu: baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi."
 				canonical="/buku"
 			/>
 			<div>

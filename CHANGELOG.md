@@ -10,6 +10,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Changed
+- **Copy voice:** larangan em dash (`—`) di `AGENTS.md` + global Grok (`~/.grok/AGENTS.md`, `~/.grok/rules/no-em-dash.md`); copy user-facing dibersihkan; detail di `DESIGN.md` § Copy Voice.
+- **Home Hari Suci:** timeline peziarah (eyebrow + detail kiri, waypoint kanan); progress line diukur ke pusat node aktif (bukan `scrollProgress` kasar), drag tanpa lag CSS, settle/click soft 300ms.
 - **Home Artikel & Wawasan:** layout editorial featured + list (featured kiri, daftar kanan, CTA “Lihat semua artikel”) mengikuti redesign clean.
 - **Home Pustaka Digital:** copy kiri + cascade cover kanan, CTA “Buka Pustaka” / “Baca Offline” — bukan grid 4 kolom.
 - **Agent tooling:** retire CodeGraphContext / ladybugdb; switch code-graph MCP to `codebase-memory-mcp` (Grok `config.toml` + `AGENTS.md` / `ARCHITECTURE.md`).

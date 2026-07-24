@@ -195,7 +195,7 @@ export function GalleryPage() {
 		<div className="min-h-screen bg-brand-background font-sans text-brand-text">
 			<SEO
 				title="Galeri Foto"
-				description="Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi — dokumentasi visual kegiatan dan tempat suci."
+				description="Koleksi foto upacara, arsitektur, dan keindahan Pura Ngesti Dharma Sumberjo, Banyuwangi: dokumentasi visual kegiatan dan tempat suci."
 				canonical="/gallery"
 			/>
 
