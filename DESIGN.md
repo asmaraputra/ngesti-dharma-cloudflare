@@ -156,7 +156,7 @@ AdminLayout (sidebar + <Outlet/>)
 ```
 
 - `ArticleEditorPage` memakai sticky action bar sendiri (`sticky top-0 z-30`) berisi judul + badge status + tombol Simpan Draft/Publikasikan — menggantikan `AdminPageHeader` agar aksi tetap terlihat saat scroll form panjang. Tombol submit memakai atribut `form="article-editor-form"`.
-- `AdminLoginPage`: split layout desktop — panel kiri `bg-brand-deep` berisi identitas pura + tagline, panel kanan form. Mobile: logo kecil di atas form.
+- `AdminLoginPage`: hybrid Ritual Soft + gate card. Desktop: panel kiri `bg-brand-deep` (vignette, lattice lotus gold, hairline accent, tagline lega). Form kanan: card `bg-brand-surface` mengambang (corner flourish gold, border accent, shadow soft), password + toggle lihat, blok Verifikasi reCAPTCHA. Mobile: logo di atas + card yang sama.
 - Aksen warna: satu aksen `brand-accent` untuk semua ikon/stat; hijau/amber hanya untuk status semantik (mis. badge on/off penyimpanan, ikon peringatan).
 
 Admin copy (labels, errors, form validation) is **Indonesian** — distinct from public-site voice (see § Copy Voice).

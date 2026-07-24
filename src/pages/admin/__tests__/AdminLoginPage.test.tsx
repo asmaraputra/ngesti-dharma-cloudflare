@@ -63,7 +63,7 @@ describe('AdminLoginPage', () => {
   it('skips CAPTCHA when server sets recaptchaEnabled false', async () => {
     mockLoginConfig(false);
     renderPage();
-    fireEvent.change(await screen.findByLabelText(/kata sandi/i), {
+    fireEvent.change(await screen.findByLabelText(/^Kata Sandi$/i), {
       target: { value: 'secret' },
     });
     expect(screen.queryByTestId('recaptcha')).not.toBeInTheDocument();

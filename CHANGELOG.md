@@ -10,6 +10,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Changed
+- **Admin login UI:** hybrid Ritual Soft (panel kiri deep + lattice/vignette) + gate card C (card surface mengambang, corner gold, toggle kata sandi); auth/reCAPTCHA tidak berubah.
+- **Deploy scripts:** `deploy-code.sh` / `deploy-code.ps1` kirim `--message` + `--tag` dari git SHA/subject (hindari "message skipped"), parsing Version ID lebih longgar, catatan bahwa tree UI Wrangler + `--yes` tetap non-interaktif.
 - **Copy voice:** larangan em dash (`—`) di `AGENTS.md` + global Grok (`~/.grok/AGENTS.md`, `~/.grok/rules/no-em-dash.md`); copy user-facing dibersihkan; detail di `DESIGN.md` § Copy Voice.
 - **Home Hari Suci:** timeline peziarah (eyebrow + detail kiri, waypoint kanan); progress line diukur ke pusat node aktif (bukan `scrollProgress` kasar), drag tanpa lag CSS, settle/click soft 300ms.
 - **Home Artikel & Wawasan:** layout editorial featured + list (featured kiri, daftar kanan, CTA “Lihat semua artikel”) mengikuti redesign clean.
