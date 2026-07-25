@@ -65,9 +65,6 @@ export const internalError = (
 	);
 };
 
-export const isStr = (s: unknown): s is string =>
-	typeof s === "string" && s.length > 0;
-
 // SECURITY & VALIDATION HELPERS
 
 /**

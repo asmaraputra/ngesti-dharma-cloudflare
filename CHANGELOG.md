@@ -9,6 +9,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **SPA crawlable body:** `injectSeoMeta` mengisi `#root` dengan H1, deskripsi, nav internal (Home/Blog/Gallery/Buku/About), dan gambar ber-alt; `index.html` shell + `hero-lcp` alt agar audit non-JS tidak lagi "H1 missing / ~1 words / 0 links".
+
+### Removed
+- **Dead code (knip):** hapus `ImageInserterDialog`, `ui/progress`, `use-mobile`; deps `@radix-ui/react-progress` + `react-photo-album`; drop `isStr`, `preloadImage`, `extractImageUrls`, type `PuraEvent`; unexport `requireAuth` + analytics recent shapes internal ke `AnalyticsOverview`.
+
 ### Changed
 - **Admin login UI:** hybrid Ritual Soft (panel kiri deep + lattice/vignette) + gate card C (card surface mengambang, corner gold, toggle kata sandi); auth/reCAPTCHA tidak berubah.
 - **Deploy scripts:** `deploy-code.sh` / `deploy-code.ps1` kirim `--message` + `--tag` dari git SHA/subject (hindari "message skipped"), parsing Version ID lebih longgar, catatan bahwa tree UI Wrangler + `--yes` tetap non-interaktif.

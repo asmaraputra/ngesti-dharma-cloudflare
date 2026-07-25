@@ -70,7 +70,6 @@ ngesti-dharma-cloudflare/
 │   │   ├── AboutPage.tsx
 │   │   └── admin/                # Admin pages (login, dashboard, articles, books, gallery, analytics, errors, storage)
 │   ├── hooks/
-│   │   ├── use-mobile.tsx
 │   │   ├── use-online.ts
 │   │   ├── use-offline-book.ts
 │   │   ├── use-offline-book-freshness.ts
@@ -111,7 +110,7 @@ ngesti-dharma-cloudflare/
 │   └── lib/
 │       ├── error-log.ts          # D1 insert + pruneErrorLogs (90d / 1000 cap)
 │       ├── seo-meta.ts           # Per-route SEO meta resolution
-│       └── inject-seo.ts         # HTML injection for SEO meta tags
+│       └── inject-seo.ts         # HTML injection: meta + crawlable #root shell
 │
 ├── shared/
 │   ├── types.ts                  # Shared TypeScript interfaces (Article, Book, etc.)
@@ -201,7 +200,7 @@ Incoming Request
     │
     └── /* (catch-all) → SPA fallback
             → trailing-slash 301 (strip `/blog/` → `/blog`)
-            → injectSeoMeta() per-route (title, description, OG, canonical, JSON-LD)
+            → injectSeoMeta() per-route (title, description, OG, canonical, JSON-LD, #root crawl shell)
             → applyHtmlSecurityHeaders() (CSP, X-Frame-Options, HSTS, etc.)
             → c.env.ASSETS.fetch() (Vite-built static files)
 

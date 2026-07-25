@@ -69,24 +69,47 @@
     </style>
   </head>
   <body>
-    <!-- Painted before JS bundle; removed on HomeHeroSection mount -->
+    <!-- Painted before JS bundle; removed on HomeHeroSection mount. Alt filled for crawlers; worker may override. -->
     <img
       id="hero-lcp"
       src="https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif"
-      alt=""
+      alt="Pura Ngesti Dharma Sumberjo, Banyuwangi"
       width="768"
       height="432"
       fetchpriority="high"
       loading="eager"
       decoding="sync"
-      aria-hidden="true"
       style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none"
     />
-    <div id="root"></div>
+    <!-- Crawlable shell: React createRoot replaces #root on mount. Worker injectSeoMeta overwrites per-route. -->
+    <div id="root">
+      <main id="seo-crawl-content" style="padding:1.5rem 1rem 3rem;max-width:42rem;margin:0 auto;font-family:Georgia,serif;color:#231c15;background:#f9f5ee">
+        <h1 style="font-size:1.75rem;line-height:1.2;margin:0 0 0.75rem">Pura Ngesti Dharma</h1>
+        <p style="margin:0 0 0.75rem;line-height:1.55">
+          Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.
+        </p>
+        <p style="margin:0 0 1.25rem;line-height:1.55">
+          Pura Ngesti Dharma Sumberjo, Banyuwangi, Jawa Timur adalah tempat suci umat Hindu untuk upacara, pembelajaran Dharma, dan komunitas spiritual.
+        </p>
+        <nav aria-label="Navigasi utama" style="display:flex;flex-wrap:wrap;gap:0.75rem 1rem;margin-bottom:1.25rem">
+          <a href="/">Home</a>
+          <a href="/blog">Blog</a>
+          <a href="/gallery">Gallery</a>
+          <a href="/buku">Buku</a>
+          <a href="/about">About</a>
+        </nav>
+        <img
+          src="https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp"
+          alt="Pura Ngesti Dharma"
+          width="1200"
+          height="630"
+          style="max-width:100%;height:auto;border-radius:0.5rem"
+        />
+      </main>
+    </div>
     <noscript>
       <p style="padding:2rem;text-align:center;font-family:system-ui,sans-serif;font-size:1.125rem;color:#231C15;background:#F9F5EE">
-        Situs ini membutuhkan JavaScript untuk berjalan. Mohon aktifkan JavaScript
-        di browser Anda untuk melihat konten Pura Ngesti Dharma.
+        Situs ini membutuhkan JavaScript untuk fitur interaktif. Konten utama Pura Ngesti Dharma tetap tersedia di atas.
       </p>
     </noscript>
     <script>

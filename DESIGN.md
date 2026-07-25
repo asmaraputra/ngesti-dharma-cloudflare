@@ -354,6 +354,10 @@ Home uses absolute title: `Pura Ngesti Dharma - Tempat Suci Spiritual`. Home H1:
 
 SSR injects `<script type="application/ld+json">` via `injectSeoMeta` so bots that skip JS still see schema.
 
+### Crawlable shell (bots without JS)
+
+`injectSeoMeta` (`worker/lib/inject-seo.ts`) also fills `#root` with a short HTML main: **H1**, meta description + one paragraph, internal nav (Home / Blog / Gallery / Buku / About), and OG image with **alt**. React `createRoot` replaces `#root` on mount. Static fallback lives in `index.html`. `hero-lcp` gets a real `alt` (not empty).
+
 ### Ranking Routes (must not change URL structure)
 
 | Route | Primary Keywords |

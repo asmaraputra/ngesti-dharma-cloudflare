@@ -58,16 +58,6 @@ export interface DigitalBookAdmin extends DigitalBook {
   pdfKey: string;
 }
 
-export interface PuraEvent {
-  id: string;
-  title: string;
-  date: string; // ISO date string
-  startTime: string; // HH:mm format
-  endTime: string; // HH:mm format
-  description?: string;
-  location?: string;
-}
-
 export interface PaginationInfo {
   page: number;
   limit: number;
@@ -99,7 +89,8 @@ export interface AnalyticsCategoryStat {
   count: number;
 }
 
-export interface AnalyticsRecentArticle {
+// ponytail: shapes only used inside AnalyticsOverview
+interface AnalyticsRecentArticle {
   slug: string;
   title: string;
   status: string | null;
@@ -107,7 +98,7 @@ export interface AnalyticsRecentArticle {
   category: string | null;
 }
 
-export interface AnalyticsRecentBook {
+interface AnalyticsRecentBook {
   slug: string;
   title: string;
   status: string;

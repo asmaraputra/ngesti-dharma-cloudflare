@@ -215,14 +215,9 @@ export async function isAuthenticated(
  *  - browsers that don't honour SameSite=Strict (legacy fallback to Lax/None)
  *  - subdomain takeover scenarios where SameSite alone wouldn't help
  *
- * Usage:
- * ```typescript
- * app.post('/articles', requireAuth, async (c) => { ... });
- * // Or for entire route group:
- * app.use('/admin/*', requireAuth);
- * ```
+ * Prefer `requireAuthCompat` at route registration (same behavior today).
  */
-export async function requireAuth(
+async function requireAuth(
 	c: Context<{ Bindings: Env }>,
 	next: Next,
 ): Promise<Response | void> {

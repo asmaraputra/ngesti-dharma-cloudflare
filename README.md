@@ -197,7 +197,7 @@ Update juga langkah 5 di atas dengan file migration baru.
 │   │   ├── BooksPage.tsx      # Book library with search & filter
 │   │   ├── BookReaderPage.tsx # Immersive PDF reader
 │   │   └── admin/             # Admin pages
-│   ├── hooks/                 # Custom hooks (use-theme, use-mobile)
+│   ├── hooks/                 # Custom hooks
 │   └── lib/
 │       └── book-progress.ts   # localStorage reading progress utility
 ├── worker/                    # Hono backend (Cloudflare Workers)

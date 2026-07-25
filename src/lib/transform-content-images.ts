@@ -107,27 +107,3 @@ export function transformContentImages(
         return `<img ${attrs} src="${processedSrc}"${srcsetAttr}>`;
     });
 }
-
-/**
- * Extract all image URLs from HTML content
- * Useful for preloading or validation
- * 
- * @param html - HTML content to parse
- * @returns Array of image URLs found in the content
- */
-export function extractImageUrls(html: string): string[] {
-    if (!html) return [];
-
-    const urls: string[] = [];
-    const imgRegex = /<img\s+[^>]*?src=["']([^"']+)["'][^>]*?>/gi;
-
-    let match;
-    while ((match = imgRegex.exec(html)) !== null) {
-        const url = match[1];
-        if (url && !url.startsWith('data:')) {
-            urls.push(normalizeImageUrl(url));
-        }
-    }
-
-    return urls;
-}

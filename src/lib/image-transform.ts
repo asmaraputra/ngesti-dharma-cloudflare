@@ -258,28 +258,3 @@ export function getOptimizedImageProps(
 		srcSet: generateSrcSet(src, { ...transformOptions, srcsetWidths }),
 	};
 }
-
-/**
- * Preload a critical image (for LCP optimization)
- * Call this early in component lifecycle for hero images
- */
-export function preloadImage(
-	src: string,
-	options: TransformOptions = {},
-): void {
-	if (typeof document === "undefined") return;
-
-	const url = getTransformUrl(src, options);
-
-	// Check if already preloaded
-	const existing = document.querySelector(`link[rel="preload"][href="${url}"]`);
-	if (existing) return;
-
-	const link = document.createElement("link");
-	link.rel = "preload";
-	link.as = "image";
-	link.href = url;
-	link.setAttribute("fetchpriority", "high");
-
-	document.head.appendChild(link);
-}
