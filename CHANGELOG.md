@@ -9,6 +9,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-07-25
+
 ### Fixed
 - **SPA crawlable body:** `injectSeoMeta` mengisi `#root` dengan H1, deskripsi, nav internal (Home/Blog/Gallery/Buku/About), dan gambar ber-alt; `index.html` shell + `hero-lcp` alt agar audit non-JS tidak lagi "H1 missing / ~1 words / 0 links".
 
