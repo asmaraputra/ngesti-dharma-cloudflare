@@ -9,6 +9,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **robots.txt (SEO ops):** Worker `GET /robots.txt` (`buildRobotsTxt`) memaksa `Sitemap:` + `Disallow: /admin` `/api`, agar tidak tertimpa Cloudflare Managed robots di Assets.
+
 ## [1.5.0] - 2026-07-25
 
 ### Fixed
@@ -318,3 +321,11 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Full-text search untuk artikel dan buku
 - Kalender piodalan interaktif
 - Trending articles berdasarkan view count (field `views` sudah direncanakan di `Article` interface)
+
+### Template konten bulanan (ops)
+Target ringan per bulan (admin `/admin`):
+1. **Artikel (1x):** judul faktual + excerpt ≤160 char + kategori + 1 cover; outline 5 subjudul H2.
+2. **Galeri (3–5 foto):** `alt` deskriptif (wajib), `title` caption lightbox (wajib isi, jangan kosong).
+3. **Buku (opsional 0–1):** PDF + cover WebP; status published; deskripsi singkat.
+4. **Hygiene:** cek sitemap memuat slug baru; tidak ada excerpt dengan `&amp;` ganda di editor.
+5. **SEO:** setelah publish, Search Console → URL Inspection → Request indexing (home + artikel baru).

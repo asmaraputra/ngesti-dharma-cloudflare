@@ -13,7 +13,36 @@ interface BookRow {
 	updated_at: string | null;
 }
 
+/**
+ * Canonical robots body for the Worker route.
+ * Cloudflare "managed robots" can replace public/robots.txt Assets;
+ * Worker + run_worker_first wins so Sitemap + admin/api disallow stay present.
+ */
+export function buildRobotsTxt(siteUrl: string = SITE_URL): string {
+	const base = siteUrl.replace(/\/+$/, "");
+	return [
+		"# Pura Ngesti Dharma: crawl policy (Worker-owned)",
+		"# search engines: index public pages; do not crawl admin/API.",
+		"User-agent: *",
+		"Allow: /",
+		"Disallow: /admin",
+		"Disallow: /api",
+		"",
+		`Sitemap: ${base}/sitemap.xml`,
+		"",
+	].join("\n");
+}
+
 export function sitemapRoutes(app: Hono<{ Bindings: Env }>) {
+	app.get("/robots.txt", (c) => {
+		return new Response(buildRobotsTxt(), {
+			headers: {
+				"Content-Type": "text/plain; charset=utf-8",
+				"Cache-Control": "public, max-age=3600",
+			},
+		});
+	});
+
 	app.get("/sitemap.xml", async (c) => {
 		try {
 			const [articlesResult, booksResult] = await Promise.all([

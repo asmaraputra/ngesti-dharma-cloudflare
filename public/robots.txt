@@ -1,3 +1,4 @@
+# Pura Ngesti Dharma: crawl policy (keep in sync with worker/routes/sitemap.ts buildRobotsTxt)
 User-agent: *
 Allow: /
 Disallow: /admin

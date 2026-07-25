@@ -106,7 +106,7 @@ ngesti-dharma-cloudflare/
 │   │   ├── ai.ts                 # POST /api/v1/ai/summary
 │   │   ├── analytics.ts          # GET /api/v1/analytics + visitor count
 │   │   ├── errors.ts             # POST /api/client-errors + admin /api/v1/errors/*
-│   │   └── sitemap.ts            # GET /sitemap.xml
+│   │   └── sitemap.ts            # GET /sitemap.xml + GET /robots.txt (Worker-owned)
 │   └── lib/
 │       ├── error-log.ts          # D1 insert + pruneErrorLogs (90d / 1000 cap)
 │       ├── seo-meta.ts           # Per-route SEO meta resolution
@@ -195,6 +195,7 @@ Incoming Request
     │       └── adminErrorRoutes (/errors, /errors/summary)
     │
     ├── /api/analytics/* → analyticsRoutes (public visitor counter)
+    ├── /robots.txt      → sitemapRoutes (buildRobotsTxt; Worker wins over CF managed Assets)
     ├── /sitemap.xml     → sitemapRoutes
     ├── /api/client-errors → clientErrorRoutes (public, rate-limited)
     │
