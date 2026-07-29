@@ -178,7 +178,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
         <Editor
             apiKey={import.meta.env.VITE_TINYMCE_API_KEY || 'no-api-key'}
             value={value}
-            onEditorChange={(newValue) => onChange(newValue)}
+            onEditorChange={(newValue: string) => onChange(newValue)}
             init={{
                 height: 500,
                 menubar: false,
@@ -209,7 +209,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
                 paste_merge_formats: true,        // Merge similar formats
                 paste_tab_spaces: 4,              // Convert tabs to spaces
 
-                paste_preprocess: (_plugin, args) => {
+                paste_preprocess: (_plugin: unknown, args: { content: string }) => {
                     args.content = sanitizePastedHtml(args.content);
                 },
 

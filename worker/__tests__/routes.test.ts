@@ -7,6 +7,7 @@ import {
 	FakeR2Bucket,
 	issueSessionCookie,
 } from "./route-test-fixtures";
+import type { TestArticle } from "./route-test-fixtures";
 
 describe("worker routes regressions", () => {
 	it("rejects malformed JSON as a client error", async () => {

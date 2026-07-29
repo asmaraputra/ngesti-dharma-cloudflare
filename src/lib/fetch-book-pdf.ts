@@ -8,10 +8,12 @@ export interface FetchBookPdfOptions {
 	onProgress?: (loaded: number, total: number) => void;
 }
 
+// Uint8Array<ArrayBuffer>: DOM fetch bodies (Blob, pdf.js) reject the
+// SharedArrayBuffer-capable ArrayBufferLike in TS 5.7+ typed-array generics.
 export async function fetchBookPdfBytes(
 	pdfUrl: string,
 	options?: FetchBookPdfOptions,
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
 	const response = await fetch(pdfUrl, {
 		method: "POST",
 		headers: BOOK_PDF_FETCH_HEADERS,
@@ -57,7 +59,7 @@ export async function fetchBookPdfBytes(
 		if (loaded < combined.byteLength) {
 			throw new Error("PDF response shorter than Content-Length");
 		}
-		return stripBookPdfEnvelope(combined);
+		return stripPdfFromBytes(combined);
 	}
 
 	const fallback = new Uint8Array(loaded);
@@ -67,5 +69,10 @@ export async function fetchBookPdfBytes(
 		offset += chunk.byteLength;
 	}
 
-	return stripBookPdfEnvelope(fallback);
+	return stripPdfFromBytes(fallback);
+}
+
+// subarray() widens to ArrayBufferLike, so copy into a fresh ArrayBuffer view.
+function stripPdfFromBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+	return new Uint8Array(stripBookPdfEnvelope(bytes));
 }

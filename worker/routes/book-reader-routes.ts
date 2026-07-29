@@ -20,14 +20,13 @@ import {
 } from "@shared/book-pdf";
 import { bookStore } from "../stores/books";
 
-type R2RangeResult = { offset?: number; length?: number };
-
 function getReturnedRange(
-	object: { range?: R2RangeResult },
+	object: { range?: R2Range },
 	totalSize: number,
 ) {
-	if (!object.range) return null;
-	const { offset, length } = object.range;
+	const range = object.range;
+	if (!range || "suffix" in range) return null;
+	const { offset, length } = range;
 	if (typeof offset !== "number" || typeof length !== "number") return null;
 	if (offset === 0 && length >= totalSize) return null;
 

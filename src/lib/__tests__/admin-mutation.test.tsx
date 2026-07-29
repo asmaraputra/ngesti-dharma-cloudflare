@@ -103,7 +103,7 @@ describe("useAdminMutation", () => {
 		);
 
 		await act(async () => {
-			await result.current.mutateAsync().catch(() => undefined);
+			await result.current.mutateAsync(undefined).catch(() => undefined);
 		});
 
 		await waitFor(() =>
@@ -127,7 +127,7 @@ describe("useAdminMutation", () => {
 		);
 
 		await act(async () => {
-			await result.current.mutateAsync().catch(() => undefined);
+			await result.current.mutateAsync(undefined).catch(() => undefined);
 		});
 
 		await waitFor(() =>
@@ -140,7 +140,7 @@ describe("useAdminMutation", () => {
 		const onDone = vi.fn();
 		const { result } = renderHook(
 			() =>
-				useAdminMutation({
+				useAdminMutation<string>({
 					run: () => Promise.resolve("saved"),
 					invalidates: [["books"]],
 					success: "Tersimpan.",
@@ -150,7 +150,7 @@ describe("useAdminMutation", () => {
 		);
 
 		await act(async () => {
-			await result.current.mutateAsync();
+			await result.current.mutateAsync(undefined);
 		});
 
 		await waitFor(() => expect(onDone).toHaveBeenCalledWith("saved", undefined));
@@ -171,7 +171,7 @@ describe("useAdminMutation", () => {
 		);
 
 		await act(async () => {
-			await result.current.mutateAsync().catch(() => undefined);
+			await result.current.mutateAsync(undefined).catch(() => undefined);
 		});
 
 		await waitFor(() => expect(toastError).toHaveBeenCalled());

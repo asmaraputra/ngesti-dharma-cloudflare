@@ -28,17 +28,17 @@ export function useBelowFoldReady(
 		}
 
 		const el = sentinelRef?.current;
-		const observer =
-			el &&
-			new IntersectionObserver(
-				([entry]) => {
-					if (entry?.isIntersecting) {
-						markReady();
-						observer.disconnect();
-					}
-				},
-				{ rootMargin: "400px" },
-			);
+		const observer = el
+			? new IntersectionObserver(
+					([entry]) => {
+						if (entry?.isIntersecting) {
+							markReady();
+							observer?.disconnect();
+						}
+					},
+					{ rootMargin: "400px" },
+				)
+			: null;
 		if (observer && el) observer.observe(el);
 
 		return () => {

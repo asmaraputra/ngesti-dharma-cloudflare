@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -6,17 +5,27 @@ import { Card, CardContent } from '@/components/ui/card';
 export interface ErrorFallbackProps {
   title?: string;
   message?: string;
-  error?: Error | unknown;
+  error?: unknown;
+  componentStack?: string | null;
   onRetry?: () => void;
   onGoHome?: () => void;
   showErrorDetails?: boolean;
   statusMessage?: string;
 }
 
+function formatErrorDetails(error: unknown, componentStack?: string | null): string {
+  const err = error instanceof Error ? error : null;
+  const parts = [err ? err.message : String(error)];
+  if (err?.stack) parts.push(err.stack);
+  if (componentStack) parts.push(componentStack);
+  return parts.join('\n\n');
+}
+
 export function ErrorFallback({
   title = "Terjadi Kesalahan",
   message = "Maaf, terjadi gangguan saat memuat halaman. Tim kami sudah mendapat laporan dan sedang menangani masalah ini.",
   error,
+  componentStack,
   onRetry,
   onGoHome,
   showErrorDetails = true,
@@ -77,14 +86,13 @@ export function ErrorFallback({
             </div>
 
             {/* Error details (collapsible) */}
-            {process.env.NODE_ENV === 'development' && showErrorDetails && error && (
+            {import.meta.env.DEV && showErrorDetails && error != null && (
               <details className="mt-6 p-4 bg-muted/50 rounded-lg">
                 <summary className="cursor-pointer text-sm font-medium text-brand-text-muted hover:text-brand-text transition-colors">
                   Detail kesalahan (hanya pengembangan)
                 </summary>
                 <pre className="mt-3 text-xs overflow-auto max-h-40 text-brand-text-muted">
-                  {error.message || error.toString()}
-                  {error.stack && '\n\n' + error.stack + '\n\n' + error.componentStack}
+                  {formatErrorDetails(error, componentStack)}
                 </pre>
               </details>
             )}

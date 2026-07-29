@@ -3,7 +3,9 @@
 	"compilerOptions": {
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
 		"types": ["@cloudflare/workers-types", "vite/client"],
-		"lib": ["ES2023", "WebWorker", "ESNext.Intl"]
+		// No DOM/WebWorker lib: workers-types is the single source of ambient
+		// fetch/R2/CacheStorage globals (provides caches.default, Headers.getAll).
+		"lib": ["ES2023", "ESNext.Intl"]
 	},
 	"include": ["worker"]
 }

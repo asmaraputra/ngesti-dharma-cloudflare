@@ -6,13 +6,13 @@ afterEach(() => {
   cleanup();
 });
 
-global.ResizeObserver = class ResizeObserver {
+globalThis.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
 
-global.IntersectionObserver = class IntersectionObserver {
+globalThis.IntersectionObserver = class IntersectionObserver {
   constructor() {}
   observe() {}
   unobserve() {}
@@ -20,4 +20,4 @@ global.IntersectionObserver = class IntersectionObserver {
   takeRecords() {
     return [];
   }
-};
+} as unknown as typeof IntersectionObserver;

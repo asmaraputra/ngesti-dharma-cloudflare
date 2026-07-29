@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockInstance } from "vitest";
 import {
 	SCROLL_DURATION_MS,
 	easeOutCubic,
@@ -6,21 +7,45 @@ import {
 	scrollToTop,
 } from "@/lib/smooth-scroll";
 
+// Boxed so TS does not narrow the variable to `never` at the call site: the
+// rAF callback fires later, outside the control-flow graph the checker sees.
+function captureFrameCallback(spyTarget: Window): { call: (time: number) => void } {
+	const box: { cb: FrameRequestCallback | null } = { cb: null };
+	vi.spyOn(spyTarget, "requestAnimationFrame").mockImplementation((cb) => {
+		box.cb = cb;
+		return 1;
+	});
+	return {
+		call(time: number) {
+			box.cb?.(time);
+		},
+	};
+}
+
+function stubMatchMedia(matches: boolean): MediaQueryList {
+	return {
+		matches,
+		media: "",
+		onchange: null,
+		addListener: vi.fn(),
+		removeListener: vi.fn(),
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+		dispatchEvent: vi.fn(),
+	} as unknown as MediaQueryList;
+}
+
 describe("smooth-scroll", () => {
+	let nowSpy: MockInstance<() => number>;
+	let matchMediaSpy: MockInstance<(query: string) => MediaQueryList>;
+
 	beforeEach(() => {
 		vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-		vi.spyOn(window, "matchMedia").mockReturnValue({
-			matches: false,
-			media: "",
-			onchange: null,
-			addListener: vi.fn(),
-			removeListener: vi.fn(),
-			addEventListener: vi.fn(),
-			removeEventListener: vi.fn(),
-			dispatchEvent: vi.fn(),
-		});
+		matchMediaSpy = vi
+			.spyOn(window, "matchMedia")
+			.mockReturnValue(stubMatchMedia(false));
 		Object.defineProperty(window, "scrollY", { value: 0, writable: true });
-		vi.spyOn(performance, "now").mockReturnValue(0);
+		nowSpy = vi.spyOn(performance, "now").mockReturnValue(0);
 	});
 
 	afterEach(() => {
@@ -36,21 +61,17 @@ describe("smooth-scroll", () => {
 	it("scrollToTop animates to y=0 over duration", () => {
 		Object.defineProperty(window, "scrollY", { value: 800, writable: true });
 
-		let frameCallback: FrameRequestCallback | null = null;
-		vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-			frameCallback = cb;
-			return 1;
-		});
+		const frame = captureFrameCallback(window);
 
 		scrollToTop();
 		expect(window.requestAnimationFrame).toHaveBeenCalled();
 
-		performance.now.mockReturnValue(SCROLL_DURATION_MS / 2);
-		frameCallback?.(SCROLL_DURATION_MS / 2);
+		nowSpy.mockReturnValue(SCROLL_DURATION_MS / 2);
+		frame.call(SCROLL_DURATION_MS / 2);
 		expect(window.scrollTo).toHaveBeenCalledWith(0, expect.any(Number));
 
-		performance.now.mockReturnValue(SCROLL_DURATION_MS);
-		frameCallback?.(SCROLL_DURATION_MS);
+		nowSpy.mockReturnValue(SCROLL_DURATION_MS);
+		frame.call(SCROLL_DURATION_MS);
 		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
 	});
 
@@ -71,16 +92,12 @@ describe("smooth-scroll", () => {
 		document.body.appendChild(section);
 		Object.defineProperty(window, "scrollY", { value: 100, writable: true });
 
-		let frameCallback: FrameRequestCallback | null = null;
-		vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-			frameCallback = cb;
-			return 1;
-		});
+		const frame = captureFrameCallback(window);
 
 		scrollToElementId("events");
 
-		performance.now.mockReturnValue(SCROLL_DURATION_MS);
-		frameCallback?.(SCROLL_DURATION_MS);
+		nowSpy.mockReturnValue(SCROLL_DURATION_MS);
+		frame.call(SCROLL_DURATION_MS);
 
 		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 420);
 		section.remove();
@@ -93,16 +110,7 @@ describe("smooth-scroll", () => {
 
 	it("uses instant scroll when prefers-reduced-motion", () => {
 		const rafSpy = vi.spyOn(window, "requestAnimationFrame");
-		window.matchMedia.mockReturnValue({
-			matches: true,
-			media: "",
-			onchange: null,
-			addListener: vi.fn(),
-			removeListener: vi.fn(),
-			addEventListener: vi.fn(),
-			removeEventListener: vi.fn(),
-			dispatchEvent: vi.fn(),
-		});
+		matchMediaSpy.mockReturnValue(stubMatchMedia(true));
 		Object.defineProperty(window, "scrollY", { value: 500, writable: true });
 
 		scrollToTop();

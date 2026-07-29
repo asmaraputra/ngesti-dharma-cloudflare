@@ -6,10 +6,17 @@ import { sanitizeHtml } from "@shared/html-policy";
 import type { Context } from "hono";
 import type { D1Database, R2Bucket, Fetcher, Ai } from "@cloudflare/workers-types";
 
+// "@cf/meta/llama-3.1-8b-instruct" exists at runtime but is missing from the
+// AiModels map in @cloudflare/workers-types. Mapped type (not interface) so
+// declaration merging cannot replace it on upgrades; re-check then.
+type DharmaAiModels = AiModels & {
+	"@cf/meta/llama-3.1-8b-instruct": BaseAiTextGeneration;
+};
+
 export interface Env {
 	DB: D1Database;
 	R2_IMAGES: R2Bucket;
-	AI: Ai;
+	AI: Ai<DharmaAiModels>;
 	ASSETS: Fetcher;
 	MIGRATIONS_DO: DurableObjectNamespace;
 

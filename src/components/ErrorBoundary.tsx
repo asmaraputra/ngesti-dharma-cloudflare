@@ -36,11 +36,8 @@ export class ErrorBoundary extends Component<Props, State> {
     errorReporter.report({
       message: error.message,
       stack: error.stack || "",
-      componentStack: errorInfo.componentStack,
+      componentStack: errorInfo.componentStack ?? undefined,
       errorBoundary: true,
-      errorBoundaryProps: {
-        componentName: this.constructor.name,
-      },
       url: window.location.href,
       timestamp: new Date().toISOString(),
       level: "error",
@@ -71,6 +68,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <ErrorFallback
           error={this.state.error}
+          componentStack={this.state.errorInfo?.componentStack}
           onRetry={this.retry}
           onGoHome={this.goHome}
         />

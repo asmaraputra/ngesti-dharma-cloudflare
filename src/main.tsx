@@ -143,7 +143,7 @@ const router = createBrowserRouter([
   }
 ], {
   future: {
-    v7_startTransition: true,
+    // v7_startTransition belongs to RouterProvider, not createBrowserRouter.
     v7_relativeSplatPath: true,
   },
 });

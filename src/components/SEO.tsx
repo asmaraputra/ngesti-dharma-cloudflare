@@ -1,4 +1,5 @@
 import { useSeoMeta, useHead } from "@unhead/react";
+import type { UseHeadInput } from "unhead/types";
 import {
 	DEFAULT_DESCRIPTION,
 	DEFAULT_LOCALE,
@@ -73,11 +74,12 @@ export function SEO({
 		articleAuthor,
 	});
 
-	useHead({
-		link: canonicalUrl
-			? [{ rel: "canonical", href: canonicalUrl }]
-			: [],
-	});
+	// Annotated so the array literal is checked against unhead's rel-keyed
+	// Link union instead of widening to a plain object array.
+	const headInput: UseHeadInput = {
+		link: canonicalUrl ? [{ rel: "canonical", href: canonicalUrl }] : [],
+	};
+	useHead(headInput);
 
 	return null;
 }

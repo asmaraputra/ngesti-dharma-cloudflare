@@ -5,11 +5,13 @@ import {
 } from "@shared/book-pdf";
 import { fetchBookPdfBytes } from "../fetch-book-pdf";
 
-function makePdfBytes(content = "%PDF-1.4 test"): Uint8Array {
+// Uint8Array<ArrayBuffer>: happy-dom Response bodies share the DOM BlobPart
+// constraint (no SharedArrayBuffer-backed views).
+function makePdfBytes(content = "%PDF-1.4 test"): Uint8Array<ArrayBuffer> {
 	return new TextEncoder().encode(content);
 }
 
-function makeEnvelopedBody(pdfBytes: Uint8Array): Uint8Array {
+function makeEnvelopedBody(pdfBytes: Uint8Array): Uint8Array<ArrayBuffer> {
 	const wrapped = new Uint8Array(BOOK_PDF_ENVELOPE.byteLength + pdfBytes.byteLength);
 	wrapped.set(BOOK_PDF_ENVELOPE, 0);
 	wrapped.set(pdfBytes, BOOK_PDF_ENVELOPE.byteLength);

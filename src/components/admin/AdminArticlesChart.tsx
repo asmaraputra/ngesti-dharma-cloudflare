@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 
-import type { Article } from '@shared/types';
+import type { ArticleSummary } from '@shared/types';
 
 interface AdminArticlesChartProps {
-  articles: Article[];
+  // Dashboard list endpoint omits `content`; chart only reads `status`.
+  articles: ArticleSummary[];
 }
 
 export default function AdminArticlesChart({ articles }: AdminArticlesChartProps) {

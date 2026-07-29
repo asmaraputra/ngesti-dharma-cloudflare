@@ -3,10 +3,11 @@ import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { CategoryBadge } from "@/components/blog/CategoryBadge";
 import { CARD_SRCSET_WIDTHS } from "@/lib/image-transform";
-import type { Article } from "@shared/types";
+import type { ArticleSummary } from "@shared/types";
 
 interface ArticleCardProps {
-	article: Article;
+	// Cards never render the HTML body, so the list payload type suffices.
+	article: ArticleSummary;
 	priority?: boolean;
 }
 

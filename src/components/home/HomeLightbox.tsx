@@ -32,7 +32,6 @@ export default function HomeLightbox({ open, index, slides, onClose }: HomeLight
       }}
       captions={{
         showToggle: true,
-        descriptionTextOnly: false,
       }}
       carousel={{ finite: false }}
       controller={{ closeOnBackdropClick: true }}

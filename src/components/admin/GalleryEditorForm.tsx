@@ -13,7 +13,7 @@ const galleryImageSchema = z.object({
     'Harus berupa URL atau path gambar yang valid'
   ),
   alt: z.string().min(3, 'Teks alt minimal 3 karakter'),
-  title: z.string().optional().default(''),
+  title: z.string().optional(),
 });
 type GalleryEditorFormProps = {
   onSubmit: (values: z.infer<typeof galleryImageSchema>) => void;

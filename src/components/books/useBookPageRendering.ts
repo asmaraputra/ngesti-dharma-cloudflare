@@ -32,34 +32,24 @@ import {
 	ZOOM_CACHE_INVALIDATE_DELTA,
 } from "./book-reader-layout";
 
+// pdf.js runtime types, narrowed to the surface this hook uses. Importing the
+// real types (instead of a hand-rolled minimal handle) keeps pdfjs-dist
+// upgrades honest: RenderParameters already covers canvas/background.
+import type {
+	PDFDocumentProxy,
+	PDFPageProxy,
+	RenderTask,
+} from "pdfjs-dist";
+
 interface ActiveRenderTask {
 	cancel: () => void;
 }
 
-interface PdfViewport {
-	width: number;
-	height: number;
-}
+type PdfPageHandle = Pick<PDFPageProxy, "getViewport" | "render">;
+type PdfDocumentHandle = Pick<PDFDocumentProxy, "numPages" | "getPage">;
 
-/**
- * Minimal shape of a pdf.js page. Declared here rather than narrowed away, so
- * both the standard-res and the hi-res pass can render without a cast at the
- * call site.
- */
-interface PdfPageHandle {
-	getViewport: (opts: { scale: number }) => PdfViewport;
-	render: (opts: {
-		canvasContext: CanvasRenderingContext2D;
-		viewport: PdfViewport;
-		canvas: HTMLCanvasElement;
-		background: string;
-	}) => ActiveRenderTask & { promise: Promise<unknown> };
-}
-
-interface PdfDocumentHandle {
-	numPages: number;
-	getPage: (pageNumber: number) => Promise<PdfPageHandle>;
-}
+// RenderTask is structurally { cancel, promise } but cancel() returns void.
+type PdfRenderTask = Pick<RenderTask, "cancel" | "promise">;
 
 interface UseBookPageRenderingOptions {
 	pdfUrl: string;
@@ -278,7 +268,7 @@ export function useBookPageRendering({
 							canvas,
 							background: "#ffffff",
 						});
-						hiResRenderTaskRef.current = renderTask;
+						hiResRenderTaskRef.current = renderTask as PdfRenderTask;
 						try {
 							await renderTask.promise;
 						} catch (error) {
@@ -438,7 +428,7 @@ export function useBookPageRendering({
 						canvas,
 						background: "#ffffff",
 					});
-					activeRenderTaskRef.current = renderTask;
+					activeRenderTaskRef.current = renderTask as PdfRenderTask;
 					try {
 						await renderTask.promise;
 					} catch (error) {

@@ -95,7 +95,11 @@ app.onError((err, c) => {
 });
 
 // Logger middleware: dev-only to avoid production overhead
-if (import.meta.env?.DEV ?? process.env.NODE_ENV === "development") {
+// globalThis escape hatch: `process` only exists under vitest (node), not in
+// workers-types. Avoids pulling @types/node into the worker project.
+const nodeProcess = (globalThis as { process?: { env?: { NODE_ENV?: string } } })
+	.process;
+if (import.meta.env?.DEV ?? nodeProcess?.env?.NODE_ENV === "development") {
 	app.use("*", logger());
 }
 

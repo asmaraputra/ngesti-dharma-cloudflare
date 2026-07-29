@@ -32,7 +32,6 @@ export function RouteErrorBoundary() {
 				url: window.location.href,
 				timestamp: new Date().toISOString(),
 				source: "react-router",
-				error: error,
 				level: "error",
 			});
 		}

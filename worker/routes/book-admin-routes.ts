@@ -190,6 +190,9 @@ export function registerBookAdminAssetRoutes(
 	app.get("/books/files/:path{.+}", requireAuthCompat, async (c) => {
 		try {
 			const key = c.req.param("path");
+			if (!key) {
+				return bad(c, "File path is required");
+			}
 			const object = await c.env.R2_IMAGES.get(key);
 			if (!object) {
 				return notFound(c, "File not found");

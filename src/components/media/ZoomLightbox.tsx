@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
+import type { SlotStyles } from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import Captions from 'yet-another-react-lightbox/plugins/captions';
 import 'yet-another-react-lightbox/styles.css';
@@ -35,9 +35,7 @@ interface ZoomLightboxProps {
   zoom?: ZoomSettings;
   controller?: ControllerSettings;
   carousel?: CarouselSettings;
-  styles?: {
-    container?: CSSProperties;
-  };
+  styles?: SlotStyles;
 }
 
 export default function ZoomLightbox({
@@ -60,7 +58,6 @@ export default function ZoomLightbox({
       zoom={zoom}
       captions={{
         showToggle: true,
-        descriptionTextOnly: false,
       }}
       controller={controller}
       carousel={carousel}
