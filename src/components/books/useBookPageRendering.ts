@@ -17,6 +17,8 @@ import {
 	DESKTOP_RENDER_WINDOW,
 	INITIAL_EAGER_PAGES,
 	LANDSCAPE_TARGET_PX,
+	MAX_HI_RES_PIXEL_WIDTH,
+	MAX_HI_RES_RENDER_SCALE,
 	MAX_PIXEL_WIDTH,
 	MAX_RENDER_SCALE,
 	MOBILE_BREAKPOINT,
@@ -27,15 +29,36 @@ import {
 	nextFrame,
 	PORTRAIT_TARGET_PX,
 	scheduleIdle,
+	ZOOM_CACHE_INVALIDATE_DELTA,
 } from "./book-reader-layout";
 
 interface ActiveRenderTask {
 	cancel: () => void;
 }
 
+interface PdfViewport {
+	width: number;
+	height: number;
+}
+
+/**
+ * Minimal shape of a pdf.js page. Declared here rather than narrowed away, so
+ * both the standard-res and the hi-res pass can render without a cast at the
+ * call site.
+ */
+interface PdfPageHandle {
+	getViewport: (opts: { scale: number }) => PdfViewport;
+	render: (opts: {
+		canvasContext: CanvasRenderingContext2D;
+		viewport: PdfViewport;
+		canvas: HTMLCanvasElement;
+		background: string;
+	}) => ActiveRenderTask & { promise: Promise<unknown> };
+}
+
 interface PdfDocumentHandle {
 	numPages: number;
-	getPage: (pageNumber: number) => Promise<unknown>;
+	getPage: (pageNumber: number) => Promise<PdfPageHandle>;
 }
 
 interface UseBookPageRenderingOptions {
@@ -61,6 +84,25 @@ export function useBookPageRendering({
 	const [renderProgress, setRenderProgress] = useState(0);
 	const [windowRenderReady, setWindowRenderReady] = useState(false);
 	const [pageAspectRatio, setPageAspectRatio] = useState(DEFAULT_PAGE_RATIO);
+
+	// ─── Hi-res upgrade pass (zoom overlay) ────────────────────────────
+	// A separate blob cache. The standard-res URLs in `blobUrlsRef` MUST stay
+	// untouched: they are shared with the flipbook registry, and revoking them
+	// mid-session blanks the page. These live only while the overlay is open.
+	const [hiResImages, setHiResImages] = useState<Map<number, string>>(
+		() => new Map(),
+	);
+	const hiResBlobUrlsRef = useRef<Map<number, string>>(new Map());
+	// Tracked separately from activeRenderTaskRef so cancelling a hi-res render
+	// (e.g. on page change) does not abort the standard-res loop, and vice versa.
+	const hiResRenderTaskRef = useRef<ActiveRenderTask | null>(null);
+	// Pages already requested in the current zoom session, so the same page is
+	// not resubmitted when the effect re-fires.
+	const hiResRequestedRef = useRef<Set<number>>(new Set());
+	// Per-page zoom factor the cache entry was rendered at. Drift past
+	// ZOOM_CACHE_INVALIDATE_DELTA evicts and re-renders, which is what keeps the
+	// page sharp as the user steps through zoom levels.
+	const hiResZoomFactorsRef = useRef<Map<number, number>>(new Map());
 	const blobUrlsRef = useRef<Map<number, string>>(new Map());
 	const pdfRef = useRef<PdfDocumentHandle | null>(null);
 	const renderPageRef = useRef<
@@ -130,6 +172,152 @@ export function useBookPageRendering({
 			}
 		},
 		[flushPendingNotifies],
+	);
+
+	/** Drop every hi-res blob. Runs when the overlay closes and on unmount. */
+	const clearHiRes = useCallback(() => {
+		hiResRenderTaskRef.current?.cancel();
+		hiResRenderTaskRef.current = null;
+		hiResRequestedRef.current.clear();
+		hiResZoomFactorsRef.current.clear();
+		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+		hiResBlobUrlsRef.current.clear();
+		setHiResImages(new Map());
+	}, []);
+
+	/**
+	 * Re-render the given (1-indexed) pages at a zoom-aware scale:
+	 *   renderScale = nativeFit x currentZoomFactor x devicePixelRatio
+	 * so the canvas always has enough device pixels for the current CSS scale
+	 * and text is never CSS-upscaled from a sub-resolution bitmap.
+	 *
+	 * Concurrency: the in-flight standard-res render is cancelled first, freeing
+	 * the main thread for the bitmap the user is actually looking at. The
+	 * flip-gated loop picks up where it left off once interaction stops.
+	 */
+	const requestHiRes = useCallback(
+		(pages: number[], currentZoomFactor = 1) => {
+			const pdf = pdfRef.current;
+			if (!pdf) return;
+			const dpr =
+				typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+			const requestedFactor = currentZoomFactor * dpr;
+
+			activeRenderTaskRef.current?.cancel();
+
+			// Evict pages whose cached factor drifted past the threshold. Pages
+			// already sharp enough for the current zoom are skipped.
+			const todo: number[] = [];
+			for (const pageNumber of pages) {
+				const cachedFactor = hiResZoomFactorsRef.current.get(pageNumber);
+				if (
+					cachedFactor !== undefined &&
+					Math.abs(cachedFactor - requestedFactor) < ZOOM_CACHE_INVALIDATE_DELTA
+				) {
+					continue;
+				}
+				if (hiResRequestedRef.current.has(pageNumber)) {
+					// The in-flight render is at the old factor. Drop the marker and
+					// cancel so the loop re-renders at the new one.
+					hiResRequestedRef.current.delete(pageNumber);
+					hiResRenderTaskRef.current?.cancel();
+				}
+				const staleUrl = hiResBlobUrlsRef.current.get(pageNumber);
+				if (staleUrl) {
+					URL.revokeObjectURL(staleUrl);
+					hiResBlobUrlsRef.current.delete(pageNumber);
+					setHiResImages((previous) => {
+						if (!previous.has(pageNumber)) return previous;
+						const next = new Map(previous);
+						next.delete(pageNumber);
+						return next;
+					});
+				}
+				todo.push(pageNumber);
+			}
+
+			if (todo.length === 0) return;
+			for (const pageNumber of todo) hiResRequestedRef.current.add(pageNumber);
+
+			hiResRenderTaskRef.current?.cancel();
+			hiResRenderTaskRef.current = null;
+
+			void (async () => {
+				for (const pageNumber of todo) {
+					// Bail if the overlay closed mid-loop (clearHiRes ran).
+					if (!hiResRequestedRef.current.has(pageNumber)) return;
+					// Defer while a flip animates, same gate as the standard-res loop.
+					while (
+						isFlippingRef.current &&
+						hiResRequestedRef.current.has(pageNumber)
+					) {
+						await nextFrame();
+					}
+					if (!hiResRequestedRef.current.has(pageNumber)) return;
+
+					try {
+						const page = await pdf.getPage(pageNumber);
+						const baseViewport = page.getViewport({ scale: 1 });
+						if (baseViewport.width <= 0) continue;
+
+						const scale = Math.min(
+							requestedFactor,
+							MAX_HI_RES_PIXEL_WIDTH / baseViewport.width,
+							MAX_HI_RES_RENDER_SCALE,
+						);
+						const viewport = page.getViewport({ scale });
+						const canvas = document.createElement("canvas");
+						canvas.width = Math.floor(viewport.width);
+						canvas.height = Math.floor(viewport.height);
+						const context = canvas.getContext("2d");
+						if (!context) continue;
+
+						const renderTask = page.render({
+							canvasContext: context,
+							viewport,
+							canvas,
+							background: "#ffffff",
+						});
+						hiResRenderTaskRef.current = renderTask;
+						try {
+							await renderTask.promise;
+						} catch (error) {
+							const name = (error as { name?: string } | null)?.name;
+							if (name === "RenderingCancelledException") continue;
+							throw error;
+						} finally {
+							if (hiResRenderTaskRef.current === renderTask) {
+								hiResRenderTaskRef.current = null;
+							}
+						}
+						// The overlay may have closed while we were rendering.
+						if (!hiResRequestedRef.current.has(pageNumber)) continue;
+
+						const blob = await new Promise<Blob | null>((resolve) =>
+							canvas.toBlob(resolve, "image/jpeg", 0.95),
+						);
+						if (!blob || !hiResRequestedRef.current.has(pageNumber)) continue;
+
+						const url = URL.createObjectURL(blob);
+						hiResBlobUrlsRef.current.set(pageNumber, url);
+						hiResZoomFactorsRef.current.set(pageNumber, requestedFactor);
+						setHiResImages((previous) => {
+							const next = new Map(previous);
+							next.set(pageNumber, url);
+							return next;
+						});
+					} catch (error) {
+						console.warn(
+							`[useBookPageRendering] hi-res render failed for page ${pageNumber}`,
+							error,
+						);
+					} finally {
+						hiResRequestedRef.current.delete(pageNumber);
+					}
+				}
+			})();
+		},
+		[],
 	);
 
 	const pageRegistry = useMemo<PageImageRegistry>(
@@ -382,16 +570,19 @@ export function useBookPageRendering({
 		windowRenderReady,
 	]);
 
+	// activeRenderTaskRef, isFlippingRef, and pdfRef stay private: cancellation
+	// policy, flip gating, and blob lifetime are owned here, so a caller cannot
+	// reach around this module and start a second render pipeline.
 	return {
-		activeRenderTaskRef,
+		clearHiRes,
 		handleChangeState,
-		isFlippingRef,
+		hiResImages,
 		loadError,
 		numPages,
 		pageAspectRatio,
 		pageImages,
 		pageRegistry,
-		pdfRef,
 		renderProgress,
+		requestHiRes,
 	};
 }

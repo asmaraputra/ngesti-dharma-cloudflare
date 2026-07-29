@@ -53,6 +53,44 @@ export function nextDoubleTapScale(current: number): number {
 }
 
 /**
+ * Same clamp as {@link clampPan}, for the zoom overlay where the content box and
+ * the viewport are the same rectangle (the book fills the stage). Reduces to
+ * half the overflow: content * (scale - 1) / 2. Pinned to the origin at 1x.
+ */
+export function clampPanToSelf(
+	tx: number,
+	ty: number,
+	scale: number,
+	contentW: number,
+	contentH: number,
+): [number, number] {
+	if (scale <= 1) return [0, 0];
+	const { x, y } = clampPan(
+		{ x: tx, y: ty },
+		scale,
+		{ width: contentW, height: contentH },
+		{ width: contentW, height: contentH },
+	);
+	return [x, y];
+}
+
+/**
+ * Tuple form of {@link adjustPanForScale} for callers that track tx/ty as
+ * separate numbers rather than a Point.
+ */
+export function focalTranslate(
+	fx: number,
+	fy: number,
+	tx0: number,
+	ty0: number,
+	s0: number,
+	s1: number,
+): [number, number] {
+	const { x, y } = adjustPanForScale({ x: tx0, y: ty0 }, { x: fx, y: fy }, s0, s1);
+	return [x, y];
+}
+
+/**
  * Keep the content point under `focal` (relative to the element center)
  * stationary as scale changes from oldScale to newScale.
  * newPan = focal - (focal - pan) * (newScale / oldScale)

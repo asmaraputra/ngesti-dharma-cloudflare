@@ -18,6 +18,15 @@ import {
 	ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FlipPage, type PageImageRegistry } from "@/components/books/FlipPage";
+import {
+	bookFootprintWidth,
+	flipbookConfig,
+	isAtEnd,
+	isAtStart,
+	pageLabel,
+	visiblePages,
+} from "@/components/books/flipbook-spread";
 import { cn } from "@/lib/utils";
 
 export interface FlipBookHandle {
@@ -35,19 +44,10 @@ export interface FlipBookHandle {
 /**
  * Subscription contract between the reader and each FlipPage.
  *
- * The reader pushes page-image URLs imperatively via this registry so that
- * HTMLFlipBook's children reference stays STABLE across progressive loads.
- * Any churn in children causes react-pageflip to call `updateFromHtml`, which
- * mid-flip triggers page-flip's bounds recalculation — the root cause of the
- * visible jitter and elements drifting outside the frame.
+ * Registry contract and the page leaf itself live in `./FlipPage.tsx`, shared
+ * with the zoom overlay so both views agree on how a page gets its image.
  */
-export type PageSrcSubscriber = (src: string | null) => void;
-export interface PageImageRegistry {
-	/** Reader subscribes a page; returns a teardown fn. */
-	subscribe: (pageNumber: number, setSrc: PageSrcSubscriber) => () => void;
-	/** Snapshot read for initial mount / remount scenarios. */
-	getInitialSrc: (pageNumber: number) => string | null;
-}
+export type { PageImageRegistry, PageSrcSubscriber } from "./FlipPage";
 
 interface FlipbookNormalViewProps {
 	numPages: number;
@@ -82,74 +82,6 @@ interface FlipbookNormalViewProps {
 	hiResImages?: Map<number, string>;
 	extraToolbarSlot?: ReactNode;
 }
-
-interface FlipPageProps {
-	pageNumber: number;
-	registry: PageImageRegistry;
-	/** Optional hi-res src override registry. When present, a sharper URL
-	 * pushed here replaces the standard-res src so text stays crisp at
-	 * inline zoom levels above 1×. */
-	hiResRegistry?: { sub: Map<number, (s: string) => void> };
-
-}
-
-/**
- * FlipPage owns its own src state and subscribes to the parent's registry.
- * A single page's image arriving NEVER causes a parent/HTMLFlipBook re-render —
- * only this leaf updates its <img> node.
- */
-const FlipPage = memo(
-	forwardRef<HTMLDivElement, FlipPageProps>(function FlipPage(
-		{ pageNumber, registry, hiResRegistry },
-		ref,
-	) {
-		const [src, setSrc] = useState<string | null>(() =>
-			registry.getInitialSrc(pageNumber),
-		);
-
-		useEffect(() => {
-			// Immediate read in case a URL arrived between render and effect.
-			const snap = registry.getInitialSrc(pageNumber);
-			if (snap && snap !== src) setSrc(snap);
-			return registry.subscribe(pageNumber, setSrc);
-			// eslint-disable-next-line react-hooks/exhaustive-deps
-		}, [pageNumber, registry]);
-
-		// Subscribe to hi-res upgrades. When a sharper blob URL arrives for
-		// this page, override the img src directly without touching the normal
-		// registry — so zooming out and losing hi-res blobs falls back cleanly
-		// to the standard-res bitmap already in src state.
-		useEffect(() => {
-			if (!hiResRegistry) return;
-			hiResRegistry.sub.set(pageNumber, setSrc);
-			return () => {
-				if (hiResRegistry.sub.get(pageNumber) === setSrc)
-					hiResRegistry.sub.delete(pageNumber);
-			};
-		}, [pageNumber, hiResRegistry]);
-
-		return (
-			<div ref={ref} className="relative overflow-hidden bg-white">
-				{src ? (
-					<img
-						src={src}
-						alt={`Halaman ${pageNumber}`}
-						className="block h-full w-full object-contain select-none"
-						style={{ imageRendering: 'crisp-edges' }}
-						draggable={false}
-						loading="eager"
-						decoding="async"
-					/>
-				) : (
-					<div className="flex h-full w-full items-center justify-center bg-white">
-						<Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
-					</div>
-				)}
-			</div>
-		);
-	}),
-);
-FlipPage.displayName = "FlipPage";
 
 export const FlipbookNormalView = memo(
 	forwardRef<FlipBookHandle, FlipbookNormalViewProps>(
@@ -276,14 +208,7 @@ export const FlipbookNormalView = memo(
 				[currentPage, numPages, onJumpToPage],
 			);
 
-			const pageLabel = useMemo(() => {
-				if (numPages === 0) return "—";
-				if (!isTwoPage) return `${currentPage + 1} / ${numPages}`;
-				if (currentPage === 0 || currentPage === numPages - 1) {
-					return `${currentPage + 1} / ${numPages}`;
-				}
-				return `${currentPage + 1}–${Math.min(currentPage + 2, numPages)} / ${numPages}`;
-			}, [currentPage, numPages, isTwoPage]);
+			const pageCounter = pageLabel(currentPage, numPages, isTwoPage);
 
 			// Imperative hi-res subscriber map. Declared BEFORE pageElements so
 			// the useMemo closure can reference hiResRegistryRef without a TDZ error.
@@ -310,10 +235,7 @@ export const FlipbookNormalView = memo(
 			const INLINE_HIRES_THRESHOLD = 1.0;
 			useEffect(() => {
 				if (!onRequestHiRes || inlineScale <= INLINE_HIRES_THRESHOLD) return;
-				const visiblePages = isTwoPage
-					? [currentPage + 1, currentPage + 2]
-					: [currentPage + 1];
-				const valid = visiblePages.filter((p) => p >= 1 && p <= numPages);
+				const valid = visiblePages(currentPage, numPages, isTwoPage);
 				if (valid.length > 0) onRequestHiRes(valid, inlineScale);
 			}, [inlineScale, currentPage, isTwoPage, numPages, onRequestHiRes]);
 
@@ -334,8 +256,8 @@ export const FlipbookNormalView = memo(
 		// In two-page mode the last spread starts at numPages-2, so the Next
 		// button must disable one spread earlier than in single-page mode —
 		// otherwise it stays enabled on the final spread and dead-clicks.
-		const atStart = currentPage <= 0;
-		const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
+		const atStart = isAtStart(currentPage);
+		const atEnd = isAtEnd(currentPage, numPages, isTwoPage);
 		const isInlineZoomed = inlineScale > 1;
 
 		// ─── Inline zoom pan (drag-to-pan) ──────────────────────────────
@@ -369,7 +291,7 @@ export const FlipbookNormalView = memo(
 
 		// Logical (pre-scale) book footprint, used to clamp pan so the book
 		// never leaves more than half its scaled-overhang outside the stage.
-		const bookFootprintW = pageWidth * (isTwoPage ? 2 : 1);
+		const bookFootprintW = bookFootprintWidth(pageWidth, isTwoPage);
 		const bookFootprintH = pageHeight;
 
 		// Clamp the pan offset so the book's edge can't travel past the stage
@@ -556,31 +478,20 @@ export const FlipbookNormalView = memo(
 					<HTMLFlipBook
 						key={`${pageWidth}x${pageHeight}`}
 						ref={ref}
-						width={pageWidth}
-						height={pageHeight}
-						size="fixed"
-						minWidth={200}
-						maxWidth={2400}
-						minHeight={280}
-						maxHeight={3200}
-						drawShadow
-						maxShadowOpacity={0.18}
-						flippingTime={500}
-						usePortrait
+						{...flipbookConfig({
+							pageWidth,
+							pageHeight,
+							// Corner-drag flipping stays available at 1x; while inline-zoomed
+							// the wrapper owns pointer events for drag-to-pan instead.
+							useMouseEvents: !isInlineZoomed,
+							showPageCorners: true,
+							mobileScrollSupport: isInlineZoomed,
+							maxWidth: 2400,
+							maxHeight: 3200,
+						})}
 						startPage={currentPage}
-						startZIndex={0}
-						autoSize={false}
-						useMouseEvents={!isInlineZoomed}
-						swipeDistance={30}
-						showPageCorners
-						disableFlipByClick
-						clickEventForward={false}
-						mobileScrollSupport={isInlineZoomed}
-						renderOnlyPageLengthChange
 						onFlip={handleFlipEvent}
 						onChangeState={handleChangeStateEvent}
-						className=""
-						style={{}}
 					>
 							{pageElements}
 						</HTMLFlipBook>
@@ -610,7 +521,7 @@ export const FlipbookNormalView = memo(
 					{/* Bottom toolbar */}
 					<div className="relative z-10 flex h-11 shrink-0 items-center gap-3 border-t border-white/5 bg-black/30 px-3 backdrop-blur-sm sm:px-4">
 						<span className="hidden shrink-0 text-xs tabular-nums text-white/70 sm:inline-block sm:min-w-[82px]">
-							{pageLabel}
+							{pageCounter}
 						</span>
 
 						{/* Progress scrubber */}
@@ -645,7 +556,7 @@ export const FlipbookNormalView = memo(
 						</div>
 
 						<span className="sm:hidden shrink-0 text-xs tabular-nums text-white/70 min-w-[56px] text-right">
-							{pageLabel}
+							{pageCounter}
 						</span>
 
 						<div className="flex shrink-0 items-center gap-1">

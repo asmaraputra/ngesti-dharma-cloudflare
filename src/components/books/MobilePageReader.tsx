@@ -29,7 +29,7 @@ import {
 	pinchDistance,
 	type Point,
 	type Size,
-} from "./mobile-gesture";
+} from "./reader-gesture";
 
 interface MobilePageReaderProps {
 	pageImages: Array<string | null>;
@@ -63,7 +63,7 @@ interface PinchAnchor {
  * never compete with page changes, the root cause of jitter on the
  * react-pageflip mobile path.
  *
- * Gesture math lives in `./mobile-gesture.ts` (pure, unit-tested). This file
+ * Gesture math lives in `./reader-gesture.ts` (pure, unit-tested). This file
  * owns only DOM wiring + transient state (active pointers, pinch anchor,
  * double-tap detector).
  *

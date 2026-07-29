@@ -22,6 +22,27 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
+import {
+	FlipPage,
+	type PageImageRegistry,
+	type PageSrcSubscriber,
+} from "@/components/books/FlipPage";
+import { computeZoomLayout } from "@/components/books/book-reader-layout";
+import {
+	bookFootprintWidth,
+	flipbookConfig,
+	isAtEnd,
+	isAtStart,
+	pageLabel,
+	spreadStep,
+	visiblePages,
+} from "@/components/books/flipbook-spread";
+import {
+	clampPanToSelf,
+	focalTranslate,
+	MAX_SCALE,
+	MIN_SCALE,
+} from "@/components/books/reader-gesture";
 import { toolbarTransitionStyle } from "@/components/books/toolbar-motion";
 import { cn } from "@/lib/utils";
 
@@ -59,14 +80,6 @@ interface FlipBookHandle {
 	};
 }
 
-const DEFAULT_PAGE_RATIO = 1.41; // A4-ish height/width — used before PDF loads
-const ZOOM_PAD = 32;
-const TWO_PAGE_THRESHOLD = 800;
-// Landscape pages (width > height) have ratio < 1.0. Force single-page mode
-// so a landscape image fills the available width instead of being letterboxed
-// into a portrait two-page slot (which made it look like 4 tiny pages).
-// Mirrors LANDSCAPE_RATIO_THRESHOLD in CleanFlipbookReader.
-const LANDSCAPE_RATIO_THRESHOLD = 1.0;
 // When the user zooms past this scale in the fullscreen overlay, ask the
 // parent to re-rasterise the visible pages at a higher pixel resolution so
 // text stays crisp instead of being CSS-upscaled from the low-res bitmap
@@ -76,10 +89,8 @@ const LANDSCAPE_RATIO_THRESHOLD = 1.0;
 // it was rasterised to fit a smaller screen — not the overlay dimensions.
 const HIRES_ZOOM_THRESHOLD = 1.0;
 // Discrete zoom steps for the toolbar buttons. Pinch gives continuous zoom
-// between MIN_SCALE and MAX_SCALE; buttons snap to these values.
+// between MIN_SCALE and MAX_SCALE (from reader-gesture); buttons snap to these.
 const ZOOM_STEPS = [1, 1.5, 2, 2.5, 3] as readonly number[];
-const MIN_SCALE = 1;
-const MAX_SCALE = 3;
 // Pan animation: disabled during gesture (instant), enabled for button
 // zoom/reset so the transition looks smooth.
 const TRANSITION_CSS = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -89,149 +100,7 @@ const SWIPE_THRESHOLD = 50;
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_DIST = 30;
 
-interface Layout {
-	isTwoPage: boolean;
-	pageWidth: number;
-	pageHeight: number;
-}
 
-function computeZoomLayout(
-	W: number,
-	H: number,
-	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
-): Layout {
-	if (!W) return { isTwoPage: false, pageWidth: 480, pageHeight: 677 };
-	const availW = Math.max(400, W - ZOOM_PAD * 2);
-	const availH = Math.max(500, H - ZOOM_PAD * 2);
-	// Landscape books render single-page; portrait books use two pages when
-	// the container is wide enough. Same rule as CleanFlipbookReader.computeLayout
-	// so fullscreen and normal mode agree on the spread.
-	const isLandscape = pageAspectRatio < LANDSCAPE_RATIO_THRESHOLD;
-	const isTwoPage = !isLandscape && availW >= TWO_PAGE_THRESHOLD;
-	if (isTwoPage) {
-		const halfW = Math.floor(availW / 2);
-		const hFromW = Math.floor(halfW * pageAspectRatio);
-		if (hFromW <= availH)
-			return { isTwoPage, pageWidth: halfW, pageHeight: hFromW };
-		return {
-			isTwoPage,
-			pageWidth: Math.floor(availH / pageAspectRatio),
-			pageHeight: availH,
-		};
-	}
-	const hFromW = Math.floor(availW * pageAspectRatio);
-	if (hFromW <= availH)
-		return { isTwoPage, pageWidth: availW, pageHeight: hFromW };
-	return {
-		isTwoPage,
-		pageWidth: Math.floor(availH / pageAspectRatio),
-		pageHeight: availH,
-	};
-}
-
-// Clamp tx/ty so the book never pans beyond its own edges relative to
-// the container. At scale=1, translation is pinned to (0,0).
-function clampPan(
-	tx: number,
-	ty: number,
-	scale: number,
-	contentW: number,
-	contentH: number,
-): [number, number] {
-	if (scale <= 1) return [0, 0];
-	const maxTx = (contentW * (scale - 1)) / 2;
-	const maxTy = (contentH * (scale - 1)) / 2;
-	return [
-		Math.max(-maxTx, Math.min(maxTx, tx)),
-		Math.max(-maxTy, Math.min(maxTy, ty)),
-	];
-}
-
-// When scale changes from s0→s1 with focal point f (in container-local
-// coords, 0,0 = container center), solve for new translate so the point
-// under the user's fingers stays fixed.
-//
-// Derivation: with transform `translate(tx,ty) scale(s)` and origin at
-// container center, the screen position of book-local point p is
-//   screen = tx + p * s
-// For focal screen point f: p = (f - tx0) / s0.
-// We need f = tx1 + p * s1 → tx1 = f - ((f - tx0) / s0) * s1.
-function focalTranslate(
-	fx: number,
-	fy: number,
-	tx0: number,
-	ty0: number,
-	s0: number,
-	s1: number,
-): [number, number] {
-	const ratio = s1 / s0;
-	return [fx - (fx - tx0) * ratio, fy - (fy - ty0) * ratio];
-}
-
-interface ZoomFlipPageProps {
-	pageNumber: number;
-	registry: ZoomPageImageRegistry;
-}
-
-/**
- * Subscription contract between the zoom view and each ZoomFlipPage.
- *
- * Mirrors the `PageImageRegistry` pattern in FlipbookNormalView: the parent
- * pushes image URLs imperatively via this registry so that HTMLFlipBook's
- * `children` reference stays STABLE across image loads. Any churn in the
- * children array causes react-pageflip's first effect to re-run, which resets
- * `childRef.current` and — with `renderOnlyPageLengthChange` — skips the
- * `setPages` call when the page count is unchanged, leaving `pages` empty and
- * PageFlip never initialising (no `.stf__parent`, flip dead). Keeping the
- * children array tied only to `numPages` avoids that churn.
- */
-export type ZoomPageSrcSubscriber = (src: string | null) => void;
-export interface ZoomPageImageRegistry {
-	/** Subscribe a page; returns a teardown fn. */
-	subscribe: (pageNumber: number, setSrc: ZoomPageSrcSubscriber) => () => void;
-	/** Snapshot read for initial mount. */
-	getInitialSrc: (pageNumber: number) => string | null;
-}
-
-const ZoomFlipPage = memo(
-	forwardRef<HTMLDivElement, ZoomFlipPageProps>(function ZoomFlipPage(
-		{ pageNumber, registry },
-		ref,
-	) {
-		const [src, setSrc] = useState<string | null>(() =>
-			registry.getInitialSrc(pageNumber),
-		);
-
-		useEffect(() => {
-			// Immediate read in case a URL arrived between render and effect.
-			const snap = registry.getInitialSrc(pageNumber);
-			if (snap && snap !== src) setSrc(snap);
-			return registry.subscribe(pageNumber, setSrc);
-			// eslint-disable-next-line react-hooks/exhaustive-deps
-		}, [pageNumber, registry]);
-
-		return (
-			<div ref={ref} className="relative overflow-hidden bg-white">
-				{src ? (
-					<img
-						src={src}
-						alt={`Halaman ${pageNumber}`}
-						className="block h-full w-full object-contain select-none"
-						style={{ imageRendering: 'crisp-edges' }}
-						draggable={false}
-						loading="eager"
-						decoding="async"
-					/>
-				) : (
-					<div className="flex h-full w-full items-center justify-center bg-[#444]/80">
-						<Loader2 className="h-6 w-6 animate-spin text-white/40" />
-					</div>
-				)}
-			</div>
-		);
-	}),
-);
-ZoomFlipPage.displayName = "ZoomFlipPage";
 
 export const FlipbookZoomView = memo(function FlipbookZoomView({
 	pageImages,
@@ -295,18 +164,18 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	// the registry can resolve the current URL for a page without forcing
 	// `pageElements` to re-create. This keeps HTMLFlipBook's `children` array
 	// stable across image loads — essential for react-pageflip's init effect
-	// (see ZoomFlipPage docs above). When either source changes we fan the
+	// (see FlipPage docs). When either source changes we fan the
 	// new URL out to the subscribed page(s).
 	const pageImagesRef = useRef<Array<string | null>>(pageImages);
 	const hiResImagesRef = useRef<Map<number, string>>(hiResImages);
-	const pageSubscribersRef = useRef<Map<number, ZoomPageSrcSubscriber>>(new Map());
+	const pageSubscribersRef = useRef<Map<number, PageSrcSubscriber>>(new Map());
 
 	// Keep the refs in sync with props so the registry snapshot (getInitialSrc)
 	// and the effect fan-out below always read the latest values.
 	pageImagesRef.current = pageImages;
 	hiResImagesRef.current = hiResImages;
 
-	// Fan out updated URLs to each subscribed ZoomFlipPage after commit.
+	// Fan out updated URLs to each subscribed FlipPage after commit.
 	//
 	// This MUST NOT run during render — calling a child's setSrc setter while
 	// the parent is rendering triggers React's "Cannot update a component while
@@ -324,7 +193,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [pageImages, hiResImages]);
 
-	const registry = useMemo<ZoomPageImageRegistry>(
+	const registry = useMemo<PageImageRegistry>(
 		() => ({
 			subscribe: (pageNumber, setSrc) => {
 				pageSubscribersRef.current.set(pageNumber, setSrc);
@@ -350,7 +219,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		() => computeZoomLayout(containerSize.width, containerSize.height, pageAspectRatio),
 		[containerSize.width, containerSize.height, pageAspectRatio],
 	);
-	const bookW = pageWidth * (isTwoPage ? 2 : 1);
+	const bookW = bookFootprintWidth(pageWidth, isTwoPage);
 	const bookH = pageHeight;
 
 	// ─── derived values ────────────────────────────────────────────────
@@ -362,7 +231,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	const applyTransform = useCallback(
 		(nextTx: number, nextTy: number, nextScale: number, animate: boolean) => {
 			const g = gestureRef.current;
-			const [cx, cy] = clampPan(nextTx, nextTy, nextScale, bookW, bookH);
+			const [cx, cy] = clampPanToSelf(nextTx, nextTy, nextScale, bookW, bookH);
 			g.tx = cx;
 			g.ty = cy;
 			g.scale = nextScale;
@@ -413,13 +282,15 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	// landscape mode; turnToPage() is the reliable imperative API.
 	// Same logic as CleanFlipbookReader.flipNext / flipPrev.
 	const navPrev = useCallback(() => {
-		const step = isTwoPage ? 2 : 1;
-		flipBookRef.current?.pageFlip()?.turnToPage(currentPage - step);
+		flipBookRef.current
+			?.pageFlip()
+			?.turnToPage(currentPage - spreadStep(isTwoPage));
 	}, [currentPage, isTwoPage]);
 
 	const navNext = useCallback(() => {
-		const step = isTwoPage ? 2 : 1;
-		flipBookRef.current?.pageFlip()?.turnToPage(currentPage + step);
+		flipBookRef.current
+			?.pageFlip()
+			?.turnToPage(currentPage + spreadStep(isTwoPage));
 	}, [currentPage, isTwoPage]);
 
 	// ─── pointer event handlers ───────────────────────────────────────
@@ -506,7 +377,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				const pt = g.pointers.get(e.pointerId)!;
 				const dx = pt.x - g.swipeStartX;
 				const dy = pt.y - g.swipeStartY;
-				const [cx, cy] = clampPan(
+				const [cx, cy] = clampPanToSelf(
 					g.startTx + dx,
 					g.startTy + dy,
 					g.scale,
@@ -730,31 +601,24 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		[onChangeState],
 	);
 
-	const atStart = currentPage <= 0;
-	// In two-page mode disable Next one spread earlier (same rule as FlipbookNormalView).
-	const atEnd = currentPage >= numPages - (isTwoPage ? 2 : 1);
-
-	const pageLabel = useMemo(() => {
-		if (numPages === 0) return "—";
-		if (!isTwoPage) return `${currentPage + 1} / ${numPages}`;
-		if (currentPage === 0 || currentPage === numPages - 1)
-			return `${currentPage + 1} / ${numPages}`;
-		return `${currentPage + 1}–${Math.min(currentPage + 2, numPages)} / ${numPages}`;
-	}, [currentPage, numPages, isTwoPage]);
+	const atStart = isAtStart(currentPage);
+	const atEnd = isAtEnd(currentPage, numPages, isTwoPage);
+	const pageCounter = pageLabel(currentPage, numPages, isTwoPage);
 
 	const pageElements = useMemo(
 		() =>
 			Array.from({ length: numPages }, (_, idx) => (
-				<ZoomFlipPage
+				<FlipPage
 					key={idx}
 					pageNumber={idx + 1}
 					registry={registry}
+					surface="dark"
 				/>
 			)),
 		// Depends ONLY on numPages + registry identity — NOT on pageImages or
 		// hiResImages. Image URLs are pushed imperatively through the registry
 		// so the children array stays stable, which is what lets react-pageflip
-		// finish initialising PageFlip (see ZoomFlipPage docs).
+		// finish initialising PageFlip (see FlipPage docs).
 		[numPages, registry],
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	);
@@ -770,11 +634,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	// it would just re-fire the (no-op) request every time a render resolves.
 	useEffect(() => {
 		if (scale < HIRES_ZOOM_THRESHOLD) return;
-		// `currentPage` is 0-indexed; parent expects 1-indexed page numbers.
-		const visiblePages = isTwoPage
-			? [currentPage + 1, currentPage + 2]
-			: [currentPage + 1];
-		const valid = visiblePages.filter((p) => p >= 1 && p <= numPages);
+		// `currentPage` is 0-indexed; the parent expects 1-indexed page numbers.
+		const valid = visiblePages(currentPage, numPages, isTwoPage);
 		if (valid.length === 0) return;
 		// Pass current zoom factor so the parent can compute a sharp
 		// render scale = baseScale × scale × devicePixelRatio.
@@ -838,33 +699,20 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 							<HTMLFlipBook
 								key={`${pageWidth}x${pageHeight}`}
 								ref={flipBookRef}
-								width={pageWidth}
-								height={pageHeight}
-								size="fixed"
-								minWidth={200}
-								maxWidth={3200}
-								minHeight={280}
-								maxHeight={4000}
-								drawShadow
-								maxShadowOpacity={0.18}
-								flippingTime={500}
-								usePortrait
+								{...flipbookConfig({
+									pageWidth,
+									pageHeight,
+									// This view owns all pointer handling (pan, pinch,
+									// swipe-flip), so page-flip's own handlers stay off.
+									useMouseEvents: false,
+									showPageCorners: false,
+									mobileScrollSupport: false,
+									maxWidth: 3200,
+									maxHeight: 4000,
+								})}
 								startPage={currentPage}
-								startZIndex={0}
-								autoSize={false}
-								// We own all pointer/touch handling (pan, pinch, swipe-flip).
-								// Disabling page-flip's built-in handlers prevents conflicts.
-								useMouseEvents={false}
-								swipeDistance={30}
-								showPageCorners={false}
-								disableFlipByClick
-								clickEventForward={false}
-								mobileScrollSupport={false}
-								renderOnlyPageLengthChange
 								onFlip={handleFlipEvent}
 								onChangeState={handleChangeStateEvent}
-								className=""
-								style={{}}
 							>
 								{pageElements}
 							</HTMLFlipBook>
@@ -981,7 +829,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						</Button>
 
 						<span className="min-w-[80px] text-center text-xs tabular-nums text-white/70">
-							{pageLabel}
+							{pageCounter}
 						</span>
 
 						<Button
