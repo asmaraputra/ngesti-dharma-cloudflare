@@ -1,57 +1,47 @@
 import { useState } from 'react';
 import { PlusCircle, Edit, Trash2 } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
-import type { GalleryImage, PaginationInfo } from '@shared/types';
+import { useGalleryList } from '@/lib/queries/gallery';
+import type { GalleryImage } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { toast } from '@/components/ui/goey-toaster';
 import { GalleryEditorForm } from '@/components/admin/GalleryEditorForm';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
-interface GalleryListResponse {
-  items: GalleryImage[];
-  pagination: PaginationInfo;
-}
-
 export function AdminGalleryPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingImage, setEditingImage] = useState<GalleryImage | null>(null);
-  const queryClient = useQueryClient();
 
-  const { data: galleryData, isLoading } = useQuery({
-    queryKey: queryKeys.gallery.list({ page: 1, limit: 100 }),
-    queryFn: () => api<GalleryListResponse>('/api/v1/gallery?limit=100&page=1'),
-  });
+  const { data: galleryData, isLoading } = useGalleryList({ page: 1, limit: 100 });
 
   const images = galleryData?.items ?? [];
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => api(`/api/gallery/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast.success('Gambar berhasil dihapus.');
-      void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
-    },
-    onError: () => toast.error('Gagal menghapus gambar.'),
+  const deleteMutation = useAdminMutation<unknown, string>({
+    run: (id) => api(`/api/v1/gallery/${id}`, { method: 'DELETE' }),
+    invalidates: [queryKeys.gallery.all, queryKeys.analytics.overview],
+    success: 'Gambar berhasil dihapus.',
+    error: 'Gagal menghapus gambar.',
   });
 
-  const submitMutation = useMutation({
-    mutationFn: (values: { src: string; alt: string; title?: string }) =>
+  const submitMutation = useAdminMutation<
+    unknown,
+    { src: string; alt: string; title?: string }
+  >({
+    run: (values) =>
       editingImage
-        ? api(`/api/gallery/${editingImage.id}`, { method: 'PUT', body: JSON.stringify(values) })
-        : api('/api/gallery', { method: 'POST', body: JSON.stringify(values) }),
-    onSuccess: () => {
-      toast.success(editingImage ? 'Gambar berhasil diperbarui!' : 'Gambar berhasil ditambahkan!');
-      void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
-      setIsDialogOpen(false);
-    },
-    onError: () => toast.error(editingImage ? 'Gagal memperbarui gambar.' : 'Gagal menambahkan gambar.'),
+        ? api(`/api/v1/gallery/${editingImage.id}`, { method: 'PUT', body: JSON.stringify(values) })
+        : api('/api/v1/gallery', { method: 'POST', body: JSON.stringify(values) }),
+    invalidates: [queryKeys.gallery.all, queryKeys.analytics.overview],
+    success: editingImage ? 'Gambar berhasil diperbarui!' : 'Gambar berhasil ditambahkan!',
+    error: editingImage ? 'Gagal memperbarui gambar.' : 'Gagal menambahkan gambar.',
+    onDone: () => setIsDialogOpen(false),
   });
 
   const handleOpenDialog = (image: GalleryImage | null = null) => {

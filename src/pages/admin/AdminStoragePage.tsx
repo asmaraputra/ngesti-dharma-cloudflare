@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   Folder,
   HardDrive,
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { toast } from '@/components/ui/goey-toaster';
 
+import { useAdminMutation } from "@/lib/admin-mutation";
 import { api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { Container } from "@/components/Container";
@@ -111,7 +111,6 @@ function parentPrefix(prefix: string): string {
 }
 
 export function AdminStoragePage() {
-  const queryClient = useQueryClient();
   const [prefix, setPrefix] = useState("");
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [preview, setPreview] = useState<StorageObject | null>(null);
@@ -145,19 +144,15 @@ export function AdminStoragePage() {
     return crumbs;
   }, [prefix]);
 
-  const deleteMutation = useMutation({
-    mutationFn: (key: string) =>
+  const deleteMutation = useAdminMutation<{ key: string; deleted: boolean }, string>({
+    run: (key) =>
       api<{ key: string; deleted: boolean }>(
         `/api/v1/upload/image/${key.split("/").map(encodeURIComponent).join("/")}`,
         { method: "DELETE" },
       ),
-    onSuccess: (_data, key) => {
-      toast.success(`Dihapus: ${key}`);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.storage.all });
-    },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Gagal menghapus");
-    },
+    invalidates: [queryKeys.storage.all],
+    success: (_data, key) => `Dihapus: ${key}`,
+    error: "Gagal menghapus",
   });
 
   const navigatePrefix = (next: string) => {

@@ -1,42 +1,34 @@
 import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { PlusCircle, Edit, Trash2, FileText, Send, FileEdit } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
-import type { Article, ArticleListResponse } from '@shared/types';
+import { useAdminArticleList } from '@/lib/queries/articles';
+import type { ArticleSummary } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { toast } from '@/components/ui/goey-toaster';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const AdminArticlesChart = lazy(() => import('@/components/admin/AdminArticlesChart'));
 
 export function AdminDashboardPage() {
-  const queryClient = useQueryClient();
-
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.articles.all,
-    queryFn: () => api<ArticleListResponse>('/api/v1/articles?include_drafts=true'),
-    select: (d) => d.items ?? [],
-  });
-  const articles: Article[] = data ?? [];
+  const { data, isLoading } = useAdminArticleList();
+  const articles: ArticleSummary[] = data ?? [];
 
   const publishedCount = articles.filter((a) => (a.status || 'published') === 'published').length;
   const draftCount = articles.filter((a) => a.status === 'draft').length;
 
-  const deleteMutation = useMutation({
-    mutationFn: (slug: string) => api(`/api/v1/articles/${slug}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast.success('Artikel berhasil dihapus.');
-      void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all });
-    },
-    onError: () => toast.error('Gagal menghapus artikel.'),
+  const deleteMutation = useAdminMutation<unknown, string>({
+    run: (slug) => api(`/api/v1/articles/${slug}`, { method: 'DELETE' }),
+    invalidates: [queryKeys.articles.all, queryKeys.analytics.overview],
+    success: 'Artikel berhasil dihapus.',
+    error: 'Gagal menghapus artikel.',
   });
 
   return (

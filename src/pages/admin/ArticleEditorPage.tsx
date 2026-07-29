@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState, useRef, useDeferredValue, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
+import { useCategoryList } from '@/lib/queries/categories';
 import { useParams, useNavigate, useBlocker } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import type { Article, Category, ArticleStatus } from '@shared/types';
 import { Button } from '@/components/ui/button';
@@ -58,7 +60,6 @@ export function ArticleEditorPage() {
   
   // Article status state
   const [articleStatus, setArticleStatus] = useState<ArticleStatus>('draft');
-  const [isSavingDraft, setIsSavingDraft] = useState(false);
   // Holds the form values while we confirm an irreversible slug change with the
   // admin. When the title no longer matches the existing slug, publishing
   // under a new slug breaks the old public URL — so we ask first.
@@ -69,13 +70,10 @@ export function ArticleEditorPage() {
   } | null>(null);
   
   const queryClient = useQueryClient();
-  const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
-    queryKey: queryKeys.categories.all,
-    queryFn: () => api<Category[]>('/api/v1/categories'),
-  });
+  const { data: categories = [], isLoading: isLoadingCategories } =
+    useCategoryList();
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
-  const [isAddingCategory, setIsAddingCategory] = useState(false);
   // Category deletion confirmation state
   const [categoryToDelete, setCategoryToDelete] = useState<{ id: string; name: string } | null>(null);
 
@@ -117,56 +115,54 @@ export function ArticleEditorPage() {
     }
   }, [isEditMode, slug, navigate, form]);
 
-  // Add new category
-  const handleAddCategory = async () => {
-    if (!newCategoryName.trim()) return;
-    
-    setIsAddingCategory(true);
-    try {
-      const newCategory = await api<Category>('/api/v1/categories', {
+  const addCategoryMutation = useAdminMutation<Category, string>({
+    run: (name) =>
+      api<Category>('/api/v1/categories', {
         method: 'POST',
-        body: JSON.stringify({ name: newCategoryName.trim() }),
-      });
-      queryClient.setQueryData<Category[]>(queryKeys.categories.all, (prev = []) =>
-        [...prev, newCategory].sort((a, b) => a.name.localeCompare(b.name))
-      );
+        body: JSON.stringify({ name }),
+      }),
+    invalidates: [queryKeys.categories.all],
+    success: 'Kategori berhasil ditambahkan',
+    error: 'Gagal menambah kategori',
+    onDone: (newCategory) => {
       form.setValue('category', newCategory.name);
       setNewCategoryName('');
       setShowAddCategory(false);
-      toast.success('Kategori berhasil ditambahkan');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal menambah kategori';
-      toast.error(message);
-    } finally {
-      setIsAddingCategory(false);
-    }
+    },
+  });
+
+  const handleAddCategory = () => {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    addCategoryMutation.mutate(name);
   };
 
   // Delete category
-  const handleDeleteCategory = async (categoryId: string, categoryName: string) => {
+  const handleDeleteCategory = (categoryId: string, categoryName: string) => {
     setCategoryToDelete({ id: categoryId, name: categoryName });
   };
 
-  const confirmDeleteCategory = async () => {
-    if (!categoryToDelete) return;
-    const { id: categoryId, name: categoryName } = categoryToDelete;
-    setCategoryToDelete(null);
-
-    
-    try {
-      await api(`/api/v1/categories/${categoryId}`, { method: 'DELETE' });
-      queryClient.setQueryData<Category[]>(queryKeys.categories.all, (prev = []) =>
-        prev.filter(c => c.id !== categoryId)
-      );
-      
+  const deleteCategoryMutation = useAdminMutation<
+    unknown,
+    { id: string; name: string }
+  >({
+    run: ({ id }) => api(`/api/v1/categories/${id}`, { method: 'DELETE' }),
+    invalidates: [queryKeys.categories.all],
+    success: 'Kategori berhasil dihapus',
+    error: 'Gagal menghapus kategori',
+    onDone: (_data, { name }) => {
       // Clear selection if deleted category was selected
-      if (form.getValues('category') === categoryName) {
+      if (form.getValues('category') === name) {
         form.setValue('category', '');
       }
-      toast.success('Kategori berhasil dihapus');
-    } catch (error) {
-      toast.error('Gagal menghapus kategori');
-    }
+    },
+  });
+
+  const confirmDeleteCategory = () => {
+    if (!categoryToDelete) return;
+    const target = categoryToDelete;
+    setCategoryToDelete(null);
+    deleteCategoryMutation.mutate(target);
   };
 
   // Watch form values for real-time preview
@@ -197,49 +193,43 @@ export function ArticleEditorPage() {
       form.formState.isDirty && currentLocation.pathname !== nextLocation.pathname
   );
 
-  // AI Summary Generation
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
-  
-  const generateSummary = async () => {
+  // AI Summary Generation. Writes into the form, not to a resource, so there is
+  // nothing to invalidate.
+  const summaryMutation = useAdminMutation<
+    { summary: string },
+    { content: string; title: string }
+  >({
+    run: (body) =>
+      api<{ summary: string }>('/api/v1/ai/summary', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    invalidates: [],
+    success: 'Ringkasan berhasil dibuat!',
+    error: 'Gagal membuat ringkasan',
+    onDone: ({ summary }) => {
+      if (summary) form.setValue('excerpt', summary);
+    },
+  });
+
+  const generateSummary = () => {
     const content = form.getValues('content');
     const title = form.getValues('title');
-    
+
     if (!content || content.trim().length < 50) {
       toast.error('Tulis konten artikel terlebih dahulu (minimal 50 karakter)');
       return;
     }
-    
-    setIsGeneratingSummary(true);
-    try {
-      const response = await api<{ summary: string }>('/api/v1/ai/summary', {
-        method: 'POST',
-        body: JSON.stringify({ content, title }),
-      });
-      
-      if (response.summary) {
-        form.setValue('excerpt', response.summary);
-        toast.success('Ringkasan berhasil dibuat!');
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal membuat ringkasan';
-      toast.error(message);
-    } finally {
-      setIsGeneratingSummary(false);
-    }
+
+    summaryMutation.mutate({ content, title });
   };
 
-  const saveDraft = async () => {
-    const values = form.getValues();
-    const title = values.title?.trim();
-    
-    if (!title) {
-      toast.error('Judul wajib diisi untuk menyimpan draft');
-      return;
-    }
-    
-    setIsSavingDraft(true);
-    try {
-      const generatedSlug = generateSlug(title);
+  const saveDraftMutation = useAdminMutation<
+    { saved: Article | null; generatedSlug: string },
+    z.infer<typeof articleSchema>
+  >({
+    run: async (values) => {
+      const generatedSlug = generateSlug(values.title.trim());
       const draftData = {
         ...values,
         id: isEditMode ? slug : generatedSlug,
@@ -251,14 +241,27 @@ export function ArticleEditorPage() {
         excerpt: values.excerpt || '',
         content: values.content || '',
       };
-      
+
       if (isEditMode) {
         const saved = await api<Article>(`/api/v1/articles/${slug}`, {
           method: 'PUT',
           body: JSON.stringify(draftData),
         });
-        setArticleStatus('draft');
-        toast.success('Draft berhasil disimpan!');
+        return { saved, generatedSlug };
+      }
+
+      await api('/api/v1/articles', {
+        method: 'POST',
+        body: JSON.stringify(draftData),
+      });
+      return { saved: null, generatedSlug };
+    },
+    invalidates: [queryKeys.articles.all, queryKeys.analytics.overview],
+    success: 'Draft berhasil disimpan!',
+    error: 'Gagal menyimpan draft',
+    onDone: ({ saved, generatedSlug }, values) => {
+      setArticleStatus('draft');
+      if (saved) {
         // Reset to the server-returned record so the form's dirty flag clears
         // against the true persisted state (covers AI-generated excerpt, etc).
         form.reset({
@@ -270,58 +273,80 @@ export function ArticleEditorPage() {
           excerpt: saved.excerpt,
           content: saved.content,
         });
-      } else {
+        return;
+      }
+      form.reset(values);
+      navigate(`/admin/edit-article/${generatedSlug}`);
+    },
+  });
+
+  const saveDraft = () => {
+    const values = form.getValues();
+    if (!values.title?.trim()) {
+      toast.error('Judul wajib diisi untuk menyimpan draft');
+      return;
+    }
+    saveDraftMutation.mutate(values);
+  };
+
+  // Publish keeps the existing slug by default (no URL breakage). Renaming is
+  // opt-in and irreversible: it creates the article under the new slug, then
+  // deletes the old one, so the old public URL stops working.
+  const publishMutation = useAdminMutation<
+    void,
+    {
+      values: z.infer<typeof articleSchema>;
+      newSlug: string;
+      renameFrom?: string;
+    }
+  >({
+    run: async ({ values, newSlug, renameFrom }) => {
+      if (renameFrom) {
         await api('/api/v1/articles', {
           method: 'POST',
-          body: JSON.stringify(draftData),
+          body: JSON.stringify({
+            ...values,
+            id: newSlug,
+            slug: newSlug,
+            status: 'published' as ArticleStatus,
+          }),
         });
-        setArticleStatus('draft');
-        toast.success('Draft berhasil disimpan!');
-        form.reset(values);
-        navigate(`/admin/edit-article/${generatedSlug}`);
+        await api(`/api/v1/articles/${renameFrom}`, { method: 'DELETE' });
+        return;
       }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Gagal menyimpan draft';
-      toast.error(errorMessage);
-    } finally {
-      setIsSavingDraft(false);
-    }
-  };
 
-  // Publish while keeping the existing slug (safe default — no URL breakage).
-  const publishKeepingSlug = async (values: z.infer<typeof articleSchema>) => {
-    await api(`/api/v1/articles/${slug}`, {
-      method: 'PUT',
-      body: JSON.stringify({ ...values, slug, status: 'published' as ArticleStatus }),
-    });
-    toast.success('Artikel berhasil dipublikasikan!');
-    form.reset(values);
-    navigate('/admin/dashboard');
-  };
+      if (isEditMode) {
+        await api(`/api/v1/articles/${slug}`, {
+          method: 'PUT',
+          body: JSON.stringify({ ...values, slug, status: 'published' as ArticleStatus }),
+        });
+        return;
+      }
 
-  // Publish under the NEW slug: create the renamed article, then remove the old
-  // one. The old public URL stops working — admin has confirmed this.
-  const publishWithNewSlug = async (
-    oldSlug: string,
-    newSlug: string,
-    values: z.infer<typeof articleSchema>,
-  ) => {
-    await api('/api/v1/articles', {
-      method: 'POST',
-      body: JSON.stringify({
+      const articleData: Article = {
         ...values,
         id: newSlug,
         slug: newSlug,
-        status: 'published' as ArticleStatus,
-      }),
-    });
-    await api(`/api/v1/articles/${oldSlug}`, { method: 'DELETE' });
-    toast.success('Artikel dipublikasikan dengan URL baru.');
-    form.reset(values);
-    navigate('/admin/dashboard');
-  };
+        status: 'published',
+      };
+      await api('/api/v1/articles', {
+        method: 'POST',
+        body: JSON.stringify(articleData),
+      });
+    },
+    invalidates: [queryKeys.articles.all, queryKeys.analytics.overview],
+    success: (_data, { renameFrom }) =>
+      renameFrom
+        ? 'Artikel dipublikasikan dengan URL baru.'
+        : 'Artikel berhasil dipublikasikan!',
+    error: 'Gagal mempublikasikan artikel',
+    onDone: (_data, { values }) => {
+      form.reset(values);
+      navigate('/admin/dashboard');
+    },
+  });
 
-  const onSubmit = async (values: z.infer<typeof articleSchema>) => {
+  const onSubmit = (values: z.infer<typeof articleSchema>) => {
     const generatedSlug = generateSlug(values.title);
 
     // In edit mode, if the title now maps to a different slug, renaming would
@@ -331,28 +356,7 @@ export function ArticleEditorPage() {
       return;
     }
 
-    try {
-      if (isEditMode) {
-        await publishKeepingSlug(values);
-      } else {
-        const articleData: Article = {
-          ...values,
-          id: generatedSlug,
-          slug: generatedSlug,
-          status: 'published',
-        };
-        await api('/api/v1/articles', {
-          method: 'POST',
-          body: JSON.stringify(articleData),
-        });
-        toast.success('Artikel berhasil dipublikasikan!');
-        form.reset(values);
-        navigate('/admin/dashboard');
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An error occurred.';
-      toast.error(errorMessage);
-    }
+    publishMutation.mutate({ values, newSlug: generatedSlug });
   };
   return (
     <>
@@ -376,10 +380,10 @@ export function ArticleEditorPage() {
                 variant="outline"
                 size="sm"
                 className="min-h-touch sm:min-h-0"
-                disabled={isSavingDraft || form.formState.isSubmitting}
+                disabled={saveDraftMutation.isPending || publishMutation.isPending}
                 onClick={saveDraft}
               >
-                {isSavingDraft ? (
+                {saveDraftMutation.isPending ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan…</>
                 ) : (
                   <><Save className="mr-2 h-4 w-4" /> Simpan Draft</>
@@ -390,9 +394,9 @@ export function ArticleEditorPage() {
                 form="article-editor-form"
                 size="sm"
                 className="min-h-touch sm:min-h-0"
-                disabled={form.formState.isSubmitting || isSavingDraft}
+                disabled={publishMutation.isPending || saveDraftMutation.isPending}
               >
-                {form.formState.isSubmitting ? (
+                {publishMutation.isPending ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Mempublikasikan…</>
                 ) : (
                   <><Send className="mr-2 h-4 w-4" /> Publikasikan</>
@@ -500,10 +504,10 @@ export function ArticleEditorPage() {
                             variant="ghost"
                             size="sm"
                             onClick={generateSummary}
-                            disabled={isGeneratingSummary}
+                            disabled={summaryMutation.isPending}
                             className="h-7 text-xs text-brand-accent hover:text-brand-accent/80 hover:bg-brand-accent/10"
                           >
-                            {isGeneratingSummary ? (
+                            {summaryMutation.isPending ? (
                               <>
                                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                                 Membuat…
@@ -582,10 +586,10 @@ export function ArticleEditorPage() {
                 type="button" 
                 onClick={handleAddCategory} 
                 aria-label="Tambah kategori baru"
-                disabled={isAddingCategory || !newCategoryName.trim()}
+                disabled={addCategoryMutation.isPending || !newCategoryName.trim()}
                 size="sm"
               >
-                {isAddingCategory ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                {addCategoryMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               </Button>
             </div>
 
@@ -665,28 +669,27 @@ export function ArticleEditorPage() {
                 Batal
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={async () => {
+                onClick={() => {
                   const req = slugChangeRequest;
                   setSlugChangeRequest(null);
-                  try {
-                    await publishKeepingSlug(req.values);
-                  } catch (error) {
-                    toast.error(error instanceof Error ? error.message : 'Gagal mempublikasikan');
-                  }
+                  publishMutation.mutate({
+                    values: req.values,
+                    newSlug: req.oldSlug,
+                  });
                 }}
               >
                 Pertahankan URL lama
               </AlertDialogAction>
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={async () => {
+                onClick={() => {
                   const req = slugChangeRequest;
                   setSlugChangeRequest(null);
-                  try {
-                    await publishWithNewSlug(req.oldSlug, req.newSlug, req.values);
-                  } catch (error) {
-                    toast.error(error instanceof Error ? error.message : 'Gagal mengganti URL');
-                  }
+                  publishMutation.mutate({
+                    values: req.values,
+                    newSlug: req.newSlug,
+                    renameFrom: req.oldSlug,
+                  });
                 }}
               >
                 Ganti URL

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Copy, Edit, PlusCircle, Trash2 } from 'lucide-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/goey-toaster';
+import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
-import type { BookStatus, DigitalBookAdmin, PaginationInfo } from '@shared/types';
+import { useAdminBookList } from '@/lib/queries/books';
+import type { BookStatus, DigitalBookAdmin } from '@shared/types';
 import { BookFileUploader } from '@/components/admin/BookFileUploader';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -29,11 +30,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-
-interface AdminBookListResponse {
-  items: DigitalBookAdmin[];
-  pagination: PaginationInfo;
-}
 
 interface BookFormState {
   title: string;
@@ -87,15 +83,11 @@ function toFormState(book: DigitalBookAdmin): BookFormState {
 }
 
 export function AdminBooksPage() {
-  const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<DigitalBookAdmin | null>(null);
   const [form, setForm] = useState<BookFormState>(emptyForm);
 
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.books.list({ includePrivate: true, limit: 50 }),
-    queryFn: () => api<AdminBookListResponse>('/api/v1/books?include_private=true&limit=50'),
-  });
+  const { data, isLoading } = useAdminBookList(50);
 
   const books = data?.items ?? [];
   const isEditing = Boolean(editingBook);
@@ -139,8 +131,8 @@ export function AdminBooksPage() {
     year: form.year ? Number(form.year) : null,
   }), [form]);
 
-  const saveMutation = useMutation({
-    mutationFn: () => {
+  const saveMutation = useAdminMutation({
+    run: () => {
       if (!payload.title || !payload.coverKey || !payload.pdfKey) {
         throw new Error('Judul, cover, dan PDF wajib diisi');
       }
@@ -158,21 +150,17 @@ export function AdminBooksPage() {
             body: JSON.stringify(payload),
           });
     },
-    onSuccess: () => {
-      toast.success(editingBook ? 'Buku berhasil diperbarui' : 'Buku berhasil dibuat');
-      void queryClient.invalidateQueries({ queryKey: queryKeys.books.all });
-      closeDialog();
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : 'Gagal menyimpan buku'),
+    invalidates: [queryKeys.books.all, queryKeys.analytics.overview],
+    success: editingBook ? 'Buku berhasil diperbarui' : 'Buku berhasil dibuat',
+    error: 'Gagal menyimpan buku',
+    onDone: closeDialog,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (slug: string) => api(`/api/v1/books/${slug}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast.success('Buku berhasil dihapus');
-      void queryClient.invalidateQueries({ queryKey: queryKeys.books.all });
-    },
-    onError: () => toast.error('Gagal menghapus buku'),
+  const deleteMutation = useAdminMutation<unknown, string>({
+    run: (slug) => api(`/api/v1/books/${slug}`, { method: 'DELETE' }),
+    invalidates: [queryKeys.books.all, queryKeys.analytics.overview],
+    success: 'Buku berhasil dihapus',
+    error: 'Gagal menghapus buku',
   });
 
   const copyPublicLink = async (slug: string) => {

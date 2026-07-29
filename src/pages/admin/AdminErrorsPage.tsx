@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Bug,
@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
+import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import type { ErrorLog, ErrorLogListResponse, ErrorLogSummary } from '@shared/types';
@@ -180,7 +181,6 @@ function ErrorDetailRow({ log }: { log: ErrorLog }) {
 }
 
 export function AdminErrorsPage() {
-  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [severity, setSeverity] = useState('all');
   const [search, setSearch] = useState('');
@@ -212,17 +212,15 @@ export function AdminErrorsPage() {
     staleTime: 30_000,
   });
 
-  const purgeMutation = useMutation({
-    mutationFn: () =>
+  const purgeMutation = useAdminMutation<{ deleted: number; olderThanDays: number }>({
+    run: () =>
       api<{ deleted: number; olderThanDays: number }>(
         '/api/v1/errors?olderThanDays=90',
         { method: 'DELETE' },
       ),
-    onSuccess: (result) => {
-      toast.success(`${result.deleted} log lama dihapus.`);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.errorLogs.all });
-    },
-    onError: () => toast.error('Gagal menghapus log lama.'),
+    invalidates: [queryKeys.errorLogs.all],
+    success: (result) => `${result.deleted} log lama dihapus.`,
+    error: 'Gagal menghapus log lama.',
   });
 
   const handleSearch = (event: React.FormEvent) => {
