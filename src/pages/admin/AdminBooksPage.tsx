@@ -203,7 +203,7 @@ export function AdminBooksPage() {
             <CardDescription>Upload PDF, atur cover, status, dan link baca publik.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border bg-brand-surface">
+            <div className="overflow-hidden rounded-lg bg-brand-surface">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -246,17 +246,35 @@ export function AdminBooksPage() {
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
                             {book.status === 'published' && (
-                              <Button type="button" variant="ghost" size="icon" onClick={() => void copyPublicLink(book.slug)}>
-                                <Copy className="h-4 w-4" />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Salin link publik buku ${book.title}`}
+                                onClick={() => void copyPublicLink(book.slug)}
+                              >
+                                <Copy className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             )}
-                            <Button type="button" variant="ghost" size="icon" onClick={() => openEditDialog(book)}>
-                              <Edit className="h-4 w-4" />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Edit buku ${book.title}`}
+                              onClick={() => openEditDialog(book)}
+                            >
+                              <Edit className="h-4 w-4" aria-hidden="true" />
                             </Button>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                  <Trash2 className="h-4 w-4" />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Hapus buku ${book.title}`}
+                                  className="text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>

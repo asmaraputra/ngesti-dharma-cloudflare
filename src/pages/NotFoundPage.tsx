@@ -7,13 +7,13 @@ export function NotFoundPage() {
 	const navigate = useNavigate();
 
 	return (
-		<div className="min-h-screen bg-brand-background font-sans text-brand-text">
+		<div className="bg-brand-background font-sans text-brand-text">
 			<SEO
 				title="Halaman Tidak Ditemukan"
 				description="Halaman yang Anda cari tidak ada di situs Pura Ngesti Dharma."
 				noindex
 			/>
-			<Container className="flex min-h-screen flex-col items-center justify-center py-16 text-center">
+			<Container className="flex min-h-[100dvh] flex-col items-center justify-center py-16 text-center">
 				<p className="font-display text-6xl font-bold text-brand-primary sm:text-7xl">
 					404
 				</p>

@@ -130,7 +130,7 @@ export function OfflineBooksPage() {
 		stats !== null && stats.quota > 0 && stats.usage / stats.quota > 0.9;
 
 	return (
-			<div className="flex min-h-screen flex-col bg-brand-background text-brand-text">
+			<div className="flex min-h-[100dvh] flex-col bg-brand-background text-brand-text">
 				<SEO
 					title="Buku Tersimpan Offline"
 					description="Daftar buku digital Pura Ngesti Dharma yang sudah Anda simpan untuk dibaca tanpa koneksi internet."

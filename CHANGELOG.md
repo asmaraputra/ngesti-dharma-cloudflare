@@ -11,6 +11,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 - **robots.txt (SEO ops):** Worker `GET /robots.txt` (`buildRobotsTxt`) memaksa `Sitemap:` + `Disallow: /admin` `/api`, agar tidak tertimpa Cloudflare Managed robots di Assets.
+- **A11y focus ring global:** `ui/button.tsx` tidak punya `focus-visible:ring` sama sekali, jadi semua tombol publik + admin mengandalkan outline default browser. Base class kini `focus-visible:ring-2 ring-brand-accent ring-offset-2`, plus `transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out` agar `active:scale-[0.98]` tidak menyentak.
+- **A11y tombol ikon admin:** 5 tombol icon-only tanpa nama aksesibel (2 di antaranya destruktif) kini punya `aria-label` kontekstual berisi judul artikel/buku: edit + hapus di `AdminDashboardPage`, salin link + edit + hapus di `AdminBooksPage`. Ikon di dalamnya `aria-hidden`.
+- **Touch target form:** `ui/input.tsx` dan `ui/select.tsx` naik dari `h-9` (36px) ke `h-11`, memenuhi token `spacing-touch` 44px yang sudah ada. Border pindah dari `border-input` ke `border-brand-accent/25`, focus state `ring-2 ring-brand-accent/30` + pergeseran warna border. Berdampak ke seluruh dialog `AdminBooksPage`.
+- **Hairline ganda admin:** `border rounded-lg` di dalam `Card` yang sudah ber-border (`AdminDashboardPage`, `AdminBooksPage`) menghasilkan dua garis datar bertumpuk, bukan lapisan konsentris. Wrapper kini `overflow-hidden rounded-lg` saja.
+- **Repaint GPU dari blur:** hapus `backdrop-blur` dari 4 badge non-fixed di dalam kartu yang menggulir (`BlogPage`, `BooksPage`); opasitas latar dinaikkan agar keterbacaan tetap. Blur pada sticky filter bar `/blog` dipertahankan karena itu memang chrome sticky.
+- **Viewport jump iOS Safari:** `min-h-screen` ke `min-h-[100dvh]` di 7 halaman (`BlogPage`, `GalleryPage`, `BooksPage`, `NotFoundPage`, `PrivacyPage`, `OfflineBooksPage`), menyamakan dengan `min-h-svh` yang sudah dipakai `AdminLoginPage`. `NotFoundPage` sebelumnya menumpuk `min-h-screen` di wrapper dan `Container`, kini hanya di `Container`.
 
 ## [1.5.0] - 2026-07-25
 

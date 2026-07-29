@@ -9,7 +9,7 @@ import SectionHeading from "@/components/SectionHeading";
  */
 export function PrivacyPage() {
 	return (
-		<div className="min-h-screen bg-brand-background font-sans text-brand-text">
+		<div className="min-h-[100dvh] bg-brand-background font-sans text-brand-text">
 			<SEO
 				title="Kebijakan Privasi"
 				description="Informasi tentang data yang diproses di situs Pura Ngesti Dharma: kunjungan, komentar Disqus, login admin, dan penyimpanan offline di perangkat."

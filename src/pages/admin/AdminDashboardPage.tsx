@@ -115,7 +115,7 @@ export function AdminDashboardPage() {
             <CardDescription>Kelola artikel blog Anda di sini.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="border rounded-lg">
+            <div className="overflow-hidden rounded-lg">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -150,12 +150,20 @@ export function AdminDashboardPage() {
                         <TableCell className="hidden sm:table-cell">{article.date}</TableCell>
                         <TableCell className="text-right space-x-1">
                           <Button type="button" variant="ghost" size="icon" asChild>
-                            <Link to={`/admin/edit-article/${article.slug}`}><Edit className="h-4 w-4" /></Link>
+                            <Link to={`/admin/edit-article/${article.slug}`} aria-label={`Edit artikel ${article.title}`}>
+                              <Edit className="h-4 w-4" aria-hidden="true" />
+                            </Link>
                           </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                <Trash2 className="h-4 w-4" />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Hapus artikel ${article.title}`}
+                                className="text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>

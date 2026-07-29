@@ -148,7 +148,7 @@ export function BlogPage() {
 	}, [articles, isFiltering]);
 
 	return (
-		<div className="bg-brand-background min-h-screen font-sans text-brand-text">
+		<div className="bg-brand-background min-h-[100dvh] font-sans text-brand-text">
 			<SEO
 				title="Blog & Artikel"
 				description="Kumpulan artikel tentang ajaran Hindu, tradisi, ritual, dan kehidupan spiritual di Pura Ngesti Dharma Sumberjo, Banyuwangi. Baca wawasan terbaru."
@@ -305,7 +305,7 @@ export function BlogPage() {
 												<div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 md:p-10">
 													<div className="max-w-2xl space-y-3 sm:space-y-4">
 														<div className="flex flex-wrap items-center gap-3">
-															<span className="rounded-full bg-brand-background/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-primary shadow-soft backdrop-blur-sm">
+															<span className="rounded-full bg-brand-background px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-primary shadow-soft">
 																{featuredArticle.category || "UMUM"}
 															</span>
 															<span className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
@@ -328,7 +328,7 @@ export function BlogPage() {
 														<p className="hidden line-clamp-2 max-w-xl text-sm leading-relaxed text-white/85 sm:block sm:text-base">
 															{featuredArticle.excerpt}
 														</p>
-														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 px-5 text-xs font-bold text-white backdrop-blur-sm transition-all duration-300 group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
+														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 text-xs font-bold text-white transition-all duration-300 group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
 															Baca Selengkapnya
 															<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
 														</span>

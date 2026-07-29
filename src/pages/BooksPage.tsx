@@ -99,7 +99,7 @@ export function BooksPage() {
 		searchQuery.trim().length > 0 || activeCategory !== ALL_CATEGORIES;
 
 	return (
-		<div className="min-h-screen bg-brand-background text-brand-text">
+		<div className="min-h-[100dvh] bg-brand-background text-brand-text">
 			<SEO
 				title="Perpustakaan Buku Dharma"
 				description="Koleksi buku digital ajaran Hindu: baca online atau simpan offline. Mantra, doa, dan pustaka Dharma dari Pura Ngesti Dharma Banyuwangi."
@@ -236,7 +236,7 @@ export function BooksPage() {
 												<div className="absolute left-2 top-2 flex flex-col items-start gap-1">
 													{isCached && <OfflineIndicator />}
 													{dimmed && (
-														<span className="inline-flex items-center gap-1 rounded-full bg-brand-deep/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
+														<span className="inline-flex items-center gap-1 rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium text-white shadow">
 															<CloudOff className="h-3 w-3" /> Butuh internet
 														</span>
 													)}
@@ -247,7 +247,7 @@ export function BooksPage() {
 													</span>
 												)}
 												{progress > 0 && progress < 100 && (
-													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/80 px-2 py-0.5 text-xs font-medium text-white shadow backdrop-blur">
+													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium text-white shadow">
 														{progress}% dibaca
 													</span>
 												)}
