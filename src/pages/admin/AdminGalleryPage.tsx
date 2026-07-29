@@ -84,13 +84,25 @@ export function AdminGalleryPage() {
                   <p className="text-sm text-muted-foreground truncate" title={image.alt}>{image.alt}</p>
                 </CardContent>
                 <CardFooter className="p-4 pt-0 flex justify-end space-x-2">
-                  <Button type="button" variant="ghost" size="icon" onClick={() => handleOpenDialog(image)}>
-                    <Edit className="h-4 w-4" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit gambar ${image.title || image.alt}`}
+                    onClick={() => handleOpenDialog(image)}
+                  >
+                    <Edit className="h-4 w-4" aria-hidden />
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                        <Trash2 className="h-4 w-4" />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Hapus gambar ${image.title || image.alt}`}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
