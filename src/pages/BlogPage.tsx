@@ -196,8 +196,8 @@ export function BlogPage() {
 					</Container>
 				</section>
 
-				{/* ponytail: sticky fixed under header — no hide-on-scroll chase */}
-				<div className="sticky top-20 z-30 border-b border-black/5 bg-brand-background/90 backdrop-blur-md">
+				{/* Filter bar scrolls with content: sticky + translucent bg overlapped the cards */}
+				<div className="border-b border-black/5 bg-brand-background">
 					<Container className="flex flex-col items-stretch justify-between gap-3 py-3 sm:gap-4 lg:flex-row lg:items-center">
 						<div
 							className="flex w-full items-center gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory scroll-smooth lg:order-1 lg:w-auto"
