@@ -153,7 +153,29 @@ User Browser
                                   include_drafts/include_private, R2 books/*
 ```
 
+### Resource Query Modules (`src/lib/queries/`)
+
+Pages do not call `useQuery` directly. One module per resource owns its key, its
+URL, and its cache policy, and exports the hooks pages use:
+
+| Module | Hooks | Cache policy |
+|--------|-------|--------------|
+| `queries/articles.ts` | `useArticleList`, `useAdminArticleList`, `useArticleDetail`, `useAdjacentArticles`, `useRelatedArticles` | list 2 min, detail 5 min |
+| `queries/books.ts` | `useBookList`, `useAdminBookList`, `useBookDetail` | 5 min, `retry: false` (a private or missing book answers 403/404, retrying only delays the empty state) |
+| `queries/gallery.ts` | `useGalleryList`, `useGalleryRandom` | 5 min; random samples skip focus refetch so they do not reshuffle |
+| `queries/categories.ts` | `useCategoryList` | 10 min (most static data in the app) |
+
+Each module also exports a `*Request(params)` helper returning `{ queryKey, path }`.
+That is the seam `src/lib/queries/__tests__/query-requests.test.ts` uses to assert
+the key and the URL agree: they were typed independently before, which let the home
+page key a gallery query on `limit: 8` while requesting `limit=7`.
+
+Admin writes go through `useAdminMutation` (`src/lib/admin-mutation.ts`), which
+owns toast + invalidation, so a new caller cannot forget to invalidate.
+
 ### Query Key Structure (`src/lib/query-keys.ts`)
+
+Keys stay centralized because mutations invalidate by prefix (`queryKeys.*.all`).
 
 ```
 queryKeys.articles.list(params)       → GET /api/v1/articles
@@ -210,15 +232,50 @@ so `/` is not served as raw `index.html` from Assets (which skips SEO inject + s
 Without it, only non-file SPA paths (e.g. `/about`) hit the Worker catch-all.
 ```
 
+### D1 Store Modules (`worker/stores/`)
+
+Route handlers stay inline in their route file (that keeps Hono's type inference),
+but the SQL moved out. One store per table owns the queries, the row-to-API
+mapping, and the visibility policy:
+
+| Module | Owns |
+|--------|------|
+| `stores/articles.ts` | `ARTICLE_PUBLIC_PREDICATE` = `(status = 'published' OR status IS NULL)`. Rows written before migration 0006 have a NULL status and must stay readable. |
+| `stores/books.ts` | `BOOK_PUBLIC_PREDICATE` = `status = 'published'`. A NULL status is **not** public here. Also holds `toPublicBook` / `toAdminBook`, so R2 keys never leak into a public response. |
+| `stores/gallery.ts` | Normalizes `title` (NULL from pre-0011 rows reads back as `""`), so GET and POST answer one shape. |
+| `stores/categories.ts` | Category reads/writes, including the by-name lookup the delete guard needs. |
+| `stores/registry.ts` | The seam itself: production resolves a D1-backed store from `env.DB`; tests attach an in-memory store under `env.__stores`. |
+| `lib/query-helpers.ts` | One pagination clamp and one dynamic-UPDATE builder for every list and patch route. |
+
+**The two visibility rules are deliberately different. Do not merge them.**
+
+Two aggregates in `routes/analytics.ts` spell the rule out inline because they are
+conditional `SUM(CASE WHEN ...)` expressions, not WHERE filters. They carry a
+`ponytail:` comment pointing back at the store.
+
+Tests substitute the store rather than emulating SQL: `worker/__tests__/gallery-routes.test.ts`
+and `categories-routes.test.ts` exercise routes that previously had no tests at
+all. Worker route tests need `// @vitest-environment node`, because happy-dom
+drops `Origin`, `Referer`, and `Cookie` as forbidden header names and every
+mutation would answer 403.
+
 ### R2 Static Asset Handlers (`worker/index.ts`)
 
-`/uploads/*`, `/body/*`, and `/articles/*` are served by inline handlers in `worker/index.ts` (not a shared helper). Each sets:
+`/uploads/*`, `/body/*`, and `/articles/*` are served by one loop over
+`R2_PUBLIC_IMAGE_PREFIXES` in `worker/index.ts`, so the handler body exists once.
+It sets:
 - `Cache-Control: public, max-age=31536000, immutable` (1 year)
 - `CDN-Cache-Control: public, max-age=31536000, immutable`
 - Correct `Content-Type` from R2 object metadata
 - `X-Content-Type-Options: nosniff`; non-`image/*` objects hard-404
 
 Book covers and PDFs are **not** exposed as direct `/books/pdfs/*` R2 paths. Covers use `GET /api/v1/books/:slug/cover`; PDF delivery uses the anti-IDM `/read` endpoint (see § Book PDF Delivery).
+
+**Known overlap:** `GET /api/images/:path` in `worker/routes/upload.ts` serves the
+same objects under a second contract. It adds a `caches.default` read-through,
+`ETag`, and `X-R2-Size`, and answers `Access-Control-Allow-Origin: *` where the
+prefix loop pins the origin. Whether that difference is intentional has not been
+established, so treat a change to either path as a change to both.
 
 ---
 
@@ -303,7 +360,10 @@ containerSize.width >= 768 →  FlipbookNormalView   (react-pageflip, two-page s
 | `FlipbookNormalView.tsx` | Desktop: `HTMLFlipBook` + toolbar + `PageImageRegistry` subscription pattern |
 | `FlipbookZoomView.tsx` | Desktop overlay: own `HTMLFlipBook`, drag-pan, Ctrl+wheel zoom, fullscreen |
 | `MobilePageReader.tsx` | Mobile: single `<img>`, pointer events, pinch-zoom + pan + double-tap |
-| `mobile-gesture.ts` | Pure functions: `clampScale`, `clampPan`, `adjustPanForScale`, `nextDoubleTapScale` |
+| `FlipPage.tsx` | Shared page leaf + `PageImageRegistry` contract (inline and overlay both use it; `surface` prop picks the placeholder) |
+| `flipbook-spread.ts` | Spread arithmetic (`spreadStep`, `isAtEnd`, `pageLabel`, `visiblePages`) + shared `flipbookConfig` for HTMLFlipBook |
+| `reader-gesture.ts` | Pure gesture math for mobile AND the zoom overlay: `clampScale`, `clampPan`/`clampPanToSelf`, `adjustPanForScale`/`focalTranslate`, `nextDoubleTapScale` |
+| `book-reader-layout.ts` | `computeLayout` (inline) and `computeZoomLayout` (overlay) over one `fitPages` algorithm, two variants |
 
 ### Book PDF Delivery (anti-IDM)
 
@@ -345,7 +405,7 @@ Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
 ### Jitter-Prevention Patterns
 
 1. **Subscription pattern**: `pageElements` deps = `[numPages, registry]` (stable after PDF load) → no HTMLFlipBook remount mid-flip.
-2. **Flip-activity gate (`isFlippingRef`)**: listen `onChangeState` from page-flip, pause render loop while state ≠ `'read'`, cancel in-flight pdfjs render via `activeRenderTaskRef.current?.cancel()`.
+2. **Flip-activity gate**: `useBookPageRendering` listens to `onChangeState` from page-flip, pauses the render loop while state ≠ `'read'`, and cancels the in-flight pdfjs render. Both the flip gate and the cancellation token stay private to that module: the standard-res loop and the hi-res upgrade pass live behind one seam, so no caller can start a second render pipeline.
 3. **Post-flip flush**: queued subscriber notifications spread over `requestAnimationFrame` batches (4/frame).
 4. **`renderOnlyPageLengthChange={true}`** as safety net.
 5. **`maxShadowOpacity={0.18}`** (default 1.0 causes visible black blink at 0.5).
