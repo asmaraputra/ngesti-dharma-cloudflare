@@ -63,3 +63,9 @@ nul
 
 # Firecrawl CLI local cache
 .firecrawl/
+
+# Local agent skills (installed globally, not per-project) & MCP tool metadata cache
+.agent/
+.agents/
+.superpowers/
+mcps/
