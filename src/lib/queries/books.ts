@@ -1,0 +1,80 @@
+import { useQuery } from "@tanstack/react-query";
+import type {
+	BookListResponse,
+	DigitalBook,
+	DigitalBookAdmin,
+	PaginationInfo,
+} from "@shared/types";
+import { api } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+
+/**
+ * Book server state. `retry: false` is deliberate and applies to every book
+ * request: a missing or private book answers 404/403, and retrying that just
+ * delays the empty state the page already renders.
+ */
+const LIST_STALE_TIME = 5 * 60 * 1000;
+const DETAIL_STALE_TIME = 5 * 60 * 1000;
+
+export interface AdminBookListResponse {
+	items: DigitalBookAdmin[];
+	pagination: PaginationInfo;
+}
+
+export interface BookListParams {
+	page?: number;
+	limit?: number;
+	/** Admin only. Includes books with status `private`. */
+	includePrivate?: boolean;
+}
+
+function listPath({ page, limit, includePrivate }: BookListParams): string {
+	const params = new URLSearchParams();
+	if (page !== undefined) params.set("page", String(page));
+	if (limit !== undefined) params.set("limit", String(limit));
+	if (includePrivate) params.set("include_private", "true");
+	const query = params.toString();
+	return query ? `/api/v1/books?${query}` : "/api/v1/books";
+}
+
+/** Exported for the test that pins keys and URLs to the same params. */
+export function bookListRequest(params: BookListParams) {
+	return { queryKey: queryKeys.books.list(params), path: listPath(params) };
+}
+
+export function useBookList(
+	params: BookListParams = {},
+	{ enabled = true }: { enabled?: boolean } = {},
+) {
+	const { queryKey, path } = bookListRequest(params);
+	return useQuery({
+		queryKey,
+		queryFn: () => api<BookListResponse>(path),
+		staleTime: LIST_STALE_TIME,
+		retry: false,
+		refetchOnWindowFocus: false,
+		enabled,
+	});
+}
+
+export function useAdminBookList(limit = 50) {
+	const params: BookListParams = { includePrivate: true, limit };
+	return useQuery({
+		queryKey: queryKeys.books.list(params),
+		queryFn: () => api<AdminBookListResponse>(listPath(params)),
+		staleTime: LIST_STALE_TIME,
+		retry: false,
+		refetchOnWindowFocus: false,
+	});
+}
+
+export function useBookDetail(slug: string | undefined) {
+	return useQuery({
+		queryKey: queryKeys.books.detail(slug ?? ""),
+		queryFn: () => api<DigitalBook>(`/api/v1/books/${slug}`),
+		staleTime: DETAIL_STALE_TIME,
+		retry: false,
+		refetchOnWindowFocus: false,
+		enabled: Boolean(slug),
+	});
+}

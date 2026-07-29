@@ -1,13 +1,10 @@
 import { memo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { Skeleton } from "@/components/ui/skeleton";
 import SectionHeading from "@/components/SectionHeading";
-import { api } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
-import type { Article } from "@shared/types";
+import { useRelatedArticles } from "@/lib/queries/articles";
 
 interface RelatedArticlesProps {
 	slug: string;
@@ -24,15 +21,7 @@ const formatDate = (dateStr: string) => {
 };
 
 function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
-	const { data, isPending, isError } = useQuery({
-		queryKey: queryKeys.articles.related(slug, limit),
-		queryFn: () =>
-			api<{ items: Article[] }>(
-				`/api/v1/articles/${slug}/related?limit=${limit}`,
-			),
-		staleTime: 5 * 60 * 1000,
-		enabled: Boolean(slug),
-	});
+	const { data, isPending, isError } = useRelatedArticles(slug, limit);
 
 	if (isError) return null;
 

@@ -8,17 +8,15 @@ import {
 	useRef,
 } from "react";
 import { useBelowFoldReady } from "@/hooks/use-below-fold-ready";
-import { useQuery } from "@tanstack/react-query";
 import { SEO } from "@/components/SEO";
 import { JsonLd } from "@/components/JsonLd";
 import { organizationSchema } from "@/lib/structured-data";
-import { api } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
+import { useArticleList } from "@/lib/queries/articles";
+import { useBookList } from "@/lib/queries/books";
+import { useGalleryRandom } from "@/lib/queries/gallery";
 import { HomeHeroSection } from "@/components/home/HomeHeroSection";
 import { UpcomingEventsSection } from "@/components/home/UpcomingEventsSection";
 import { buildGalleryLightboxSlides } from "@/components/home/home-gallery-utils";
-
-import type { ArticleListResponse, GalleryImage, BookListResponse } from "@shared/types";
 
 const HomeArticlesSection = lazy(() =>
 	import("@/components/home/HomeArticlesSection").then((m) => ({
@@ -43,6 +41,9 @@ const HomeLocationSection = lazy(() =>
 const HomeLightbox = lazy(() => import("@/components/home/HomeLightbox"));
 
 const HOME_ARTICLES_LIMIT = 4;
+// The masonry renders 7 tiles (buildHomeMasonryTiles), so 7 is what we request.
+// The old code keyed the cache on 8 while asking the server for 7.
+const HOME_GALLERY_LIMIT = 7;
 
 function BelowFoldFallback({ minHeight = "24rem" }: { minHeight?: string }) {
 	return (
@@ -64,38 +65,24 @@ export function HomePage() {
 		isPending: isArticlesLoading,
 		isError: isArticlesError,
 		refetch: refetchArticles,
-	} = useQuery({
-		queryKey: queryKeys.articles.list({ limit: HOME_ARTICLES_LIMIT }),
-		queryFn: () =>
-			api<ArticleListResponse>(`/api/v1/articles?limit=${HOME_ARTICLES_LIMIT}`),
-		staleTime: 5 * 60 * 1000,
-		enabled: belowFoldReady,
-	});
+	} = useArticleList(
+		{ limit: HOME_ARTICLES_LIMIT },
+		{ enabled: belowFoldReady },
+	);
 
 	const {
 		data: galleryPreview = [],
 		isPending: isGalleryLoading,
 		isError: isGalleryError,
 		refetch: refetchGallery,
-	} = useQuery({
-		queryKey: queryKeys.gallery.list({ limit: 8, random: true }),
-		queryFn: () => api<GalleryImage[]>("/api/v1/gallery?random=1&limit=7"),
-		staleTime: 10 * 60 * 1000,
-		refetchOnWindowFocus: false,
-		enabled: belowFoldReady,
-	});
+	} = useGalleryRandom(HOME_GALLERY_LIMIT, { enabled: belowFoldReady });
 
 	const {
 		data: booksResponse,
 		isPending: isBooksLoading,
 		isError: isBooksError,
 		refetch: refetchBooks,
-	} = useQuery({
-		queryKey: queryKeys.books.list({ page: 1, limit: 4 }),
-		queryFn: () => api<BookListResponse>("/api/v1/books?limit=4"),
-		staleTime: 5 * 60 * 1000,
-		enabled: belowFoldReady,
-	});
+	} = useBookList({ page: 1, limit: 4 }, { enabled: belowFoldReady });
 
 	const articles = articlesResponse?.items ?? [];
 	const homeBooks = booksResponse?.items ?? [];

@@ -8,7 +8,7 @@ import {
 	useState,
 } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+
 import {
 	ArrowLeft,
 	BookOpen,
@@ -34,8 +34,7 @@ import { SEO } from "@/components/SEO";
 import { JsonLd } from "@/components/JsonLd";
 import { bookSchema, breadcrumbSchema } from "@/lib/structured-data";
 import { useOfflineBookFreshness } from "@/hooks/use-offline-book-freshness";
-import { api } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
+import { useBookDetail } from "@/lib/queries/books";
 import { getBookProgress, setBookProgress } from "@/lib/book-progress";
 import {
 	getBookBlob,
@@ -85,14 +84,7 @@ export function BookReaderPage() {
 		data: book,
 		isPending,
 		isError,
-	} = useQuery({
-		queryKey: queryKeys.books.detail(slug),
-		queryFn: () => api<DigitalBook>(`/api/v1/books/${slug}`),
-		enabled: Boolean(slug),
-		staleTime: 5 * 60 * 1000,
-		retry: false,
-		refetchOnWindowFocus: false,
-	});
+	} = useBookDetail(slug);
 
 	useEffect(() => {
 		if (!slug) return;

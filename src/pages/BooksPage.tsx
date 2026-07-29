@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+
 import {
 	AlertCircle,
 	ArrowRight,
@@ -29,8 +29,7 @@ import { OfflineIndicator } from "@/components/books/OfflineIndicator";
 import { SaveOfflineButton } from "@/components/books/SaveOfflineButton";
 import { useCachedBookSlugs } from "@/hooks/use-cached-book-slugs";
 import { useOnline } from "@/hooks/use-online";
-import { api } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
+import { useBookList } from "@/lib/queries/books";
 import { getBookProgress, getProgressPercent } from "@/lib/book-progress";
 import { cn } from "@/lib/utils";
 import type { BookListResponse } from "@shared/types";
@@ -51,12 +50,9 @@ export function BooksPage() {
 	// entire library in a single request. The pura library is bounded; if it
 	// grows past this number, promote search to a debounced server-side query
 	// (the worker already supports ?search=... on articles — same pattern).
-	const { data, isPending, isError, refetch } = useQuery({
-		queryKey: queryKeys.books.list({ page: 1, limit: 50 }),
-		queryFn: () => api<BookListResponse>("/api/v1/books?limit=50"),
-		staleTime: 5 * 60 * 1000,
-		retry: false,
-		refetchOnWindowFocus: false,
+	const { data, isPending, isError, refetch } = useBookList({
+		page: 1,
+		limit: 50,
 	});
 
 	// Compute reading progress per book once when the list changes.

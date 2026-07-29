@@ -8,7 +8,6 @@ import {
 	useCallback,
 } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
@@ -24,8 +23,10 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { api } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
+import {
+	useAdjacentArticles,
+	useArticleDetail,
+} from "@/lib/queries/articles";
 import { transformContentImages } from "@/lib/transform-content-images";
 import { AuthorCard } from "@/components/blog/AuthorCard";
 import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
@@ -70,23 +71,12 @@ export function ArticlePage() {
 		data: article,
 		isPending: isArticleLoading,
 		isError: isArticleError,
-	} = useQuery({
-		queryKey: queryKeys.articles.detail(slug || ""),
-		queryFn: () => api<Article>(`/api/v1/articles/${slug}`),
-		staleTime: 10 * 60 * 1000,
-		enabled: Boolean(slug),
-	});
+	} = useArticleDetail(slug);
 
 	// Prev/next adjacency + latest sidebar items come from a dedicated endpoint.
 	// (Previously this fetched up to 100 article summaries just to compute
 	// neighbours — wasteful as the list grows.)
-	const { data: adjacent } = useQuery({
-		queryKey: queryKeys.articles.adjacent(slug || ""),
-		queryFn: () =>
-			api<AdjacentArticlesResponse>(`/api/v1/articles/${slug}/adjacent`),
-		staleTime: 5 * 60 * 1000,
-		enabled: Boolean(slug),
-	});
+	const { data: adjacent } = useAdjacentArticles(slug);
 
 	const adjacentArticles = useMemo(
 		() => ({ previous: adjacent?.previous, next: adjacent?.next }),

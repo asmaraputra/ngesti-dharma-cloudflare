@@ -6,6 +6,7 @@ export const queryKeys = {
 			limit?: number;
 			search?: string;
 			category?: string;
+			includeDrafts?: boolean;
 		}) => ["articles", "list", params] as const,
 		detail: (slug: string) => ["articles", slug] as const,
 		adjacent: (slug: string) => ["articles", slug, "adjacent"] as const,

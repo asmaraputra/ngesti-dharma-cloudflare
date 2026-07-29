@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search, ArrowRight, CalendarDays } from "lucide-react";
 import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
@@ -11,10 +10,11 @@ import { FadeInView } from "@/components/FadeInView";
 import { ArticleCard } from "@/components/blog/ArticleCard";
 import { CategoryBadge } from "@/components/blog/CategoryBadge";
 import { SEO } from "@/components/SEO";
-import { api } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
-import type { Article, ArticleListResponse } from "@shared/types";
+import { useArticleList } from "@/lib/queries/articles";
+import type { ArticleSummary } from "@shared/types";
 import { cn } from "@/lib/utils";
+
+const BLOG_PAGE_SIZE = 12;
 
 // Static categories based on the design request
 const STATIC_CATEGORIES = [
@@ -41,7 +41,9 @@ export function BlogPage() {
 		searchParams.get("search") || "",
 	);
 	const [page, setPage] = useState(1);
-	const [articles, setArticles] = useState<Article[]>([]);
+	// ponytail: list responses omit `content`, so this mirrors ArticleSummary.
+	// It used to be typed Article[], which is why the append effect needed a cast.
+	const [articles, setArticles] = useState<ArticleSummary[]>([]);
 
 	const selectedCategory = searchParams.get("category") || "Semua";
 	const isFiltering = Boolean(debouncedSearch) || selectedCategory !== "Semua";
@@ -70,25 +72,15 @@ export function BlogPage() {
 		isFetching,
 		isError,
 		refetch,
-	} = useQuery({
-		queryKey: queryKeys.articles.list({
+	} = useArticleList(
+		{
 			search: debouncedSearch || undefined,
 			category: activeCategory,
 			page,
-			limit: 12,
-		}),
-		queryFn: async () => {
-			const params = new URLSearchParams();
-			params.set("page", String(page));
-			params.set("limit", "12");
-			if (debouncedSearch) params.set("search", debouncedSearch);
-			if (activeCategory) params.set("category", activeCategory);
-
-			return api<ArticleListResponse>(`/api/v1/articles?${params.toString()}`);
+			limit: BLOG_PAGE_SIZE,
 		},
-		staleTime: 2 * 60 * 1000,
-		placeholderData: keepPreviousData,
-	});
+		{ keepPrevious: true },
+	);
 
 	useEffect(() => {
 		void filterKey;

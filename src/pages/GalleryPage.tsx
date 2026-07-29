@@ -7,7 +7,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Container } from "@/components/Container";
@@ -17,24 +16,18 @@ import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { ExpandableGallery } from "@/components/ui/gallery-animation";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/lib/api-client";
 import {
 	CARD_SRCSET_WIDTHS,
 	getTransformUrl,
 	isTransformableUrl,
 	isTransformEnabled,
 } from "@/lib/image-transform";
-import { queryKeys } from "@/lib/query-keys";
+import { useGalleryList, useGalleryRandom } from "@/lib/queries/gallery";
 import { cn } from "@/lib/utils";
 
-import type { GalleryImage, PaginationInfo } from "@shared/types";
+import type { GalleryImage } from "@shared/types";
 
 const ZoomLightbox = lazy(() => import("@/components/media/ZoomLightbox"));
-
-interface GalleryListResponse {
-	items: GalleryImage[];
-	pagination: PaginationInfo;
-}
 
 type PaginationItem = number | "start-ellipsis" | "end-ellipsis";
 type LightboxSource = "top" | "collection";
@@ -130,29 +123,14 @@ export function GalleryPage() {
 		isFetching,
 		isError,
 		refetch,
-	} = useQuery({
-		queryKey: queryKeys.gallery.list({ page, limit: PAGE_SIZE }),
-		queryFn: () =>
-			api<GalleryListResponse>(
-				`/api/v1/gallery?limit=${PAGE_SIZE}&page=${page}`,
-			),
-		staleTime: 10 * 60 * 1000,
-		placeholderData: keepPreviousData,
-	});
+	} = useGalleryList({ page, limit: PAGE_SIZE }, { keepPrevious: true });
 
 	const {
 		data: topMomentsData,
 		isPending: isTopMomentsPending,
 		isError: isTopMomentsError,
 		refetch: refetchTopMoments,
-	} = useQuery({
-		queryKey: queryKeys.gallery.list({ random: true, limit: TOP_MOMENTS_LIMIT }),
-		queryFn: () =>
-			api<GalleryImage[]>(
-				`/api/v1/gallery?random=1&limit=${TOP_MOMENTS_LIMIT}`,
-			),
-		staleTime: 5 * 60 * 1000,
-	});
+	} = useGalleryRandom(TOP_MOMENTS_LIMIT);
 
 	const images = useMemo(() => data?.items ?? [], [data?.items]);
 	const topMoments = useMemo(() => topMomentsData ?? [], [topMomentsData]);
