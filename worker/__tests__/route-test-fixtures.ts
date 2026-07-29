@@ -230,26 +230,15 @@ export class FakeDb {
 							return (sorted[0] ?? null) as T;
 						}
 
-						const all = await (async () => {
-							if (sql.includes("RETURNING count, reset_at")) {
-								const key = String(params[0]);
-								const resetAt = Number(params[1]);
-								const now = Number(params[2]);
-								const existing = this.rateLimits.get(key);
-								if (!existing || now > existing.reset_at) {
-									this.rateLimits.set(key, { count: 1, reset_at: resetAt });
-								} else {
-									this.rateLimits.set(key, {
-										...existing,
-										count: existing.count + 1,
-									});
-								}
-								const record = this.rateLimits.get(key)!;
-								return { results: [record as T] };
-							}
-							throw new Error(`Unhandled SQL first(): ${sql}`);
-						})();
-						return all.results?.[0] ?? null;
+						// Anything not special-cased above falls through to the all()
+						// branches and takes the first row. Stores read single rows with
+						// .first() and lists with .all() using the SAME query text, so
+						// duplicating branches per method is what made this fake break
+						// whenever a query moved between the two.
+						const all = await this.prepare(sql)
+							.bind(...params)
+							.all<T>();
+						return (all.results?.[0] ?? null) as T;
 					},
 				};
 			},
