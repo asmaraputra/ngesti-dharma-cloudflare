@@ -69,3 +69,6 @@ nul
 .agents/
 .superpowers/
 mcps/
+
+# Local design scratch (HTML mockups, not shipped code)
+design/
