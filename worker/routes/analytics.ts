@@ -91,6 +91,9 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 				trendBooks,
 				trendGallery,
 			] = await Promise.all([
+				// ponytail: the visibility rule is spelled out here instead of reusing
+				// ARTICLE_PUBLIC_PREDICATE because this is a conditional aggregate, not
+				// a WHERE filter. It must stay in step with worker/stores/articles.ts.
 				db
 					.prepare(
 						`SELECT
@@ -126,6 +129,8 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 						category: string | null;
 					}>(),
 
+				// ponytail: same reason as the article aggregate above. Keep in step with
+				// BOOK_PUBLIC_PREDICATE in worker/stores/books.ts.
 				db
 					.prepare(
 						`SELECT

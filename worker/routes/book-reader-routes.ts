@@ -9,6 +9,7 @@ import {
 import { isAuthenticated } from "../middleware/auth";
 import {
 	isBookVisibleToPublic,
+	type BookContext,
 	type BookRecord,
 } from "../book-utils";
 import {
@@ -17,10 +18,7 @@ import {
 	BOOK_PDF_READER_HEADER,
 	BOOK_PDF_READER_HEADER_VALUE,
 } from "@shared/book-pdf";
-import {
-	type BookContext,
-	getBookForAsset,
-} from "./book-route-utils";
+import { bookStore } from "../stores/books";
 
 type R2RangeResult = { offset?: number; length?: number };
 
@@ -133,7 +131,7 @@ async function resolveBookPdfAccess(c: BookContext, slug: string) {
 		return { error: bad(c, "Invalid slug format") as Response };
 	}
 
-	const book = await getBookForAsset(c, slug);
+	const book = await bookStore(c.env).findBySlug(slug);
 	if (!book) {
 		return { error: notFound(c, "Book not found") as Response };
 	}
@@ -156,7 +154,7 @@ export function registerBookReaderRoutes(
 		}
 
 		try {
-			const book = await getBookForAsset(c, slug);
+			const book = await bookStore(c.env).findBySlug(slug);
 			if (!book) {
 				return notFound(c, "Book not found");
 			}

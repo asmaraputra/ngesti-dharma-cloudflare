@@ -1,4 +1,3 @@
-import type { D1BindValue } from "@cloudflare/workers-types";
 import type { Hono } from "hono";
 import type { BookStatus } from "@shared/types";
 import type { Env } from "../core-utils";
@@ -15,12 +14,9 @@ import { requireAuthCompat } from "../middleware/auth";
 import {
 	isValidBookStatus,
 	toAdminBook,
-	type BookRecord,
-} from "../book-utils";
-import {
 	type BookContext,
-	getBookForAsset,
-} from "./book-route-utils";
+} from "../book-utils";
+import { bookStore } from "../stores/books";
 
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
 const MAX_PDF_SIZE = 50 * 1024 * 1024;
@@ -235,43 +231,31 @@ export function registerBookMutationRoutes(
 		}
 
 		try {
-			const { results: existing } = await c.env.DB.prepare(
-				"SELECT id FROM books WHERE slug = ?",
-			)
-				.bind(payload.slug)
-				.all<{ id: string }>();
-
-			if (existing && existing.length > 0) {
+			const store = bookStore(c.env);
+			if (await store.exists(payload.slug)) {
 				return bad(c, "Buku dengan slug ini sudah ada");
 			}
 
-			const id = payload.slug;
-			await c.env.DB.prepare(
-				`INSERT INTO books (id, slug, title, coverKey, pdfKey, status, pageCount, pageImageManifestKey, pageImageReady, pageImageVersion, author, description, category, year)
-         VALUES (?, ?, ?, ?, ?, ?, ?, null, 0, 0, ?, ?, ?, ?)`,
-			)
-				.bind(
-					id,
-					payload.slug,
-					payload.title,
-					payload.coverKey,
-					payload.pdfKey,
-					payload.status,
-					payload.pageCount,
-					payload.author ?? null,
-					payload.description ?? null,
-					payload.category ?? null,
-					payload.year ?? null,
-				)
-				.run();
+			await store.insert({
+				id: payload.slug,
+				slug: payload.slug,
+				title: payload.title,
+				coverKey: payload.coverKey!,
+				pdfKey: payload.pdfKey!,
+				status: payload.status,
+				pageCount: payload.pageCount ?? null,
+				author: payload.author ?? null,
+				description: payload.description ?? null,
+				category: payload.category ?? null,
+				year: payload.year ?? null,
+			});
 
-			const { results } = await c.env.DB.prepare(
-				"SELECT * FROM books WHERE slug = ?",
-			)
-				.bind(payload.slug)
-				.all<BookRecord>();
+			const created = await store.findBySlug(payload.slug);
+			if (!created) {
+				return internalError(c, "Failed to create book", "row missing after insert");
+			}
 
-			return ok(c, toAdminBook(results![0]));
+			return ok(c, toAdminBook(created));
 		} catch (error) {
 			return internalError(c, "Failed to create book", error);
 		}
@@ -299,65 +283,25 @@ export function registerBookMutationRoutes(
 		}
 
 		try {
-			const existing = await getBookForAsset(c, slug);
+			const store = bookStore(c.env);
+			const existing = await store.findBySlug(slug);
 			if (!existing) {
 				return notFound(c, "Book not found");
 			}
 
-			const updateFields: string[] = [];
-			const bindValues: D1BindValue[] = [];
+			const updated = await store.updateFields(slug, {
+				title: payload.title,
+				coverKey: payload.coverKey,
+				pdfKey: payload.pdfKey,
+				status: payload.status,
+				pageCount: payload.pageCount,
+				author: payload.author,
+				description: payload.description,
+				category: payload.category,
+				year: payload.year,
+			});
 
-			if (payload.title !== undefined) {
-				updateFields.push("title = ?");
-				bindValues.push(payload.title);
-			}
-			if (payload.coverKey !== undefined) {
-				updateFields.push("coverKey = ?");
-				bindValues.push(payload.coverKey);
-			}
-			if (payload.pdfKey !== undefined) {
-				updateFields.push("pdfKey = ?");
-				bindValues.push(payload.pdfKey);
-			}
-			if (payload.status !== undefined) {
-				updateFields.push("status = ?");
-				bindValues.push(payload.status);
-			}
-			if (payload.pageCount !== undefined) {
-				updateFields.push("pageCount = ?");
-				bindValues.push(payload.pageCount);
-			}
-			if (payload.author !== undefined) {
-				updateFields.push("author = ?");
-				bindValues.push(payload.author);
-			}
-			if (payload.description !== undefined) {
-				updateFields.push("description = ?");
-				bindValues.push(payload.description);
-			}
-			if (payload.category !== undefined) {
-				updateFields.push("category = ?");
-				bindValues.push(payload.category);
-			}
-			if (payload.year !== undefined) {
-				updateFields.push("year = ?");
-				bindValues.push(payload.year);
-			}
-
-			if (updateFields.length === 0) {
-				return ok(c, toAdminBook(existing));
-			}
-
-			updateFields.push("updated_at = CURRENT_TIMESTAMP");
-			bindValues.push(slug);
-
-			const result = await c.env.DB.prepare(
-				`UPDATE books SET ${updateFields.join(", ")} WHERE slug = ?`,
-			)
-				.bind(...bindValues)
-				.run();
-
-			if ((result.meta?.changes ?? 0) === 0) {
+			if (!updated) {
 				return notFound(c, "Book not found");
 			}
 
@@ -390,8 +334,7 @@ export function registerBookMutationRoutes(
 				}
 			}
 
-			const updated = await getBookForAsset(c, slug);
-			return ok(c, toAdminBook(updated!));
+			return ok(c, toAdminBook(updated));
 		} catch (error) {
 			return internalError(c, "Failed to update book", error);
 		}
@@ -404,16 +347,13 @@ export function registerBookMutationRoutes(
 		}
 
 		try {
-			const existing = await getBookForAsset(c, slug);
+			const store = bookStore(c.env);
+			const existing = await store.findBySlug(slug);
 			if (!existing) {
 				return notFound(c, "Book not found");
 			}
 
-			const result = await c.env.DB.prepare("DELETE FROM books WHERE slug = ?")
-				.bind(slug)
-				.run();
-
-			if ((result.meta?.changes ?? 0) === 0) {
+			if (!(await store.remove(slug))) {
 				return notFound(c, "Book not found");
 			}
 

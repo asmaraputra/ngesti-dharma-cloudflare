@@ -1,4 +1,6 @@
 import type { Env } from "../core-utils";
+import { articleStore } from "../stores/articles";
+import { bookStore } from "../stores/books";
 
 /** Normalize pathname: strip trailing slash except root. */
 export function normalizeSpaPath(pathname: string): string {
@@ -34,29 +36,19 @@ export async function resolveSpaDocumentStatus(
 	if (STATIC_SPA_PATHS.has(path)) return 200;
 	if (path.startsWith("/admin")) return 200;
 
-	const blogMatch = path.match(/^\/blog\/([a-z0-9-]+)$/i);
-	if (blogMatch) {
+	const blogSlug = path.match(/^\/blog\/([a-z0-9-]+)$/i)?.[1];
+	if (blogSlug) {
 		try {
-			const row = await env.DB.prepare(
-				"SELECT slug FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
-			)
-				.bind(blogMatch[1])
-				.first<{ slug: string }>();
-			return row ? 200 : 404;
+			return (await articleStore(env).publicSlugExists(blogSlug)) ? 200 : 404;
 		} catch {
 			return 200;
 		}
 	}
 
-	const bookMatch = path.match(/^\/buku\/([a-z0-9-]+)$/i);
-	if (bookMatch) {
+	const bookSlug = path.match(/^\/buku\/([a-z0-9-]+)$/i)?.[1];
+	if (bookSlug) {
 		try {
-			const row = await env.DB.prepare(
-				"SELECT slug FROM books WHERE slug = ? AND status = 'published'",
-			)
-				.bind(bookMatch[1])
-				.first<{ slug: string }>();
-			return row ? 200 : 404;
+			return (await bookStore(env).publicSlugExists(bookSlug)) ? 200 : 404;
 		} catch {
 			return 200;
 		}

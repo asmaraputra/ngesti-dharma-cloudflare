@@ -1,17 +1,9 @@
 import { Hono } from "hono";
 import type { Env } from "../core-utils";
+import { articleStore } from "../stores/articles";
+import { bookStore } from "../stores/books";
 
 const SITE_URL = "https://ngesti-dharma.com";
-
-interface ArticleRow {
-	slug: string;
-	updated_at: string | null;
-}
-
-interface BookRow {
-	slug: string;
-	updated_at: string | null;
-}
 
 /**
  * Canonical robots body for the Worker route.
@@ -45,17 +37,10 @@ export function sitemapRoutes(app: Hono<{ Bindings: Env }>) {
 
 	app.get("/sitemap.xml", async (c) => {
 		try {
-			const [articlesResult, booksResult] = await Promise.all([
-				c.env.DB.prepare(
-					"SELECT slug, updated_at FROM articles WHERE (status = 'published' OR status IS NULL)",
-				).all<ArticleRow>(),
-				c.env.DB.prepare(
-					"SELECT slug, updated_at FROM books WHERE status = 'published'",
-				).all<BookRow>(),
+			const [articles, books] = await Promise.all([
+				articleStore(c.env).listPublicSitemapRows(),
+				bookStore(c.env).listPublicSitemapRows(),
 			]);
-
-			const articles = articlesResult.results ?? [];
-			const books = booksResult.results ?? [];
 			const now = new Date().toISOString().split("T")[0];
 
 			let xml = `<?xml version="1.0" encoding="UTF-8"?>

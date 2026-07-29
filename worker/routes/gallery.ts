@@ -10,6 +10,8 @@ import {
 	isValidImageExtension,
 } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
+import { resolvePagination } from "../lib/query-helpers";
+import { galleryStore } from "../stores/gallery";
 import type { GalleryImage } from "@shared/types";
 
 const DEFAULT_LIMIT = 24;
@@ -22,34 +24,20 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 	app.get("/gallery", async (c) => {
 		try {
 			const url = new URL(c.req.url);
-			const limitRaw = url.searchParams.get("limit");
 			const randomRaw = url.searchParams.get("random");
-			const pageRaw = url.searchParams.get("page");
-
-			// Always enforce a sane limit cap — never unbounded
-			const limit = limitRaw
-				? Math.min(
-						Math.max(Number.parseInt(limitRaw, 10) || DEFAULT_LIMIT, 1),
-						MAX_LIMIT,
-					)
-				: DEFAULT_LIMIT;
+			const { page, limit, offset } = resolvePagination(
+				{
+					page: url.searchParams.get("page"),
+					limit: url.searchParams.get("limit"),
+				},
+				{ defaultLimit: DEFAULT_LIMIT, maxLimit: MAX_LIMIT },
+			);
 			const isRandom = randomRaw === "1" || randomRaw === "true";
-			const page = pageRaw ? Math.max(Number.parseInt(pageRaw, 10) || 1, 1) : 1;
-			const offset = (page - 1) * limit;
-
-			let results: GalleryImage[];
-			let total = 0;
+			const store = galleryStore(c.env);
 
 			if (isRandom) {
 				// Efficient random using ORDER BY RANDOM() instead of count+offset
-				const { results: rows } = await c.env.DB.prepare(
-					"SELECT * FROM gallery_images ORDER BY RANDOM() LIMIT ?",
-				)
-					.bind(limit)
-					.all<GalleryImage>();
-				results = rows ?? [];
-
-				const response = ok(c, results);
+				const response = ok(c, await store.listRandom(limit));
 				// Allow the Cloudflare edge to cache random gallery results for 5 min.
 				// HomePage shows a masonry preview of up to 8 images; showing the
 				// same set for 5 min is acceptable and halves the gallery API latency
@@ -61,18 +49,10 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 				return response;
 			}
 
-			// Paginated query using window function for single round-trip
-			const { results: rows } = await c.env.DB.prepare(
-				"SELECT *, COUNT(*) OVER() as _total FROM gallery_images ORDER BY created_at DESC LIMIT ? OFFSET ?",
-			)
-				.bind(limit, offset)
-				.all<GalleryImage & { _total: number }>();
-
-			total = rows?.[0]?._total ?? 0;
-			results = rows?.map(({ _total: _, ...rest }) => rest) ?? [];
+			const { items, total } = await store.list({ limit, offset });
 
 			const response = ok(c, {
-				items: results,
+				items,
 				pagination: {
 					page,
 					limit,
@@ -113,23 +93,16 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 			return bad(c, "Alt text cannot be empty");
 		}
 
-		const sanitizedTitle = imageData.title ? sanitizeString(imageData.title) : '';
+		const sanitizedTitle = imageData.title ? sanitizeString(imageData.title) : "";
 
 		try {
-			const newImageId = crypto.randomUUID();
-			await c.env.DB.prepare(
-				"INSERT INTO gallery_images (id, src, alt, title) VALUES (?, ?, ?, ?)",
-			)
-				.bind(newImageId, imageData.src, sanitizedAlt, sanitizedTitle)
-				.run();
-
-			const newImage: GalleryImage = {
-				id: newImageId,
+			const created = await galleryStore(c.env).insert({
+				id: crypto.randomUUID(),
 				src: imageData.src,
 				alt: sanitizedAlt,
 				title: sanitizedTitle,
-			};
-			return ok(c, newImage);
+			});
+			return ok(c, created);
 		} catch (error) {
 			return internalError(c, "Failed to create gallery image", error);
 		}
@@ -137,6 +110,7 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 
 	app.put("/gallery/:id", requireAuthCompat, async (c) => {
 		const id = c.req.param("id");
+		if (!id) return bad(c, "Image id is required");
 		const imageData = await c.req.json<Partial<GalleryImage>>();
 
 		if (imageData.src) {
@@ -163,59 +137,17 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		try {
-			const updateFields: string[] = [];
-			const bindValues: (string | number | boolean | null)[] = [];
+			const updated = await galleryStore(c.env).updateFields(id, {
+				src: imageData.src,
+				alt: imageData.alt,
+				title: imageData.title,
+			});
 
-			if (imageData.src !== undefined) {
-				updateFields.push("src = ?");
-				bindValues.push(imageData.src);
-			}
-			if (imageData.alt !== undefined) {
-				updateFields.push("alt = ?");
-				bindValues.push(imageData.alt);
-			}
-			if (imageData.title !== undefined) {
-				updateFields.push("title = ?");
-				bindValues.push(imageData.title);
-			}
-
-			if (updateFields.length === 0) {
-				// Nothing to update — fetch current
-				const { results: current } = await c.env.DB.prepare(
-					"SELECT * FROM gallery_images WHERE id = ?",
-				)
-					.bind(id)
-					.all<GalleryImage>();
-
-				if (!current || current.length === 0) {
-					return notFound(c, "Image not found");
-				}
-				return ok(c, current[0]);
-			}
-
-			updateFields.push("updated_at = CURRENT_TIMESTAMP");
-			bindValues.push(id);
-
-			// Single UPDATE — check affected rows instead of pre-SELECT
-			const result = await c.env.DB.prepare(
-				`UPDATE gallery_images SET ${updateFields.join(", ")} WHERE id = ?`,
-			)
-				.bind(...bindValues)
-				.run();
-
-			const changes = result.meta?.changes ?? 0;
-			if (changes === 0) {
+			if (!updated) {
 				return notFound(c, "Image not found");
 			}
 
-			// Re-fetch to return updated record
-			const { results: updated } = await c.env.DB.prepare(
-				"SELECT * FROM gallery_images WHERE id = ?",
-			)
-				.bind(id)
-				.all<GalleryImage>();
-
-			return ok(c, updated?.[0]);
+			return ok(c, updated);
 		} catch (error) {
 			return internalError(c, "Failed to update gallery image", error);
 		}
@@ -223,45 +155,22 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 
 	app.delete("/gallery/:id", requireAuthCompat, async (c) => {
 		const id = c.req.param("id");
+		if (!id) return bad(c, "Image id is required");
 
 		try {
-			// Fetch src before deleting so we can clean up R2 object if it's a local upload
-			const { results: existing } = await c.env.DB.prepare(
-				"SELECT src FROM gallery_images WHERE id = ?",
-			)
-				.bind(id)
-				.all<{ src: string }>();
-
-			if (!existing || existing.length === 0) {
-				return notFound(c, "Image not found");
-			}
-
-			const result = await c.env.DB.prepare(
-				"DELETE FROM gallery_images WHERE id = ?",
-			)
-				.bind(id)
-				.run();
-
-			if (!result.success) {
-				return internalError(
-					c,
-					"Database operation failed during gallery delete",
-					result,
-				);
-			}
-
-			const changes = result.meta?.changes ?? 0;
-			if (changes === 0) {
+			// Store returns the deleted row's src so we can clean up R2 for local uploads.
+			const deleted = await galleryStore(c.env).remove(id);
+			if (!deleted) {
 				return notFound(c, "Image not found");
 			}
 
 			// Clean up R2 object if this is a locally uploaded file (not an external URL)
-			const src = existing[0].src;
 			const isLocalUpload =
-				src.startsWith("/uploads/") || src.startsWith("/body/");
+				deleted.src.startsWith("/uploads/") ||
+				deleted.src.startsWith("/body/");
 			if (isLocalUpload && c.env.R2_IMAGES) {
 				// Extract the R2 key (strip leading slash)
-				const r2Key = src.replace(/^\//, "");
+				const r2Key = deleted.src.replace(/^\//, "");
 				try {
 					await c.env.R2_IMAGES.delete(r2Key);
 				} catch {

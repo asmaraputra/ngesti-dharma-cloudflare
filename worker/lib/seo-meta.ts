@@ -6,6 +6,8 @@
  * and social-card scrapers that don't execute JavaScript.
  */
 import type { Env } from "../core-utils";
+import { articleStore } from "../stores/articles";
+import { bookStore } from "../stores/books";
 import {
 	articleJsonLd,
 	bookJsonLd,
@@ -72,24 +74,6 @@ function defaultMeta(path: string, overrides: Partial<SeoMeta> = {}): SeoMeta {
 		cacheControl: STATIC_ROUTE_CACHE,
 		...overrides,
 	});
-}
-
-interface ArticleRow {
-	title: string;
-	excerpt: string;
-	imageUrl: string;
-	author: string;
-	date: string;
-	updated_at: string | null;
-}
-
-interface BookRow {
-	title: string;
-	description: string | null;
-	coverKey: string | null;
-	author: string | null;
-	pageCount: number | null;
-	year: number | null;
 }
 
 /**
@@ -168,13 +152,9 @@ export async function resolveSeoMeta(
 	// Dynamic: /blog/:slug
 	const blogMatch = path.match(/^\/blog\/([a-z0-9-]+)$/i);
 	if (blogMatch) {
-		const slug = blogMatch[1];
+		const slug = blogMatch[1]!;
 		try {
-			const row = await env.DB.prepare(
-				"SELECT title, excerpt, imageUrl, author, date, updated_at FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
-			)
-				.bind(slug)
-				.first<ArticleRow>();
+			const row = await articleStore(env).findPublicSeoRow(slug);
 			if (row) {
 				const imageUrl = row.imageUrl || DEFAULT_OG_IMAGE;
 				const datePublished = row.date;
@@ -215,13 +195,9 @@ export async function resolveSeoMeta(
 	// Dynamic: /buku/:slug
 	const bookMatch = path.match(/^\/buku\/([a-z0-9-]+)$/i);
 	if (bookMatch) {
-		const slug = bookMatch[1];
+		const slug = bookMatch[1]!;
 		try {
-			const row = await env.DB.prepare(
-				"SELECT title, description, coverKey, author, pageCount, year FROM books WHERE slug = ? AND status = 'published'",
-			)
-				.bind(slug)
-				.first<BookRow>();
+			const row = await bookStore(env).findPublicSeoRow(slug);
 			if (row) {
 				const coverUrl = row.coverKey
 					? `${r2PublicUrl ?? "https://img.ngesti-dharma.com"}/${row.coverKey}`

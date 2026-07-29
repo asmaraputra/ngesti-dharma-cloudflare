@@ -1,4 +1,8 @@
+import type { Context } from "hono";
 import type { DigitalBook, DigitalBookAdmin, BookStatus } from "@shared/types";
+import type { Env } from "./core-utils";
+
+export type BookContext = Context<{ Bindings: Env }>;
 
 export interface BookRecord {
 	id: string;

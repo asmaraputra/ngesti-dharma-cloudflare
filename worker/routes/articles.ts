@@ -11,7 +11,9 @@ import {
 	isValidSlug,
 } from "../core-utils";
 import { isAuthenticated, requireAuthCompat } from "../middleware/auth";
-import type { Article, ArticleStatus, ArticleSummary } from "@shared/types";
+import { resolvePagination } from "../lib/query-helpers";
+import { articleStore } from "../stores/articles";
+import type { Article, ArticleStatus } from "@shared/types";
 
 // Only two persisted states exist. Never trust a raw `status` from the request
 // body — an arbitrary value silently hides the article from every public query
@@ -20,12 +22,6 @@ function normalizeStatus(input: unknown): ArticleStatus {
 	return input === "draft" ? "draft" : "published";
 }
 
-// Explicit column list for list/card views — omits the heavy `content` HTML
-// body that list consumers never render. Keeps D1 reads + payload small.
-const ARTICLE_SUMMARY_COLUMNS =
-	"id, slug, title, author, date, imageUrl, excerpt, category, status";
-
-const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 const MAX_RELATED_LIMIT = 12;
@@ -37,63 +33,25 @@ const CACHE_TTL_DETAIL = 300; // 5 min for article detail (rarely changes)
 export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 	app.get("/articles", async (c) => {
 		try {
-			const page = Math.max(
-				Number.parseInt(c.req.query("page") || String(DEFAULT_PAGE), 10) ||
-					DEFAULT_PAGE,
-				1,
-			);
-			const limit = Math.min(
-				Math.max(
-					Number.parseInt(c.req.query("limit") || String(DEFAULT_LIMIT), 10) ||
-						DEFAULT_LIMIT,
-					1,
-				),
-				MAX_LIMIT,
+			const { page, limit, offset } = resolvePagination(
+				{ page: c.req.query("page"), limit: c.req.query("limit") },
+				{ defaultLimit: DEFAULT_LIMIT, maxLimit: MAX_LIMIT },
 			);
 			const includeDrafts =
 				c.req.query("include_drafts") === "true" && (await isAuthenticated(c));
 			const search = c.req.query("search")?.trim() || "";
 			const category = c.req.query("category")?.trim() || "";
 
-			const offset = (page - 1) * limit;
-
-			// Build WHERE conditions
-			const conditions: string[] = [];
-			const bindValues: (string | number)[] = [];
-
-			if (!includeDrafts) {
-				conditions.push("(status = 'published' OR status IS NULL)");
-			}
-
-			if (search) {
-				// ponytail: content LIKE '%term%' full-scans — FTS5 if search latency matters
-				conditions.push("(title LIKE ? OR excerpt LIKE ? OR content LIKE ?)");
-				const searchPattern = `%${search}%`;
-				bindValues.push(searchPattern, searchPattern, searchPattern);
-			}
-
-			if (category) {
-				conditions.push("category = ?");
-				bindValues.push(category);
-			}
-
-			const whereClause =
-				conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
-			// Single query using COUNT(*) OVER() window function to avoid second round-trip
-			const queryBindValues = [...bindValues, limit, offset];
-			const { results } = await c.env.DB.prepare(
-				`SELECT ${ARTICLE_SUMMARY_COLUMNS}, COUNT(*) OVER() as _total FROM articles ${whereClause} ORDER BY date DESC LIMIT ? OFFSET ?`,
-			)
-				.bind(...queryBindValues)
-				.all<ArticleSummary & { _total: number }>();
-
-			const total = results?.[0]?._total ?? 0;
-			// Strip _total from result objects before returning
-			const articles = results?.map(({ _total: _, ...rest }) => rest) ?? [];
+			const { items, total } = await articleStore(c.env).list({
+				limit,
+				offset,
+				includeDrafts,
+				search,
+				category,
+			});
 
 			const response = ok(c, {
-				items: articles,
+				items,
 				pagination: {
 					page,
 					limit,
@@ -129,33 +87,16 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 		);
 
 		try {
-			const { results: sourceRows } = await c.env.DB.prepare(
-				"SELECT category FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
-			)
-				.bind(slug)
-				.all<{ category: string | null }>();
+			const store = articleStore(c.env);
+			const source = await store.findPublicCategory(slug);
 
-			if (!sourceRows || sourceRows.length === 0) {
+			if (!source) {
 				return notFound(c, "Article not found");
 			}
 
-			const category = sourceRows[0].category ?? null;
+			const items = await store.listRelated(slug, source.category, limit);
 
-			// Single query: rank category matches first, then most recent.
-			// When source has no category, the CASE collapses to one bucket and returns latest published.
-			const { results } = await c.env.DB.prepare(
-				`SELECT ${ARTICLE_SUMMARY_COLUMNS} FROM articles
-				 WHERE slug != ?
-				   AND (status = 'published' OR status IS NULL)
-				 ORDER BY
-				   CASE WHEN ? IS NOT NULL AND category = ? THEN 0 ELSE 1 END,
-				   date DESC
-				 LIMIT ?`,
-			)
-				.bind(slug, category, category, limit)
-				.all<ArticleSummary>();
-
-			const response = ok(c, { items: results ?? [] });
+			const response = ok(c, { items });
 			response.headers.set(
 				"Cache-Control",
 				`public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`,
@@ -178,56 +119,15 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		try {
+			const store = articleStore(c.env);
 			// Source article's date drives the adjacency window.
-			const source = await c.env.DB.prepare(
-				"SELECT date FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
-			)
-				.bind(slug)
-				.first<{ date: string }>();
+			const date = await store.findPublicDate(slug);
 
-			if (!source) {
+			if (!date) {
 				return notFound(c, "Article not found");
 			}
 
-			const listColumns = "slug, title, date, imageUrl, category";
-			const publishedClause =
-				"(status = 'published' OR status IS NULL)";
-
-			const [previous, next, latestRows] = await Promise.all([
-				// "previous" = the article just before this one in date-DESC order
-				// (older or equal date; ties broken by slug for determinism).
-				c.env.DB.prepare(
-					`SELECT ${listColumns} FROM articles
-					 WHERE ${publishedClause} AND slug != ?
-					   AND (date < ? OR (date = ? AND slug > ?))
-					 ORDER BY date DESC, slug ASC LIMIT 1`,
-				)
-					.bind(slug, source.date, source.date, slug)
-					.first<ArticleSummary>(),
-				// "next" = the article just after this one (newer date).
-				c.env.DB.prepare(
-					`SELECT ${listColumns} FROM articles
-					 WHERE ${publishedClause} AND slug != ?
-					   AND (date > ? OR (date = ? AND slug < ?))
-					 ORDER BY date ASC, slug DESC LIMIT 1`,
-				)
-					.bind(slug, source.date, source.date, slug)
-					.first<ArticleSummary>(),
-				// Latest few for the sidebar, excluding the current article.
-				c.env.DB.prepare(
-					`SELECT ${listColumns} FROM articles
-					 WHERE ${publishedClause} AND slug != ?
-					 ORDER BY date DESC LIMIT 3`,
-				)
-					.bind(slug)
-					.all<ArticleSummary>(),
-			]);
-
-			const response = ok(c, {
-				previous: previous ?? null,
-				next: next ?? null,
-				latest: latestRows.results ?? [],
-			});
+			const response = ok(c, await store.findAdjacent(slug, date));
 			response.headers.set(
 				"Cache-Control",
 				`public, max-age=${CACHE_TTL_DETAIL}, stale-while-revalidate=600`,
@@ -250,19 +150,14 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 
 		try {
 			const authenticated = await isAuthenticated(c);
-			const { results } = await c.env.DB.prepare(
-				authenticated
-					? "SELECT * FROM articles WHERE slug = ?"
-					: "SELECT * FROM articles WHERE slug = ? AND (status = 'published' OR status IS NULL)",
-			)
-				.bind(slug)
-				.all<Article>();
+			const article = await articleStore(c.env).findBySlug(slug, {
+				includeDrafts: authenticated,
+			});
 
-			if (!results || results.length === 0) {
+			if (!article) {
 				return notFound(c, "Article not found");
 			}
 
-			const article = results[0];
 			const response = ok(c, article);
 			if (authenticated) {
 				response.headers.set("Cache-Control", "private, no-store");
@@ -310,35 +205,25 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		try {
-			const { results: existing } = await c.env.DB.prepare(
-				"SELECT id FROM articles WHERE slug = ?",
-			)
-				.bind(articleData.slug)
-				.all();
-
-			if (existing && existing.length > 0) {
+			const store = articleStore(c.env);
+			if (await store.exists(articleData.slug)) {
 				return bad(c, "Article with this slug already exists");
 			}
 
 			articleData.id = articleData.slug;
 			const status = normalizeStatus(articleData.status);
-			await c.env.DB.prepare(
-				`INSERT INTO articles (id, slug, title, author, date, imageUrl, excerpt, content, status, category)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			)
-				.bind(
-					articleData.id,
-					articleData.slug,
-					articleData.title,
-					articleData.author,
-					articleData.date,
-					articleData.imageUrl,
-					articleData.excerpt,
-					articleData.content,
-					status,
-					articleData.category ?? null,
-				)
-				.run();
+			await store.insert({
+				id: articleData.id,
+				slug: articleData.slug,
+				title: articleData.title,
+				author: articleData.author,
+				date: articleData.date,
+				imageUrl: articleData.imageUrl,
+				excerpt: articleData.excerpt,
+				content: articleData.content,
+				status,
+				category: articleData.category ?? null,
+			});
 
 			return ok(c, articleData);
 		} catch (error) {
@@ -375,80 +260,31 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		try {
-			const updateFields: string[] = [];
-			const bindValues: (string | number | boolean | null)[] = [];
+			const updated = await articleStore(c.env).updateFields(slug, {
+				title: articleData.title,
+				author: articleData.author,
+				date: articleData.date,
+				imageUrl: articleData.imageUrl,
+				excerpt: articleData.excerpt,
+				content:
+					articleData.content === undefined
+						? undefined
+						: sanitizeHtml(articleData.content),
+				status:
+					articleData.status === undefined
+						? undefined
+						: normalizeStatus(articleData.status),
+				category:
+					articleData.category === undefined
+						? undefined
+						: (articleData.category ?? null),
+			});
 
-			if (articleData.title !== undefined) {
-				updateFields.push("title = ?");
-				bindValues.push(articleData.title);
-			}
-			if (articleData.author !== undefined) {
-				updateFields.push("author = ?");
-				bindValues.push(articleData.author);
-			}
-			if (articleData.date !== undefined) {
-				updateFields.push("date = ?");
-				bindValues.push(articleData.date);
-			}
-			if (articleData.imageUrl !== undefined) {
-				updateFields.push("imageUrl = ?");
-				bindValues.push(articleData.imageUrl);
-			}
-			if (articleData.excerpt !== undefined) {
-				updateFields.push("excerpt = ?");
-				bindValues.push(articleData.excerpt);
-			}
-			if (articleData.content !== undefined) {
-				updateFields.push("content = ?");
-				// Sanitize content updates
-				bindValues.push(sanitizeHtml(articleData.content));
-			}
-			if (articleData.status !== undefined) {
-				updateFields.push("status = ?");
-				bindValues.push(normalizeStatus(articleData.status));
-			}
-			if (articleData.category !== undefined) {
-				updateFields.push("category = ?");
-				bindValues.push(articleData.category ?? null);
-			}
-
-			if (updateFields.length === 0) {
-				// Nothing to update — fetch and return current state
-				const { results: current } = await c.env.DB.prepare(
-					"SELECT * FROM articles WHERE slug = ?",
-				)
-					.bind(slug)
-					.all<Article>();
-
-				if (!current || current.length === 0) {
-					return notFound(c, "Article not found");
-				}
-				return ok(c, current[0]);
-			}
-
-			updateFields.push("updated_at = CURRENT_TIMESTAMP");
-			bindValues.push(slug);
-
-			// Single UPDATE — check affected rows instead of pre-SELECT
-			const result = await c.env.DB.prepare(
-				`UPDATE articles SET ${updateFields.join(", ")} WHERE slug = ?`,
-			)
-				.bind(...bindValues)
-				.run();
-
-			const changes = result.meta?.changes ?? 0;
-			if (changes === 0) {
+			if (!updated) {
 				return notFound(c, "Article not found");
 			}
 
-			// Re-fetch to return updated record (one query instead of two)
-			const { results: updated } = await c.env.DB.prepare(
-				"SELECT * FROM articles WHERE slug = ?",
-			)
-				.bind(slug)
-				.all<Article>();
-
-			return ok(c, updated?.[0]);
+			return ok(c, updated);
 		} catch (error) {
 			return internalError(c, "Failed to update article", error);
 		}
@@ -462,14 +298,8 @@ export function articleRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 
 		try {
-			const result = await c.env.DB.prepare(
-				"DELETE FROM articles WHERE slug = ?",
-			)
-				.bind(slug)
-				.run();
-
-			const changes = result.meta?.changes ?? 0;
-			if (changes === 0) {
+			const deleted = await articleStore(c.env).remove(slug);
+			if (!deleted) {
 				return notFound(c, "Article not found");
 			}
 			return ok(c, { slug, deleted: true });
