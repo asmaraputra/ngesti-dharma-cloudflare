@@ -88,7 +88,8 @@ ngesti-dharma-cloudflare/
 │   │   ├── pwa-register.ts       # Service worker registration
 │   │   ├── fetch-book-pdf.ts     # POST /read + strip NDHARMA envelope
 │   │   ├── transform-content-images.ts
-│   │   └── error-reporter/       # Client error reporting → /api/client-errors
+│   │   └── error-reporter/
+│   │       └── index.ts          # Client error reporting → /api/client-errors
 │   └── sw.ts                     # Service worker (Workbox injectManifest)
 │
 ├── worker/                       # Hono backend (Cloudflare Workers)
@@ -105,6 +106,7 @@ ngesti-dharma-cloudflare/
 │   │   ├── upload.ts             # POST /api/v1/upload/image
 │   │   ├── ai.ts                 # POST /api/v1/ai/summary
 │   │   ├── analytics.ts          # GET /api/v1/analytics + visitor count
+│   │   ├── hero.ts               # GET /api/v1/hero-backgrounds (R2 body/hero-bgn/)
 │   │   ├── errors.ts             # POST /api/client-errors + admin /api/v1/errors/*
 │   │   └── sitemap.ts            # GET /sitemap.xml + GET /robots.txt (Worker-owned)
 │   └── lib/
@@ -214,6 +216,7 @@ Incoming Request
     │       ├── uploadRoutes
     │       ├── aiRoutes
     │       ├── analyticsRoutes
+    │       ├── heroRoutes (/hero-backgrounds)
     │       └── adminErrorRoutes (/errors, /errors/summary)
     │
     ├── /api/analytics/* → analyticsRoutes (public visitor counter)
@@ -547,7 +550,7 @@ Admin
 
 | Component | Path |
 |-----------|------|
-| Client reporter | `src/lib/errorReporter.ts` |
+| Client reporter | `src/lib/error-reporter/index.ts` |
 | D1 helper | `worker/lib/error-log.ts` |
 | Routes | `worker/routes/errors.ts` |
 | Schema | `migrations/schema/0003_add_rate_limits_and_error_logs.sql` → `error_logs` table |

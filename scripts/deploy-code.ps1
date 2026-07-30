@@ -35,18 +35,29 @@ function Invoke-Wrangler {
     }
 }
 
-# Label this version/deploy for Cloudflare history (avoid "message skipped")
+# Label this version/deploy for Cloudflare history (avoid "message skipped").
+#
+# `bun run build` bundles the WORKING TREE, not HEAD. So on a dirty tree the
+# shipped code is not what $gitSha names, and the Cloudflare label would point
+# at a commit that lacks it. Mark that in the tag instead of labelling it as a
+# clean commit ("-dirty" follows the `git describe --dirty` convention).
 $gitSha = "unknown"
 $gitSubject = "deploy"
+$isDirty = $false
 try {
     $gitSha = (git rev-parse --short HEAD 2>$null).Trim()
     if (-not $gitSha) { $gitSha = "unknown" }
     $gitSubject = (git log -1 --pretty=format:%s 2>$null)
     if (-not $gitSubject) { $gitSubject = "deploy" }
+    # --porcelain covers staged, unstaged, and untracked. Any output means the
+    # bundle will not match $gitSha.
+    $isDirty = [bool](git status --porcelain 2>$null | Where-Object { $_ })
 } catch {
     # offline / not a git checkout
 }
-$deployMsg = ("{0} {1}" -f $gitSha, $gitSubject) -replace '[\r\n]+', ' '
+$gitTag = if ($isDirty) { "$gitSha-dirty" } else { $gitSha }
+# Tag leads the message so the dirty marker survives the 100-char clamp.
+$deployMsg = ("{0} {1}" -f $gitTag, $gitSubject) -replace '[\r\n]+', ' '
 if ($deployMsg.Length -gt 100) {
     $deployMsg = $deployMsg.Substring(0, 100)
 }
@@ -59,6 +70,13 @@ Write-Host ""
 Write-Host "Using Wrangler: $script:WranglerCmd" -ForegroundColor Gray
 Invoke-Wrangler --version
 Write-Host "Deploy message: $deployMsg" -ForegroundColor Gray
+if ($isDirty) {
+    Write-Host ""
+    Write-Host "WARNING: working tree is not clean." -ForegroundColor Yellow
+    Write-Host "  The build bundles your working tree, so this deploy ships code that" -ForegroundColor Yellow
+    Write-Host "  commit $gitSha does not contain. Version will be tagged '$gitTag'." -ForegroundColor Yellow
+    Write-Host "  Commit first if you want Cloudflare history to be traceable." -ForegroundColor Yellow
+}
 Write-Host ""
 
 # Load environment variables from .env.local if exists (for cache purge)
@@ -113,7 +131,7 @@ Write-Host ""
 Write-Host "[Step 2/3] Uploading to Cloudflare..." -ForegroundColor Cyan
 # Capture output, warnings go to stderr but we check exit code
 # Use --env="" to suppress multiple environments warning (safe, config is correct)
-$uploadOutput = Invoke-Wrangler versions upload --env="" --tag $gitSha --message $deployMsg 2>&1 | Out-String
+$uploadOutput = Invoke-Wrangler versions upload --env="" --tag $gitTag --message $deployMsg 2>&1 | Out-String
 $uploadExitCode = $LASTEXITCODE
 
 if ($uploadExitCode -ne 0) {

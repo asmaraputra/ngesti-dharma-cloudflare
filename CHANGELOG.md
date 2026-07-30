@@ -9,7 +9,13 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-### Fixed
+### Added
+- **`RULES.md`**: extracted symbolic-bound rules from `AGENTS.md` into a dedicated root file. `AGENTS.md` now points to `RULES.md` as the authoritative rule source instead of duplicating them.
+
+### Changed
+- **AGENTS.md**: removed duplicated rule sections (documentation policy, dev-server ban, em-dash ban, verify checklist, git workflow, code style, state management, Hono patterns, error handling, comments, UI consistency, security patterns). All now live in `RULES.md`. AGENTS.md retains only commands, db:pull docs, codebase-memory-mcp, external services pointers, and known gotchas.
+- **ARCHITECTURE.md**: updated folder structure to show `error-reporter/index.ts` (was `errorReporter.ts`) and added `hero.ts` route file to `worker/routes` list and `heroRoutes` to the backend request flow diagram.
+- **Label deploy bisa menunjuk commit yang tidak memuat kodenya:** `bun run build` membundel working tree, bukan `HEAD`, jadi deploy dengan perubahan belum ter-commit mengirim kode yang tidak ada di commit yang jadi tag. Riwayat Cloudflare lalu menyesatkan (terjadi pada version `e3e0f663`, bertag `12fab185` padahal memuat perbaikan Hari Suci). Kedua skrip deploy (`deploy-code.ps1` dan mirror `.sh`) kini memeriksa `git status --porcelain`, menandai version seperti itu `<sha>-dirty`, dan memperingatkan operator. Tag ini label, bukan gerbang: deploy tetap jalan.
 - **Panel detail Hari Suci tertinggal di belakang timeline:** kartu detail hanya bertukar pada event `settle` Embla, yang menunggu pegas snap benar-benar berhenti, lalu memainkan `animate-fade-in-up` sepanjang 800ms. Node dan garis progress bergerak live lewat rAF, jadi kartunya terasa lambat dan tidak mengikuti kecepatan swipe. Kini bertukar pada event `select` (saat snap target berubah) dengan animasi `animate-detail-swap` 200ms. `settle` tetap dipasang untuk kasus snap-back, yaitu drag yang dilepas sebelum ambang dan kembali ke indeks asal tanpa pernah memicu `select`.
 - **Live region Hari Suci ikut di-remount setiap pergantian:** `key={detailKey}` terpasang pada elemen yang sekaligus memegang `aria-live="polite"`, jadi region-nya dibongkar-pasang tiap tukar dan pembaca layar tidak mengumumkannya dengan andal. Region kini tetap ter-mount; hanya isinya yang remount untuk memainkan animasi. Diikat dua tes baru.
 

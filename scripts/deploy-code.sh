@@ -30,11 +30,26 @@ else
     exit 1
 fi
 
-# Label this version/deploy for Cloudflare history (avoid "message skipped")
+# Label this version/deploy for Cloudflare history (avoid "message skipped").
+#
+# `bun run build` bundles the WORKING TREE, not HEAD. So on a dirty tree the
+# shipped code is not what GIT_SHA names, and the Cloudflare label would point
+# at a commit that lacks it. Mark that in the tag instead of labelling it as a
+# clean commit ("-dirty" follows the `git describe --dirty` convention).
 GIT_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 GIT_SUBJECT="$(git log -1 --pretty=format:%s 2>/dev/null || echo deploy)"
-# Cloudflare message field is free text; keep it one line and short
-DEPLOY_MSG="$(printf '%s %s' "$GIT_SHA" "$GIT_SUBJECT" | tr '\n\r' '  ' | cut -c1-100)"
+# --porcelain covers staged, unstaged, and untracked. Any output means the
+# bundle will not match GIT_SHA.
+if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+    IS_DIRTY=1
+    GIT_TAG="${GIT_SHA}-dirty"
+else
+    IS_DIRTY=0
+    GIT_TAG="$GIT_SHA"
+fi
+# Cloudflare message field is free text; keep it one line and short.
+# Tag leads so the dirty marker survives the 100-char clamp.
+DEPLOY_MSG="$(printf '%s %s' "$GIT_TAG" "$GIT_SUBJECT" | tr '\n\r' '  ' | cut -c1-100)"
 
 echo ""
 echo -e "${MAGENTA}======================================${NC}"
@@ -44,6 +59,13 @@ echo ""
 echo -e "${GRAY}Using Wrangler: ${WRANGLER_CMD}${NC}"
 "$WRANGLER_CMD" --version
 echo -e "${GRAY}Deploy message: ${DEPLOY_MSG}${NC}"
+if [ "$IS_DIRTY" = "1" ]; then
+    echo ""
+    echo -e "${YELLOW}WARNING: working tree is not clean.${NC}"
+    echo -e "${YELLOW}  The build bundles your working tree, so this deploy ships code that${NC}"
+    echo -e "${YELLOW}  commit ${GIT_SHA} does not contain. Version will be tagged '${GIT_TAG}'.${NC}"
+    echo -e "${YELLOW}  Commit first if you want Cloudflare history to be traceable.${NC}"
+fi
 echo ""
 
 # Load .env.local for cache purge vars (optional).
@@ -94,7 +116,7 @@ trap 'rm -f "$UPLOAD_LOG"' EXIT
 set +o pipefail
 "$WRANGLER_CMD" versions upload \
     --env="" \
-    --tag "$GIT_SHA" \
+    --tag "$GIT_TAG" \
     --message "$DEPLOY_MSG" \
     2>&1 | tee "$UPLOAD_LOG"
 UPLOAD_EXIT=${PIPESTATUS[0]}

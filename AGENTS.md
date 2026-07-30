@@ -4,59 +4,7 @@ React frontend on Cloudflare Workers (Hono) + Tailwind CSS v3 + shadcn/ui + Zust
 
 **Before architecture, schema, or design questions:** read `ARCHITECTURE.md`, `SCHEMA.md`, and `DESIGN.md` first — do not duplicate their content here.
 
-## ⚠️ CRITICAL RULES — MUST FOLLOW
-
-### 🔴 NO DOCUMENTATION FILES — NEVER!
-**Do NOT create:**
-- `*_SUMMARY.md`, `*_DOCS.md`, `IMPLEMENTATION_NOTES.md`
-- New files in `docs/` (updating existing is fine)
-- Long-form guides, tutorials, separate explanation files
-
-**Instead:**
-- ✅ Explain changes briefly in chat (1–4 sentences)
-- ✅ Show file diffs for review
-- ✅ Put explanations in commit messages
-- ✅ Update `README.md` ONLY for new features or setup changes
-
-### ✅ Exceptions — root-level reference docs (approved)
-
-Four root-level files are maintained as the single source of truth for project context. They are **not** covered by the "no documentation files" rule above and must be kept in sync as the project evolves:
-
-| File | Purpose | When to update |
-|------|---------|----------------|
-| `ARCHITECTURE.md` | Stack, folder structure, data flow (FE↔BE), auth flow, book reader engine, PWA/offline, security layers, deployment | On new major module, new API route group, new binding/service, auth flow change, or new state store |
-| `SCHEMA.md` | All D1 tables (columns, types, constraints, indexes), R2 storage layout, migration history | On every new migration (`migrations/schema/*.sql`) or R2 key-prefix change |
-| `DESIGN.md` | Brand tokens (colors, typography, radii), information architecture, patterns to preserve/retire, motion language, SEO baseline, dial readings, known design issues | On brand token change, new route/nav label, new design pattern, motion language change, or SEO structural change |
-| `CHANGELOG.md` | Versioned changelog following Keep a Changelog format | On every shipped change — one entry per change under `[Unreleased]`, then moved under a new versioned section on release |
-| `Agents.md` | Agent rules, commands, security gotchas, operational traps | On new agent-facing convention, deploy/verify workflow change, or recurring gotcha worth documenting here |
-
-**Rules for these files:**
-- Do **not** rename, move, or split them further (no `*_SUMMARY.md` / `*_partN.md` derivatives).
-- Other agents and humans rely on them as the entry point — read them first before answering questions about the project.
-- Keep entries terse, factual, and reference file paths/line numbers where useful.
-
-### 🔴 DO NOT RUN DEV SERVER
-**Never execute these:**
-```
-bun dev
-bun run dev
-npm run dev
-vite
-```
-- Manual testing only by the developer
-- **Allowed verification commands:** `bun lint`, `bun build`, `bun run test`
-
-### 🔴 NO EM DASH (`—`)
-**Do not use Unicode em dash `—` (U+2014).** It reads as AI-generated prose.
-
-Applies to:
-- Public and admin UI copy, SEO meta, toasts, dialogs, API error strings
-- New comments, commit messages, and new docs agents write
-- Chat explanations of work on this repo
-
-Prefer: `.` / `,` / `:` / parentheses. Ranges may use en dash `–` (`1–3`, `2026–2027`). Lone empty-cell placeholder `—` is OK (not inside a sentence).
-
-When you touch a user-facing string that already has `—`, replace it. Do not mass-rewrite historical docs unless asked. Detail: `DESIGN.md` § Copy Voice; global Grok: `~/.grok/rules/no-em-dash.md`.
+**Binding rules → `RULES.md`.** This file lists commands and pointers; `RULES.md` is the authoritative rule source.
 
 ---
 
@@ -95,39 +43,6 @@ bun run db:pull -- --table=books  # ganti tabel D1 target
 ```
 
 Skrip (`scripts/db-pull.mjs`) lintas-platform (Windows/Mac/Linux), menggunakan npm-global `wrangler.cmd` untuk menghindari shim Bun lama di PATH, dan auto-quote command string per platform (cmd.exe vs POSIX sh).
-
-## Pre-Code Checklist
-
-Before writing any code for this project:
-- [ ] Verify Tailwind v3 syntax (NOT v4) — use skills or web search if unsure
-- [ ] Check current imports in the file you're about to modify
-- [ ] Run `bun lint` and `bun build` before committing
-
-## Verify Before Merging
-
-Every change requires **objective proof** before committing:
-
-```bash
-bun lint              # → must exit 0, no errors
-bun build             # → must succeed (frontend + worker)
-bun run test -- --run # → all tests pass
-```
-
-- Diff must be confined to agreed paths — no surprise file changes
-- For UI changes: manual QA on device or DevTools (dev server is forbidden)
-- For logic changes: failing test first, then fix makes it pass
-
-## Git Workflow
-
-```bash
-git checkout main
-git pull
-git checkout -b feature/<slug>   # or fix/<slug>
-```
-
-1. Run `bun lint` before every commit
-2. Force pushes only on feature branches: `git push --force-with-lease`
-3. Atomic commits with prefixes: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`
 
 ---
 
@@ -174,44 +89,6 @@ Knowledge graph MCP (`codebase-memory-mcp` v0.9+, binary at `~/.local/bin/codeba
 
 ---
 
-## Development Patterns
-
-### TypeScript & Code Style
-- Strict mode required
-- Use `interface` over `type` for public APIs
-- PascalCase for components/types, camelCase for variables
-- Max 600 lines per file — split into modules if larger
-- Max 2–3 function parameters; use object destructuring for more
-- No `any` types
-- No commented-out code
-
-### State Management
-- **TanStack Query**: all server state (articles, gallery, API data)
-- **Zustand**: client-only state (UI toggles, admin session)
-- Never duplicate server state in Zustand
-
-### Hono API Routes
-- Keep handlers inline in route files — don't separate into controllers (breaks type inference)
-- Use `app.route()` for modular routing
-- Use `D1BindValue[]` type for dynamic SQL bind values (not `any[]`)
-- Always return proper HTTP status codes with error responses
-
-### Error Handling
-- Wrap async operations in try-catch
-- Log with context prefix: `[ARTICLE SAVE ERROR]`
-- Return user-friendly messages; never expose internal errors
-
-### Comments
-- Comment the "why", never the "what"
-- Delete commented-out code (use git history)
-
-### UI Consistency
-- Section titles: use `SectionHeading` (`src/components/SectionHeading.tsx`)
-- Decorative transitions: use `OrnamentalDivider` (`src/components/OrnamentalDivider.tsx`)
-- Responsive padding: use `<Container>` (`src/components/Container.tsx`) — never re-type `px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48` per section
-- Body text on light backgrounds: `text-brand-text` / `text-brand-text-muted` (not raw `gray-*` or `stone-*`)
-- Admin pages: `min-h-screen bg-brand-background` + `<Container className="py-4 sm:py-6 lg:py-8">`; copy in Indonesian
-
 ## External Services
 
 | Service | Config Location | Notes |
@@ -223,50 +100,7 @@ Knowledge graph MCP (`codebase-memory-mcp` v0.9+, binary at `~/.local/bin/codeba
 | Disqus | `VITE_DISQUS_SHORTNAME` in `.env.local` | [disqus.com/admin](https://disqus.com/admin) |
 | Workers AI | Model: `@cf/meta/llama-3.1-8b-instruct` | Endpoint: `POST /api/v1/ai/summary` |
 
-### Environment Variables
-- Development secrets: `.dev.vars` (gitignored)
-- Frontend config: `.env.local` (gitignored)
-- Production: Cloudflare dashboard → Workers → Environment Variables
-- **Never prefix secrets with `VITE_`** — Vite bundles `VITE_*` into browser JS
-
-## Security Patterns (Worker)
-
-Established during the v0.8.1 security audit. Deviating from these re-introduces audited bug classes. Summary table → `ARCHITECTURE.md` § Security Layers.
-
-### Auth on mutating routes
-All `POST/PUT/PATCH/DELETE` under `/api/v1/*` must use `requireAuthCompat` from `worker/middleware/auth.ts`. Enforces session validation + CSRF Origin/Referer check (mutating method + wrong Origin → 403).
-
-### Rate-limit IP key
-Use **only** `c.req.header('CF-Connecting-IP')` — never fall back to `X-Forwarded-For` (user-controllable).
-```ts
-const ip = c.req.header('CF-Connecting-IP') || 'unknown';
-```
-Pick `failMode`: `'closed'` for auth/security paths, `'open'` for non-security flows.
-
-### URL validation
-`isValidUrl(url, host?)` — always pass `c.req.header('Host')`. Hostname matching is exact equality on `URL.hostname`, never `String.includes()`.
-
-### File uploads
-Validate **magic bytes** via `verifyImageMagicBytes(file, allowedTypes)` from `worker/core-utils.ts` — not just `file.type` (browser-supplied, trivially spoofable). The helper consumes the buffer once and returns it for re-use. Accepts: JPEG/PNG/GIF/WebP/AVIF/PDF. Rejects: HEIC/HEIF.
-
-### CORS allow-origin
-Return `undefined` (not `null`) when denying — returning `null` emits `Access-Control-Allow-Origin: null`, which sandboxed iframes can match.
-
-### Cookie Secure flag
-Check localhost via `new URL(c.req.url).hostname === 'localhost'` — never `Host?.includes('localhost')` (substring match).
-
-### SQL parameterization
-All D1 queries use `prepare(...).bind(...)` — never template-literal interpolation.
-
-### HTML sanitization
-Worker `sanitizeHtml()` is regex-based (tripwire only). Real defense is **DOMPurify on the frontend** at render time.
-
-### Inline CSP hashes
-If you change `index.html` inline scripts, recompute the hash:
-```bash
-node -e "const h=require('crypto').createHash('sha256').update(require('fs').readFileSync('index.html','utf8').match(/<script>([^]+?)<\/script>/)[1]).digest('base64');console.log('sha256-'+h)"
-```
-Then update the constant in `worker/index.ts` (`SPA_CSP`).
+---
 
 ## Known Gotchas
 
@@ -303,6 +137,7 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 - Use version-based deploy only: `wrangler versions upload` → `wrangler versions deploy`
 - **Dashboard-deployed worker prompts in PowerShell**: when the Worker was last published via the Dashboard, `wrangler versions upload` warns and calls `confirm()`. In non-TTY PowerShell the `prompts` UI fails and exits 1. Deploy scripts set `CI=true` at the top so `isNonInteractiveOrCI()` returns true and the `confirm()` fallback (yes) is used automatically.
 - **`versions deploy` tree UI is not interactive** when scripts pass `--yes` + `CI=true` (percentage/version already selected). Scripts also pass `--message` / upload `--tag` from `git rev-parse --short HEAD` + subject so Cloudflare history is not "skipped".
+- **Deploy bundles the working tree, not `HEAD`**: `bun run build` reads files on disk, so deploying with uncommitted changes ships code the tagged commit does not contain, and Cloudflare history points at the wrong commit. Deploy scripts now check `git status --porcelain` and tag such versions `<sha>-dirty` plus print a warning. The tag is a label, not a guard: it still deploys. Commit first if you want the history traceable.
 - **PowerShell native stderr**: keep `Invoke-Wrangler` at `ErrorActionPreference=Continue` and decide failure from `LASTEXITCODE`; Wrangler warnings otherwise become terminating `NativeCommandError` records before the exit code check.
 - **Windows PATH gotcha**: `bun run ...` can pick older `~/.bun/bin/wrangler.exe`. Deploy scripts force npm-global Wrangler (`%APPDATA%\npm\wrangler.cmd`)
 - **`wrangler cache purge` does not exist** — use Cloudflare Dashboard → Caching → Purge Everything
@@ -338,5 +173,5 @@ Then update the constant in `worker/index.ts` (`SPA_CSP`).
 
 ### Error tracking (admin)
 
-- Client reports via `src/lib/errorReporter.ts` → `POST /api/client-errors`
+- Client reports via `src/lib/error-reporter/index.ts` → `POST /api/client-errors`
 - Admin review: `/admin/errors` + `queryKeys.errorLogs` — detail in `ARCHITECTURE.md` § Error Tracking & Logging
