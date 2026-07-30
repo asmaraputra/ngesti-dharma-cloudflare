@@ -137,6 +137,23 @@
 		text-wrap: balance;
 	}
 
+	/* Body copy: avoid single-word orphans on the last line. */
+	p,
+	li,
+	blockquote,
+	figcaption {
+		text-wrap: pretty;
+	}
+
+	/* Content imagery gets a hairline edge so light photos still read as a
+	   surface against the beige background. Pure black only: a tinted
+	   neutral picks up the page warmth and reads as dirt on the edge. */
+	.prose img,
+	.image-edge {
+		outline: 1px solid oklch(0 0 0 / 0.1);
+		outline-offset: -1px;
+	}
+
 	/* Universal focus indicator for accessibility (WCAG 2.1 AA) */
 	*:focus-visible {
 		outline: 3px solid hsl(var(--ring));
@@ -217,10 +234,10 @@
 	/* Desktop nav: soft hover/active without layout shift */
 	.site-header .nav-link {
 		transition:
-			background-color 300ms ease-out,
-			color 300ms ease-out,
-			box-shadow 300ms ease-out,
-			transform 300ms ease-out;
+			background-color 300ms cubic-bezier(0.2, 0, 0, 1),
+			color 300ms cubic-bezier(0.2, 0, 0, 1),
+			box-shadow 300ms cubic-bezier(0.2, 0, 0, 1),
+			transform 300ms cubic-bezier(0.2, 0, 0, 1);
 	}
 
 	.site-header .nav-link:hover {

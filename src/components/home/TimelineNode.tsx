@@ -33,7 +33,7 @@ export function TimelineNode({
 			aria-label={`${event.name}, ${meta.full}`}
 			className={cn(
 				"group relative flex w-full flex-col items-center gap-3 rounded-2xl px-1 py-3 text-center sm:px-2",
-				"min-h-touch outline-none transition-[transform,opacity,color] duration-300 ease-out",
+				"min-h-touch outline-none transition-[transform,opacity,color] duration-300 ease-smooth",
 				"focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-brand-background",
 				isActive ? "scale-100 opacity-100" : "scale-[0.96] opacity-70 hover:opacity-90",
 			)}
@@ -56,7 +56,7 @@ export function TimelineNode({
 			>
 				<span
 					className={cn(
-						"absolute inset-0 rounded-full transition-all duration-300 ease-out",
+						"absolute inset-0 rounded-full transition-[transform,background-color,box-shadow] duration-300 ease-smooth",
 						isActive
 							? "scale-100 bg-brand-primary/15 shadow-[0_0_0_6px_rgba(120,0,0,0.06)]"
 							: "scale-75 bg-transparent",
@@ -79,7 +79,7 @@ export function TimelineNode({
 			<div className="flex min-h-[4.5rem] flex-col items-center gap-0.5">
 				<span
 					className={cn(
-						"font-display font-bold tracking-tighter transition-all duration-300 ease-out",
+						"font-display font-bold tracking-tighter tabular-nums transition-[font-size,color] duration-300 ease-smooth",
 						isActive
 							? "text-3xl text-brand-saffron"
 							: "text-2xl text-brand-text-muted",
@@ -107,7 +107,7 @@ export function TimelineNode({
 
 			<span
 				className={cn(
-					"h-1 w-10 rounded-full bg-brand-primary transition-all duration-300 ease-out",
+					"h-1 w-10 rounded-full bg-brand-primary transition-[transform,opacity] duration-300 ease-smooth",
 					isActive ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0",
 				)}
 				aria-hidden

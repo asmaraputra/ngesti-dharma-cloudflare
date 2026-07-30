@@ -117,7 +117,7 @@ export function HomeArticlesSection({
 										<OptimizedImage
 											src={featured.imageUrl}
 											alt={featured.title}
-											className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]"
+											className="absolute inset-0 h-full w-full transition-transform duration-700 ease-smooth group-hover:scale-[1.03]"
 											objectFit="cover"
 											sizes="(max-width: 1024px) 100vw, 50vw"
 											width={800}
@@ -171,7 +171,7 @@ export function HomeArticlesSection({
 												<OptimizedImage
 													src={article.imageUrl}
 													alt=""
-													className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
+													className="absolute inset-0 h-full w-full transition-transform duration-500 ease-smooth group-hover:scale-105"
 													objectFit="cover"
 													width={160}
 													height={160}

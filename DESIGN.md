@@ -289,10 +289,26 @@ Shared entrance motion is defined in `src/lib/motion.ts`. Component-specific exc
 | `staggerContainer` | Variants | `staggerChildren: 0.1` |
 | `staggerItem` | Variants | `y 20->0, opacity 0->1, duration 0.5, easeOut` |
 
+### Interactive state changes (hover, press, focus)
+
+Entrance motion (above) and interactive state motion are separate systems. Interactive changes use CSS transitions, never keyframes, so they can be interrupted mid-flight.
+
+| Rule | Value |
+|------|-------|
+| Easing | `ease-smooth` = `cubic-bezier(0.2, 0, 0, 1)` (`tailwind.config.js` → `transitionTimingFunction`) |
+| Duration | 200ms color/border, 300ms hover lift, 500ms image zoom & progress bars |
+| Press feedback | `active:scale-[0.96]` — never below `0.95` |
+| Properties | Always explicit (`transition-[transform,box-shadow]`). **Never `transition-all`** |
+| Numbers | Any dynamically updating digit gets `tabular-nums` |
+
+Elevation on hover: `shadow-soft` → `shadow-elegant`. Do not use raw `shadow-lg` / `shadow-xl` on brand surfaces.
+
+Images carry a `1px` hairline via `.image-edge` (`src/index.css`), applied by `OptimizedImage` and `.prose img`. The colour is pure black at 10% opacity, never a tinted neutral.
+
 ### Rules
 
 - Duration: always 600ms for entrances, 500ms for stagger items
-- Easing: `easeOut` only (no spring, no custom bezier unless approved)
+- Easing: `easeOut` for entrances; `ease-smooth` for interactive state changes (no spring)
 - Viewport: `once: true` — animations do not replay on scroll-back
 - Header hide-on-scroll is the only complex motion (framer-motion `motion.header`)
 - Hero slideshow tetap berotasi setiap 5 detik meski OS mengaktifkan reduced motion

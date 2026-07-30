@@ -233,7 +233,7 @@ export function UpcomingEventsSection({
 										>
 											<span
 												className={cn(
-													"block h-1.5 rounded-full transition-all duration-300 ease-out",
+													"block h-1.5 rounded-full transition-[width,background-color] duration-300 ease-smooth",
 													isActive
 														? "w-6 bg-brand-accent"
 														: "w-1.5 bg-brand-accent/30 group-hover:bg-brand-accent/50",

@@ -410,7 +410,7 @@ export const FlipbookNormalView = memo(
 						className={cn(
 							"group absolute left-2 top-1/2 z-10 -translate-y-1/2 sm:left-4",
 							"flex h-16 w-10 items-center justify-center rounded-full",
-							"text-white/70 transition-all hover:bg-white/10 hover:text-white",
+							"text-white/70 transition-[color,background-color,opacity] duration-200 ease-smooth hover:bg-white/10 hover:text-white",
 							"disabled:pointer-events-none disabled:opacity-0",
 							isInlineZoomed && "opacity-0 pointer-events-none",
 						)}
@@ -506,7 +506,7 @@ export const FlipbookNormalView = memo(
 						className={cn(
 							"group absolute right-2 top-1/2 z-10 -translate-y-1/2 sm:right-4",
 							"flex h-16 w-10 items-center justify-center rounded-full",
-							"text-white/70 transition-all hover:bg-white/10 hover:text-white",
+							"text-white/70 transition-[color,background-color,opacity] duration-200 ease-smooth hover:bg-white/10 hover:text-white",
 							"disabled:pointer-events-none disabled:opacity-0",
 							isInlineZoomed && "opacity-0 pointer-events-none",
 						)}

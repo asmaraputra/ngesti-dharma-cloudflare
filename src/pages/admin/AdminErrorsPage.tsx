@@ -375,7 +375,7 @@ export function AdminErrorsPage() {
                 </div>
                 {pagination && pagination.totalPages > 1 ? (
                   <div className="mt-4 flex items-center justify-between">
-                    <p className="text-sm text-brand-text-muted">
+                    <p className="text-sm tabular-nums text-brand-text-muted">
                       Halaman {pagination.page} dari {pagination.totalPages} ({pagination.total}{' '}
                       total)
                     </p>

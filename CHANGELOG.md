@@ -9,6 +9,18 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+- **Satu easing untuk semua perubahan state interaktif:** token `ease-smooth` (`cubic-bezier(0.2, 0, 0, 1)`) ditambahkan ke `tailwind.config.js` dan dipakai pada hover kartu, zoom gambar, filter blog, dan drawer mobile. Sebelumnya `ease-out` bawaan Tailwind bercampur dengan `cubic-bezier(0.16, 1, 0.3, 1)` milik entrance, jadi hover terasa berhenti mendadak sementara reveal terasa lembut.
+- **`transition-all` diganti properti eksplisit** di 7 lokasi (filter & pencarian blog, kartu artikel, kartu buku, tombol scroll-to-top, nav pembaca, bar penyimpanan, node timeline). `transition-all` menganimasikan properti layout juga, jadi hover kartu ikut men-transisi `box-shadow` plus apapun yang berubah bersamaan.
+- **Umpan tekan tombol dinaikkan ke `scale(0.96)`** (dari `0.98`) di seluruh varian `Button`, dan tombol filter kategori blog kini punya umpan tekan yang sama. `0.98` praktis tidak terasa di layar sentuh.
+- **Angka yang berubah pakai `tabular-nums`:** progres baca buku, kuota penyimpanan offline, tanggal timeline Hari Suci, paginasi log error admin, dan seluruh isi `Button`. Digit proporsional membuat nilai bergeser saat naik-turun.
+- **Reveal scroll lebih awal:** `FadeInView` memakai `threshold: 0.1` + `rootMargin: -8%` (dulu `0.25`), jadi blok tinggi tidak lagi baru animasi setelah mengisi viewport.
+- **Skeleton dan overlay drawer pakai token brand:** skeleton dari `bg-primary/10` (gold shadcn) ke `bg-brand-text/[0.07]`, overlay `Sheet` dari `bg-black/80` ke `bg-brand-deep/55` + blur tipis. Overlay hitam pekat memutus kesan hangat latar beige.
+
+### Added
+- **Hairline pada gambar (`.image-edge`):** outline `1px oklch(0 0 0 / 0.1)` pada `OptimizedImage` dan gambar konten `.prose`, supaya foto terang tetap terbaca sebagai bidang di atas latar beige. Warnanya hitam murni, bukan netral bernada, agar tidak menangkap kehangatan latar dan terlihat kotor di tepi.
+- **`text-wrap: pretty` pada teks isi** (`p`, `li`, `blockquote`, `figcaption`) untuk menghindari satu kata sendirian di baris terakhir. Heading sudah `balance` sebelumnya.
+
 ### Fixed
 - **Gerbang typecheck tidak memeriksa apa pun:** `bun run typecheck` menjalankan `tsc --noEmit` pada root `tsconfig.json` yang berisi `files: []` + project references, jadi selalu exit 0 tanpa membuka proyek yang direferensikan. Kini `tsc -b` (build mode). Ditemukan 60 error laten (plus 8 setelah `strict` dinyalakan) yang tidak pernah terdeteksi lint maupun `vite build`. Seluruh 68 error ditutup tanpa `any`/`@ts-ignore`: konflik tipe DOM vs `@cloudflare/workers-types` diselesaikan di `tsconfig.worker.json` (buang lib `WebWorker`, `caches.default`/`Headers.getAll`/R2 kembali ke satu sumber global), `ArticleCard`/`AdminArticlesChart` pindah ke `ArticleSummary` (respons daftar memang tanpa `content`), `useBookPageRendering` memakai tipe asli pdfjs-dist (`Pick`), `fetchBookPdfBytes` mengembalikan `Uint8Array<ArrayBuffer>` (Blob/pdf.js menolak `ArrayBufferLike` TS 5.7+), `Env.AI` diperluas untuk model `@cf/meta/llama-3.1-8b-instruct` yang absen dari `AiModels`, `SEO` mengirim `articleAuthor` sebagai array sesuai `MetaFlat` unhead, dan `v7_startTransition` (milik `RouterProvider`) dihapus dari `createBrowserRouter`.
 

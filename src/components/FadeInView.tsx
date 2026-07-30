@@ -24,7 +24,10 @@ export function FadeInView({
 					observer.disconnect();
 				}
 			},
-			{ threshold: 0.25 },
+			// Reveal while the block is entering, not after a quarter of it is
+			// already parked on screen. The bottom inset keeps tall sections
+			// (hero-sized cards) from animating only once they fill the viewport.
+			{ threshold: 0.1, rootMargin: "0px 0px -8% 0px" },
 		);
 		observer.observe(el);
 		return () => observer.disconnect();

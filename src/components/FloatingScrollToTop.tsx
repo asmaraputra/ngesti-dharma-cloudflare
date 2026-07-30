@@ -19,10 +19,10 @@ export function FloatingScrollToTop() {
   return (
     <div
       className={cn(
-        'fixed bottom-8 right-8 z-40 transition-all duration-300 ease-out motion-reduce:transition-none',
+        'fixed bottom-8 right-8 z-40 transition-[transform,opacity] duration-300 ease-smooth motion-reduce:transition-none',
         isVisible
           ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-          : 'pointer-events-none translate-y-5 scale-[0.8] opacity-0',
+          : 'pointer-events-none translate-y-2 scale-95 opacity-0',
       )}
       aria-hidden={!isVisible}
     >
@@ -30,7 +30,7 @@ export function FloatingScrollToTop() {
         onClick={() => scrollToTop()}
         size="icon"
         tabIndex={isVisible ? 0 : -1}
-        className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-lg hover:shadow-xl transition-shadow rounded-full min-h-touch min-w-touch"
+        className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-floating hover:shadow-elegant rounded-full min-h-touch min-w-touch"
         aria-label="Kembali ke atas"
         title="Kembali ke atas"
       >

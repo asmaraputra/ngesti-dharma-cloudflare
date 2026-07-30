@@ -46,7 +46,7 @@ export function StorageUsageBar({ stats, className }: StorageUsageBarProps) {
 
 	return (
 		<div className={cn("space-y-2", className)}>
-			<div className="flex items-baseline justify-between gap-2 text-sm">
+			<div className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
 				<span className="font-medium text-brand-text">
 					{formatBytes(stats.usage)}{" "}
 					<span className="font-normal text-brand-text-muted">
@@ -75,7 +75,10 @@ export function StorageUsageBar({ stats, className }: StorageUsageBarProps) {
 				aria-label={`Penyimpanan offline: ${percent}% terpakai`}
 			>
 				<div
-					className={cn("h-full transition-all duration-500", barColour)}
+					className={cn(
+						"h-full transition-[width,background-color] duration-500 ease-smooth",
+						barColour,
+					)}
 					style={{ width: `${Math.max(2, percent)}%` }}
 				/>
 			</div>

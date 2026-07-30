@@ -310,7 +310,7 @@ export function GalleryPage() {
 										<OptimizedImage
 											src={image.src}
 											alt={image.alt || `Foto galeri ${index + 1}`}
-											className="absolute inset-0 h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+											className="absolute inset-0 h-full w-full transition-transform duration-500 ease-smooth group-hover:scale-[1.025]"
 											width={960}
 											height={640}
 											quality={78}

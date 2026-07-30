@@ -216,7 +216,7 @@ export function BooksPage() {
 							<article
 								key={book.slug}
 								className={cn(
-									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-transform hover:-translate-y-1",
+									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant",
 									dimmed && "opacity-60",
 								)}
 									>
@@ -225,7 +225,7 @@ export function BooksPage() {
 												<OptimizedImage
 													src={book.coverUrl}
 													alt={book.title}
-													className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+													className="h-full w-full transition-transform duration-500 ease-smooth group-hover:scale-105"
 													objectFit="cover"
 													priority={index < 4}
 												/>
@@ -243,7 +243,7 @@ export function BooksPage() {
 													</span>
 												)}
 												{progress > 0 && progress < 100 && (
-													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium text-white shadow">
+													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium tabular-nums text-white shadow">
 														{progress}% dibaca
 													</span>
 												)}
@@ -302,7 +302,7 @@ export function BooksPage() {
 												aria-hidden="true"
 											>
 												<div
-													className="h-full bg-brand-accent"
+													className="h-full bg-brand-accent transition-[width] duration-500 ease-smooth"
 													style={{ width: `${progress}%` }}
 												/>
 											</div>

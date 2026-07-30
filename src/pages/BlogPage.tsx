@@ -203,7 +203,7 @@ export function BlogPage() {
 									onClick={() => handleCategoryClick(category)}
 									aria-pressed={selectedCategory === category}
 									className={cn(
-										"flex min-h-[40px] flex-shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold transition-all duration-300 sm:text-sm",
+										"flex min-h-[40px] flex-shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold transition-[color,background-color,border-color,box-shadow] duration-300 ease-smooth active:scale-[0.96] sm:text-sm",
 										selectedCategory === category
 											? "border-brand-primary bg-brand-primary text-brand-background shadow-soft"
 											: "border-black/10 bg-brand-surface text-brand-text-muted hover:border-brand-accent/50 hover:text-brand-text",
@@ -228,7 +228,7 @@ export function BlogPage() {
 								placeholder="Cari artikel…"
 								value={searchInput}
 								onChange={handleSearchChange}
-								className="min-h-[44px] w-full rounded-full border border-black/10 bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-all placeholder:text-brand-text-muted/70 focus:border-brand-accent/60 focus:outline-none focus:ring-2 focus:ring-brand-accent/25"
+								className="min-h-[44px] w-full rounded-full border border-black/10 bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-[border-color,box-shadow] duration-200 ease-smooth placeholder:text-brand-text-muted/70 focus:border-brand-accent/60 focus:outline-none focus:ring-2 focus:ring-brand-accent/25"
 							/>
 						</div>
 					</Container>
@@ -274,7 +274,7 @@ export function BlogPage() {
 										<article className="group relative">
 											<Link
 												to={`/blog/${featuredArticle.slug}`}
-												className="relative block overflow-hidden rounded-3xl shadow-soft transition-shadow duration-500 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50"
+												className="relative block overflow-hidden rounded-3xl shadow-soft transition-shadow duration-500 ease-smooth hover:shadow-elegant focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50"
 												aria-label={featuredArticle.title}
 											>
 												<div className="relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[21/9]">
@@ -285,7 +285,7 @@ export function BlogPage() {
 														width={1920}
 														height={1080}
 														objectFit="cover"
-														className="absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+														className="absolute inset-0 h-full w-full transition-transform duration-700 ease-smooth group-hover:scale-[1.03]"
 													/>
 												</div>
 												<div
@@ -320,7 +320,7 @@ export function BlogPage() {
 														<p className="hidden line-clamp-2 max-w-xl text-sm leading-relaxed text-white/85 sm:block sm:text-base">
 															{featuredArticle.excerpt}
 														</p>
-														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 text-xs font-bold text-white transition-all duration-300 group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
+														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 text-xs font-bold text-white transition-[color,background-color,border-color] duration-300 ease-smooth group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
 															Baca Selengkapnya
 															<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
 														</span>
@@ -358,7 +358,7 @@ export function BlogPage() {
 											size="lg"
 											onClick={() => setPage((prev) => prev + 1)}
 											disabled={isFetching}
-											className="min-h-[44px] rounded-full border-brand-primary px-6 py-3 text-sm font-medium text-brand-primary transition-all duration-300 hover:bg-brand-primary hover:text-brand-background sm:px-8 sm:text-base"
+											className="min-h-[44px] rounded-full border-brand-primary px-6 py-3 text-sm font-medium text-brand-primary duration-300 hover:bg-brand-primary hover:text-brand-background sm:px-8 sm:text-base"
 										>
 											{isFetching ? "Memuat…" : "Muat Lebih Banyak Artikel"}
 										</Button>

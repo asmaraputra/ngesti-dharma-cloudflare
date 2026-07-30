@@ -24,7 +24,7 @@ const formatDate = (dateStr: string) =>
  */
 export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 	return (
-		<article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-brand-surface shadow-soft transition-all duration-500 hover:-translate-y-1.5 hover:shadow-lg">
+		<article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-500 ease-smooth hover:-translate-y-1.5 hover:shadow-elegant">
 			<div className="relative aspect-[4/3] overflow-hidden">
 				<OptimizedImage
 					src={article.imageUrl}
@@ -35,7 +35,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 					objectFit="cover"
 					sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
 					srcsetWidths={CARD_SRCSET_WIDTHS}
-					className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105"
+					className="h-full w-full transition-transform duration-700 ease-smooth group-hover:scale-105"
 				/>
 				<div
 					className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"

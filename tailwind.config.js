@@ -185,6 +185,11 @@ export default {
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			marquee: 'marquee 30s linear infinite'
   		},
+  		transitionTimingFunction: {
+  			// Shared easing for interactive state changes (hover, press, reveal).
+  			// Decelerating curve settles instead of snapping; matches fade-in-up.
+  			smooth: 'cubic-bezier(0.2, 0, 0, 1)'
+  		},
   		backgroundImage: {
   			'gradient-primary': 'linear-gradient(135deg, #C5A028, #A1821D)',
   		}

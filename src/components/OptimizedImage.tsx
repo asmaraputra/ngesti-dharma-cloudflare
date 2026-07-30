@@ -287,9 +287,11 @@ export function OptimizedImage({
 				decoding={priority ? "auto" : "async"}
 				onLoad={handleLoad}
 				onError={handleError}
-				className={`w-full h-full ${
+				// `image-edge` = 1px pure-black hairline (src/index.css) so light
+				// photos still read as a surface on the warm beige background.
+				className={`image-edge w-full h-full ${
 					isLoaded ? "opacity-100" : "opacity-0"
-				} transition-opacity duration-300 ease-out ${objectFitClass}`}
+				} transition-opacity duration-500 ease-smooth ${objectFitClass}`}
 				{...props}
 			/>
 		</div>
