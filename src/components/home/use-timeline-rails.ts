@@ -171,16 +171,35 @@ export function useTimelineRails({
 
 		// Covers drag + animated scrollTo (chevron / dots / click)
 		const onScroll = () => scheduleSync(api);
-		const onSelect = () => scheduleSync(api);
 
-		const onSettle = () => {
-			isPointerDownRef.current = false;
-			cancelAnimationFrame(trackingRafRef.current);
+		/** Publish the settled index, bumping the key only on a real change. */
+		const publishSelected = () => {
 			const selected = api.selectedScrollSnap();
 			setCurrent((prev) => {
 				if (prev !== selected) setDetailKey((k) => k + 1);
 				return selected;
 			});
+			return selected;
+		};
+
+		/**
+		 * Fires the moment the target snap changes (chevron, dot, drag release),
+		 * not when the spring finishes. The detail card reads `current`, so
+		 * publishing here keeps it in step with the nodes instead of trailing
+		 * the entire settle animation.
+		 */
+		const onSelect = () => {
+			scheduleSync(api);
+			publishSelected();
+		};
+
+		const onSettle = () => {
+			isPointerDownRef.current = false;
+			cancelAnimationFrame(trackingRafRef.current);
+			// Usually a no-op: `select` already published this index. Kept for the
+			// snap-back case, where the drag is released short of the threshold
+			// and settles onto the original index without ever firing `select`.
+			const selected = publishSelected();
 			visualActiveRef.current = selected;
 			setVisualActive(selected);
 			// Layout after snap transform fully applied

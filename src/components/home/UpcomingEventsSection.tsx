@@ -73,25 +73,32 @@ export function UpcomingEventsSection({
 							rangkaian upacara yang akan datang.
 						</p>
 
+						{/* The live region stays mounted so each swap is announced.
+						    Only the inner content remounts to replay its entrance:
+						    a region that is itself replaced is not reliably read out. */}
 						<div
-							key={detailKey}
-							className="mt-8 animate-fade-in-up motion-reduce:animate-none rounded-3xl border border-brand-accent/15 bg-brand-surface p-6 shadow-soft md:p-7"
+							className="mt-8 rounded-3xl border border-brand-accent/15 bg-brand-surface p-6 shadow-soft md:p-7"
 							aria-live="polite"
 						>
-							<div className="mb-3 flex flex-wrap items-center gap-2">
-								<span className="rounded-full bg-brand-primary/10 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-brand-primary">
-									{statusLabel(activeDays, current === 0)}
-								</span>
-								<span className="text-sm text-brand-text-muted">
-									{activeMeta.full}
-								</span>
+							<div
+								key={detailKey}
+								className="animate-detail-swap motion-reduce:animate-none"
+							>
+								<div className="mb-3 flex flex-wrap items-center gap-2">
+									<span className="rounded-full bg-brand-primary/10 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-brand-primary">
+										{statusLabel(activeDays, current === 0)}
+									</span>
+									<span className="text-sm text-brand-text-muted">
+										{activeMeta.full}
+									</span>
+								</div>
+								<h3 className="font-display text-2xl font-semibold leading-tight text-brand-text md:text-3xl">
+									{activeEvent.name}
+								</h3>
+								<p className="mt-2 text-sm leading-relaxed text-brand-text-muted md:text-base">
+									{activeEvent.description}
+								</p>
 							</div>
-							<h3 className="font-display text-2xl font-semibold leading-tight text-brand-text md:text-3xl">
-								{activeEvent.name}
-							</h3>
-							<p className="mt-2 text-sm leading-relaxed text-brand-text-muted md:text-base">
-								{activeEvent.description}
-							</p>
 						</div>
 
 						{total > 1 && (

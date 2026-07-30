@@ -273,7 +273,10 @@ The 8-petal lotus motif is the **signature visual identity** of this site. It ap
 - Bukan carousel kartu padat — **timeline peziarah** horizontal
 - Kiri: eyebrow emas “Hari Suci”, H2 “Langkah Ritual Selanjutnya”, panel detail aktif (nama + deskripsi + chip status)
 - Kanan: Embla snap (`align: center`); waypoint (dot + tanggal + nama); garis progress **ujungnya = pusat node aktif** (measure `getBoundingClientRect` + interpolasi antar snap saat drag); node aktif membesar + bar maroon
-- Interaksi: swipe, ketuk node, prev/next, dots; detail crossfade via `animate-fade-in-up` + `aria-live="polite"`; drag = progress instant, settle/click = transition 300ms; hormati `motion-reduce`
+- Interaksi: swipe, ketuk node, prev/next, dots; drag = progress instant, settle/click = transition 300ms; hormati `motion-reduce`
+- **Panel detail bertukar pada event `select`, bukan `settle`** (`use-timeline-rails.ts`). `settle` menunggu pegas Embla berhenti, jadi kartu tertinggal di belakang node. `settle` tetap dipasang untuk kasus snap-back (drag dilepas sebelum ambang, tidak pernah memicu `select`).
+- Animasi tukar: `animate-detail-swap` (200ms, `translateY(6px)`), bukan `animate-fade-in-up` (800ms). Ini pertukaran konten frekuensi tinggi yang harus mengikuti kecepatan swipe, bukan entrance sekali jalan.
+- Wrapper beranimasi berada **di dalam** elemen `aria-live="polite"`; region-nya sendiri tidak pernah di-remount, karena live region yang ikut diganti tidak diumumkan dengan andal. Diikat tes di `__tests__/UpcomingEventsSection.test.tsx`.
 
 ---
 

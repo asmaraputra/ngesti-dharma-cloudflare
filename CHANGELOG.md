@@ -9,6 +9,10 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **Panel detail Hari Suci tertinggal di belakang timeline:** kartu detail hanya bertukar pada event `settle` Embla, yang menunggu pegas snap benar-benar berhenti, lalu memainkan `animate-fade-in-up` sepanjang 800ms. Node dan garis progress bergerak live lewat rAF, jadi kartunya terasa lambat dan tidak mengikuti kecepatan swipe. Kini bertukar pada event `select` (saat snap target berubah) dengan animasi `animate-detail-swap` 200ms. `settle` tetap dipasang untuk kasus snap-back, yaitu drag yang dilepas sebelum ambang dan kembali ke indeks asal tanpa pernah memicu `select`.
+- **Live region Hari Suci ikut di-remount setiap pergantian:** `key={detailKey}` terpasang pada elemen yang sekaligus memegang `aria-live="polite"`, jadi region-nya dibongkar-pasang tiap tukar dan pembaca layar tidak mengumumkannya dengan andal. Region kini tetap ter-mount; hanya isinya yang remount untuk memainkan animasi. Diikat dua tes baru.
+
 ### Changed
 - **Satu easing untuk semua perubahan state interaktif:** token `ease-smooth` (`cubic-bezier(0.2, 0, 0, 1)`) ditambahkan ke `tailwind.config.js` dan dipakai pada hover kartu, zoom gambar, filter blog, dan drawer mobile. Sebelumnya `ease-out` bawaan Tailwind bercampur dengan `cubic-bezier(0.16, 1, 0.3, 1)` milik entrance, jadi hover terasa berhenti mendadak sementara reveal terasa lembut.
 - **`transition-all` diganti properti eksplisit** di 7 lokasi (filter & pencarian blog, kartu artikel, kartu buku, tombol scroll-to-top, nav pembaca, bar penyimpanan, node timeline). `transition-all` menganimasikan properti layout juga, jadi hover kartu ikut men-transisi `box-shadow` plus apapun yang berubah bersamaan.

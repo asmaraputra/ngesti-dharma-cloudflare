@@ -171,10 +171,17 @@ export default {
   			marquee: {
   				'0%': { transform: 'translateX(0)' },
   				'100%': { transform: 'translateX(-50%)' }
+  			},
+  			// Context-preserving content swap: the panel stays, its content changes.
+  			// Short travel + short duration so it keeps pace with a swipe.
+  			'detail-swap': {
+  				'0%': { opacity: '0', transform: 'translateY(6px)' },
+  				'100%': { opacity: '1', transform: 'translateY(0)' }
   			}
   		},
   		animation: {
   			'fade-in': 'fade-in 0.6s ease-out',
+  			'detail-swap': 'detail-swap 200ms cubic-bezier(0.2, 0, 0, 1)',
   			'fade-in-up': 'fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1)',
   			'slide-up': 'slide-up 0.4s ease-out',
   			'scale-in': 'scale-in 0.3s ease-out',

@@ -90,4 +90,40 @@ describe("UpcomingEventsSection", () => {
 			screen.queryByRole("group", { name: "Navigasi hari suci" }),
 		).not.toBeInTheDocument();
 	});
+
+	it("keeps the live region mounted and remounts only its content on swap", () => {
+		stubLayout();
+
+		render(<UpcomingEventsSection events={EVENTS} now={NOW} />);
+
+		const region = screen
+			.getByRole("heading", { level: 3 })
+			.closest("[aria-live='polite']");
+		expect(region).toBeTruthy();
+
+		// The animated wrapper must sit INSIDE the region. If the region itself
+		// carries the entrance animation, it is being remounted per swap and
+		// screen readers stop announcing the change reliably.
+		expect(region).not.toHaveClass("animate-detail-swap");
+		expect(region!.querySelector(".animate-detail-swap")).toBeTruthy();
+	});
+
+	it("swaps detail copy on the same tick as the node change, not after settle", async () => {
+		stubLayout();
+
+		render(<UpcomingEventsSection events={EVENTS} now={NOW} />);
+
+		expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Nyepi");
+
+		// Embla emits `select` when the target snap changes and `settle` only once
+		// the spring stops. jsdom runs no spring, so if the card were still driven
+		// by `settle` alone this copy would never advance.
+		fireEvent.click(screen.getByLabelText("Hari suci berikutnya"));
+
+		await vi.waitFor(() => {
+			expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+				"Ngembak Geni",
+			);
+		});
+	});
 });
