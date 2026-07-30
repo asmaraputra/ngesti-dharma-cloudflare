@@ -24,7 +24,8 @@ interface SEOProps {
 	/** Optional: ISO date for article published time. */
 	articlePublishedTime?: string;
 	articleModifiedTime?: string;
-	articleAuthor?: string;
+	/** Author name(s). unhead expects one meta tag per author. */
+	articleAuthor?: string | readonly string[];
 	/** Set to true to mark page as noindex (e.g. offline page). */
 	noindex?: boolean;
 }
@@ -52,6 +53,7 @@ export function SEO({
 	const fullTitle = titleAbsolute ?? (title ? `${title}${TITLE_SUFFIX}` : SITE_NAME);
 	const canonicalUrl = canonical ? buildCanonical(canonical) : undefined;
 
+	const imageAlt = ogImageAlt ?? `${SITE_NAME} - ${title ?? "Beranda"}`;
 	useSeoMeta({
 		title: fullTitle,
 		description,
@@ -59,7 +61,7 @@ export function SEO({
 		ogDescription: description,
 		ogType,
 		ogImage,
-		ogImageAlt: ogImageAlt ?? `${SITE_NAME} - ${title ?? "Beranda"}`,
+		ogImageAlt: imageAlt,
 		ogSiteName: SITE_NAME,
 		ogLocale: DEFAULT_LOCALE,
 		ogUrl: canonicalUrl,
@@ -67,11 +69,14 @@ export function SEO({
 		twitterTitle: fullTitle,
 		twitterDescription: description,
 		twitterImage: ogImage,
-		twitterImageAlt: ogImageAlt ?? `${SITE_NAME} - ${title ?? "Beranda"}`,
+		twitterImageAlt: imageAlt,
 		robots: noindex ? "noindex, nofollow" : "index, follow",
 		articlePublishedTime,
 		articleModifiedTime,
-		articleAuthor,
+		// MetaFlat types articleAuthor as readonly string[] (one meta tag per author).
+		articleAuthor: typeof articleAuthor === "string"
+			? [articleAuthor]
+			: articleAuthor,
 	});
 
 	// Annotated so the array literal is checked against unhead's rel-keyed
