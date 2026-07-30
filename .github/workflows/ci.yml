@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  quality:
+    name: Lint, Typecheck, Test, Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # --force: skip incremental tsbuildinfo so CI always does a full check.
+      - name: Typecheck (tsc -b --force)
+        run: bunx tsc -b --force
+
+      - name: ESLint
+        run: bun run lint
+
+      - name: Test
+        run: bun run test -- --run
+
+      - name: Build production bundle
+        run: bun run build
+        env:
+          NODE_ENV: production

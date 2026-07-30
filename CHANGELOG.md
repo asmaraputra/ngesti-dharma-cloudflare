@@ -10,6 +10,15 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ## [Unreleased]
 
 ### Fixed
+- **Gerbang typecheck tidak memeriksa apa pun:** `bun run typecheck` menjalankan `tsc --noEmit` pada root `tsconfig.json` yang berisi `files: []` + project references, jadi selalu exit 0 tanpa membuka proyek yang direferensikan. Kini `tsc -b` (build mode). Ditemukan 60 error laten (plus 8 setelah `strict` dinyalakan) yang tidak pernah terdeteksi lint maupun `vite build`. Seluruh 68 error ditutup tanpa `any`/`@ts-ignore`: konflik tipe DOM vs `@cloudflare/workers-types` diselesaikan di `tsconfig.worker.json` (buang lib `WebWorker`, `caches.default`/`Headers.getAll`/R2 kembali ke satu sumber global), `ArticleCard`/`AdminArticlesChart` pindah ke `ArticleSummary` (respons daftar memang tanpa `content`), `useBookPageRendering` memakai tipe asli pdfjs-dist (`Pick`), `fetchBookPdfBytes` mengembalikan `Uint8Array<ArrayBuffer>` (Blob/pdf.js menolak `ArrayBufferLike` TS 5.7+), `Env.AI` diperluas untuk model `@cf/meta/llama-3.1-8b-instruct` yang absen dari `AiModels`, `SEO` mengirim `articleAuthor` sebagai array sesuai `MetaFlat` unhead, dan `v7_startTransition` (milik `RouterProvider`) dihapus dari `createBrowserRouter`.
+
+### Changed
+- **`tsconfig.app.json` menyalakan `strict: true`** sesuai `Agents.md`, dan `include` kini mencakup `shared/` secara eksplisit (dulu hanya ikut lewat import, dengan globals DOM untuk tes node). Lib naik ke ES2022 untuk `Array.prototype.at` di tes.
+
+### Added
+- **Workflow CI `.github/workflows/ci.yml`:** lint + `tsc -b --force` + `vitest --run` + build di setiap push/PR ke `main`/`develop`, menutup lubang typecheck untuk semua kontributor. (`performance.yml` sudah memanggil `bun run typecheck`, tapi perintahnya dulu no-op.)
+
+### Fixed
 - **Mutasi galeri admin menembak route yang tidak ada:** `AdminGalleryPage` memanggil `/api/gallery` (POST/PUT/DELETE), padahal `galleryRoutes` hanya terdaftar di `/api/v1`; router `/api` cuma memuat auth. Request jatuh ke catch-all SPA dan menerima HTML, bukan JSON. Ketiganya kini `/api/v1/gallery`.
 - **Daftar artikel basi setelah publish:** `ArticleEditorPage` adalah satu-satunya halaman admin yang tidak memakai `useMutation`, jadi tidak pernah `invalidateQueries`. Dashboard (`queryKeys.articles.all`, tanpa `staleTime`) bisa menampilkan baris lama setelah simpan draft, publikasi, atau ganti slug. Semua jalur tulis kini lewat `useAdminMutation`, yang memiliki invalidasi.
 - **Cache key galeri Home tidak cocok dengan permintaannya:** key menyebut `limit: 8` sementara URL meminta `limit=7`. Key dan URL diketik terpisah di setiap call site, jadi tidak ada yang mendeteksi. Masonry memang merender 7 tile, jadi 7 yang benar. Kini keduanya berasal dari satu tempat dan diikat tes.
