@@ -243,8 +243,8 @@ mapping, and the visibility policy:
 
 | Module | Owns |
 |--------|------|
-| `stores/articles.ts` | `ARTICLE_PUBLIC_PREDICATE` = `(status = 'published' OR status IS NULL)`. Rows written before migration 0006 have a NULL status and must stay readable. |
-| `stores/books.ts` | `BOOK_PUBLIC_PREDICATE` = `status = 'published'`. A NULL status is **not** public here. Also holds `toPublicBook` / `toAdminBook`, so R2 keys never leak into a public response. |
+| `stores/articles.ts` | Article queries and row-to-API mapping. Visibility comes from `@shared/visibility` (`ARTICLE_PUBLIC_SQL`). |
+| `stores/books.ts` | Book queries and row-to-API mapping; visibility from `@shared/visibility` (`BOOK_PUBLIC_SQL`). Also holds `toPublicBook` / `toAdminBook`, so R2 keys never leak into a public response. |
 | `stores/gallery.ts` | Normalizes `title` (NULL from pre-0011 rows reads back as `""`), so GET and POST answer one shape. |
 | `stores/categories.ts` | Category reads/writes, including the by-name lookup the delete guard needs. |
 | `stores/registry.ts` | The seam itself: production resolves a D1-backed store from `env.DB`; tests attach an in-memory store under `env.__stores`. |
@@ -252,9 +252,26 @@ mapping, and the visibility policy:
 
 **The two visibility rules are deliberately different. Do not merge them.**
 
-Two aggregates in `routes/analytics.ts` spell the rule out inline because they are
-conditional `SUM(CASE WHEN ...)` expressions, not WHERE filters. They carry a
-`ponytail:` comment pointing back at the store.
+#### Visibility Policy (`shared/visibility.ts`)
+
+One module owns the public-visibility rule, because it is consumed in four shapes
+that used to drift against each other:
+
+| Export | Used by |
+|--------|---------|
+| `ARTICLE_PUBLIC_SQL`, `ARTICLE_DRAFT_SQL` | `stores/articles.ts` WHERE filters, `routes/analytics.ts` `SUM(CASE WHEN ...)` aggregates |
+| `BOOK_PUBLIC_SQL`, `BOOK_PRIVATE_SQL` | `stores/books.ts` WHERE filters, `routes/analytics.ts` aggregates |
+| `isArticleVisibleToPublic` | `AdminDashboardPage`, `AdminArticlesChart` |
+| `isBookVisibleToPublic` | `routes/books.ts`, `routes/book-reader-routes.ts` |
+
+Every SQL constant is parenthesised so it can be interpolated into a `WHERE`
+clause or a `CASE WHEN` expression unchanged. Article visibility is deliberately
+more tolerant than book visibility (NULL status is public for articles, not for
+books); `shared/__tests__/visibility.test.ts` locks that difference in place.
+
+The module lives in `shared/` because two of its consumers are React admin
+views, not Worker code. `@shared/*` already resolves in `tsconfig.app.json`,
+`tsconfig.node.json`, and the Vite alias.
 
 Tests substitute the store rather than emulating SQL: `worker/__tests__/gallery-routes.test.ts`
 and `categories-routes.test.ts` exercise routes that previously had no tests at
@@ -265,7 +282,8 @@ mutation would answer 403.
 ### R2 Static Asset Handlers (`worker/index.ts`)
 
 `/uploads/*`, `/body/*`, and `/articles/*` are served by one loop over
-`R2_PUBLIC_IMAGE_PREFIXES` in `worker/index.ts`, so the handler body exists once.
+`R2_PUBLIC_IMAGE_PREFIXES` in `worker/index.ts` (re-exported from
+`@shared/r2-keys`, see § R2 Key Prefixes below), so the handler body exists once.
 It sets:
 - `Cache-Control: public, max-age=31536000, immutable` (1 year)
 - `CDN-Cache-Control: public, max-age=31536000, immutable`
@@ -279,6 +297,28 @@ same objects under a second contract. It adds a `caches.default` read-through,
 `ETag`, and `X-R2-Size`, and answers `Access-Control-Allow-Origin: *` where the
 prefix loop pins the origin. Whether that difference is intentional has not been
 established, so treat a change to either path as a change to both.
+
+#### R2 Key Prefixes (`shared/r2-keys.ts`)
+
+One module owns which R2 prefixes are public images, because that single rule
+decides four separate behaviours:
+
+| Export | Used by |
+|--------|---------|
+| `PUBLIC_IMAGE_PREFIXES` (key form, no slashes) | `worker/index.ts` route loop, `worker/r2-usage.ts` (re-exported as `R2_PUBLIC_IMAGE_PREFIXES`) |
+| `PUBLIC_IMAGE_PATH_PREFIXES` (path form, slashes both sides) | `src/lib/image-transform.ts` (needs the list itself: matches with both `includes()` and `startsWith()`) |
+| `isPublicImageKey` | `isPublicR2ImageKey` in `worker/r2-usage.ts` |
+| `isPublicImagePath` | `src/lib/sw-cache-policy.ts`, gallery delete cleanup in `worker/routes/gallery.ts` |
+
+The path form is derived from the key form, so the two cannot disagree. Before
+this module the list was spelled out in five places with four slash
+conventions, and the fifth copy — gallery delete cleanup — had silently omitted
+`/articles/`, leaking orphaned R2 objects on every delete of an article-prefixed
+gallery image. `worker/__tests__/gallery-routes.test.ts` locks that path.
+
+Out of scope, deliberately: `isSafeR2Key` (path-traversal guard, applies to all
+keys including folders) and `PRESET_PREFIXES` in `AdminStoragePage` (admin
+storage browser folder list, includes non-public `books/pdf/`).
 
 ---
 

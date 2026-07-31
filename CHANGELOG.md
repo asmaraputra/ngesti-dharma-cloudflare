@@ -9,7 +9,12 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **Objek R2 orphan setiap hapus gambar galeri ber-prefix `/articles/`:** pembersihan R2 di `worker/routes/gallery.ts` menyimpan salinan separuh daftar prefix publik (`/uploads/` dan `/body/` saja), jadi baris galeri dengan `src` di bawah `/articles/` terhapus dari D1 tapi objeknya tertinggal di bucket. Daftar prefix kini dimiliki `shared/r2-keys.ts` dan route memakai `isPublicImagePath` plus `isSafeR2Key`. Tes regresi di `gallery-routes.test.ts` dibuktikan load-bearing: dengan logika lama ia gagal tepat pada `articles/three.jpg`.
+
 ### Added
+- **`shared/visibility.ts`**: pemilik tunggal aturan visibilitas publik Artikel dan Buku. Mengekspor fragmen SQL (`ARTICLE_PUBLIC_SQL`, `ARTICLE_DRAFT_SQL`, `BOOK_PUBLIC_SQL`, `BOOK_PRIVATE_SQL`) dan predikat baris (`isArticleVisibleToPublic`, `isBookVisibleToPublic`). Sebelumnya aturan yang sama ditulis dalam empat dialek di enam file, dan `routes/analytics.ts` menandai risikonya sendiri lewat dua komentar "must stay in step with stores/*.ts". Semua fragmen SQL terkurung agar aman disisipkan ke `WHERE` maupun `CASE WHEN`; tanpa kurung, `OR` di predikat artikel menangkap kondisi tetangga.
+- **`shared/r2-keys.ts`**: pemilik tunggal daftar prefix R2 gambar publik. Bentuk path (`PUBLIC_IMAGE_PATH_PREFIXES`) diturunkan dari bentuk kunci (`PUBLIC_IMAGE_PREFIXES`) supaya keduanya tidak bisa berbeda isi. Di luar cakupan secara sengaja: `isSafeR2Key` (guard traversal, berlaku untuk semua kunci termasuk folder) dan `PRESET_PREFIXES` di `AdminStoragePage` (daftar folder penjelajah admin, memuat `books/pdf/` yang bukan gambar publik).
 - **`RULES.md`**: extracted symbolic-bound rules from `AGENTS.md` into a dedicated root file. `AGENTS.md` now points to `RULES.md` as the authoritative rule source instead of duplicating them.
 
 ### Changed

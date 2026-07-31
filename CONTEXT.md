@@ -29,12 +29,16 @@ Istilah di kolom **Domain** adalah yang dipakai di copy UI. Kolom **Kode** adala
 | Pengunjung | tabel `visitor_stats`, `visitor_hashes` | Penghitung kunjungan unik harian. Dedup lewat hash IP+UA, bukan penyimpanan IP. |
 | Log galat | `ErrorLog`, tabel `error_logs` | Galat klien dan server yang tersimpan di D1 untuk ditinjau di `/admin/errors`. Retensi 90 hari, maksimum 1000 baris. |
 | Batas laju | tabel `rate_limits` | Kunci `ip:endpoint` dengan jendela waktu. Kunci IP **hanya** dari `CF-Connecting-IP`. |
+| Visibilitas publik | `shared/visibility.ts` | Pemilik tunggal aturan mana Artikel dan Buku yang terlihat publik. Mengekspor fragmen SQL (`ARTICLE_PUBLIC_SQL`, `BOOK_PUBLIC_SQL`, plus pasangan `ARTICLE_DRAFT_SQL` / `BOOK_PRIVATE_SQL`) dan predikat baris (`isArticleVisibleToPublic`, `isBookVisibleToPublic`). Dipakai worker **dan** admin React. |
+| Prefix gambar publik | `shared/r2-keys.ts` | Pemilik tunggal daftar prefix R2 gambar publik (`uploads`, `body`, `articles`). Bentuk kunci (`PUBLIC_IMAGE_PREFIXES`, tanpa slash) dan bentuk path (`PUBLIC_IMAGE_PATH_PREFIXES`, berslash) plus predikat `isPublicImageKey` / `isPublicImagePath`. Di luar cakupan: `isSafeR2Key` (guard traversal) dan `PRESET_PREFIXES` admin (daftar folder, termasuk `books/pdf/` yang bukan publik). |
 
 ### Aturan penamaan yang mengikat
 
 - **Slug adalah identitas**, bukan angka. Artikel dan buku dirujuk lewat `slug` di URL, di cache key, dan di R2.
 - **Visibilitas publik**: artikel publik = `status = 'published' OR status IS NULL` (baris lama tidak punya status). Buku publik = `status = 'published'`. Dua aturan ini berbeda, jangan disatukan.
 - **`published` vs `private`** untuk buku, **`published` vs `draft`** untuk artikel. Tidak saling tukar.
+- **Aturan visibilitas tidak ditulis ulang di luar `shared/visibility.ts`.** Kalau butuh bentuk baru (mis. agregat), tambahkan ekspor di modul itu, jangan mengeja predikatnya di call site. Semua fragmen SQL di sana terkurung supaya aman disisipkan ke `WHERE` maupun `CASE WHEN`.
+- **Daftar prefix gambar publik tidak ditulis ulang di luar `shared/r2-keys.ts`.** Mengejanya per call site pernah melewatkan `/articles/` di pembersihan R2 saat hapus galeri, dan objeknya jadi orphan.
 
 ### Kejanggalan yang sudah ada (jangan diperparah, jangan diam-diam diganti)
 
