@@ -217,6 +217,14 @@ describe("worker routes regressions", () => {
 		expect(stylePolicy).toBe(
 			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.disquscdn.com https://cdn.tiny.cloud https://*.tiny.cloud",
 		);
+
+		// TinyMCE needs the CDN in style-src (skin CSS) AND connect-src (the
+		// cdn-init API-key validation fetch). Missing either one disables the
+		// article editor.
+		const connectPolicy = policy
+			?.split("; ")
+			.find((directive) => directive.startsWith("connect-src "));
+		expect(connectPolicy).toContain("https://cdn.tiny.cloud");
 	});
 
 	it("does not expose drafts publicly via include_drafts=true", async () => {

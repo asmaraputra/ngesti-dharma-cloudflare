@@ -347,6 +347,9 @@ function buildSpaCsp(isLocalDev: boolean): string {
 		? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${SPA_SCRIPT_SRC_EXTERNAL}`
 		: `script-src 'self' ${SPA_ERROR_REPORTER_HASH} ${SPA_SCRIPT_SRC_EXTERNAL}`;
 
+	// TinyMCE validates its API key by fetching cdn.tiny.cloud/.../cdn-init at
+	// editor init. Blocking that request makes TinyMCE force read-only with
+	// "API key could not be validated by the API key validation server".
 	const connectSrc = isLocalDev
 		? "connect-src 'self' blob: ws: wss: http://localhost:* http://127.0.0.1:* " +
 			"https://images.unsplash.com " +
@@ -354,6 +357,7 @@ function buildSpaCsp(isLocalDev: boolean): string {
 			"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
 			"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
 			"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+			"https://cdn.tiny.cloud https://*.tiny.cloud https://sp.tinymce.com " +
 			"https://www.google.com https://cloudflareinsights.com"
 		: "connect-src 'self' blob: " +
 			"https://images.unsplash.com " +
@@ -361,6 +365,7 @@ function buildSpaCsp(isLocalDev: boolean): string {
 			"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
 			"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
 			"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
+			"https://cdn.tiny.cloud https://*.tiny.cloud https://sp.tinymce.com " +
 			"https://www.google.com https://cloudflareinsights.com";
 
 	return [
