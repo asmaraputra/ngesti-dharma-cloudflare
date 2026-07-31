@@ -20,8 +20,12 @@ import {
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
+import {
+	ReaderToolbarButton,
+	ReaderToolbarDivider,
+	ReaderToolbarExtras,
+} from "@/components/books/ReaderToolbar";
 import {
 	FlipPage,
 	type PageImageRegistry,
@@ -737,17 +741,10 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						transitionProperty: "padding, box-shadow",
 					}}
 				>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
+					<ReaderToolbarButton
+						label={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
 						onClick={() => setToolbarExpanded((expanded) => !expanded)}
-						title={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
-						aria-label={
-							toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"
-						}
-						aria-expanded={toolbarExpanded}
-						className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+						ariaExpanded={toolbarExpanded}
 					>
 						<ChevronDown
 							className={cn(
@@ -759,99 +756,71 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 								transitionProperty: "transform",
 							}}
 						/>
-					</Button>
+					</ReaderToolbarButton>
 
 					<CollapsibleToolbarPanel
 						expanded={toolbarExpanded}
 						innerClassName="gap-0.5"
 						gap={0.5}
 					>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
+						<ReaderToolbarButton
+							label="Perkecil"
 							onClick={handleZoomOut}
 							disabled={!canZoomOut}
-							tabIndex={toolbarExpanded ? 0 : -1}
-							title="Perkecil"
-							aria-label="Perkecil"
-							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+							focusable={toolbarExpanded}
 						>
 							<ZoomOut className="h-4 w-4" />
-						</Button>
+						</ReaderToolbarButton>
 
 						<span className="min-w-[38px] text-center text-xs tabular-nums text-white/70">
 							{Math.round(scale * 100)}%
 						</span>
 
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
+						<ReaderToolbarButton
+							label="Perbesar"
 							onClick={handleZoomIn}
 							disabled={!canZoomIn}
-							tabIndex={toolbarExpanded ? 0 : -1}
-							title="Perbesar"
-							aria-label="Perbesar"
-							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+							focusable={toolbarExpanded}
 						>
 							<ZoomIn className="h-4 w-4" />
-						</Button>
+						</ReaderToolbarButton>
 
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
+						<ReaderToolbarButton
+							label="Reset zoom"
 							onClick={handleZoomReset}
 							disabled={!canZoomOut}
-							tabIndex={toolbarExpanded ? 0 : -1}
-							title="Reset zoom"
-							aria-label="Reset zoom"
-							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+							focusable={toolbarExpanded}
 						>
 							<RotateCcw className="h-3.5 w-3.5" />
-						</Button>
+						</ReaderToolbarButton>
 
-						<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+						<ReaderToolbarDivider className="mx-0.5" />
 
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
+						<ReaderToolbarButton
+							label="Halaman sebelumnya"
 							onClick={navPrev}
 							disabled={atStart}
-							tabIndex={toolbarExpanded ? 0 : -1}
-							title="Halaman sebelumnya"
-							aria-label="Halaman sebelumnya"
-							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+							focusable={toolbarExpanded}
 						>
 							<ChevronLeft className="h-4 w-4" />
-						</Button>
+						</ReaderToolbarButton>
 
 						<span className="min-w-[80px] text-center text-xs tabular-nums text-white/70">
 							{pageCounter}
 						</span>
 
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
+						<ReaderToolbarButton
+							label="Halaman berikutnya"
 							onClick={navNext}
 							disabled={atEnd}
-							tabIndex={toolbarExpanded ? 0 : -1}
-							title="Halaman berikutnya"
-							aria-label="Halaman berikutnya"
-							className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+							focusable={toolbarExpanded}
 						>
 							<ChevronRight className="h-4 w-4" />
-						</Button>
+						</ReaderToolbarButton>
 
-						{extraToolbarSlot ? (
-							<>
-								<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
-								{extraToolbarSlot}
-							</>
-						) : null}
+						<ReaderToolbarExtras dividerClassName="mx-0.5">
+							{extraToolbarSlot}
+						</ReaderToolbarExtras>
 					</CollapsibleToolbarPanel>
 
 					<div
@@ -866,17 +835,13 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						aria-hidden="true"
 					/>
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
+					<ReaderToolbarButton
+						label="Keluar layar penuh"
 						onClick={onExitZoom}
-						title="Keluar layar penuh"
-						aria-label="Keluar layar penuh"
-						className="h-8 w-8 rounded-full text-amber-300 hover:bg-white/10 hover:text-amber-200"
+						tone="accent"
 					>
 						<X className="h-4 w-4" />
-					</Button>
+					</ReaderToolbarButton>
 				</div>
 			</div>
 		</div>

@@ -14,8 +14,12 @@ import {
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
+import {
+	ReaderToolbarButton,
+	ReaderToolbarDivider,
+	ReaderToolbarExtras,
+} from "@/components/books/ReaderToolbar";
 import { toolbarTransitionStyle } from "@/components/books/toolbar-motion";
 import { cn } from "@/lib/utils";
 import {
@@ -540,17 +544,11 @@ const atStart = currentPage <= 0;
 					transitionProperty: "padding",
 				}}
 			>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
+				<ReaderToolbarButton
+					label={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
 					onClick={() => setToolbarExpanded((expanded) => !expanded)}
-					title={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
-					aria-label={
-						toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"
-					}
-					aria-expanded={toolbarExpanded}
-					className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+					ariaExpanded={toolbarExpanded}
+					size="touch"
 				>
 					<ChevronUp
 						className={cn(
@@ -562,7 +560,7 @@ const atStart = currentPage <= 0;
 							transitionProperty: "transform",
 						}}
 					/>
-				</Button>
+				</ReaderToolbarButton>
 
 				<CollapsibleToolbarPanel
 					expanded={toolbarExpanded}
@@ -570,70 +568,51 @@ const atStart = currentPage <= 0;
 					innerClassName="min-w-0 flex-1"
 					gap={1.5}
 				>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
+					<ReaderToolbarButton
+						label="Halaman sebelumnya"
 						onClick={onFlipPrev}
 						disabled={atStart}
-						tabIndex={toolbarExpanded ? 0 : -1}
-						title="Halaman sebelumnya"
-						aria-label="Halaman sebelumnya"
-						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						focusable={toolbarExpanded}
+						size="touch"
 					>
 						<ChevronLeft className="h-5 w-5" />
-					</Button>
+					</ReaderToolbarButton>
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
+					<ReaderToolbarButton
+						label="Halaman berikutnya"
 						onClick={onFlipNext}
 						disabled={atEnd}
-						tabIndex={toolbarExpanded ? 0 : -1}
-						title="Halaman berikutnya"
-						aria-label="Halaman berikutnya"
-						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						focusable={toolbarExpanded}
+						size="touch"
 					>
 						<ChevronRight className="h-5 w-5" />
-					</Button>
+					</ReaderToolbarButton>
 
-					<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+					<ReaderToolbarDivider className="mx-0.5" />
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
+					<ReaderToolbarButton
+						label="Perkecil"
 						onClick={zoomOut}
 						disabled={!canZoomOut}
-						tabIndex={toolbarExpanded ? 0 : -1}
-						title="Perkecil"
-						aria-label="Perkecil"
-						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						focusable={toolbarExpanded}
+						size="touch"
 					>
 						<ZoomOut className="h-4 w-4" />
-					</Button>
+					</ReaderToolbarButton>
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
+					<ReaderToolbarButton
+						label="Perbesar"
 						onClick={zoomIn}
 						disabled={!canZoomIn}
-						tabIndex={toolbarExpanded ? 0 : -1}
-						title="Perbesar"
-						aria-label="Perbesar"
-						className="h-11 w-11 shrink-0 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+						focusable={toolbarExpanded}
+						size="touch"
 					>
 						<ZoomIn className="h-4 w-4" />
-					</Button>
+					</ReaderToolbarButton>
 
-					{extraToolbarSlot ? (
-						<>
-							<div className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
-							{extraToolbarSlot}
-						</>
-					) : null}
+					<ReaderToolbarExtras dividerClassName="mx-0.5">
+						{extraToolbarSlot}
+					</ReaderToolbarExtras>
 				</CollapsibleToolbarPanel>
 			</div>
 		</div>

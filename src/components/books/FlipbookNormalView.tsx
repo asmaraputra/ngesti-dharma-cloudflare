@@ -17,7 +17,11 @@ import {
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+	ReaderToolbarButton,
+	ReaderToolbarDivider,
+	ReaderToolbarExtras,
+} from "@/components/books/ReaderToolbar";
 import { FlipPage, type PageImageRegistry } from "@/components/books/FlipPage";
 import {
 	bookFootprintWidth,
@@ -567,63 +571,41 @@ export const FlipbookNormalView = memo(
                   Hidden on mobile (<sm) — mobile users have less screen
                   real estate and the immersive overlay (Layar Penuh) gives
                   them pinch-zoom/pan that's better suited to touch. */}
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
+							<ReaderToolbarButton
+								label="Perkecil"
 								onClick={onInlineZoomOut}
 								disabled={!canInlineZoomOut}
-								title="Perkecil"
-								aria-label="Perkecil"
-								className="hidden sm:inline-flex h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+								className="hidden sm:inline-flex"
 							>
 								<ZoomOut className="h-4 w-4" />
-							</Button>
+							</ReaderToolbarButton>
 
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
+							<ReaderToolbarButton
+								label="Perbesar"
 								onClick={onInlineZoomIn}
 								disabled={!canInlineZoomIn}
-								title="Perbesar"
-								aria-label="Perbesar"
-								className="hidden sm:inline-flex h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
+								className="hidden sm:inline-flex"
 							>
 								<ZoomIn className="h-4 w-4" />
-							</Button>
+							</ReaderToolbarButton>
 
 							<span className="hidden min-w-[36px] text-center text-xs tabular-nums text-white/60 sm:inline">
 								{Math.round(inlineScale * 100)}%
 							</span>
 
-							<div
-								className="hidden sm:block mx-1 h-4 w-px bg-white/15"
-								aria-hidden="true"
-							/>
+							<ReaderToolbarDivider className="hidden sm:block mx-1" />
 
 							{/* "Layar Penuh" — opens the immersive zoom overlay. */}
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
+							<ReaderToolbarButton
+								label="Layar penuh"
 								onClick={onEnterZoom}
-								title="Layar penuh"
-								aria-label="Layar penuh"
-								className="h-8 w-8 rounded-full text-white/80 hover:bg-white/10 hover:text-white"
 							>
 								<Maximize2 className="h-4 w-4" />
-							</Button>
+							</ReaderToolbarButton>
 
-							{extraToolbarSlot ? (
-								<>
-									<div
-										className="mx-1 h-4 w-px bg-white/15"
-										aria-hidden="true"
-									/>
-									{extraToolbarSlot}
-								</>
-							) : null}
+							<ReaderToolbarExtras dividerClassName="mx-1">
+								{extraToolbarSlot}
+							</ReaderToolbarExtras>
 						</div>
 					</div>
 				</div>

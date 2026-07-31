@@ -407,6 +407,27 @@ containerSize.width >= 768 →  FlipbookNormalView   (react-pageflip, two-page s
 | `flipbook-spread.ts` | Spread arithmetic (`spreadStep`, `isAtEnd`, `pageLabel`, `visiblePages`) + shared `flipbookConfig` for HTMLFlipBook |
 | `reader-gesture.ts` | Pure gesture math for mobile AND the zoom overlay: `clampScale`, `clampPan`/`clampPanToSelf`, `adjustPanForScale`/`focalTranslate`, `nextDoubleTapScale` |
 | `book-reader-layout.ts` | `computeLayout` (inline) and `computeZoomLayout` (overlay) over one `fitPages` algorithm, two variants |
+| `ReaderToolbar.tsx` | Toolbar primitives shared by all three views: `ReaderToolbarButton`, `ReaderToolbarDivider`, `ReaderToolbarExtras` |
+
+#### Toolbar Primitives (`ReaderToolbar.tsx`)
+
+The three views compose their toolbars **differently on purpose**: the inline view
+carries a scrubber and never collapses, the overlay puts zoom before navigation,
+and the mobile view reverses that order and uses 44px touch targets. So the
+module owns the primitives, not the arrangement — one `onPrev/onNext/zoom`
+interface would only push the difference back out as per-view props.
+
+What it absorbs, previously respelled in each view: button chrome (14
+repetitions), twin `title`/`aria-label` pairs (13), the `tabIndex` guard for
+collapsed panels (9), and dividers (7).
+
+| Export | Owns |
+|--------|------|
+| `ReaderToolbarButton` | One `label` prop fills `title` **and** `aria-label`, so a tooltip cannot drift from what a screen reader announces. `focusable={false}` drops `tabIndex` to -1 for buttons inside a collapsed `CollapsibleToolbarPanel` (invisible but tabbable is a focus trap). `size="touch"` is the 44px target; `size="sm"` the compact desktop one. |
+| `ReaderToolbarDivider` | Always `aria-hidden`. |
+| `ReaderToolbarExtras` | Extra slot plus its divider, rendering nothing when the slot is empty — a divider with no slot left a dangling line at the toolbar edge. |
+
+`src/components/books/__tests__/ReaderToolbar.test.tsx` locks those invariants.
 
 ### Book PDF Delivery (anti-IDM)
 
