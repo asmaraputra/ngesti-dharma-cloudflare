@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { INLINE_ZOOM_STEPS } from "../book-reader-layout";
+import { bookFootprintWidth } from "../flipbook-spread";
 import {
 	clampScale,
 	pinchDistance,
@@ -113,6 +115,36 @@ describe("clampPanToSelf", () => {
 			asPoint.x,
 			asPoint.y,
 		]);
+	});
+
+	// Inline drag-pan di FlipbookNormalView dulu mengeja rumus overhang ini
+	// sendiri, terpisah dari overlay zoom. Geometrinya sama (buku adalah
+	// viewport-nya sendiri), jadi rumusnya harus sama juga. Kasus di bawah
+	// menahan agar salah satu sisi tidak menyimpang lagi.
+	it("pins pan to the origin at every inline zoom step of 1x", () => {
+		const footprint = bookFootprintWidth(420, true);
+		expect(INLINE_ZOOM_STEPS[0]).toBe(1);
+		expect(clampPanToSelf(250, 180, INLINE_ZOOM_STEPS[0], footprint, 594)).toEqual([
+			0, 0,
+		]);
+	});
+
+	it("grows the inline pan bound monotonically across the zoom steps", () => {
+		const footprintW = bookFootprintWidth(420, true);
+		const footprintH = 594;
+		const bounds = INLINE_ZOOM_STEPS.map(
+			(step) => clampPanToSelf(99999, 99999, step, footprintW, footprintH)[0],
+		);
+
+		expect(bounds[0]).toBe(0);
+		for (let i = 1; i < bounds.length; i += 1) {
+			expect(bounds[i]).toBeGreaterThan(bounds[i - 1]);
+			// Separuh overhang: footprint * (step - 1) / 2.
+			expect(bounds[i]).toBeCloseTo(
+				(footprintW * (INLINE_ZOOM_STEPS[i] - 1)) / 2,
+				10,
+			);
+		}
 	});
 });
 

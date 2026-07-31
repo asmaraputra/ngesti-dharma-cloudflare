@@ -31,6 +31,7 @@ import {
 	pageLabel,
 	visiblePages,
 } from "@/components/books/flipbook-spread";
+import { clampPanToSelf } from "@/components/books/reader-gesture";
 import { cn } from "@/lib/utils";
 
 export interface FlipBookHandle {
@@ -300,16 +301,11 @@ export const FlipbookNormalView = memo(
 
 		// Clamp the pan offset so the book's edge can't travel past the stage
 		// midpoint on either axis. At scale=1 the overhang is 0 → pan pinned to 0.
+		// Geometry matches the zoom overlay: the book is its own viewport here, so
+		// `clampPanToSelf` is the same rule. It used to be respelled inline.
 		const clampPan = useCallback(
-			(x: number, y: number): [number, number] => {
-				if (inlineScale <= 1) return [0, 0];
-				const overhangX = (bookFootprintW * inlineScale - bookFootprintW) / 2;
-				const overhangY = (bookFootprintH * inlineScale - bookFootprintH) / 2;
-				return [
-					Math.max(-overhangX, Math.min(overhangX, x)),
-					Math.max(-overhangY, Math.min(overhangY, y)),
-				];
-			},
+			(x: number, y: number): [number, number] =>
+				clampPanToSelf(x, y, inlineScale, bookFootprintW, bookFootprintH),
 			[inlineScale, bookFootprintW, bookFootprintH],
 		);
 

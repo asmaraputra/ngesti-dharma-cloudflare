@@ -405,7 +405,7 @@ containerSize.width >= 768 →  FlipbookNormalView   (react-pageflip, two-page s
 | `MobilePageReader.tsx` | Mobile: single `<img>`, pointer events, pinch-zoom + pan + double-tap |
 | `FlipPage.tsx` | Shared page leaf + `PageImageRegistry` contract (inline and overlay both use it; `surface` prop picks the placeholder) |
 | `flipbook-spread.ts` | Spread arithmetic (`spreadStep`, `isAtEnd`, `pageLabel`, `visiblePages`) + shared `flipbookConfig` for HTMLFlipBook |
-| `reader-gesture.ts` | Pure gesture math for mobile AND the zoom overlay: `clampScale`, `clampPan`/`clampPanToSelf`, `adjustPanForScale`/`focalTranslate`, `nextDoubleTapScale` |
+| `reader-gesture.ts` | Pure gesture math for mobile AND the zoom overlay AND inline drag-pan: `clampScale`, `clampPan`/`clampPanToSelf`, `adjustPanForScale`/`focalTranslate`, `nextDoubleTapScale`. Inline pan uses `clampPanToSelf` because the book is its own viewport there — same geometry as the overlay, so the same rule. |
 | `book-reader-layout.ts` | `computeLayout` (inline) and `computeZoomLayout` (overlay) over one `fitPages` algorithm, two variants |
 | `ReaderToolbar.tsx` | Toolbar primitives shared by all three views: `ReaderToolbarButton`, `ReaderToolbarDivider`, `ReaderToolbarExtras` |
 
