@@ -215,7 +215,7 @@ describe("worker routes regressions", () => {
 			false,
 		);
 		expect(stylePolicy).toBe(
-			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.disquscdn.com",
+			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.disquscdn.com https://cdn.tiny.cloud https://*.tiny.cloud",
 		);
 	});
 

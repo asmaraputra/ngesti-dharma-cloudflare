@@ -367,8 +367,12 @@ function buildSpaCsp(isLocalDev: boolean): string {
 		"default-src 'self'",
 		scriptSrc,
 		// React/Radix use inline style attributes.
+		// TinyMCE injects <link> tags for skin.min.css / content.min.css from the
+		// CDN; without these origins the editor mounts with no skin and the
+		// content box is invisible.
 		"style-src 'self' 'unsafe-inline' " +
-			"https://fonts.googleapis.com https://*.disquscdn.com",
+			"https://fonts.googleapis.com https://*.disquscdn.com " +
+			"https://cdn.tiny.cloud https://*.tiny.cloud",
 		// Same hash needs to live in script-src-attr too for the inline onload handler
 		"script-src-attr 'unsafe-hashes' " +
 			"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
