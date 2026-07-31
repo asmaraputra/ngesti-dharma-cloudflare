@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import type { ArticleSummary } from '@shared/types';
+import { isArticleVisibleToPublic } from '@shared/visibility';
 
 interface AdminArticlesChartProps {
   // Dashboard list endpoint omits `content`; chart only reads `status`.
@@ -9,7 +10,7 @@ interface AdminArticlesChartProps {
 
 export default function AdminArticlesChart({ articles }: AdminArticlesChartProps) {
   const chartData = useMemo(() => {
-    const published = articles.filter((article) => (article.status || 'published') === 'published').length;
+    const published = articles.filter(isArticleVisibleToPublic).length;
     const draft = articles.filter((article) => article.status === 'draft').length;
     const maxTotal = Math.max(published, draft, 1);
 

@@ -1,16 +1,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { BookStatus, DigitalBook, DigitalBookAdmin } from "@shared/types";
+import { BOOK_PUBLIC_SQL } from "@shared/visibility";
 import type { BookRecord } from "../book-utils";
 import { toAdminBook, toPublicBook } from "../book-utils";
 import type { Env } from "../core-utils";
 import { buildUpdateSet, type D1BindValue } from "../lib/query-helpers";
 import { pickStore } from "./registry";
-
-/**
- * Public visibility for books: published only. Unlike articles, a NULL status is
- * NOT public (books always ship with an explicit status). Keep the two rules apart.
- */
-export const BOOK_PUBLIC_PREDICATE = "status = 'published'";
 
 export interface BookListQuery {
 	limit: number;
@@ -91,7 +86,7 @@ function d1BookStore(db: D1Database): BookStore {
 			const bindValues: D1BindValue[] = [];
 
 			if (!query.includePrivate) {
-				conditions.push(BOOK_PUBLIC_PREDICATE);
+				conditions.push(BOOK_PUBLIC_SQL);
 			}
 
 			const whereClause =
@@ -185,7 +180,7 @@ function d1BookStore(db: D1Database): BookStore {
 		async listPublicSitemapRows() {
 			const { results } = await db
 				.prepare(
-					`SELECT slug, updated_at FROM books WHERE ${BOOK_PUBLIC_PREDICATE}`,
+					`SELECT slug, updated_at FROM books WHERE ${BOOK_PUBLIC_SQL}`,
 				)
 				.all<BookSitemapRow>();
 			return results ?? [];
@@ -194,7 +189,7 @@ function d1BookStore(db: D1Database): BookStore {
 		async findPublicSeoRow(slug) {
 			const row = await db
 				.prepare(
-					`SELECT title, description, coverKey, author, pageCount, year FROM books WHERE slug = ? AND ${BOOK_PUBLIC_PREDICATE}`,
+					`SELECT title, description, coverKey, author, pageCount, year FROM books WHERE slug = ? AND ${BOOK_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<BookSeoRow>();
@@ -204,7 +199,7 @@ function d1BookStore(db: D1Database): BookStore {
 		async publicSlugExists(slug) {
 			const row = await db
 				.prepare(
-					`SELECT slug FROM books WHERE slug = ? AND ${BOOK_PUBLIC_PREDICATE}`,
+					`SELECT slug FROM books WHERE slug = ? AND ${BOOK_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<{ slug: string }>();

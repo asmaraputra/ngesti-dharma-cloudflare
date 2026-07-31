@@ -6,6 +6,7 @@ import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import { useAdminArticleList } from '@/lib/queries/articles';
 import type { ArticleSummary } from '@shared/types';
+import { isArticleVisibleToPublic } from '@shared/visibility';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,7 +22,7 @@ export function AdminDashboardPage() {
   const { data, isLoading } = useAdminArticleList();
   const articles: ArticleSummary[] = data ?? [];
 
-  const publishedCount = articles.filter((a) => (a.status || 'published') === 'published').length;
+  const publishedCount = articles.filter(isArticleVisibleToPublic).length;
   const draftCount = articles.filter((a) => a.status === 'draft').length;
 
   const deleteMutation = useAdminMutation<unknown, string>({

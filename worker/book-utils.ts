@@ -33,12 +33,6 @@ export function isValidBookStatus(status: unknown): status is BookStatus {
 	return status === "published" || status === "private";
 }
 
-export function isBookVisibleToPublic(
-	book: Pick<BookRecord, "status">,
-): boolean {
-	return book.status === "published";
-}
-
 export function buildBookAssetUrl(
 	book: Pick<BookRecord, "slug">,
 	kind: BookAssetKind,

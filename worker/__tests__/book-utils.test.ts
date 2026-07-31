@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildBookAssetUrl,
-	isBookVisibleToPublic,
 	isValidBookStatus,
 	toPublicBook,
 } from "../book-utils";
+import { isBookVisibleToPublic } from "@shared/visibility";
 import type { BookRecord } from "../book-utils";
 
 const baseBook: BookRecord = {

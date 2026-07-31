@@ -7,11 +7,8 @@ import {
 	notFound,
 } from "../core-utils";
 import { isAuthenticated } from "../middleware/auth";
-import {
-	isBookVisibleToPublic,
-	type BookContext,
-	type BookRecord,
-} from "../book-utils";
+import { type BookContext, type BookRecord } from "../book-utils";
+import { isBookVisibleToPublic } from "@shared/visibility";
 import {
 	BOOK_PDF_ENVELOPE,
 	BOOK_PDF_ENVELOPE_LENGTH,

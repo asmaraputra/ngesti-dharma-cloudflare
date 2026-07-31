@@ -2,6 +2,12 @@ import { Hono } from "hono";
 import type { Env } from "../core-utils";
 import { checkRateLimit, internalError, ok } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
+import {
+	ARTICLE_DRAFT_SQL,
+	ARTICLE_PUBLIC_SQL,
+	BOOK_PRIVATE_SQL,
+	BOOK_PUBLIC_SQL,
+} from "@shared/visibility";
 
 interface VisitorStats {
 	total_visitors: number;
@@ -91,15 +97,12 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 				trendBooks,
 				trendGallery,
 			] = await Promise.all([
-				// ponytail: the visibility rule is spelled out here instead of reusing
-				// ARTICLE_PUBLIC_PREDICATE because this is a conditional aggregate, not
-				// a WHERE filter. It must stay in step with worker/stores/articles.ts.
 				db
 					.prepare(
 						`SELECT
              COUNT(*) AS total,
-             SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draft,
-             SUM(CASE WHEN status = 'published' OR status IS NULL THEN 1 ELSE 0 END) AS published
+             SUM(CASE WHEN ${ARTICLE_DRAFT_SQL} THEN 1 ELSE 0 END) AS draft,
+             SUM(CASE WHEN ${ARTICLE_PUBLIC_SQL} THEN 1 ELSE 0 END) AS published
            FROM articles`,
 					)
 					.first<{ total: number; draft: number; published: number }>(),
@@ -129,14 +132,12 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 						category: string | null;
 					}>(),
 
-				// ponytail: same reason as the article aggregate above. Keep in step with
-				// BOOK_PUBLIC_PREDICATE in worker/stores/books.ts.
 				db
 					.prepare(
 						`SELECT
              COUNT(*) AS total,
-             SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS published,
-             SUM(CASE WHEN status = 'private' THEN 1 ELSE 0 END) AS private_count,
+             SUM(CASE WHEN ${BOOK_PUBLIC_SQL} THEN 1 ELSE 0 END) AS published,
+             SUM(CASE WHEN ${BOOK_PRIVATE_SQL} THEN 1 ELSE 0 END) AS private_count,
              COALESCE(SUM(pageCount), 0) AS total_pages
            FROM books`,
 					)

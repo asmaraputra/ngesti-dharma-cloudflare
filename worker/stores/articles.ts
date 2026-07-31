@@ -1,22 +1,9 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { Article, ArticleStatus, ArticleSummary } from "@shared/types";
+import { ARTICLE_PUBLIC_SQL } from "@shared/visibility";
 import type { Env } from "../core-utils";
 import { buildUpdateSet, type D1BindValue } from "../lib/query-helpers";
 import { pickStore } from "./registry";
-
-/**
- * Public visibility for articles: rows written before migration 0006 have a NULL
- * status and must stay readable. This is deliberately MORE tolerant than the book
- * rule (books/stores/books.ts) - do not merge the two.
- */
-export const ARTICLE_PUBLIC_PREDICATE =
-	"(status = 'published' OR status IS NULL)";
-
-export function isArticleVisibleToPublic(
-	article: Pick<Article, "status">,
-): boolean {
-	return article.status === "published" || article.status == null;
-}
 
 /** List/card columns: omits the heavy `content` HTML body. */
 const SUMMARY_COLUMNS =
@@ -114,7 +101,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 			const bindValues: D1BindValue[] = [];
 
 			if (!query.includeDrafts) {
-				conditions.push(ARTICLE_PUBLIC_PREDICATE);
+				conditions.push(ARTICLE_PUBLIC_SQL);
 			}
 			if (query.search) {
 				// ponytail: content LIKE '%term%' full-scans - FTS5 if search latency matters
@@ -146,7 +133,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 		async findPublicCategory(slug) {
 			const row = await db
 				.prepare(
-					`SELECT category FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_PREDICATE}`,
+					`SELECT category FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<{ category: string | null }>();
@@ -160,7 +147,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 				.prepare(
 					`SELECT ${SUMMARY_COLUMNS} FROM articles
 					 WHERE slug != ?
-					   AND ${ARTICLE_PUBLIC_PREDICATE}
+					   AND ${ARTICLE_PUBLIC_SQL}
 					 ORDER BY
 					   CASE WHEN ? IS NOT NULL AND category = ? THEN 0 ELSE 1 END,
 					   date DESC
@@ -174,7 +161,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 		async findPublicDate(slug) {
 			const row = await db
 				.prepare(
-					`SELECT date FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_PREDICATE}`,
+					`SELECT date FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<{ date: string }>();
@@ -188,7 +175,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 				db
 					.prepare(
 						`SELECT ${NAV_COLUMNS} FROM articles
-						 WHERE ${ARTICLE_PUBLIC_PREDICATE} AND slug != ?
+						 WHERE ${ARTICLE_PUBLIC_SQL} AND slug != ?
 						   AND (date < ? OR (date = ? AND slug > ?))
 						 ORDER BY date DESC, slug ASC LIMIT 1`,
 					)
@@ -198,7 +185,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 				db
 					.prepare(
 						`SELECT ${NAV_COLUMNS} FROM articles
-						 WHERE ${ARTICLE_PUBLIC_PREDICATE} AND slug != ?
+						 WHERE ${ARTICLE_PUBLIC_SQL} AND slug != ?
 						   AND (date > ? OR (date = ? AND slug < ?))
 						 ORDER BY date ASC, slug DESC LIMIT 1`,
 					)
@@ -208,7 +195,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 				db
 					.prepare(
 						`SELECT ${NAV_COLUMNS} FROM articles
-						 WHERE ${ARTICLE_PUBLIC_PREDICATE} AND slug != ?
+						 WHERE ${ARTICLE_PUBLIC_SQL} AND slug != ?
 						 ORDER BY date DESC LIMIT 3`,
 					)
 					.bind(slug)
@@ -227,7 +214,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 				.prepare(
 					options.includeDrafts
 						? "SELECT * FROM articles WHERE slug = ?"
-						: `SELECT * FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_PREDICATE}`,
+						: `SELECT * FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<Article>();
@@ -305,7 +292,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 		async listPublicSitemapRows() {
 			const { results } = await db
 				.prepare(
-					`SELECT slug, updated_at FROM articles WHERE ${ARTICLE_PUBLIC_PREDICATE}`,
+					`SELECT slug, updated_at FROM articles WHERE ${ARTICLE_PUBLIC_SQL}`,
 				)
 				.all<ArticleSitemapRow>();
 			return results ?? [];
@@ -314,7 +301,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 		async findPublicSeoRow(slug) {
 			const row = await db
 				.prepare(
-					`SELECT title, excerpt, imageUrl, author, date, updated_at FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_PREDICATE}`,
+					`SELECT title, excerpt, imageUrl, author, date, updated_at FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<ArticleSeoRow>();
@@ -324,7 +311,7 @@ function d1ArticleStore(db: D1Database): ArticleStore {
 		async publicSlugExists(slug) {
 			const row = await db
 				.prepare(
-					`SELECT slug FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_PREDICATE}`,
+					`SELECT slug FROM articles WHERE slug = ? AND ${ARTICLE_PUBLIC_SQL}`,
 				)
 				.bind(slug)
 				.first<{ slug: string }>();

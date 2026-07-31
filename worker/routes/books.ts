@@ -8,7 +8,8 @@ import {
 	ok,
 } from "../core-utils";
 import { isAuthenticated } from "../middleware/auth";
-import { isBookVisibleToPublic, toAdminBook, toPublicBook } from "../book-utils";
+import { toAdminBook, toPublicBook } from "../book-utils";
+import { isBookVisibleToPublic } from "@shared/visibility";
 import { resolvePagination } from "../lib/query-helpers";
 import { bookStore } from "../stores/books";
 import {
