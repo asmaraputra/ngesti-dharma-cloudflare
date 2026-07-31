@@ -1,4 +1,8 @@
-import { PUBLIC_IMAGE_PREFIXES, isPublicImageKey } from "@shared/r2-keys";
+import {
+	PUBLIC_IMAGE_PREFIXES,
+	STATIC_ASSET_KEYS,
+	isPublicImageKey,
+} from "@shared/r2-keys";
 
 export type R2UsageStatus = "used" | "orphan";
 
@@ -19,7 +23,7 @@ export function isPublicR2ImageKey(key: string): boolean {
 }
 
 export interface R2UsageIndex {
-	/** Exact R2 object keys referenced from D1 (or known folder-driven sets). */
+	/** Exact R2 object keys referenced from D1, source code, or folder-driven sets. */
 	keys: Set<string>;
 	/** Prefixes treated as used (e.g. current book page-image version dir). */
 	prefixes: string[];
@@ -82,6 +86,9 @@ function scanHtmlForKeys(index: R2UsageIndex, html: string) {
  * Build usage index from D1. Page-image tiles under the active manifest dir
  * count as used without reading the manifest JSON.
  * Hero folder is folder-driven — every object under body/hero-bgn/ is used.
+ * Hardcoded source-code assets come from STATIC_ASSET_KEYS: they are referenced
+ * from components / index.html / SEO config, never from D1, so without them the
+ * orphan flag would mark live assets as safe to delete.
  */
 export async function buildR2UsageIndex(
 	db: D1Database,
@@ -90,6 +97,9 @@ export async function buildR2UsageIndex(
 
 	// Folder-driven hero slideshow
 	index.prefixes.push("body/hero-bgn/");
+
+	// Referenced from source code, not D1.
+	for (const key of STATIC_ASSET_KEYS) index.keys.add(key);
 
 	const books = await db
 		.prepare(

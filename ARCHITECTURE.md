@@ -309,6 +309,7 @@ decides four separate behaviours:
 | `PUBLIC_IMAGE_PATH_PREFIXES` (path form, slashes both sides) | `src/lib/image-transform.ts` (needs the list itself: matches with both `includes()` and `startsWith()`) |
 | `isPublicImageKey` | `isPublicR2ImageKey` in `worker/r2-usage.ts` |
 | `isPublicImagePath` | `src/lib/sw-cache-policy.ts`, gallery delete cleanup in `worker/routes/gallery.ts` |
+| `STATIC_ASSET_KEYS` / `isStaticAssetKey` | `buildR2UsageIndex` in `worker/r2-usage.ts` |
 
 The path form is derived from the key form, so the two cannot disagree. Before
 this module the list was spelled out in five places with four slash
@@ -319,6 +320,28 @@ gallery image. `worker/__tests__/gallery-routes.test.ts` locks that path.
 Out of scope, deliberately: `isSafeR2Key` (path-traversal guard, applies to all
 keys including folders) and `PRESET_PREFIXES` in `AdminStoragePage` (admin
 storage browser folder list, includes non-public `books/pdf/`).
+
+#### Orphan Flag Coverage (`STATIC_ASSET_KEYS`)
+
+`buildR2UsageIndex` marks an object `used` by scanning D1 — `books.coverKey`/
+`pdfKey`, `gallery_images.src`, `articles.imageUrl` plus its HTML body — and by
+treating `body/hero-bgn/` as folder-driven. Images hardcoded in components,
+`index.html`, or `seo-config.ts` are reachable by none of those, so they used to
+show up as `orphan` in `/admin/storage` while being live. That flag drives an
+irreversible delete button: removing `body/Icon-Site-Gold.png` alone would kill
+the icon in SiteHeader, SiteFooter, AdminLayout, and AdminLoginPage.
+
+`STATIC_ASSET_KEYS` in `shared/r2-keys.ts` closes those 9 false positives and is
+folded into the index. The list mirrors literals in the code, so it can drift —
+`shared/__tests__/r2-keys.test.ts` scans `src/` (minus test fixtures) and
+`index.html` via `import.meta.glob` and fails when a hardcoded key is not
+registered. It uses `import.meta.glob` rather than `node:fs` because `shared/`
+compiles without Node types. JSDoc example paths (`body/hero.jpg`,
+`articles/123.jpg`) are skipped as comments.
+
+**The orphan flag is advisory, not authoritative.** It cannot see references
+from outside D1 and this list. Cross-check against `gallery_images` before
+deleting anything.
 
 ---
 

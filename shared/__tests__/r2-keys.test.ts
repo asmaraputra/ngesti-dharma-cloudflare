@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
 	PUBLIC_IMAGE_PATH_PREFIXES,
 	PUBLIC_IMAGE_PREFIXES,
+	STATIC_ASSET_KEYS,
 	isPublicImageKey,
 	isPublicImagePath,
+	isStaticAssetKey,
 } from "../r2-keys";
 
 describe("bentuk prefix", () => {
@@ -55,5 +57,82 @@ describe("isPublicImagePath", () => {
 		expect(isPublicImagePath("/admin")).toBe(false);
 		// bentuk kunci bukan bentuk path
 		expect(isPublicImagePath("uploads/foto.webp")).toBe(false);
+	});
+});
+
+describe("STATIC_ASSET_KEYS", () => {
+	it("mengenali kunci yang terdaftar, menolak yang tidak", () => {
+		expect(isStaticAssetKey("body/Icon-Site-Gold.png")).toBe(true);
+		expect(isStaticAssetKey("uploads/foto-admin.webp")).toBe(false);
+	});
+
+	it("tidak memuat body/hero-bgn (sudah folder-driven)", () => {
+		// hero-bgn ditandai used lewat prefix di buildR2UsageIndex dan
+		// worker/routes/hero.ts, jadi mendaftarkannya di sini cuma duplikasi.
+		for (const key of STATIC_ASSET_KEYS) {
+			expect(key.startsWith("body/hero-bgn/")).toBe(false);
+		}
+	});
+
+	it("semua kunci berada di bawah prefix gambar publik", () => {
+		for (const key of STATIC_ASSET_KEYS) {
+			expect(isPublicImageKey(key)).toBe(true);
+		}
+	});
+
+	// Penjaga pergeseran. Daftar ini cermin dari literal di kode, jadi gambar
+	// hardcode baru harus ikut didaftarkan. Tanpa penjaga ini, gambar itu tampil
+	// "orphan" di /admin/storage padahal dipakai, dan tombol hapus di sana tidak
+	// bisa dibatalkan.
+	it("mencakup setiap kunci R2 yang di-hardcode di src/ dan index.html", () => {
+		const pattern =
+			/(?:body|uploads|articles)\/[A-Za-z0-9._/-]+\.(?:png|jpe?g|webp|avif|gif)/g;
+
+		// `import.meta.glob` dipakai alih-alih node:fs karena `shared/` di-compile
+		// tanpa tipe Node (tsconfig.app.json: workers-types + vite/client).
+		const sources = import.meta.glob("../../src/**/*.{ts,tsx}", {
+			query: "?raw",
+			import: "default",
+			eager: true,
+		}) as Record<string, string>;
+		const html = import.meta.glob("../../index.html", {
+			query: "?raw",
+			import: "default",
+			eager: true,
+		}) as Record<string, string>;
+
+		const scanned = Object.entries({ ...sources, ...html }).filter(
+			// Literal di fixture tes tidak pernah ada di bucket.
+			([path]) => !path.includes("__tests__"),
+		);
+		expect(scanned.length).toBeGreaterThan(20);
+
+		const found = new Set<string>();
+		for (const [, text] of scanned) {
+			for (const line of text.split("\n")) {
+				// Lewati komentar: JSDoc di image-transform.ts dan
+				// transform-content-images.ts memakai body/hero.jpg dan
+				// articles/123.jpg sebagai contoh, bukan objek nyata.
+				const trimmed = line.trim();
+				if (
+					trimmed.startsWith("*") ||
+					trimmed.startsWith("//") ||
+					trimmed.startsWith("/*")
+				) {
+					continue;
+				}
+				for (const match of line.matchAll(pattern)) found.add(match[0]);
+			}
+		}
+		// Sanity: pemindaian benar-benar menemukan sesuatu, bukan glob kosong
+		// yang membuat tes ini lolos tanpa memeriksa apa pun.
+		expect(found.size).toBeGreaterThan(5);
+
+		const unregistered = [...found]
+			.filter((key) => !key.startsWith("body/hero-bgn/"))
+			.filter((key) => !isStaticAssetKey(key))
+			.sort();
+
+		expect(unregistered).toEqual([]);
 	});
 });
