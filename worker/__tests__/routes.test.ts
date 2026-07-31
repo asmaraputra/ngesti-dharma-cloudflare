@@ -85,6 +85,9 @@ describe("worker routes regressions", () => {
 		["/api/v1/upload/image", 5 * 1024 * 1024 + 1],
 		["/api/v1/books/upload/cover", 5 * 1024 * 1024 + 1],
 		["/api/v1/books/upload/pdf", 50 * 1024 * 1024 + 1],
+		// `/books/:slug` matches one segment only, so the reader POST needed its
+		// own limitedBody rule; it was the one mutation route without a cap.
+		["/api/v1/books/sample-book/read", 8 * 1024 + 1],
 	])("rejects an oversized body on %s", async (path, contentLength) => {
 		const response = await worker.request(
 			`http://localhost${path}`,
@@ -100,6 +103,39 @@ describe("worker routes regressions", () => {
 		);
 
 		expect(response.status).toBe(413);
+	});
+
+	// Unregistered /api/* paths used to fall through to the SPA handler, which
+	// called ASSETS.fetch with a non-GET method -> throw -> 500 + one error_logs
+	// row. A client path typo then surfaced as "Unexpected end of JSON input".
+	it.each([
+		["POST", "/api/upload/image"],
+		["GET", "/api/v1/nonexistent"],
+		["PUT", "/api/v1/articles/slug/bogus"],
+	])("answers %s %s with a JSON 404", async (method, path) => {
+		const response = await worker.request(
+			`http://localhost${path}`,
+			{ method },
+			{ DB: new FakeDb(), ASSETS: {} } as never,
+		);
+
+		expect(response.status).toBe(404);
+		expect(response.headers.get("Content-Type")).toContain("application/json");
+	});
+
+	// The catch-all above must sit after the trailing-slash middleware, otherwise
+	// it swallows /api/health/ instead of redirecting it.
+	it("still redirects a trailing slash on a registered API path", async () => {
+		const response = await worker.request(
+			"http://localhost/api/health/",
+			undefined,
+			{ DB: new FakeDb(), ASSETS: {} } as never,
+		);
+
+		expect(response.status).toBe(301);
+		expect(response.headers.get("Location")).toBe(
+			"http://localhost/api/health",
+		);
 	});
 
 	it("rejects a successful reCAPTCHA result from another hostname", async () => {

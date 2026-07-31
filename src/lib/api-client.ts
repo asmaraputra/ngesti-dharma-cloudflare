@@ -7,6 +7,35 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 		...init,
 	});
 
+	return parseApiResponse<T>(path, res);
+}
+
+/**
+ * POST a FormData body (file uploads) and parse the response with the same
+ * guards as `api()`.
+ *
+ * Uploads cannot go through `api()` because it forces
+ * `Content-Type: application/json`; FormData needs the browser to set the
+ * multipart boundary itself. Before this helper each upload call site ran its
+ * own `fetch` + bare `response.json()`, so a non-JSON reply (413 from an edge
+ * proxy, 502, or a path that fell through to the SPA shell) surfaced as
+ * "Unexpected end of JSON input" instead of the real status.
+ */
+export async function uploadFormData<T>(
+	path: string,
+	formData: FormData,
+): Promise<T> {
+	// No Content-Type header on purpose — fetch derives the multipart boundary.
+	const res = await fetch(path, {
+		method: "POST",
+		body: formData,
+		credentials: "include",
+	});
+
+	return parseApiResponse<T>(path, res);
+}
+
+async function parseApiResponse<T>(path: string, res: Response): Promise<T> {
 	// Check if response is JSON before parsing
 	const contentType = res.headers.get("content-type");
 	if (!contentType || !contentType.includes("application/json")) {

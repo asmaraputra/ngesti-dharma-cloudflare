@@ -272,6 +272,10 @@ app.use("/api/v1/articles", limitedBody(1024 * 1024));
 app.use("/api/v1/articles/:slug", limitedBody(1024 * 1024));
 app.use("/api/v1/books", limitedBody(1024 * 1024));
 app.use("/api/v1/books/:slug", limitedBody(1024 * 1024));
+// `/books/:slug` matches one segment only, so the reader POST needs its own
+// rule. The handler never reads the body, but leaving the one mutation route
+// in the table without a cap invites an unbounded upload.
+app.use("/api/v1/books/:slug/read", limitedBody(8 * 1024));
 app.use("/api/v1/gallery", limitedBody(1024 * 1024));
 app.use("/api/v1/gallery/:id", limitedBody(1024 * 1024));
 app.use("/api/v1/categories", limitedBody(1024 * 1024));
@@ -447,6 +451,13 @@ app.use("*", async (c, next) => {
 	}
 	return next();
 });
+
+// Unregistered /api/* paths: JSON 404 instead of falling through to the SPA
+// handler below. That fallthrough called ASSETS.fetch with a non-GET method,
+// which throws -> onError -> HTTP 500 + one error_logs row, and masked client
+// path typos as "Unexpected end of JSON input" instead of a plain 404.
+// Registered after the trailing-slash middleware so /api/health/ still 301s.
+app.all("/api/*", (c) => c.json({ success: false, error: "Not found" }, 404));
 
 // SPA fallback: serve static assets or index.html for client-side routes.
 //

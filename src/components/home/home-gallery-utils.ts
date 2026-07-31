@@ -5,7 +5,7 @@ const HOME_GALLERY_MASONRY_LENGTH = 7;
 
 const FALLBACK_GALLERY_IMAGES: Array<Pick<GalleryImage, "src" | "alt">> = [
 	{
-		src: `${R2_BASE_URL}/body/sunrise2-ngestidharma.webp`,
+		src: `${R2_BASE_URL}/body/hero-bgn/sunrise2-ngestidharma.avif`,
 		alt: "Pura Ngesti Dharma",
 	},
 	{ src: `${R2_BASE_URL}/body/hero-image1.jpg`, alt: "Pura Ngesti Dharma" },

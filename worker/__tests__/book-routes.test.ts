@@ -216,6 +216,102 @@ describe("book routes regressions", () => {
 		expect(response.status).toBe(403);
 	});
 
+	// Regression: the reader-header gate used to live in the POST handler only, so
+	// `GET /read` with `Range: bytes=0-` returned the raw PDF with no envelope —
+	// exactly what a download manager issues. The gate now sits in
+	// resolveBookPdfAccess, shared by POST and GET/HEAD.
+	it.each([
+		["GET", undefined],
+		["HEAD", undefined],
+		["GET", "bytes=0-"],
+		["GET", "bytes=0-2"],
+	])("rejects %s /read without the reader header (Range: %s)", async (
+		method,
+		range,
+	) => {
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "sample-book",
+						slug: "sample-book",
+						title: "Sample Book",
+						coverKey: "books/covers/sample.webp",
+						pdfKey: "books/pdf/sample.pdf",
+						status: "published",
+						created_at: "2026-04-28 10:00:00",
+						updated_at: "2026-04-28 10:00:00",
+					},
+				],
+			),
+			R2_IMAGES: new FakeR2Bucket(
+				new Map([["books/pdf/sample.pdf", new TextEncoder().encode("abcdef")]]),
+			),
+			AI: { run: vi.fn() },
+			ASSETS: {},
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_ENABLED: "false",
+			SESSION_SECRET: "session-secret",
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book/read",
+			{ method, headers: range ? { Range: range } : undefined },
+			env,
+		);
+
+		expect(response.status).toBe(403);
+		// No PDF bytes may leak, with or without the envelope.
+		const body = await response.text();
+		expect(body).not.toContain("abcdef");
+		expect(body).not.toContain("%PDF-");
+	});
+
+	it("answers an unsatisfiable Range with 416, not 500", async () => {
+		const env = {
+			DB: new FakeDb(
+				[],
+				[
+					{
+						id: "sample-book",
+						slug: "sample-book",
+						title: "Sample Book",
+						coverKey: "books/covers/sample.webp",
+						pdfKey: "books/pdf/sample.pdf",
+						status: "published",
+						created_at: "2026-04-28 10:00:00",
+						updated_at: "2026-04-28 10:00:00",
+					},
+				],
+			),
+			R2_IMAGES: {
+				// Mirrors R2: throws when the range starts past the object end.
+				get: vi.fn(async (_key: string, options?: { range?: unknown }) => {
+					if (options?.range) throw new Error("Range Not Satisfiable");
+					return null;
+				}),
+			},
+			AI: { run: vi.fn() },
+			ASSETS: {},
+			ADMIN_PASSWORD: "secret-password",
+			RECAPTCHA_ENABLED: "false",
+			SESSION_SECRET: "session-secret",
+		};
+
+		const { app } = createTestApp(env);
+		const response = await app.request(
+			"http://localhost/books/sample-book/read",
+			{
+				headers: { Range: "bytes=99999999-", "X-Dharma-Reader": "1" },
+			},
+			env,
+		);
+
+		expect(response.status).toBe(416);
+	});
+
 	it("serves PDF byte ranges with 206 responses", async () => {
 		const env = {
 			DB: new FakeDb(
@@ -246,7 +342,7 @@ describe("book routes regressions", () => {
 		const { app } = createTestApp(env);
 		const response = await app.request(
 			"http://localhost/books/sample-book/read",
-			{ headers: { Range: "bytes=0-2" } },
+			{ headers: { Range: "bytes=0-2", "X-Dharma-Reader": "1" } },
 			env,
 		);
 

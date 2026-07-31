@@ -4,6 +4,7 @@ import { toast } from '@/components/ui/goey-toaster';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { compressImage } from '@/lib/image-compression';
+import { uploadFormData } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
 interface BookUploadResponse {
@@ -54,18 +55,7 @@ export function BookFileUploader({
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      body: formData,
-      credentials: 'include',
-    });
-
-    const result = await response.json();
-    if (!response.ok || !result.success || !result.data) {
-      throw new Error(result.error || 'Upload gagal');
-    }
-
-    return result.data as BookUploadResponse;
+    return uploadFormData<BookUploadResponse>(endpoint, formData);
   };
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {

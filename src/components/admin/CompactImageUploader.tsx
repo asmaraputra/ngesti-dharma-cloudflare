@@ -4,6 +4,7 @@ import { X, Upload, Loader2, Maximize2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from '@/components/ui/goey-toaster';
 import { compressImage } from "@/lib/image-compression";
+import { uploadFormData } from "@/lib/api-client";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
@@ -29,22 +30,12 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
     formData.append('file', file);
     formData.append('folder', folder);
 
-    const response = await fetch('/api/v1/upload/image', {
-      method: 'POST',
-      body: formData,
-      credentials: 'include',
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Gagal mengunggah');
-    }
-
-    const result = await response.json();
-    if (result.success && result.data?.url) {
-      return result.data.url;
-    }
-    throw new Error('Respons server tidak valid');
+    const { url } = await uploadFormData<{ url: string }>(
+      '/api/v1/upload/image',
+      formData,
+    );
+    if (!url) throw new Error('Respons server tidak valid');
+    return url;
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

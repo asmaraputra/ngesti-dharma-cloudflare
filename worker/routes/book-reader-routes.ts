@@ -123,6 +123,16 @@ async function readR2ObjectBytes(object: {
 }
 
 async function resolveBookPdfAccess(c: BookContext, slug: string) {
+	// The reader-header gate lives here so every PDF delivery path shares one
+	// check. It used to sit in the POST handler only, which left GET/HEAD open:
+	// `Range: bytes=0-` returned the raw PDF with no envelope, defeating the
+	// envelope, the /pdf redirect, and the POST gate at once.
+	if (c.req.header(BOOK_PDF_READER_HEADER) !== BOOK_PDF_READER_HEADER_VALUE) {
+		return {
+			error: c.json({ success: false, error: "Forbidden" }, 403) as Response,
+		};
+	}
+
 	if (!isValidSlug(slug)) {
 		return { error: bad(c, "Invalid slug format") as Response };
 	}
@@ -196,9 +206,6 @@ export function registerBookReaderRoutes(
 	// POST is the primary delivery path — IDM rarely intercepts POST responses.
 	app.post("/books/:slug/read", async (c) => {
 		const slug = c.req.param("slug");
-		if (c.req.header(BOOK_PDF_READER_HEADER) !== BOOK_PDF_READER_HEADER_VALUE) {
-			return c.json({ success: false, error: "Forbidden" }, 403);
-		}
 
 		try {
 			const access = await resolveBookPdfAccess(c, slug);
@@ -237,10 +244,22 @@ export function registerBookReaderRoutes(
 			const { book } = access;
 
 			const hasRange = c.req.raw.headers.has("range");
-			const object = await c.env.R2_IMAGES.get(
-				book.pdfKey,
-				hasRange ? { range: c.req.raw.headers } : undefined,
-			);
+			// R2 throws when the range starts past the object end. Uncaught it became
+			// a 500 plus one error_logs row, so a public endpoint could flood the
+			// admin error table in a loop.
+			let object: Awaited<ReturnType<typeof c.env.R2_IMAGES.get>>;
+			try {
+				object = await c.env.R2_IMAGES.get(
+					book.pdfKey,
+					hasRange ? { range: c.req.raw.headers } : undefined,
+				);
+			} catch (rangeError) {
+				if (!hasRange) throw rangeError;
+				return c.json(
+					{ success: false, error: "Requested range not satisfiable" },
+					416,
+				);
+			}
 			if (!object) {
 				return notFound(c, "PDF not found");
 			}

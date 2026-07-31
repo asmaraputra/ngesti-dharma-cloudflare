@@ -74,8 +74,6 @@ export function isPublicImagePath(pathname: string): boolean {
 export const STATIC_ASSET_KEYS = [
 	// Ikon situs — SiteHeader, SiteFooter, AdminLayout, AdminLoginPage
 	"body/Icon-Site-Gold.png",
-	// og:image default (src/lib/seo-config.ts) + preload di index.html
-	"body/Sunrise-NgestiDharma.webp",
 	// Header halaman Blog dan Pustaka
 	"body/header_blog.webp",
 	// AboutPage: hero, detail ukiran, halaman dalam
@@ -85,8 +83,6 @@ export const STATIC_ASSET_KEYS = [
 	"body/about/nilai-bhakti.webp",
 	"body/about/nilai-sewa.webp",
 	"body/about/nilai-satya.webp",
-	// Fallback galeri Home saat D1 kosong (home-gallery-utils.ts)
-	"body/sunrise2-ngestidharma.webp",
 ] as const;
 
 /** Apakah kunci R2 dirujuk langsung dari kode sumber. */

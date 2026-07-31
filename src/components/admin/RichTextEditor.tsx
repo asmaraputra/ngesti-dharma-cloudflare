@@ -1,4 +1,5 @@
 import { Editor } from '@tinymce/tinymce-react';
+import { uploadFormData } from '@/lib/api-client';
 
 
 interface RichTextEditorProps {
@@ -151,27 +152,18 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
 
         progress(10);
 
-        const response = await fetch('/api/v1/upload/image', {
-            method: 'POST',
-            body: formData,
-            credentials: 'include',
-        });
+        const { url } = await uploadFormData<{ url: string }>(
+            '/api/v1/upload/image',
+            formData,
+        );
 
-        progress(80);
-
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || 'Upload failed');
-        }
-
-        const result = await response.json();
         progress(100);
 
-        if (result.success && result.data?.url) {
-            return result.data.url;
+        if (!url) {
+            throw new Error('Invalid response from server');
         }
 
-        throw new Error('Invalid response from server');
+        return url;
     };
 
     return (
