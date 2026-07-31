@@ -108,7 +108,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			const imageUrl =
 				r2PublicUrl && !isLocalDev
 					? `${r2PublicUrl}/${filename}`
-					: `/api/images/${filename}`;
+					: `/api/v1/images/${filename}`;
 
 			return c.json({
 				success: true,
@@ -215,7 +215,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			// Purge from cache (optional — missing in some test/runtimes)
 			try {
 				const cacheKey = new Request(
-					`${new URL(c.req.url).origin}/api/images/${path}`,
+					`${new URL(c.req.url).origin}/api/v1/images/${path}`,
 				);
 				await caches.default.delete(cacheKey);
 			} catch {
@@ -247,7 +247,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const images = listed.objects.map((obj) => ({
 				key: obj.key,
-				url: `/api/images/${obj.key}`,
+				url: `/api/v1/images/${obj.key}`,
 				size: obj.size,
 				uploaded: obj.uploaded,
 			}));
@@ -298,7 +298,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const objects = listed.objects.map((obj) => ({
 				key: obj.key,
-				url: `/api/images/${obj.key}`,
+				url: `/api/v1/images/${obj.key}`,
 				size: obj.size,
 				uploaded: obj.uploaded,
 				usage: usageForKey(obj.key, usageIndex),

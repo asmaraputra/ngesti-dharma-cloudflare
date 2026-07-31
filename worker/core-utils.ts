@@ -99,8 +99,10 @@ export function sanitizeString(input: string): string {
 export function isValidUrl(url: string, host?: string): boolean {
 	if (typeof url !== "string" || url.length === 0) return false;
 
-	// Allow images served through the worker proxy without needing absolute URLs
-	if (url.startsWith("/api/images/")) {
+	// Allow images served through the worker proxy without needing absolute URLs.
+	// The route lives at /api/v1/images/; the unversioned prefix stays accepted
+	// because rows written before the fix still hold those URLs.
+	if (isWorkerImagePath(url)) {
 		return true;
 	}
 
@@ -136,8 +138,8 @@ export function isValidUrl(url: string, host?: string): boolean {
 			trustedDomains.push("localhost", "127.0.0.1");
 		}
 
-		// Also allow relative paths for R2 images served via /api/images/
-		if (parsed.pathname.startsWith("/api/images/")) {
+		// Also allow relative paths for R2 images served via the worker proxy
+		if (isWorkerImagePath(parsed.pathname)) {
 			return true;
 		}
 
@@ -162,12 +164,24 @@ export function isValidSlug(slug: string | undefined): slug is string {
 }
 
 /**
+ * True for a worker image-proxy path. `/api/v1/images/` is what the upload
+ * route returns now; `/api/images/` was returned before the prefix fix and is
+ * still stored on existing article/gallery rows, so both must validate.
+ */
+export function isWorkerImagePath(pathOrUrl: string): boolean {
+	return (
+		pathOrUrl.startsWith("/api/v1/images/") ||
+		pathOrUrl.startsWith("/api/images/")
+	);
+}
+
+/**
  * Validate image file extension
  * Uses proper URL parsing and pathname.endsWith() to avoid false positives
  */
 export function isValidImageExtension(url: string): boolean {
 	// Allow R2 images served via API
-	if (url.includes("/api/images/")) {
+	if (url.includes("/api/images/") || url.includes("/api/v1/images/")) {
 		return true;
 	}
 

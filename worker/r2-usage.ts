@@ -48,7 +48,10 @@ export function refToR2Key(ref: string): string | null {
 	const cdn = s.match(/^cdn-cgi\/image\/[^/]+\/(.+)$/i);
 	if (cdn) s = cdn[1].replace(/^\/+/, "");
 
-	if (s.startsWith("api/images/")) s = s.slice("api/images/".length);
+	// Worker image proxy: /api/v1/images/ is current, /api/images/ is what older
+	// rows still store. Strip either or orphan detection mis-flags live objects.
+	if (s.startsWith("api/v1/images/")) s = s.slice("api/v1/images/".length);
+	else if (s.startsWith("api/images/")) s = s.slice("api/images/".length);
 	if (s.startsWith("api/v1/books/files/"))
 		s = s.slice("api/v1/books/files/".length);
 

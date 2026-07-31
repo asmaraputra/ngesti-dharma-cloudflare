@@ -82,6 +82,17 @@ describe("sanitizeHtml", () => {
 });
 
 describe("isValidUrl", () => {
+	it("should accept both worker image-proxy prefixes", () => {
+		// /api/v1/images/ is what the upload route returns now. /api/images/ is
+		// what it returned before the prefix fix and is still stored on existing
+		// article rows — rejecting it would break editing those articles.
+		expect(isValidUrl("/api/v1/images/articles/a.png")).toBe(true);
+		expect(isValidUrl("/api/images/articles/a.png")).toBe(true);
+		expect(
+			isValidUrl("https://ngesti-dharma.com/api/v1/images/articles/a.png"),
+		).toBe(true);
+	});
+
 	it("should accept valid HTTPS URLs from trusted domains", () => {
 		expect(isValidUrl("https://images.unsplash.com/photo-123")).toBe(true);
 		expect(isValidUrl("https://utfs.io/f/abc123")).toBe(true);

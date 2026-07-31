@@ -8,6 +8,10 @@ import {
 
 describe("refToR2Key", () => {
 	it("maps worker and relative paths", () => {
+		// Both worker image prefixes must normalize: /api/v1/images/ is what the
+		// upload route returns now, /api/images/ is still stored on older rows.
+		// Missing either one mis-flags a live object as orphan in /admin/storage.
+		expect(refToR2Key("/api/v1/images/uploads/a.webp")).toBe("uploads/a.webp");
 		expect(refToR2Key("/api/images/uploads/a.webp")).toBe("uploads/a.webp");
 		expect(refToR2Key("uploads/a.webp")).toBe("uploads/a.webp");
 		expect(refToR2Key("/body/hero-bgn/x.avif")).toBe("body/hero-bgn/x.avif");
