@@ -151,7 +151,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
 
         progress(10);
 
-        const response = await fetch('/api/upload/image', {
+        const response = await fetch('/api/v1/upload/image', {
             method: 'POST',
             body: formData,
             credentials: 'include',
