@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { Env, ok, bad, checkRateLimit } from "../core-utils";
+import { Env, ok, bad, internalError, checkRateLimit } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
 
 export function aiRoutes(app: Hono<{ Bindings: Env }>) {
@@ -52,7 +52,9 @@ export function aiRoutes(app: Hono<{ Bindings: Env }>) {
 				? `Ringkas artikel "${title}":\n\n${plainText}`
 				: `Ringkas artikel ini:\n\n${plainText}`;
 
-			const response = await c.env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+			// llama-3.1-8b-instruct (non-fp8) was deprecated 2026-05-30 and now throws
+			// 5028 at runtime; fp8 is the drop-in replacement in the same family.
+			const response = await c.env.AI.run("@cf/meta/llama-3.1-8b-instruct-fp8", {
 				messages: [
 					{
 						role: "system",
@@ -93,8 +95,9 @@ export function aiRoutes(app: Hono<{ Bindings: Env }>) {
 
 			return ok(c, { summary });
 		} catch (error) {
-			console.error("[AI ERROR]", error);
-			return bad(c, "Terjadi kesalahan saat membuat ringkasan.");
+			// 500, not 400: an AI.run failure (deprecated model, quota, outage) is
+			// ours, and a 400 here reads as "bad input" in the browser console.
+			return internalError(c, "AI summary failed", error);
 		}
 	});
 }

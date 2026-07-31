@@ -98,7 +98,7 @@ Knowledge graph MCP (`codebase-memory-mcp` v0.9+, binary at `~/.local/bin/codeba
 | Cloudflare D1 | DB name: `ngesti-dharma` (CLI), binding: `DB` (code) | SQLite database |
 | Google reCAPTCHA v2 | Site key in `.env.local`, secret in `.dev.vars` | Test keys in dev, production keys in Cloudflare dashboard |
 | Disqus | `VITE_DISQUS_SHORTNAME` in `.env.local` | [disqus.com/admin](https://disqus.com/admin) |
-| Workers AI | Model: `@cf/meta/llama-3.1-8b-instruct` | Endpoint: `POST /api/v1/ai/summary` |
+| Workers AI | Model: `@cf/meta/llama-3.1-8b-instruct-fp8` | Endpoint: `POST /api/v1/ai/summary`. Non-fp8 `llama-3.1-8b-instruct` deprecated 2026-05-30 (runtime error 5028) |
 
 ---
 

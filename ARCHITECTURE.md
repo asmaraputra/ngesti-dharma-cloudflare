@@ -32,7 +32,7 @@ Single source of truth for stack, data flow, auth, book reader, PWA, security, a
 | Backend | Hono v4.12+ on Cloudflare Workers |
 | Database | Cloudflare D1 (SQLite) |
 | File storage | Cloudflare R2 (`R2_IMAGES` binding) |
-| AI | Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct`) |
+| AI | Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct-fp8`) |
 | PDF rendering | pdfjs-dist |
 | Flipbook | react-pageflip |
 | Service worker | Workbox injectManifest + vite-plugin-pwa |
