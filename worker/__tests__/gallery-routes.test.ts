@@ -66,6 +66,7 @@ function memoryGalleryStore(seed: GalleryImage[] = []) {
 
 function makeEnv(seed: GalleryImage[] = []) {
 	const gallery = memoryGalleryStore(seed);
+	const r2Deletes: string[] = [];
 	return {
 		env: {
 			DB: {
@@ -73,10 +74,16 @@ function makeEnv(seed: GalleryImage[] = []) {
 					throw new Error("Route must go through the gallery store, not D1");
 				},
 			},
+			R2_IMAGES: {
+				delete: async (key: string) => {
+					r2Deletes.push(key);
+				},
+			},
 			SESSION_SECRET: "test-session-secret-value-long-enough",
 			__stores: { gallery: gallery.store },
 		} as unknown as Record<string, unknown>,
 		gallery,
+		r2Deletes,
 	};
 }
 
@@ -287,5 +294,55 @@ describe("gallery routes", () => {
 		expect((await request()).status).toBe(200);
 		expect(gallery.snapshot().map((row) => row.id)).toEqual(["a2"]);
 		expect((await request()).status).toBe(404);
+	});
+
+	// Regresi: prefix publik pernah dieja ulang di route ini dan melewatkan
+	// `/articles/`, jadi menghapus baris galeri meninggalkan objek R2 orphan.
+	it("cleans up R2 for every public image prefix, not just uploads", async () => {
+		const { env, r2Deletes } = makeEnv([
+			{ id: "u1", src: "/uploads/one.jpg", alt: "Satu" },
+			{ id: "b1", src: "/body/hero-bgn/two.avif", alt: "Dua" },
+			{ id: "r1", src: "/articles/three.jpg", alt: "Tiga" },
+		]);
+		const cookie = await issueSessionCookie(env);
+		const app = makeApp();
+
+		for (const id of ["u1", "b1", "r1"]) {
+			const response = await app.request(
+				`http://localhost/gallery/${id}`,
+				{
+					method: "DELETE",
+					headers: { Cookie: cookie, Origin: "http://localhost" },
+				},
+				env,
+			);
+			expect(response.status).toBe(200);
+		}
+
+		expect(r2Deletes).toEqual([
+			"uploads/one.jpg",
+			"body/hero-bgn/two.avif",
+			"articles/three.jpg",
+		]);
+	});
+
+	it("leaves R2 alone when the row points at an external URL", async () => {
+		const { env, r2Deletes } = makeEnv([
+			{ id: "x1", src: "https://example.com/remote.jpg", alt: "Luar" },
+		]);
+		const cookie = await issueSessionCookie(env);
+		const app = makeApp();
+
+		const response = await app.request(
+			"http://localhost/gallery/x1",
+			{
+				method: "DELETE",
+				headers: { Cookie: cookie, Origin: "http://localhost" },
+			},
+			env,
+		);
+
+		expect(response.status).toBe(200);
+		expect(r2Deletes).toEqual([]);
 	});
 });

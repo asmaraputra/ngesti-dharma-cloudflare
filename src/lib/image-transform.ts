@@ -7,6 +7,8 @@
  * @see https://developers.cloudflare.com/images/transform-images/transform-via-url/
  */
 
+import { PUBLIC_IMAGE_PATH_PREFIXES } from "@shared/r2-keys";
+
 // Production domain where Image Transformations are enabled
 export const IMAGE_TRANSFORM_HOST = "https://ngesti-dharma.com";
 
@@ -19,8 +21,10 @@ export const IMAGE_TRANSFORM_HOST = "https://ngesti-dharma.com";
 export const R2_BASE_URL = "https://img.ngesti-dharma.com";
 
 // R2 path prefixes that are served by the Worker with proper cache headers.
-// Keep in sync with `worker/index.ts` route handlers.
-const WORKER_BACKED_PREFIXES = ["/body/", "/uploads/", "/articles/"] as const;
+// Kebijakannya dimiliki `shared/r2-keys.ts`, bersama handler Worker dan
+// Service Worker. Dipakai lewat `includes()` maupun `startsWith()` di bawah,
+// jadi call site ini butuh daftarnya, bukan predikat path.
+const WORKER_BACKED_PREFIXES = PUBLIC_IMAGE_PATH_PREFIXES;
 
 // Standard breakpoints for responsive images
 export const SRCSET_WIDTHS = [320, 640, 768, 1024, 1280, 1920] as const;
