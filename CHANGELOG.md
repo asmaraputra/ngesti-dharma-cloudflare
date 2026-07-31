@@ -9,6 +9,8 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-07-31
+
 ### Fixed
 - **Penanda `orphan` di `/admin/storage` menandai 9 aset hidup sebagai lepas:** `buildR2UsageIndex` hanya memindai D1 (`books.coverKey`/`pdfKey`, `gallery_images.src`, `articles.imageUrl` + HTML kontennya) plus folder `body/hero-bgn/`. Gambar yang di-hardcode di komponen, `index.html`, atau `seo-config.ts` tidak terjangkau pemindaian itu, jadi tampil `orphan` padahal dipakai — dan penanda itu menggerakkan tombol hapus yang tidak bisa dibatalkan. Menghapus `body/Icon-Site-Gold.png` saja mematikan ikon di SiteHeader, SiteFooter, AdminLayout, dan AdminLoginPage. `STATIC_ASSET_KEYS` di `shared/r2-keys.ts` menutup kesembilan positif palsu itu. Daftarnya cermin dari literal di kode, jadi bisa basi: tes di `shared/__tests__/r2-keys.test.ts` memindai `src/` (tanpa fixture tes) dan `index.html` lewat `import.meta.glob`, lalu gagal kalau ada kunci hardcode yang belum terdaftar — dibuktikan load-bearing dengan melepas satu kunci. Penanda ini tetap bersifat anjuran, bukan otoritatif: rujukan di luar D1 dan daftar ini tidak terlihat olehnya.
 - **Objek R2 orphan setiap hapus gambar galeri ber-prefix `/articles/`:** pembersihan R2 di `worker/routes/gallery.ts` menyimpan salinan separuh daftar prefix publik (`/uploads/` dan `/body/` saja), jadi baris galeri dengan `src` di bawah `/articles/` terhapus dari D1 tapi objeknya tertinggal di bucket. Daftar prefix kini dimiliki `shared/r2-keys.ts` dan route memakai `isPublicImagePath` plus `isSafeR2Key`. Tes regresi di `gallery-routes.test.ts` dibuktikan load-bearing: dengan logika lama ia gagal tepat pada `articles/three.jpg`.
