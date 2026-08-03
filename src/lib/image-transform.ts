@@ -185,8 +185,15 @@ export function getTransformUrl(
 		return normalizeImageUrl(src);
 	}
 
-	// Normalize the source URL first
+	// Normalize the source URL first. The caller's src may be relative
+	// (/api/v1/images/...) while normalizeImageUrl outputs an absolute
+	// https://ngesti-dharma.com URL. Without this, getTransformUrl would
+	// emit https://ngesti-dharma.com/cdn-cgi/image/.../https://ngesti-dharma.com/...
+	// and cdn-cgi would 502 (ERROR 9509) on the doubled host.
 	const sourceUrl = normalizeImageUrl(src);
+	if (!sourceUrl.startsWith("http")) {
+		return normalizeImageUrl(src);
+	}
 
 	// Apply default options
 	const finalOptions: TransformOptions = {

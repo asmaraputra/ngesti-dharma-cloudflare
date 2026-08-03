@@ -139,21 +139,6 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 				return c.json({ success: false, error: "Image not found" }, 404);
 			}
 
-			// Try to get from cache first
-			let response: Response | undefined;
-			const cacheKey = new Request(c.req.url.split("?")[0]); // Ignore query params for cache
-			const cache = caches.default;
-
-			try {
-				response = await cache.match(cacheKey);
-			} catch (e) {
-				console.warn("[CACHE ERROR]", e);
-			}
-
-			if (response?.headers.get("Content-Type")?.startsWith("image/")) {
-				return response;
-			}
-
 			const object = await c.env.R2_IMAGES.get(path);
 
 			if (!object) {
@@ -179,15 +164,16 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			headers.set("Access-Control-Allow-Origin", "*");
 			headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
 
-			response = new Response(object.body, { headers });
-
-			try {
-				c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
-			} catch (e) {
-				console.warn("[CACHE PUT ERROR]", e);
-			}
-
-			return response;
+			// ponytail: edge CDN caches this response via Cache-Control/
+			// CDN-Cache-Control: public, max-age=31536000, immutable below.
+			// The Workers Cache API (caches.default) is intentionally not used:
+			// R2 object bodies are single-shot streams and every attempt to
+			// cache.put() a second Response off the same body (clone, arrayBuffer,
+			// or otherwise) ends up serving a detached/corrupt body on cache HIT,
+			// which the runtime turns into HTTP 500 "internal error". The edge
+			// CDN layer already dedupes origin (R2) fetches for the same URL, so
+			// the explicit cache API was redundant on top of being broken.
+			return new Response(object.body, { headers });
 		} catch (error) {
 			console.error("[IMAGE SERVE ERROR]", error);
 			if (error instanceof Error) {
@@ -211,16 +197,6 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 
 			await c.env.R2_IMAGES.delete(path);
-
-			// Purge from cache (optional — missing in some test/runtimes)
-			try {
-				const cacheKey = new Request(
-					`${new URL(c.req.url).origin}/api/v1/images/${path}`,
-				);
-				await caches.default.delete(cacheKey);
-			} catch {
-				/* ignore */
-			}
 
 			return c.json({ success: true, data: { key: path, deleted: true } });
 		} catch (error) {

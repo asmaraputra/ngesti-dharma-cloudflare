@@ -19,14 +19,17 @@ RED='\033[1;31m'
 GRAY='\033[0;37m'
 NC='\033[0m'
 
-# Prefer npm-global wrangler over a stale Bun shim on PATH (same idea as .ps1)
-if [ -x "${HOME}/.npm-global/bin/wrangler" ]; then
-    WRANGLER_CMD="${HOME}/.npm-global/bin/wrangler"
+# Prefer the project-local wrangler (pinned in package.json) over any
+# global one. A stale global wrangler can predate the fix that demoted the
+# redirected-config "legacy_env" check from a hard error to a warning, which
+# makes `versions upload` fail on the build-redirected dist config.
+# Fall back to PATH/global only when the project pin is absent.
+if [ -x "./node_modules/.bin/wrangler" ]; then
+    WRANGLER_CMD="./node_modules/.bin/wrangler"
 elif command -v wrangler >/dev/null 2>&1; then
     WRANGLER_CMD="$(command -v wrangler)"
 else
-    echo -e "${RED}ERROR: wrangler not found in PATH${NC}" >&2
-    echo -e "${YELLOW}Install: npm i -g wrangler  (or: bun add -g wrangler)${NC}" >&2
+    echo -e "${RED}ERROR: wrangler not found (install: bun add wrangler)${NC}" >&2
     exit 1
 fi
 

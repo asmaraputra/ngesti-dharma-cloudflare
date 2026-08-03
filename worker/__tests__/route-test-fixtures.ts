@@ -269,6 +269,13 @@ export class FakeR2Bucket {
 		return {
 			size: source.byteLength,
 			body,
+			// Mirror R2Object.arrayBuffer(): the handler reads the body once into a
+			// buffer and reuses it for both the cache.put() clone and the response.
+			arrayBuffer: async () =>
+				slice.buffer.slice(
+					slice.byteOffset,
+					slice.byteOffset + slice.byteLength,
+				) as ArrayBuffer,
 			range: { offset: resolved.offset, length: slice.byteLength },
 			httpMetadata: {
 				contentType: key.endsWith(".json")
