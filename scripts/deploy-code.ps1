@@ -9,13 +9,19 @@ $ErrorActionPreference = "Stop"
 
 $env:CI = "true"
 
-# Force npm-global Wrangler first to avoid old Bun-shim version on PATH
-$npmGlobalWrangler = Join-Path $env:APPDATA "npm\wrangler.cmd"
-if (Test-Path $npmGlobalWrangler) {
-    $script:WranglerCmd = $npmGlobalWrangler
+# Prefer the project-local wrangler (pinned in package.json) over any
+# global one. A stale global wrangler can predate the fix that demoted the
+# redirected-config "legacy_env" check from a hard error to a warning, which
+# makes `versions upload` fail on the build-redirected dist config.
+# Fall back to PATH/global only when the project pin is absent.
+$localWrangler = Join-Path (Get-Location) "node_modules\.bin\wrangler.cmd"
+if (Test-Path $localWrangler) {
+    $script:WranglerCmd = $localWrangler
+} elseif (Get-Command wrangler -ErrorAction SilentlyContinue) {
+    $script:WranglerCmd = (Get-Command wrangler).Source
 } else {
-    $wranglerCommand = Get-Command wrangler -ErrorAction Stop
-    $script:WranglerCmd = $wranglerCommand.Source
+    Write-Host "ERROR: wrangler not found (install: bun add wrangler)" -ForegroundColor Red
+    exit 1
 }
 
 function Invoke-Wrangler {
