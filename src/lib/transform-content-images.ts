@@ -64,11 +64,12 @@ export function transformContentImages(
         }
 
         // Normalize the URL first
-        let processedSrc = normalizeImageUrl(src);
+        const normalizedSrc = normalizeImageUrl(src);
+        let processedSrc = normalizedSrc;
 
         // Transform if possible (in production with transformable URL)
         if (isTransformEnabled() && isTransformableUrl(src)) {
-            processedSrc = getTransformUrl(src, {
+            processedSrc = getTransformUrl(normalizedSrc, {
                 width: opts.width,
                 quality: opts.quality,
                 format: 'auto',
@@ -98,7 +99,7 @@ export function transformContentImages(
         // Generate srcset for responsive images
         let srcsetAttr = '';
         if (opts.generateSrcSet && isTransformEnabled() && isTransformableUrl(src)) {
-            const srcset = generateSrcSet(src, { quality: opts.quality, format: 'auto' });
+            const srcset = generateSrcSet(normalizedSrc, { quality: opts.quality, format: 'auto' });
             if (srcset) {
                 srcsetAttr = ` srcset="${srcset}" sizes="(max-width: 768px) 100vw, 800px"`;
             }

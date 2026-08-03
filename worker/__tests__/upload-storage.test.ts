@@ -74,6 +74,11 @@ class FakeR2Bucket {
 		return {
 			body: object.body,
 			size: object.body.byteLength,
+			arrayBuffer: async () =>
+				object.body.buffer.slice(
+					object.body.byteOffset,
+					object.body.byteOffset + object.body.byteLength,
+				) as ArrayBuffer,
 			httpEtag: `"${key}"`,
 			httpMetadata: {
 				contentType: key.endsWith(".webp")
@@ -160,6 +165,13 @@ describe("upload storage routes", () => {
 
 		expect(publicImage.status).toBe(200);
 		expect(publicImage.headers.get("X-Content-Type-Options")).toBe("nosniff");
+		// The response body must still be readable after cache.put() consumed its
+		// own clone. The handler reads the R2 object into an ArrayBuffer and
+		// reuses it, so serving never touches the stream that cache.put() ate.
+		await expect(publicImage.arrayBuffer()).resolves.toEqual(
+			new Uint8Array([1, 2, 3]).buffer,
+		);
+		expect(executionCtx.waitUntil).toHaveBeenCalledTimes(1);
 		expect(privatePdf.status).toBe(404);
 		expect(activeContent.status).toBe(404);
 	});

@@ -179,10 +179,17 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			headers.set("Access-Control-Allow-Origin", "*");
 			headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
 
-			response = new Response(object.body, { headers });
+			// Read the body once into a buffer. R2's object.body is a single-shot
+			// ReadableStream: cloning the Response for cache.put() consumes it, so
+			// returning the stream would throw "body used already" intermittently
+			// (server 500) on cache misses. An ArrayBuffer is reusable across
+			// multiple Response bodies, so cache and serve from the same buffer.
+			const body = await object.arrayBuffer();
+
+			response = new Response(body, { headers });
 
 			try {
-				c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+				c.executionCtx.waitUntil(cache.put(cacheKey, new Response(body, { headers })));
 			} catch (e) {
 				console.warn("[CACHE PUT ERROR]", e);
 			}
