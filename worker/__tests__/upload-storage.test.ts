@@ -129,12 +129,6 @@ describe("isSafeR2Key", () => {
 
 describe("upload storage routes", () => {
 	it("serves only public-prefix image objects", async () => {
-		vi.stubGlobal("caches", {
-			default: {
-				match: vi.fn().mockResolvedValue(undefined),
-				put: vi.fn().mockResolvedValue(undefined),
-			},
-		});
 		const r2 = new FakeR2Bucket(
 			new Map([
 				[
@@ -152,26 +146,23 @@ describe("upload storage routes", () => {
 			]),
 		);
 		const { app, env } = createApp(r2);
-		const executionCtx = { waitUntil: vi.fn() };
 
 		const publicImage = await app.request(
 			"/images/uploads/public.webp",
 			{},
 			env,
-			executionCtx as never,
 		);
 		const privatePdf = await app.request("/images/books/pdf/private.pdf", {}, env);
 		const activeContent = await app.request("/images/body/active.html", {}, env);
 
 		expect(publicImage.status).toBe(200);
 		expect(publicImage.headers.get("X-Content-Type-Options")).toBe("nosniff");
-		// The response body must still be readable after cache.put() consumed its
-		// own clone. The handler reads the R2 object into an ArrayBuffer and
-		// reuses it, so serving never touches the stream that cache.put() ate.
+		expect(publicImage.headers.get("Cache-Control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
 		await expect(publicImage.arrayBuffer()).resolves.toEqual(
 			new Uint8Array([1, 2, 3]).buffer,
 		);
-		expect(executionCtx.waitUntil).toHaveBeenCalledTimes(1);
 		expect(privatePdf.status).toBe(404);
 		expect(activeContent.status).toBe(404);
 	});
