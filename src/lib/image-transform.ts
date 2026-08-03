@@ -84,8 +84,9 @@ export function isTransformableUrl(src: string): boolean {
 	// Check for local paths that map to R2 / Worker
 	if (WORKER_BACKED_PREFIXES.some((p) => src.startsWith(p))) return true;
 
-	// Book cover API — served by Worker, transformable via cdn-cgi
-	if (/\/books\/[^/]+\/cover/.test(src)) return true;
+	// Book cover API — served by Worker, transformable via cdn-cgi.
+	// Allow query string: API coverUrl carries ?v=<updated_at> cache-buster.
+	if (/\/books\/[^/]+\/cover(\?|$)/.test(src)) return true;
 
 	return false;
 }
@@ -142,8 +143,10 @@ export function normalizeImageUrl(src: string): string {
 		return `${IMAGE_TRANSFORM_HOST}${src}`;
 	}
 
-	// Book cover API paths — resolve to apex domain for cdn-cgi transforms
-	if (src.startsWith("/api/v1/books/") && src.endsWith("/cover")) {
+	// Book cover API paths — resolve to apex domain for cdn-cgi transforms.
+	// API coverUrl carries ?v=<updated_at> cache-buster; keep it (worker
+	// ignores it, edge cache keys on it so a new cover busts old transforms).
+	if (src.startsWith("/api/v1/books/") && /\/cover(\?|$)/.test(src)) {
 		return `${IMAGE_TRANSFORM_HOST}${src}`;
 	}
 

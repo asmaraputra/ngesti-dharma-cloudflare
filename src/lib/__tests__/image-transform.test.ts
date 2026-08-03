@@ -48,4 +48,22 @@ describe("image-transform cover", () => {
 		);
 		expect(url).not.toContain("/cdn-cgi/image/");
 	});
+
+	it("transforms book cover URLs that carry the ?v= cache-buster", () => {
+		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		const src = "/api/v1/books/doahindu/cover?v=2026-06-12%2000%3A21%3A33";
+		const url = getTransformUrl(src, { width: 320, quality: 70 });
+		expect(url).toContain("/cdn-cgi/image/");
+		expect(url).toContain("w=320");
+		expect(url).toContain(
+			"/https://ngesti-dharma.com/api/v1/books/doahindu/cover?v=",
+		);
+
+		const srcSet = generateSrcSet(src, {
+			quality: 70,
+			srcsetWidths: CARD_SRCSET_WIDTHS,
+		});
+		expect(srcSet).toContain("320w");
+		expect(srcSet).not.toBe("");
+	});
 });
