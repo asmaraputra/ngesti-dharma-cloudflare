@@ -46,14 +46,14 @@ export function AboutPage() {
 						<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-7 max-w-xl text-base leading-relaxed text-brand-background/80 sm:text-lg" style={{ animationDelay: "200ms" }}>
 							Pura Ngesti Dharma merawat warisan leluhur dan membina keharmonisan komunitas melalui ajaran Dharma.
 						</p>
-						<a href="#sejarah" className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-8 inline-flex min-h-touch items-center gap-3 border-b border-brand-accent pb-2 text-sm font-semibold text-brand-background transition-colors hover:text-brand-accent" style={{ animationDelay: "300ms" }}>
+						<a href="#sejarah" className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-8 inline-flex min-h-touch items-center gap-3 border-b border-brand-accent pb-2 text-sm font-semibold text-brand-background transition-[color,transform] hover:text-brand-accent active:scale-[0.97]" style={{ animationDelay: "300ms" }}>
 							Jelajahi kisah kami <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
 						</a>
 					</div>
 				</Container>
 			</section>
 
-			<section id="sejarah" className="py-20 sm:py-28" aria-labelledby="sejarah-heading">
+			<section id="sejarah" className="py-16 md:py-24" aria-labelledby="sejarah-heading">
 				<Container>
 					<div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
 						<FadeInView className="lg:col-span-4">
@@ -79,7 +79,7 @@ export function AboutPage() {
 				</Container>
 			</section>
 
-			<section className="bg-brand-surface-muted/50 py-20 sm:py-28" aria-labelledby="visi-heading">
+			<section className="bg-brand-surface-muted/50 py-16 md:py-24" aria-labelledby="visi-heading">
 				<Container>
 					<FadeInView className="max-w-3xl">
 						<h2 id="visi-heading" className="font-display text-5xl uppercase leading-none tracking-tight text-brand-text sm:text-6xl">Visi &amp; Misi Kami</h2>
@@ -109,7 +109,7 @@ export function AboutPage() {
 				</Container>
 			</section>
 
-			<section className="py-20 sm:py-28" aria-labelledby="nilai-heading">
+			<section className="py-16 md:py-24" aria-labelledby="nilai-heading">
 				<Container>
 					<FadeInView className="max-w-xl">
 						<h2 id="nilai-heading" className="inline-block border-b-2 border-brand-accent pb-2 font-display text-4xl uppercase tracking-tight text-brand-primary sm:text-5xl">&ldquo;Nilai-Nilai Kami&rdquo;</h2>

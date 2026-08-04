@@ -24,7 +24,7 @@ const formatDate = (dateStr: string) =>
  */
 export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 	return (
-		<article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-500 ease-smooth hover:-translate-y-1.5 hover:shadow-elegant">
+		<article className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-500 ease-smooth hover:-translate-y-1.5 hover:shadow-elegant active:scale-[0.98]">
 			<div className="relative aspect-[4/3] overflow-hidden">
 				<OptimizedImage
 					src={article.imageUrl}
@@ -49,7 +49,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 			</div>
 
 			<div className="flex flex-1 flex-col p-5 sm:p-6">
-				<p className="flex items-center gap-1.5 text-xs font-medium text-brand-text-muted">
+				<p className="flex items-center gap-1.5 text-xs font-medium tabular-nums text-brand-text-muted">
 					<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
 					{formatDate(article.date)}
 					{article.author ? (
@@ -64,7 +64,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 					{/* Stretched link: satu <a> membungkus judul, pseudo-element menutupi seluruh kartu */}
 					<Link
 						to={`/blog/${article.slug}`}
-						className="after:absolute after:inset-0 after:content-[''] focus:outline-none"
+						className="after:absolute after:inset-0 after:content-['']"
 					>
 						{article.title}
 					</Link>

@@ -111,7 +111,7 @@ export function HomeArticlesSection({
 							{featured && (
 								<Link
 									to={`/blog/${featured.slug}`}
-									className="group relative block overflow-hidden rounded-2xl shadow-[0_20px_50px_-20px_rgba(35,28,21,0.28)]"
+									className="group relative block overflow-hidden rounded-2xl shadow-[0_20px_50px_-20px_rgba(35,28,21,0.28)] transition-[transform] duration-300 active:scale-[0.98]"
 								>
 									<div className="relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-auto lg:min-h-[34rem]">
 										<OptimizedImage
@@ -187,7 +187,7 @@ export function HomeArticlesSection({
 												<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 													<time
 														dateTime={article.date}
-														className="text-brand-text-muted"
+														className="tabular-nums text-brand-text-muted"
 													>
 														{formatDate(article.date)}
 													</time>

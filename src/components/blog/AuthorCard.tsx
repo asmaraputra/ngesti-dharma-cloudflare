@@ -27,7 +27,7 @@ export function AuthorCard({ author, date }: AuthorCardProps) {
 				<span aria-hidden="true" className="text-brand-text-muted/50">
 					•
 				</span>
-				<span className="whitespace-nowrap">{formatDate(date)}</span>
+				<span className="whitespace-nowrap tabular-nums">{formatDate(date)}</span>
 			</div>
 		</div>
 	);

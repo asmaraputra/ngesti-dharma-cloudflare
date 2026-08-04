@@ -37,7 +37,7 @@ export function ExpandableGallery({
 						type="button"
 						data-expanded={isExpanded}
 						aria-label={`Buka foto: ${image.alt || `Momen ${index + 1}`}`}
-						className="group relative min-w-0 cursor-pointer overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+						className="group relative min-w-0 cursor-pointer overflow-hidden rounded-lg bg-brand-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 						style={{ flexBasis: 0 }}
 						initial={false}
 						animate={{ flexGrow }}

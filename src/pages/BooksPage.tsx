@@ -135,7 +135,7 @@ export function BooksPage() {
 					</Container>
 				</section>
 
-				<Container className="py-10 sm:py-12 md:py-16">
+				<Container className="py-16 md:py-24">
 					<div className="mb-8 flex flex-wrap items-end justify-between gap-4">
 						<div>
 							<SectionHeading>Koleksi Buku</SectionHeading>
@@ -169,7 +169,7 @@ export function BooksPage() {
 									<button
 										type="button"
 										onClick={() => setSearchQuery("")}
-										className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2.5 text-brand-text-muted hover:bg-brand-surface-muted hover:text-brand-text"
+										className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2.5 text-brand-text-muted transition-colors hover:bg-brand-surface-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 										aria-label="Bersihkan pencarian"
 									>
 										<X className="h-4 w-4" />
@@ -217,7 +217,7 @@ export function BooksPage() {
 							<article
 								key={book.slug}
 								className={cn(
-									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant",
+									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant active:scale-[0.98]",
 									dimmed && "opacity-60",
 								)}
 									>
@@ -281,7 +281,7 @@ export function BooksPage() {
 																{book.category}
 															</span>
 														)}
-														<span className="text-xs">
+														<span className="text-xs tabular-nums">
 															{book.pageCount
 																? `${book.pageCount} hlm`
 																: "Flipbook"}

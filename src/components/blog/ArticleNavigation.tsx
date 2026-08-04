@@ -17,7 +17,7 @@ export function ArticleNavigation({
 			{previousArticle ? (
 				<Link
 					to={`/blog/${previousArticle.slug}`}
-					className="group border border-brand-accent/15 rounded-lg overflow-hidden hover:border-brand-saffron transition-colors min-h-[64px]"
+					className="group border border-brand-accent/15 rounded-lg overflow-hidden transition-[color,transform,border-color] hover:border-brand-saffron active:scale-[0.98] min-h-[64px]"
 				>
 					<div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
 						<div className="shrink-0">
@@ -49,7 +49,7 @@ export function ArticleNavigation({
 			{nextArticle ? (
 				<Link
 					to={`/blog/${nextArticle.slug}`}
-					className="group border border-brand-accent/15 rounded-lg overflow-hidden hover:border-brand-saffron transition-colors min-h-[64px]"
+					className="group border border-brand-accent/15 rounded-lg overflow-hidden transition-[color,transform,border-color] hover:border-brand-saffron active:scale-[0.98] min-h-[64px]"
 				>
 					<div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
 						<div className="flex-1 min-w-0 text-right md:text-left">

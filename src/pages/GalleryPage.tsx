@@ -91,7 +91,7 @@ function GallerySkeleton() {
 			aria-label="Memuat foto galeri"
 		>
 			{Array.from({ length: PAGE_SIZE }, (_, index) => (
-				<Skeleton key={index} className="aspect-square w-full rounded-md">
+				<Skeleton key={index} className="aspect-square w-full rounded-lg">
 					<span className="sr-only">Memuat foto {index + 1}</span>
 				</Skeleton>
 			))}
@@ -103,7 +103,7 @@ function TopMomentsSkeleton() {
 	return (
 		<div className="flex h-96 gap-2" aria-label="Memuat momen pilihan">
 			{Array.from({ length: TOP_MOMENTS_LIMIT }, (_, index) => (
-				<Skeleton key={index} className="min-w-0 flex-1 rounded-md" />
+				<Skeleton key={index} className="min-w-0 flex-1 rounded-lg" />
 			))}
 		</div>
 	);
@@ -201,7 +201,7 @@ export function GalleryPage() {
 
 						{pagination && pagination.total > 0 ? (
 							<div className="flex items-end gap-3 border-l-2 border-brand-accent pl-4 md:justify-self-end">
-								<strong className="font-display text-4xl font-semibold leading-none text-brand-primary md:text-5xl">
+								<strong className="font-display text-4xl font-semibold leading-none tabular-nums text-brand-primary md:text-5xl">
 									{pagination.total.toLocaleString("id-ID")}
 								</strong>
 								<span className="pb-1 text-sm leading-tight text-brand-text-muted">
@@ -239,7 +239,7 @@ export function GalleryPage() {
 						<div className="flex justify-center pt-7">
 							<button
 								type="button"
-								className="min-h-touch border-b border-brand-accent px-1 text-sm font-semibold text-brand-primary transition-colors hover:border-brand-primary hover:text-brand-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-4"
+								className="min-h-touch border-b border-brand-accent px-1 text-sm font-semibold text-brand-primary transition-[color,transform] hover:border-brand-primary hover:text-brand-primary-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 								onClick={() => setGalleryExpanded(true)}
 							>
 								Lihat Semua Momen <span aria-hidden="true">›</span>
@@ -262,7 +262,7 @@ export function GalleryPage() {
 									Semua momen
 								</h2>
 								{pagination && pagination.total > 0 ? (
-									<p className="mt-1 text-sm text-brand-text-muted">
+									<p className="mt-1 text-sm tabular-nums text-brand-text-muted">
 										{(page - 1) * PAGE_SIZE + 1}–
 										{Math.min(page * PAGE_SIZE, pagination.total)} dari{" "}
 										{pagination.total.toLocaleString("id-ID")} foto
@@ -304,7 +304,7 @@ export function GalleryPage() {
 										type="button"
 										aria-label={`Buka foto: ${image.alt || `Momen ${index + 1}`}`}
 										className={cn(
-											"group relative aspect-square overflow-hidden rounded-md bg-brand-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2",
+											"group relative aspect-square overflow-hidden rounded-lg bg-brand-surface-muted transition-[transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2",
 										)}
 										onClick={() => openLightbox({ source: "collection", index })}
 									>

@@ -108,7 +108,7 @@ export function HomeGallerySection({
 									type="button"
 									onClick={() => onImageClick(index)}
 									aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-									className={`group relative aspect-[16/10] overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 md:aspect-auto ${STITCH_CARD_SHADOW}`}
+									className={`group relative aspect-[16/10] overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface transition-[transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 md:aspect-auto ${STITCH_CARD_SHADOW}`}
 								>
 									<OptimizedImage
 										src={image.src}

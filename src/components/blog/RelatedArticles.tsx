@@ -53,7 +53,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 					{data.items.map((article) => (
 						<article
 							key={article.slug}
-							className="group flex flex-col overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant"
+							className="group flex flex-col overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant active:scale-[0.98]"
 						>
 							<Link to={`/blog/${article.slug}`} className="block">
 								<div className="relative aspect-[4/3] overflow-hidden bg-brand-surface-muted">
@@ -84,7 +84,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 									</h3>
 								</Link>
 
-								<div className="mb-3 text-[11px] font-medium text-brand-text-muted/75">
+								<div className="mb-3 text-[11px] font-medium tabular-nums text-brand-text-muted/75">
 									{formatDate(article.date)}
 								</div>
 

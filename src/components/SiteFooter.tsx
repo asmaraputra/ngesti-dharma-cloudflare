@@ -37,7 +37,7 @@ function SiteFooter() {
 								<div className="flex gap-2 sm:gap-3">
 									<a
 										href="https://twitter.com/ngestidharma"
-										className="text-white/75 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
+										className="text-white/75 hover:text-brand-accent transition-[color,transform] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10 active:scale-[0.92]"
 										aria-label="Ikuti kami di Twitter"
 										target="_blank"
 										rel="noopener noreferrer"
@@ -53,7 +53,7 @@ function SiteFooter() {
 									</a>
 									<a
 										href="https://instagram.com/ngestidharma"
-										className="text-white/75 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
+										className="text-white/75 hover:text-brand-accent transition-[color,transform] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10 active:scale-[0.92]"
 										aria-label="Ikuti kami di Instagram"
 										target="_blank"
 										rel="noopener noreferrer"
@@ -69,7 +69,7 @@ function SiteFooter() {
 									</a>
 									<a
 										href="https://facebook.com/ngestidharma"
-										className="text-white/75 hover:text-brand-accent transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10"
+										className="text-white/75 hover:text-brand-accent transition-[color,transform] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl hover:bg-white/10 active:scale-[0.92]"
 										aria-label="Ikuti kami di Facebook"
 										target="_blank"
 										rel="noopener noreferrer"

@@ -177,6 +177,7 @@ export function HomeBooksSection({
 													"shadow-[0_18px_40px_-12px_rgba(35,28,21,0.35)] ring-1 ring-black/5",
 													"transition-[transform,box-shadow] duration-300 ease-smooth",
 													"group-hover:z-40 group-hover:scale-105 group-hover:shadow-[0_24px_48px_-10px_rgba(35,28,21,0.4)]",
+													"group-active:scale-95",
 												)}
 											>
 												<OptimizedImage

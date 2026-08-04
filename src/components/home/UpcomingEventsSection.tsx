@@ -203,7 +203,7 @@ export function UpcomingEventsSection({
 					    Only the inner content remounts to replay its entrance:
 					    a region that is itself replaced is not reliably read out. */}
 					<div
-						className="rounded-3xl border border-brand-accent/15 bg-brand-surface p-6 shadow-soft md:p-7 lg:col-start-1 lg:row-start-2"
+						className="rounded-2xl border border-brand-accent/15 bg-brand-surface p-6 shadow-soft md:p-7 lg:col-start-1 lg:row-start-2"
 						aria-live="polite"
 					>
 						<div
@@ -234,7 +234,7 @@ export function UpcomingEventsSection({
 								onClick={() => api?.scrollPrev()}
 								disabled={current === 0}
 								aria-label="Hari suci sebelumnya"
-								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-colors hover:bg-brand-surface-muted disabled:pointer-events-none disabled:opacity-40"
+								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-[color,transform] hover:bg-brand-surface-muted active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40"
 							>
 								<ChevronLeft className="h-5 w-5" aria-hidden />
 							</button>
@@ -243,7 +243,7 @@ export function UpcomingEventsSection({
 								onClick={() => api?.scrollNext()}
 								disabled={current >= total - 1}
 								aria-label="Hari suci berikutnya"
-								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-colors hover:bg-brand-surface-muted disabled:pointer-events-none disabled:opacity-40"
+								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-[color,transform] hover:bg-brand-surface-muted active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40"
 							>
 								<ChevronRight className="h-5 w-5" aria-hidden />
 							</button>

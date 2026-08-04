@@ -21,7 +21,7 @@ export function CategoryBadge({
 	const classes = cn(
 		"inline-flex items-center rounded-full bg-brand-background/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-primary shadow-soft backdrop-blur-sm",
 		interactive &&
-			"transition-colors duration-300 hover:bg-brand-primary hover:text-brand-background",
+			"transition-[color,transform] duration-300 hover:bg-brand-primary hover:text-brand-background active:scale-[0.95]",
 		className,
 	);
 

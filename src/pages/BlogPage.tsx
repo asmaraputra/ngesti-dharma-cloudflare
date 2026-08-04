@@ -231,30 +231,30 @@ export function BlogPage() {
 								placeholder="Cari artikel…"
 								value={searchInput}
 								onChange={handleSearchChange}
-								className="min-h-[44px] w-full rounded-full border border-black/10 bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-[border-color,box-shadow] duration-200 ease-smooth placeholder:text-brand-text-muted/70 focus:border-brand-accent/60 focus:outline-none focus:ring-2 focus:ring-brand-accent/25"
+								className="min-h-[44px] w-full rounded-full border border-black/10 bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-[border-color,box-shadow] duration-200 ease-smooth placeholder:text-brand-text-muted/70 focus-visible:border-brand-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/25"
 							/>
 						</div>
 					</Container>
 				</div>
 
-				<Container className="py-10 sm:py-12 md:py-16">
+				<Container className="py-16 md:py-24">
 					{/* Content Area */}
 					<div className="space-y-12 sm:space-y-16">
 						{isPending && page === 1 ? (
 							<div className="space-y-8 sm:space-y-10">
-								<Skeleton className="w-full h-[350px] sm:h-[420px] rounded-3xl" />
+								<Skeleton className="w-full h-[350px] sm:h-[420px] rounded-2xl" />
 								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
 									{[1, 2, 3].map((i) => (
 										<Skeleton
 											key={i}
-											className="h-[400px] rounded-3xl"
+											className="h-[400px] rounded-2xl"
 										/>
 									))}
 								</div>
 							</div>
 						) : isError ? (
 							<div
-								className="rounded-3xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+								className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
 								data-nosnippet
 								role="alert"
 							>
@@ -277,7 +277,7 @@ export function BlogPage() {
 										<article className="group relative">
 											<Link
 												to={`/blog/${featuredArticle.slug}`}
-												className="relative block overflow-hidden rounded-3xl shadow-soft transition-shadow duration-500 ease-smooth hover:shadow-elegant focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50"
+												className="relative block overflow-hidden rounded-2xl shadow-soft transition-[transform,box-shadow] duration-500 ease-smooth hover:shadow-elegant active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 												aria-label={featuredArticle.title}
 											>
 												<div className="relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[21/9]">
@@ -310,7 +310,7 @@ export function BlogPage() {
 														<h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl md:text-4xl lg:text-5xl">
 															{featuredArticle.title}
 														</h2>
-														<p className="flex items-center gap-1.5 text-xs font-medium text-white/75 sm:text-sm">
+														<p className="flex items-center gap-1.5 text-xs font-medium tabular-nums text-white/75 sm:text-sm">
 															<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
 															{formatDate(featuredArticle.date)}
 															{featuredArticle.author ? (
@@ -369,7 +369,7 @@ export function BlogPage() {
 								) : null}
 							</>
 						) : (
-							<div className="flex flex-col items-center py-16 text-center sm:py-20 md:py-24">
+							<div className="flex flex-col items-center py-16 text-center md:py-24">
 								<svg
 									viewBox="0 0 20 20"
 									className="mb-6 h-10 w-10 text-brand-saffron/60"
