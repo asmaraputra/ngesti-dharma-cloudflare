@@ -155,6 +155,7 @@ export function BlogPage() {
 						<OptimizedImage
 							src="https://img.ngesti-dharma.com/body/header_blog.webp"
 							alt="Blog Header Background"
+							priority
 							width={1920}
 							height={1080}
 							className="w-full h-full"
@@ -169,15 +170,17 @@ export function BlogPage() {
 					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
 					<Container className="relative z-10 grid md:grid-cols-2 gap-6 sm:gap-8 items-center h-full">
-						<div className="space-y-4 sm:space-y-5 max-w-lg py-8 sm:py-10 md:py-12 animate-fade-in-up">
-							<OrnamentalDivider
-								variant="simple"
-								className="justify-start py-0 [&>span:first-child]:bg-white/40 [&>span:last-child]:bg-white/40 [&>span:nth-child(2)]:bg-white/60"
-							/>
-							<h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm">
+						<div className="space-y-4 sm:space-y-5 max-w-lg py-8 sm:py-10 md:py-12">
+							<div className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100">
+								<OrnamentalDivider
+									variant="simple"
+									className="justify-start py-0 [&>span:first-child]:bg-white/40 [&>span:last-child]:bg-white/40 [&>span:nth-child(2)]:bg-white/60"
+								/>
+							</div>
+							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm" style={{ animationDelay: "100ms" }}>
 								Warta & Pengetahuan
 							</h1>
-							<p className="text-base sm:text-lg md:text-xl lg:text-2xl text-stone-200 font-light drop-shadow-sm leading-relaxed max-w-md">
+							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-base sm:text-lg md:text-xl lg:text-2xl text-stone-200 font-light drop-shadow-sm leading-relaxed max-w-md" style={{ animationDelay: "200ms" }}>
 								Kabar kegiatan umat, artikel budaya, dan filosofi dari Pura
 								Ngesti Dharma.
 							</p>

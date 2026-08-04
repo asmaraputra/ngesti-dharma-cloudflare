@@ -161,8 +161,9 @@ export function HomeBooksSection({
 										<Link
 											key={book.slug}
 											to={`/buku/${book.slug}`}
-											className="group absolute aspect-[2/3] w-[42%] origin-bottom focus-visible:z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+											className="group absolute aspect-[2/3] w-[42%] origin-bottom animate-cover-enter motion-reduce:animate-none motion-reduce:opacity-100 focus-visible:z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 											style={{
+												animationDelay: `${index * 120}ms`,
 												left: pose.x,
 												top: pose.y,
 												zIndex: pose.z,

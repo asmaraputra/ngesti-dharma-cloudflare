@@ -107,6 +107,7 @@ export function BooksPage() {
 						<OptimizedImage
 							src="https://img.ngesti-dharma.com/body/header_blog.webp"
 							alt=""
+							priority
 							width={1920}
 							height={1080}
 							className="h-full w-full"
@@ -123,10 +124,10 @@ export function BooksPage() {
 						<div
 							className="max-w-2xl py-8 sm:py-10 md:py-12"
 						>
-							<h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
+							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 font-display text-4xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
 								Perpustakaan Pura Ngesti Dharma
 							</h1>
-							<p className="mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg" style={{ animationDelay: "100ms" }}>
 								Baca dokumen dan buku pilihan dalam format digital yang nyaman
 								di desktop maupun ponsel.
 							</p>

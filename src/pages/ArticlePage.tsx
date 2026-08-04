@@ -10,6 +10,7 @@ import {
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Container } from "@/components/Container";
+import { FadeInView } from "@/components/FadeInView";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -226,12 +227,13 @@ export function ArticlePage() {
 							</BreadcrumbList>
 						</Breadcrumb>
 
-						<h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-brand-text">
+						<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-brand-text">
 							{article.title}
 						</h1>
 
 						<AuthorCard author={article.author} date={article.date} />
 
+						<FadeInView delayMs={100}>
 						<button
 							type="button"
 							className="cursor-zoom-in w-full h-64 sm:h-80 md:h-96 mb-8 rounded-2xl overflow-hidden border border-brand-accent/15 shadow-soft"
@@ -248,13 +250,16 @@ export function ArticlePage() {
 								className="w-full h-full"
 							/>
 						</button>
+						</FadeInView>
 
+						<FadeInView delayMs={150}>
 						<div
 							ref={proseRef}
 							className="prose lg:prose-lg max-w-none text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
 							// biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
 							dangerouslySetInnerHTML={{ __html: sanitizedContent }}
 						/>
+						</FadeInView>
 
 						<ArticleNavigation
 							previousArticle={adjacentArticles.previous}

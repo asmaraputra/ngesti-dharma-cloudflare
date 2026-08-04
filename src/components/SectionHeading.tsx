@@ -8,6 +8,7 @@ interface SectionHeadingProps {
   className?: string;
   decorated?: boolean;
   center?: boolean;
+  style?: React.CSSProperties;
 }
 
 // Padma (lotus) ornament placed under the heading text. The eight-petal
@@ -37,11 +38,12 @@ const PadmaOrnament = ({ centered }: { centered: boolean }) => (
   </div>
 );
 
-function SectionHeading({ as: Tag = 'h2', children, id, className, decorated = true, center = false }: SectionHeadingProps) {
+function SectionHeading({ as: Tag = 'h2', children, id, className, decorated = true, center = false, style }: SectionHeadingProps) {
   return (
     <div className={cn(center && 'text-center')}>
       <Tag
         id={id}
+        style={style}
         className={cn(
           'text-4xl md:text-5xl font-display text-brand-text mb-3 tracking-tight leading-[1.06]',
           className

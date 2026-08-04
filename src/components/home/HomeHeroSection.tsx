@@ -125,7 +125,7 @@ export function HomeHeroSection() {
 
 			<div className="relative z-10 mx-auto mt-8 max-w-4xl px-4 sm:px-6">
 				<h1
-					className="mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
+					className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
 					style={{
 						textShadow:
 							"0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)",
@@ -134,16 +134,18 @@ export function HomeHeroSection() {
 					Pura Ngesti Dharma
 				</h1>
 				<p
-					className="mx-auto mb-3 max-w-2xl font-display text-xl font-semibold leading-snug text-brand-surface sm:text-2xl md:text-3xl"
+					className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mx-auto mb-3 max-w-2xl font-display text-xl font-semibold leading-snug text-brand-surface sm:text-2xl md:text-3xl"
 					style={{
+						animationDelay: "100ms",
 						textShadow: "0 1px 10px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.4)",
 					}}
 				>
 					Keheningan Dalam Dharma
 				</p>
 				<p
-					className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 sm:text-lg md:text-xl"
+					className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mx-auto mb-10 max-w-2xl text-base leading-relaxed text-brand-surface-muted/90 sm:text-lg md:text-xl"
 					style={{
+						animationDelay: "200ms",
 						textShadow: "0 1px 8px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.4)",
 					}}
 				>
@@ -151,7 +153,10 @@ export function HomeHeroSection() {
 					merawat keseimbangan batin, untuk kontemplasi, persembahyangan, dan
 					pemahaman spiritual yang mendalam.
 				</p>
-				<div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+				<div
+					className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 flex flex-col items-center justify-center gap-4 sm:flex-row"
+					style={{ animationDelay: "300ms" }}
+				>
 					<Button
 						type="button"
 						size="lg"

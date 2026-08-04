@@ -166,15 +166,16 @@ export default ({ mode }: { mode: string }) => {
 							) {
 								return "vendor-react";
 							}
-							if (normalizedId.includes("/node_modules/@radix-ui/")) {
-								return "vendor-radix";
-							}
 							if (normalizedId.includes("/node_modules/@tanstack/")) {
 								return "vendor-query";
 							}
-							// framer-motion: avoid a named vendor chunk — rolldown co-locates the
-							// vite jsx helper in that chunk, making the entry bundle import all
-							// 126 KB of motion on the home page even when no eager module uses it.
+							// @radix-ui: avoid a named vendor chunk — same rolldown co-location
+							// issue as framer-motion/pdfjs. A single vendor-radix chunk forces the
+							// home page to load all 219 KB (react-select, react-label,
+							// react-alert-dialog) when only react-dialog + react-slot are needed
+							// on the critical path (SiteHeader Sheet + Button). Let rolldown split
+							// naturally so each Radix package co-locates with its consumer page.
+							// (PERF-M13)
 						// pdfjs-dist is only dynamically imported (await import('pdfjs-dist') inside
 						// CleanFlipbookReader and pdf-page-image-converter). Forcing it into a named
 						// vendor chunk caused rolldown to co-locate the vite preload helper in that

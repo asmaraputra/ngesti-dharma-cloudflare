@@ -181,19 +181,20 @@ export function GalleryPage() {
 				<Container>
 					<header className="mb-9 grid items-end gap-6 md:mb-12 md:grid-cols-[minmax(0,1.3fr)_minmax(12rem,0.7fr)] md:gap-12">
 						<div>
-							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent-hover">
+							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent-hover">
 								Dokumentasi visual pura
 							</p>
 							<SectionHeading
 								as="h1"
 								decorated={false}
-								className="max-w-3xl text-4xl leading-[0.98] sm:text-5xl md:text-6xl lg:text-7xl"
+								className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 max-w-3xl text-4xl leading-[0.98] sm:text-5xl md:text-6xl lg:text-7xl"
+								style={{ animationDelay: "100ms" }}
 							>
 								Jejak yang dirawat,
 								<br />
 								momen yang tinggal.
 							</SectionHeading>
-							<p className="mt-4 max-w-2xl text-base leading-relaxed text-brand-text-muted sm:text-lg">
+							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-4 max-w-2xl text-base leading-relaxed text-brand-text-muted sm:text-lg" style={{ animationDelay: "200ms" }}>
 								Arsip kehidupan, upacara, dan ruang sakral Pura Ngesti Dharma.
 							</p>
 						</div>

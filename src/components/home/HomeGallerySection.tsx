@@ -99,12 +99,16 @@ export function HomeGallerySection({
 					) : (
 						<div className="grid grid-cols-2 gap-3 md:grid-flow-dense md:grid-cols-12 md:gap-4 md:[grid-auto-rows:90px]">
 							{masonryTiles.map((image, index) => (
-								<button
+								<FadeInView
 									key={image.key}
+									delayMs={index * 80}
+									className={`${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
+								>
+								<button
 									type="button"
 									onClick={() => onImageClick(index)}
 									aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-									className={`group relative aspect-[16/10] overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 md:aspect-auto ${STITCH_CARD_SHADOW} ${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
+									className={`group relative aspect-[16/10] overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 md:aspect-auto ${STITCH_CARD_SHADOW}`}
 								>
 									<OptimizedImage
 										src={image.src}
@@ -119,6 +123,7 @@ export function HomeGallerySection({
 									/>
 									<div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 								</button>
+								</FadeInView>
 							))}
 						</div>
 					)}
