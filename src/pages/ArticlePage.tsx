@@ -180,7 +180,7 @@ export function ArticlePage() {
 		if (errorMessage || !article) {
 			return (
 				<div className="text-center">
-					<h1 className="text-4xl font-display mb-4">
+					<h1 className="text-3xl font-display mb-4 sm:text-4xl">
 						{errorMessage || "Artikel Tidak Ditemukan"}
 					</h1>
 					<p className="text-lg text-brand-text-muted mb-8">
@@ -373,6 +373,9 @@ export function ArticlePage() {
           .prose a {
             color: var(--color-brand-saffron, #b88a1f);
             text-decoration: underline;
+            /* Long source URLs must wrap on mobile instead of overflowing */
+            overflow-wrap: anywhere;
+            word-break: break-word;
           }
           .prose a:hover {
             color: var(--color-brand-saffron, #9b7317);

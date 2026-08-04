@@ -742,6 +742,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					}}
 				>
 					<ReaderToolbarButton
+						size="touch"
 						label={toolbarExpanded ? "Sembunyikan toolbar" : "Tampilkan toolbar"}
 						onClick={() => setToolbarExpanded((expanded) => !expanded)}
 						ariaExpanded={toolbarExpanded}
@@ -764,6 +765,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						gap={0.5}
 					>
 						<ReaderToolbarButton
+							size="touch"
 							label="Perkecil"
 							onClick={handleZoomOut}
 							disabled={!canZoomOut}
@@ -777,6 +779,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						</span>
 
 						<ReaderToolbarButton
+							size="touch"
 							label="Perbesar"
 							onClick={handleZoomIn}
 							disabled={!canZoomIn}
@@ -786,6 +789,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						</ReaderToolbarButton>
 
 						<ReaderToolbarButton
+							size="touch"
 							label="Reset zoom"
 							onClick={handleZoomReset}
 							disabled={!canZoomOut}
@@ -797,6 +801,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						<ReaderToolbarDivider className="mx-0.5" />
 
 						<ReaderToolbarButton
+							size="touch"
 							label="Halaman sebelumnya"
 							onClick={navPrev}
 							disabled={atStart}
@@ -810,6 +815,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						</span>
 
 						<ReaderToolbarButton
+							size="touch"
 							label="Halaman berikutnya"
 							onClick={navNext}
 							disabled={atEnd}
@@ -836,6 +842,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 					/>
 
 					<ReaderToolbarButton
+						size="touch"
 						label="Keluar layar penuh"
 						onClick={onExitZoom}
 						tone="accent"

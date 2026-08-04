@@ -168,7 +168,7 @@ export function BooksPage() {
 									<button
 										type="button"
 										onClick={() => setSearchQuery("")}
-										className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-brand-text-muted hover:bg-brand-surface-muted hover:text-brand-text"
+										className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2.5 text-brand-text-muted hover:bg-brand-surface-muted hover:text-brand-text"
 										aria-label="Bersihkan pencarian"
 									>
 										<X className="h-4 w-4" />

@@ -46,7 +46,11 @@ export function OfflineFirstTimeHint() {
         <Download className="h-4 w-4" />
       </div>
       <div className="flex-1">
-        <p className="font-medium">Tap ikon di pojok atas untuk simpan buku ke HP.</p>
+        <p className="font-medium">
+          {/* ponytail: posisi tombol simpan beda per layout (mobile=toolbar bawah); cocokan copy via breakpoint */}
+          <span className="sm:hidden">Tap ikon unduh di toolbar bawah untuk simpan buku ke HP.</span>
+          <span className="hidden sm:inline">Tap ikon unduh di pojok atas untuk simpan buku ke HP.</span>
+        </p>
         <p className="mt-0.5 text-white/75">
           Setelah tersimpan, buku bisa dibaca tanpa internet.
         </p>

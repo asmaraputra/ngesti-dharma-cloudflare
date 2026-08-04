@@ -14,7 +14,7 @@ const CASCADE = [
 	{ rotate: "-14deg", x: "0%", y: "8%", z: 10, scale: 0.92 },
 	{ rotate: "2deg", x: "22%", y: "0%", z: 30, scale: 1 },
 	{ rotate: "12deg", x: "48%", y: "14%", z: 20, scale: 0.95 },
-	{ rotate: "20deg", x: "72%", y: "4%", z: 15, scale: 0.9 },
+	{ rotate: "20deg", x: "56%", y: "4%", z: 15, scale: 0.9 },
 ] as const;
 
 interface HomeBooksSectionProps {

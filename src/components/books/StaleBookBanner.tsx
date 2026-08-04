@@ -55,7 +55,7 @@ export function StaleBookBanner({
 				type="button"
 				onClick={onRefresh}
 				disabled={isRefreshing}
-				className="rounded-md border border-amber-300/40 bg-amber-400/10 px-2.5 py-1 font-medium text-amber-100 transition hover:bg-amber-400/20 disabled:opacity-50"
+				className="rounded-md border border-amber-300/40 bg-amber-400/10 px-3 py-2 font-medium text-amber-100 transition hover:bg-amber-400/20 disabled:opacity-50"
 			>
 				Perbarui
 			</button>
@@ -64,7 +64,7 @@ export function StaleBookBanner({
 				onClick={handleDismiss}
 				disabled={isRefreshing}
 				aria-label="Tutup notifikasi"
-				className="rounded p-1 text-amber-300/80 hover:bg-amber-400/10 hover:text-amber-100 disabled:opacity-50"
+				className="rounded p-2 text-amber-300/80 hover:bg-amber-400/10 hover:text-amber-100 disabled:opacity-50"
 			>
 				<X className="h-4 w-4" />
 			</button>

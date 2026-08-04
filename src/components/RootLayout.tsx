@@ -38,7 +38,7 @@ export function RootLayout() {
         <Outlet />
       </main>
       {!isImmersive && <SiteFooter />}
-      <FloatingScrollToTop />
+      {!isImmersive && <FloatingScrollToTop />}
       <Toaster />
     </div>
   );
