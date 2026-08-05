@@ -39,7 +39,7 @@ export function FadeInView({
 			className={cn(
 				className,
 				active
-					? "animate-fade-in-up motion-reduce:animate-none motion-reduce:opacity-100"
+					? "animate-fade-in motion-reduce:animate-none motion-reduce:opacity-100"
 					: "opacity-0",
 			)}
 			style={active && delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
