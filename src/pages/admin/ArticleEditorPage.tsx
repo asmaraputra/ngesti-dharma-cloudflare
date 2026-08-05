@@ -365,7 +365,7 @@ export function ArticleEditorPage() {
         <Container className="py-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3 min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold text-brand-text truncate">
+              <h1 className="font-display text-lg sm:text-xl font-semibold text-brand-text truncate">
                 {isEditMode ? 'Edit Artikel' : 'Buat Artikel Baru'}
               </h1>
               {isEditMode && (

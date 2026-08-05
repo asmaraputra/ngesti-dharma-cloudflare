@@ -124,7 +124,7 @@ export function BooksPage() {
 						<div
 							className="max-w-2xl py-8 sm:py-10 md:py-12"
 						>
-							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 font-display text-4xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
+							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 font-display text-4xl font-semibold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
 								Perpustakaan Pura Ngesti Dharma
 							</h1>
 							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg" style={{ animationDelay: "100ms" }}>

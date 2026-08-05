@@ -227,7 +227,7 @@ export function ArticlePage() {
 							</BreadcrumbList>
 						</Breadcrumb>
 
-						<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-6 leading-tight text-brand-text">
+						<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl font-display font-semibold mb-6 leading-tight text-brand-text">
 							{article.title}
 						</h1>
 
@@ -255,7 +255,7 @@ export function ArticlePage() {
 						<FadeInView delayMs={150}>
 						<div
 							ref={proseRef}
-							className="prose lg:prose-lg max-w-none text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
+							className="prose lg:prose-lg text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
 							// biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
 							dangerouslySetInnerHTML={{ __html: sanitizedContent }}
 						/>

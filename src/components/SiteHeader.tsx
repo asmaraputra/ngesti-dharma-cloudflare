@@ -104,7 +104,7 @@ function SiteHeader() {
           <Link
             to="/"
             className={cn(
-              'flex items-center gap-2 text-2xl font-bold font-display',
+              'flex items-center gap-2 text-2xl font-semibold font-display',
               isHeroOverlay ? 'text-white' : 'text-brand-text',
             )}
             aria-label="Pura Ngesti Dharma - Kembali ke Beranda"
@@ -162,7 +162,7 @@ function SiteHeader() {
                 </VisuallyHidden>
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
-                    <Link to="/" className="flex items-center gap-2 text-xl font-bold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
+                    <Link to="/" className="flex items-center gap-2 text-xl font-semibold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
                       <img src={SITE_ICON} alt="" width="24" height="24" className="h-6 w-6" aria-hidden="true" />
                       <span>Pura Ngesti Dharma</span>
                     </Link>

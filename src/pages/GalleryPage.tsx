@@ -181,7 +181,7 @@ export function GalleryPage() {
 				<Container>
 					<header className="mb-9 grid items-end gap-6 md:mb-12 md:grid-cols-[minmax(0,1.3fr)_minmax(12rem,0.7fr)] md:gap-12">
 						<div>
-							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent-hover">
+							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-primary">
 								Dokumentasi visual pura
 							</p>
 							<SectionHeading
@@ -239,7 +239,7 @@ export function GalleryPage() {
 						<div className="flex justify-center pt-7">
 							<button
 								type="button"
-								className="min-h-touch border-b border-brand-accent px-1 text-sm font-semibold text-brand-primary transition-[color,transform] hover:border-brand-primary hover:text-brand-primary-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+								className="min-h-touch border-b border-brand-accent px-1 text-sm font-semibold text-brand-primary transition-[color,transform] hover:border-brand-primary hover:text-brand-primary-hover active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 								onClick={() => setGalleryExpanded(true)}
 							>
 								Lihat Semua Momen <span aria-hidden="true">›</span>

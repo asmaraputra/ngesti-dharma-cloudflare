@@ -104,7 +104,7 @@ export function HomeBooksSection({
 					<div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-6 xl:gap-10">
 						{/* Copy + CTAs — left */}
 						<FadeInView className="order-2 max-w-lg lg:order-1">
-							<span className="mb-5 inline-flex items-center rounded-full border border-brand-accent/50 px-3.5 py-1 text-2xs font-semibold uppercase tracking-[0.18em] text-brand-accent">
+							<span className="mb-5 inline-flex items-center rounded-full border border-brand-accent/50 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-brand-primary">
 								Pustaka Digital
 							</span>
 							<h2

@@ -177,7 +177,7 @@ export function BlogPage() {
 									className="justify-start py-0 [&>span:first-child]:bg-white/40 [&>span:last-child]:bg-white/40 [&>span:nth-child(2)]:bg-white/60"
 								/>
 							</div>
-							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold tracking-tight text-white drop-shadow-sm" style={{ animationDelay: "100ms" }}>
+							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-semibold tracking-tight text-white drop-shadow-sm" style={{ animationDelay: "100ms" }}>
 								Warta & Pengetahuan
 							</h1>
 							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-base sm:text-lg md:text-xl lg:text-2xl text-stone-200 font-light drop-shadow-sm leading-relaxed max-w-md" style={{ animationDelay: "200ms" }}>
@@ -300,14 +300,14 @@ export function BlogPage() {
 												<div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 md:p-10">
 													<div className="max-w-2xl space-y-3 sm:space-y-4">
 														<div className="flex flex-wrap items-center gap-3">
-															<span className="rounded-full bg-brand-background px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-primary shadow-soft">
+															<span className="rounded-full bg-brand-background px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary shadow-soft">
 																{featuredArticle.category || "UMUM"}
 															</span>
-															<span className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
+															<span className="text-xs font-semibold uppercase tracking-[0.22em] text-white/70">
 																Tulisan Terbaru
 															</span>
 														</div>
-														<h2 className="font-display text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl md:text-4xl lg:text-5xl">
+														<h2 className="font-display text-2xl font-semibold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl md:text-4xl lg:text-5xl">
 															{featuredArticle.title}
 														</h2>
 														<p className="flex items-center gap-1.5 text-xs font-medium tabular-nums text-white/75 sm:text-sm">
@@ -323,7 +323,7 @@ export function BlogPage() {
 														<p className="hidden line-clamp-2 max-w-xl text-sm leading-relaxed text-white/85 sm:block sm:text-base">
 															{featuredArticle.excerpt}
 														</p>
-														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 text-xs font-bold text-white transition-[color,background-color,border-color] duration-300 ease-smooth group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
+														<span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 text-xs font-semibold text-white transition-[color,background-color,border-color] duration-300 ease-smooth group-hover:border-white group-hover:bg-white group-hover:text-brand-text sm:text-sm">
 															Baca Selengkapnya
 															<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
 														</span>

@@ -19,9 +19,9 @@ export function CategoryBadge({
 }: CategoryBadgeProps) {
 	const label = category || "UMUM";
 	const classes = cn(
-		"inline-flex items-center rounded-full bg-brand-background/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-primary shadow-soft backdrop-blur-sm",
+		"inline-flex items-center rounded-full bg-brand-background/90 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary shadow-soft backdrop-blur-sm",
 		interactive &&
-			"transition-[color,transform] duration-300 hover:bg-brand-primary hover:text-brand-background active:scale-[0.95]",
+			"transition-[color,transform] duration-300 hover:bg-brand-primary hover:text-brand-background active:scale-[0.96]",
 		className,
 	);
 

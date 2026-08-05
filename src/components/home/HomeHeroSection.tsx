@@ -125,7 +125,7 @@ export function HomeHeroSection() {
 
 			<div className="relative z-10 mx-auto mt-8 max-w-4xl px-4 sm:px-6">
 				<h1
-					className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
+					className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-6 font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
 					style={{
 						textShadow:
 							"0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.45)",

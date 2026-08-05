@@ -132,9 +132,10 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
                   type="button"
                   variant="secondary"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-11 w-11"
+                  aria-label="Lihat pratinjau"
                 >
-                  <Maximize2 className="h-4 w-4" />
+                  <Maximize2 className="h-4 w-4" aria-hidden />
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-4xl w-full p-0 overflow-hidden bg-transparent border-none shadow-none">
@@ -156,13 +157,14 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
               type="button"
               variant="destructive"
               size="icon"
-              className="h-8 w-8"
+              className="h-11 w-11"
+              aria-label="Hapus gambar"
               onClick={() => {
                 setLocalValue("");
                 onChange("");
               }}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden />
             </Button>
           </div>
         </div>

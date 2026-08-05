@@ -103,7 +103,7 @@ export const MobilePreview = memo(function MobilePreview({ data, className = '' 
 
                   {/* Title */}
                   <h1 
-                    className="font-display font-bold text-lg leading-tight text-brand-text mb-3"
+                    className="font-display font-semibold text-lg leading-tight text-brand-text mb-3"
                     style={{ fontFamily: "'Cormorant Garamond', serif" }}
                   >
                     {data.title || 'Judul Artikel'}

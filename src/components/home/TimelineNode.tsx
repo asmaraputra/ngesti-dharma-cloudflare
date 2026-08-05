@@ -40,7 +40,7 @@ export function TimelineNode({
 		>
 			<span
 				className={cn(
-					"inline-flex min-h-7 items-center rounded-full px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider transition-colors duration-300",
+					"inline-flex min-h-7 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider transition-colors duration-300",
 					isActive
 						? "bg-brand-primary/10 text-brand-primary"
 						: "bg-brand-surface-muted text-brand-text-muted",
@@ -79,7 +79,7 @@ export function TimelineNode({
 			<div className="flex min-h-[4.5rem] flex-col items-center gap-0.5">
 				<span
 					className={cn(
-						"font-display font-bold tracking-tighter tabular-nums transition-[font-size,color] duration-300 ease-smooth",
+						"font-display font-semibold tracking-tighter tabular-nums transition-[font-size,color] duration-300 ease-smooth",
 						isActive
 							? "text-3xl text-brand-saffron"
 							: "text-2xl text-brand-text-muted",

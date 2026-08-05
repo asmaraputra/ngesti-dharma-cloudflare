@@ -60,7 +60,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 					) : null}
 				</p>
 
-				<h3 className="mt-2.5 line-clamp-2 font-display text-lg font-bold leading-snug transition-colors duration-300 group-hover:text-brand-primary sm:text-xl">
+				<h3 className="mt-2.5 line-clamp-2 font-display text-lg font-semibold leading-snug transition-colors duration-300 group-hover:text-brand-primary sm:text-xl">
 					{/* Stretched link: satu <a> membungkus judul, pseudo-element menutupi seluruh kartu */}
 					<Link
 						to={`/blog/${article.slug}`}
@@ -74,7 +74,7 @@ export function ArticleCard({ article, priority = false }: ArticleCardProps) {
 					{article.excerpt}
 				</p>
 
-				<span className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 self-start text-xs font-bold text-brand-primary">
+				<span className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 self-start text-xs font-semibold text-brand-primary">
 					Baca Selengkapnya
 					<ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
 				</span>

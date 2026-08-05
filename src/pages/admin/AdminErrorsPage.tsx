@@ -92,7 +92,7 @@ function SummaryCard({
     <Card>
       <CardContent className="p-5">
         <p className="text-sm font-medium text-brand-text-muted">{title}</p>
-        <p className="mt-1 text-2xl font-bold text-brand-text">
+        <p className="mt-1 text-2xl font-semibold text-brand-text">
           {value.toLocaleString('id-ID')}
         </p>
         {description ? (

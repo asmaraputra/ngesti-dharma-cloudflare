@@ -492,7 +492,7 @@ export function AdminStoragePage() {
             <p className="text-sm text-brand-text-muted">
               Bukan gambar.{" "}
               <a
-                className="text-brand-accent underline"
+                className="text-brand-primary underline"
                 href={preview.url}
                 target="_blank"
                 rel="noreferrer"

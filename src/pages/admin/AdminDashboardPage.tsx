@@ -58,7 +58,7 @@ export function AdminDashboardPage() {
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-brand-text">{articles.length.toLocaleString('id-ID')}</p>
+                  <p className="text-2xl font-semibold text-brand-text">{articles.length.toLocaleString('id-ID')}</p>
                   <p className="text-xs text-brand-text-muted">Total Artikel</p>
                 </div>
               </CardContent>
@@ -69,7 +69,7 @@ export function AdminDashboardPage() {
                   <Send className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-brand-text">{publishedCount.toLocaleString('id-ID')}</p>
+                  <p className="text-2xl font-semibold text-brand-text">{publishedCount.toLocaleString('id-ID')}</p>
                   <p className="text-xs text-brand-text-muted">Dipublikasikan</p>
                 </div>
               </CardContent>
@@ -80,7 +80,7 @@ export function AdminDashboardPage() {
                   <FileEdit className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-brand-text">{draftCount.toLocaleString('id-ID')}</p>
+                  <p className="text-2xl font-semibold text-brand-text">{draftCount.toLocaleString('id-ID')}</p>
                   <p className="text-xs text-brand-text-muted">Draf</p>
                 </div>
               </CardContent>

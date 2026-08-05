@@ -61,7 +61,7 @@ export function ErrorFallback({
               <div className="mx-auto w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center">
                 <AlertTriangle className="w-8 h-8 text-destructive" />
               </div>
-              <h1 className="text-2xl font-display font-bold text-brand-text">{title}</h1>
+              <h1 className="text-2xl font-display font-semibold text-brand-text">{title}</h1>
               <p className="text-brand-text-muted">{message}</p>
             </div>
 

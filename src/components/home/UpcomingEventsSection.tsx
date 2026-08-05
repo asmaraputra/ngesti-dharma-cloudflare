@@ -59,7 +59,7 @@ export function UpcomingEventsSection({
 			<Container>
 				<div className="relative grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.55fr)] lg:grid-rows-3 lg:gap-14 xl:gap-16">
 					<div className="relative z-[1] flex flex-col lg:col-start-1 lg:row-start-1">
-						<p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-accent">
+						<p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-primary">
 							Hari Suci
 						</p>
 						<h2
@@ -211,7 +211,7 @@ export function UpcomingEventsSection({
 							className="animate-detail-swap motion-reduce:animate-none"
 						>
 							<div className="mb-3 flex flex-wrap items-center gap-2">
-								<span className="rounded-full bg-brand-primary/10 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-brand-primary">
+								<span className="rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-primary">
 									{statusLabel(activeDays, current === 0)}
 								</span>
 								<span className="text-sm text-brand-text-muted">
@@ -234,7 +234,7 @@ export function UpcomingEventsSection({
 								onClick={() => api?.scrollPrev()}
 								disabled={current === 0}
 								aria-label="Hari suci sebelumnya"
-								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-[color,transform] hover:bg-brand-surface-muted active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40"
+								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-[color,transform] hover:bg-brand-surface-muted active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
 							>
 								<ChevronLeft className="h-5 w-5" aria-hidden />
 							</button>
@@ -243,7 +243,7 @@ export function UpcomingEventsSection({
 								onClick={() => api?.scrollNext()}
 								disabled={current >= total - 1}
 								aria-label="Hari suci berikutnya"
-								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-[color,transform] hover:bg-brand-surface-muted active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40"
+								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-accent/30 bg-brand-surface text-brand-text transition-[color,transform] hover:bg-brand-surface-muted active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
 							>
 								<ChevronRight className="h-5 w-5" aria-hidden />
 							</button>

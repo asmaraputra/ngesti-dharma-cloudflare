@@ -53,7 +53,7 @@ function StatCard({ title, value, description, icon, accent = 'text-brand-accent
         <div className={`rounded-lg bg-brand-surface-muted p-3 ${accent}`}>{icon}</div>
         <div className="flex-1">
           <p className="text-sm font-medium text-brand-text-muted">{title}</p>
-          <p className="mt-1 text-2xl font-bold text-brand-text">
+          <p className="mt-1 text-2xl font-semibold text-brand-text">
             {typeof value === 'number' ? value.toLocaleString('id-ID') : value}
           </p>
           {description ? <p className="mt-1 text-xs text-brand-text-muted">{description}</p> : null}

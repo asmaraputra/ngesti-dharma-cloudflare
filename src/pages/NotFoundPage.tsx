@@ -14,7 +14,7 @@ export function NotFoundPage() {
 				noindex
 			/>
 			<Container className="flex min-h-[100dvh] flex-col items-center justify-center py-16 text-center">
-				<p className="font-display text-6xl font-bold text-brand-primary sm:text-7xl">
+				<p className="font-display text-6xl font-semibold text-brand-primary sm:text-7xl">
 					404
 				</p>
 				<h1 className="mt-4 font-display text-2xl font-semibold sm:text-3xl">

@@ -70,7 +70,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 
 							<div className="flex flex-1 flex-col p-4">
 								{article.category && (
-									<span className="mb-2 inline-block w-fit rounded-full border border-brand-saffron/40 px-2 py-1 text-[10px] font-semibold text-brand-saffron">
+									<span className="mb-2 inline-block w-fit rounded-full border border-brand-saffron/40 px-2 py-1 text-xs font-semibold text-brand-primary">
 										{article.category}
 									</span>
 								)}
@@ -79,18 +79,18 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 									to={`/blog/${article.slug}`}
 									className="mb-2 block flex-1"
 								>
-									<h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-brand-text transition-colors group-hover:text-brand-primary">
+									<h3 className="line-clamp-2 font-display text-base font-semibold leading-snug text-brand-text transition-colors group-hover:text-brand-primary">
 										{article.title}
 									</h3>
 								</Link>
 
-								<div className="mb-3 text-[11px] font-medium tabular-nums text-brand-text-muted/75">
+								<div className="mb-3 text-[11px] font-medium tabular-nums text-brand-text-muted">
 									{formatDate(article.date)}
 								</div>
 
 								<Link
 									to={`/blog/${article.slug}`}
-									className="mt-auto inline-flex items-center text-xs font-bold text-brand-primary hover:underline min-h-[44px]"
+									className="mt-auto inline-flex items-center text-xs font-semibold text-brand-primary hover:underline min-h-[44px]"
 									aria-label={`Baca selengkapnya: ${article.title}`}
 								>
 									Baca Selengkapnya

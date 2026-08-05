@@ -28,7 +28,7 @@ function RankedList({ title, articles }: RankedListProps) {
 						className="block group"
 					>
 						<div className="flex gap-3">
-							<span className="text-2xl font-bold tabular-nums text-brand-primary shrink-0 w-8">
+							<span className="text-2xl font-semibold tabular-nums text-brand-primary shrink-0 w-8">
 								{index + 1}
 							</span>
 							<div className="flex-1 min-w-0">

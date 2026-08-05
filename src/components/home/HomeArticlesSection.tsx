@@ -127,11 +127,11 @@ export function HomeArticlesSection({
 											priority
 										/>
 										<div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-										<span className="absolute left-4 top-4 rounded-md bg-brand-primary px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.14em] text-white sm:left-5 sm:top-5">
+										<span className="absolute left-4 top-4 rounded-md bg-brand-primary px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white sm:left-5 sm:top-5">
 											Featured
 										</span>
 										<div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-											<h3 className="font-display text-2xl font-medium leading-snug tracking-tight text-[#F5E6C8] sm:text-3xl lg:text-[2rem]">
+											<h3 className="font-display text-2xl font-semibold leading-snug tracking-tight text-[#F5E6C8] sm:text-3xl lg:text-[2rem]">
 												{featured.title}
 											</h3>
 										</div>
@@ -142,7 +142,7 @@ export function HomeArticlesSection({
 
 						{/* List — right panel */}
 						<FadeInView delayMs={80} className="flex flex-col lg:pt-2">
-							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-brand-accent">
+							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-brand-primary">
 								Artikel &amp; Wawasan
 								<span
 									className="mt-1.5 block h-px w-16 bg-[radial-gradient(circle,_currentColor_1px,_transparent_1.5px)] bg-[length:6px_1px] bg-repeat-x opacity-70"
@@ -191,7 +191,7 @@ export function HomeArticlesSection({
 													>
 														{formatDate(article.date)}
 													</time>
-													<span className="inline-flex items-center gap-1 font-medium text-brand-accent transition-colors group-hover:text-brand-accent-hover">
+													<span className="inline-flex items-center gap-1 font-medium text-brand-primary transition-colors group-hover:text-brand-primary-hover">
 														Baca
 														<ArrowRight className="h-3.5 w-3.5" />
 													</span>
@@ -209,7 +209,7 @@ export function HomeArticlesSection({
 							<div className="mt-8 border-t border-brand-surface-muted/80 pt-6 sm:mt-10">
 								<Link
 									to="/blog"
-									className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-accent underline decoration-brand-accent/40 underline-offset-4 transition-colors hover:text-brand-accent-hover hover:decoration-brand-accent"
+									className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-primary underline decoration-brand-primary/40 underline-offset-4 transition-colors hover:text-brand-primary-hover hover:decoration-brand-primary"
 								>
 									Lihat semua artikel
 									<ArrowRight className="h-4 w-4" />

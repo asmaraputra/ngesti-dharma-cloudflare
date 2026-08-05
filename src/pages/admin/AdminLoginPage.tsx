@@ -283,7 +283,7 @@ export function AdminLoginPage() {
           <p className="font-display text-[2.35rem] font-semibold leading-none tracking-[0.06em] text-[#F3E2B0] xl:text-5xl">
             Pura Ngesti Dharma
           </p>
-          <p className="mt-3 font-display text-sm font-medium uppercase tracking-[0.42em] text-[#B88A1F]/95">
+          <p className="mt-3 font-display text-sm font-semibold uppercase tracking-[0.42em] text-[#B88A1F]/95">
             Admin
           </p>
           <p className="mt-8 max-w-xs font-display text-lg leading-relaxed text-[#FFF8EC]/75 xl:text-xl">
@@ -384,13 +384,13 @@ export function AdminLoginPage() {
                   className="h-px w-6 bg-gradient-to-r from-transparent to-[#B88A1F]/70"
                   aria-hidden
                 />
-                <p className="font-display text-[10px] font-medium uppercase tracking-[0.38em] text-[#B88A1F]">
+                <p className="font-display text-xs font-semibold uppercase tracking-[0.38em] text-[#B88A1F]">
                   Admin
                 </p>
                 <span className="text-[8px] text-[#B88A1F]/80" aria-hidden>
                   ◆
                 </span>
-                <p className="font-display text-[10px] font-medium uppercase tracking-[0.38em] text-[#B88A1F]">
+                <p className="font-display text-xs font-semibold uppercase tracking-[0.38em] text-[#B88A1F]">
                   Access
                 </p>
                 <span
@@ -410,7 +410,7 @@ export function AdminLoginPage() {
               <div className="space-y-2">
                 <Label
                   htmlFor="password"
-                  className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#7A6A5A]"
+                  className="text-xs font-medium uppercase tracking-[0.18em] text-[#7A6A5A]"
                 >
                   Kata Sandi
                 </Label>
@@ -475,7 +475,7 @@ export function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={isLoading || !canSubmit}
-                className="flex h-[3.15rem] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#E0BE62] via-[#C9A24A] to-[#B88A1F] text-[13px] font-semibold uppercase tracking-[0.2em] text-[#1A140F] shadow-[0_10px_28px_-8px_rgba(184,138,31,0.7),inset_0_1px_0_rgba(255,255,255,0.35)] transition-[filter,transform,box-shadow] hover:brightness-[1.04] hover:shadow-[0_12px_32px_-8px_rgba(184,138,31,0.8)] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A1F]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF6EB]"
+                className="flex h-[3.15rem] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#E0BE62] via-[#C9A24A] to-[#B88A1F] text-[13px] font-semibold uppercase tracking-[0.2em] text-[#1A140F] shadow-[0_10px_28px_-8px_rgba(184,138,31,0.7),inset_0_1px_0_rgba(255,255,255,0.35)] transition-[filter,transform,box-shadow] hover:brightness-[1.04] hover:shadow-[0_12px_32px_-8px_rgba(184,138,31,0.8)] active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B88A1F]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF6EB]"
               >
                 {isLoading ? 'Sedang masuk…' : 'Masuk'}
                 {!isLoading ? (
@@ -486,7 +486,7 @@ export function AdminLoginPage() {
               </button>
             </form>
 
-            <p className="relative mt-7 text-center text-[10px] tracking-[0.14em] text-[#9A8B7A]/90">
+            <p className="relative mt-7 text-center text-xs tracking-[0.14em] text-[#9A8B7A]/90">
               Sumberjo · Banyuwangi · Jawa Timur
             </p>
           </div>
