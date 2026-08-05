@@ -9,6 +9,23 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-08-05
+
+### Added
+- **Satu audit interface lintas-disiplin (UI, tipografi, aksesibilitas, warna, bahasa):** perombakan polish yang dikonsolidasikan lewat skill `better-interface`. Fondasi sudah kuat (native elements, focus ring, skip link, `motion-reduce`, `text-wrap: balance/pretty`, `.image-edge` outline hitam murni); audit menemukan dan meratakan celah-celah kecil di lima domain sekaligus.
+
+### Changed
+- **Kontras teks emas di latar terang:** `text-brand-accent`/`text-brand-saffron`/`text-brand-accent-hover` yang dipakai sebagai teks kecil di atas beige/putih gagal AA (2.89–3.98:1). Diganti `text-brand-primary` (maroon, 10.7:1) di kicker, link, badge, dan paragraf besar; `text-brand-text-muted/75` dirapatkan ke opacity penuh (6.4:1). Ikon dekoratif emas dibiarkan (pengecualian GS), link emas di footer gelap tetap emas (5.63:1).
+- **Bobot font hanya yang dimuat:** `font-bold` (700) dan `font-medium` (500) pada Lora dan Cormorant Garamond disintesis browser karena hanya wajah 400/600 yang diload. Semua dipetakan ke `font-semibold` (600) yang sudah ada — tidak ada lagi fake-bold/berat yang tidak tersedia.
+- **Measure artikel dibatasi:** `max-w-none` dihapus dari kolom konten artikel, memulihkan cap `65ch` prose. Di layar ≥2xl lebar kolom nyaris 1000px (~90 karakter/baris) sebelum ini.
+- **Floor ukuran teks:** label/badge/kicker 10px (`text-2xs`, `text-[10px]`) dinaikkan ke `text-xs` (12px).
+- **Line-height judul:** `CardTitle`/`DialogTitle` dari `leading-none` (1) ke `leading-tight` (1.25) supaya judul yang wrap dua baris tidak rapat.
+- **Umpan tekan konsisten `scale(0.96)`:** ikon sosial footer `0.92`, arrows Hari Suci `0.95`, dan nilai menyimpang (0.97/0.985) dirapatkan ke kanon 0.96; kartu besar tetap 0.98 (sengaja halus).
+- **Bahasa Indonesia penuh di UI `lang="id"`:** `aria-label`/`SheetTitle`/`SheetDescription` header, label navigasi footer, `sr-only` carousel, dan "breadcrumb" disetempatkan; `diupload`/`upload` → `diunggah`/`unggah`; kartu admin `Error` → `Kesalahan`.
+
+### Fixed
+- **Aksesibilitas tombol icon-only uploader:** dua tombol pratinjau/hapus di `CompactImageUploader` tanpa nama (pembaca layar tidak bisa mengidentifikasinya) kini diberi `aria-label`, ikon `aria-hidden`, dan target sentuh 44px (dari 32px).
+
 ## [1.6.0] - 2026-07-31
 
 ### Fixed
