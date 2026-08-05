@@ -485,7 +485,7 @@ export function ArticleEditorPage() {
                             <CompactImageUploader
                               value={field.value}
                               onChange={field.onChange}
-                              placeholder="URL atau upload gambar"
+                              placeholder="URL atau unggah gambar"
                               folder="articles"
                             />
                           </FormControl>

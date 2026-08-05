@@ -140,7 +140,7 @@ export function CompactImageUploader({ value, onChange, placeholder, folder = "u
               </DialogTrigger>
               <DialogContent className="max-w-4xl w-full p-0 overflow-hidden bg-transparent border-none shadow-none">
                 <VisuallyHidden>
-                  <DialogTitle>Image Preview</DialogTitle>
+                  <DialogTitle>Pratinjau Gambar</DialogTitle>
                 </VisuallyHidden>
                 <div className="relative w-full h-full flex items-center justify-center">
                   <OptimizedImage 

@@ -85,7 +85,7 @@ function SiteFooter() {
 									</a>
 								</div>
 							</div>
-							<nav aria-label="Footer navigation" className="space-y-4">
+							<nav aria-label="Navigasi footer" className="space-y-4">
 								<h3 className="text-base sm:text-lg font-semibold text-white">
 									Navigasi
 								</h3>

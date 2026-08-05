@@ -114,7 +114,7 @@ function SiteHeader() {
           </Link>
           <div className="hidden md:flex items-center">
             <nav
-              aria-label="Main navigation"
+              aria-label="Navigasi utama"
               className={cn(
                 'flex items-center gap-1 rounded-full px-2 py-1 shadow-inset-soft',
                 isHeroOverlay
@@ -145,7 +145,7 @@ function SiteHeader() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Toggle navigation menu"
+                  aria-label="Buka menu navigasi"
                   aria-expanded={isMobileMenuOpen}
                   aria-controls="mobile-nav"
                 >
@@ -155,10 +155,10 @@ function SiteHeader() {
               </SheetTrigger>
               <SheetContent id="mobile-nav" side="right" className="w-[300px] sm:w-[400px] border-l border-black/10 bg-brand-background">
                 <VisuallyHidden>
-                  <SheetTitle>Navigation Menu</SheetTitle>
+                  <SheetTitle>Menu Navigasi</SheetTitle>
                 </VisuallyHidden>
                 <VisuallyHidden>
-                  <SheetDescription>Main navigation links for Pura Ngesti Dharma website</SheetDescription>
+                  <SheetDescription>Tautan navigasi utama situs Pura Ngesti Dharma</SheetDescription>
                 </VisuallyHidden>
                 <div className="p-4 flex flex-col h-full">
                   <div className="flex justify-between items-center mb-8">
@@ -167,7 +167,7 @@ function SiteHeader() {
                       <span>Pura Ngesti Dharma</span>
                     </Link>
                   </div>
-                  <nav aria-label="Mobile navigation" className="flex flex-col space-y-3">
+                  <nav aria-label="Navigasi seluler" className="flex flex-col space-y-3">
                     {navLinks.map((link) => (
                       <NavLink
                         key={link.href}

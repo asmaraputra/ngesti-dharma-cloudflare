@@ -258,7 +258,7 @@ export function AdminErrorsPage() {
           ) : (
             <>
               <SummaryCard title="Total log" value={summary?.total ?? 0} />
-              <SummaryCard title="Error" value={summary?.errors ?? 0} />
+              <SummaryCard title="Kesalahan" value={summary?.errors ?? 0} />
               <SummaryCard title="Warning" value={summary?.warnings ?? 0} />
               <SummaryCard
                 title="24 jam terakhir"
