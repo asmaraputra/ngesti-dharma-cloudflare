@@ -25,11 +25,11 @@ Single source of truth for brand identity, design tokens, information architectu
 | `brand-surface-muted` | `#F2E9D9` | Alt section background |
 | `brand-text` | `#231C15` | Body text (charcoal-brown) |
 | `brand-text-muted` | `#65574B` | Secondary text |
-| `brand-primary` | `#780000` | Deep maroon — cultural maximalist |
+| `brand-primary` | `#780000` | Deep maroon — cultural maximalist; **teks/link yang bisa dibaca di latar terang** (10.7:1 AA) |
 | `brand-primary-hover` | `#5E0000` | Maroon hover |
-| `brand-accent` | `#B88A1F` | Gold/saffron — CTA, links, ornaments |
+| `brand-accent` | `#B88A1F` | Gold — **permukaan tombol CTA, ornamen, dan teks di latar gelap** (5.6:1 di `brand-deep`). Bukan untuk teks kecil di latar terang (2.9:1 gagal AA) |
 | `brand-accent-hover` | `#9B7317` | Gold hover |
-| `brand-saffron` | `#C26A1B` | Padma ornament, dividers |
+| `brand-saffron` | `#C26A1B` | Padma ornament, dividers, teks di latar gelap |
 | `brand-deep` | `#1f1712` | Cokelat-arang — panel gelap immersive (footer, reader chrome, hero gelap) |
 | `brand-ink` | `#780000` | Alias for `brand-primary` |
 
