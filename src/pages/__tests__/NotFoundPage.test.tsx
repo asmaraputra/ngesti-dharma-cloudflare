@@ -10,7 +10,7 @@ describe('NotFoundPage', () => {
 
     render(
       <UnheadProvider head={head}>
-        <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+        <MemoryRouter>
           <NotFoundPage />
         </MemoryRouter>
       </UnheadProvider>,

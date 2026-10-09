@@ -23,7 +23,7 @@ Single source of truth for stack, data flow, auth, book reader, PWA, security, a
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 18.3.1 + React Router v6 |
+| Frontend | React 18.3.1 + React Router v7.18 |
 | Styling | Tailwind CSS v3.4 + shadcn/ui (Radix UI) |
 | Server state | TanStack Query v5 |
 | Client state | Zustand v5 |
@@ -33,7 +33,7 @@ Single source of truth for stack, data flow, auth, book reader, PWA, security, a
 | Database | Cloudflare D1 (SQLite) |
 | File storage | Cloudflare R2 (`R2_IMAGES` binding) |
 | AI | Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct-fp8`) |
-| PDF rendering | pdfjs-dist |
+| PDF rendering | pdfjs-dist 6.4.299 (paired modern API/worker) |
 | Flipbook | react-pageflip |
 | Service worker | Workbox injectManifest + vite-plugin-pwa |
 | Comments | Disqus (disqus-react) |
@@ -140,7 +140,7 @@ ngesti-dharma-cloudflare/
 ```
 User Browser
     │
-    ├── React Router v6         → route matching, lazy page chunks
+    ├── React Router v7         → route matching, lazy page chunks
     ├── RootLayout              → SiteHeader, SiteFooter, skip-link, <main>
     │
     ├── TanStack Query          → all server state (articles, gallery, books)
@@ -488,6 +488,8 @@ Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
     └── Sliding render window [currentPage-3 .. currentPage+8]
             eviction outside [currentPage-8 .. currentPage+16]
 ```
+Fonts (`standardFontDataUrl`), packed CMaps (`cMapUrl`) and WASM/JS decoder modules (`wasmUrl`) come from that same installed package. Vite copies them under `/pdf/standard_fonts/`, `/pdf/cmaps/` and `/pdf/wasm/`. The decoder directory includes both `.wasm` files and the JavaScript fallbacks; copying WASM alone breaks scanned PDFs when WASM cannot run.
+
 
 ### Jitter-Prevention Patterns
 
@@ -554,7 +556,7 @@ Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
 
 ### Service Worker (`src/sw.ts`)
 
-- **Precache**: app shell, critical assets
+- **Precache**: app shell plus matching PDF standard fonts, packed CMaps, WASM and JS decoder fallbacks. PDF book bytes remain in IndexedDB, never precache.
 - **Runtime cache**:
   - Exact public list APIs (`articles`, `books`, `categories`, `gallery`): StaleWhileRevalidate
   - Public R2 image prefixes (`uploads/`, `body/`, `articles/`) and fonts: CacheFirst/StaleWhileRevalidate

@@ -23,8 +23,8 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 
 | Category | Technologies |
 |----------|-------------|
-| **Frontend** | React 18.3, React Router v6.30, Vite 7, TypeScript (strict) |
-| **Backend** | Hono v4.8+ on Cloudflare Workers |
+| **Frontend** | React 18.3, React Router v7.18, Vite 8.3, TypeScript (strict) |
+| **Backend** | Hono v4.13 on Cloudflare Workers |
 | **Database** | Cloudflare D1 (SQLite) |
 | **Storage** | Cloudflare R2 (bucket: `ngestidharma-images`, images & PDFs) |
 | **Styling** | Tailwind CSS v3.4, shadcn/ui (Radix), Framer Motion v12 |
@@ -41,7 +41,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 ### Prerequisites
 
 - [Bun](https://bun.sh/) package manager
-- [Node.js](https://nodejs.org/) v20.19+ or v22.12+ (Required for Vite 7)
+- [Node.js](https://nodejs.org/) 22.13+ pada jalur Node 22, atau Node 24+ (gabungan tooling Cloudflare, Vite 8, Vitest dan PDF.js; Node 20/23 tidak didukung). CI memakai Node 24.
 - [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated (`wrangler login`)
 

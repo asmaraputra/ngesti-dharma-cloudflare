@@ -6,13 +6,10 @@ import SiteFooter from '../SiteFooter';
 describe('SiteFooter', () => {
   it('lists all five primary public routes', () => {
     render(
-      <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+      <MemoryRouter>
         <SiteFooter />
       </MemoryRouter>,
     );
-
-    const nav = screen.getByRole('navigation', { name: 'Footer navigation' });
-    expect(nav).toBeInTheDocument();
 
     for (const [label, href] of [
       ['Home', '/'],

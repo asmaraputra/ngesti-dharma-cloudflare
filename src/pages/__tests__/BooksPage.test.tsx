@@ -20,7 +20,7 @@ function renderBooksPage() {
   return render(
     <UnheadProvider head={head}>
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+        <MemoryRouter>
           <BooksPage />
         </MemoryRouter>
       </QueryClientProvider>

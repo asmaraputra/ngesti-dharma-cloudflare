@@ -52,9 +52,7 @@ export default ({ mode }: { mode: string }) => {
 		plugins: [
 			react(),
 			cloudflare({ inspectorPort: false }),
-			// Serve pdf.js standard fonts + CMaps so PDFs whose glyphs are not
-			// embedded (the 14 base PDF fonts, CJK encodings) render with the
-			// correct typefaces instead of generic system-font substitutes.
+			// Serve the matching pdf.js fonts, CMaps and WASM/JS decoders.
 			viteStaticCopy({
 				targets: [
 					{
@@ -74,6 +72,13 @@ export default ({ mode }: { mode: string }) => {
 						dest: "pdf/cmaps",
 						rename: { stripBase: true },
 					},
+					{
+						src: path
+							.resolve(__dirname, "node_modules/pdfjs-dist/wasm/*")
+							.replace(/\\/g, "/"),
+						dest: "pdf/wasm",
+						rename: { stripBase: true },
+					},
 				],
 			}),
 			VitePWA({
@@ -84,9 +89,12 @@ export default ({ mode }: { mode: string }) => {
 				injectRegister: false,
 				manifest: false, // Use the static public/manifest.webmanifest
 				injectManifest: {
-					// PDF and large images are NOT precached — handled by runtime caching
-					// and IndexedDB. Keep precache focused on the JS/CSS/HTML shell.
-					globPatterns: ["**/*.{js,mjs,css,html,svg,woff2,ico}"],
+					// Book bytes remain in IndexedDB, not precache. Decoder/font assets
+					// must join the shell so saved books can render without a network.
+					globPatterns: [
+						"**/*.{js,mjs,css,html,svg,woff2,ico}",
+						"pdf/**/*.{bcmap,pfb,ttf,wasm}",
+					],
 					maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
 					globIgnores: [
 						"**/node_modules/**",

@@ -361,6 +361,7 @@ export function useBookPageRendering({
 					standardFontDataUrl: `${assetBase}/standard_fonts/`,
 					cMapUrl: `${assetBase}/cmaps/`,
 					cMapPacked: true,
+					wasmUrl: `${assetBase}/wasm/`,
 				});
 				loadingTask = task;
 				if (cancelled) {

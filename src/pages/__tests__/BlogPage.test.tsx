@@ -19,7 +19,7 @@ function renderBlogPage() {
   return render(
     <UnheadProvider head={head}>
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+        <MemoryRouter>
           <BlogPage />
         </MemoryRouter>
       </QueryClientProvider>

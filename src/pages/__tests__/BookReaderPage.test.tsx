@@ -106,9 +106,7 @@ function makeCachedBook(slug: string, bytes: number[]): CachedBook {
 
 function renderPage() {
 	return render(
-		<MemoryRouter
-			future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
-		>
+		<MemoryRouter>
 			<BookReaderPage />
 		</MemoryRouter>,
 	);
@@ -164,9 +162,7 @@ describe("BookReaderPage", () => {
 		mocks.slug = "new-book";
 		mocks.queryBook = makeBook("new-book");
 		view.rerender(
-			<MemoryRouter
-				future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
-			>
+			<MemoryRouter>
 				<BookReaderPage />
 			</MemoryRouter>,
 		);

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useRef, useDeferredValue, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import { useCategoryList } from '@/lib/queries/categories';
@@ -188,9 +189,11 @@ export function ArticleEditorPage() {
     ],
   );
   // Unsaved changes warning (Q6)
+  // Read during render so React Hook Form subscribes before the first navigation.
+  const { isDirty } = form.formState;
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      form.formState.isDirty && currentLocation.pathname !== nextLocation.pathname
+      isDirty && currentLocation.pathname !== nextLocation.pathname
   );
 
   // AI Summary Generation. Writes into the form, not to a resource, so there is
@@ -275,7 +278,8 @@ export function ArticleEditorPage() {
         });
         return;
       }
-      form.reset(values);
+      // Commit the pristine form before the Router evaluates its blocker.
+      flushSync(() => form.reset(values));
       navigate(`/admin/edit-article/${generatedSlug}`);
     },
   });
@@ -341,7 +345,7 @@ export function ArticleEditorPage() {
         : 'Artikel berhasil dipublikasikan!',
     error: 'Gagal mempublikasikan artikel',
     onDone: (_data, { values }) => {
-      form.reset(values);
+      flushSync(() => form.reset(values));
       navigate('/admin/dashboard');
     },
   });

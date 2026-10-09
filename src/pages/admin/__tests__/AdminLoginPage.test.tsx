@@ -33,9 +33,7 @@ function mockLoginConfig(recaptchaEnabled: boolean) {
 function renderPage(siteKey = 'test-site-key') {
   vi.stubEnv('VITE_RECAPTCHA_SITE_KEY', siteKey);
   return render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <AdminLoginPage />
     </MemoryRouter>,
   );
