@@ -30,12 +30,8 @@ export type FlipPageSurface = "light" | "dark";
 interface FlipPageProps {
 	pageNumber: number;
 	registry: PageImageRegistry;
-	/**
-	 * Optional hi-res src override channel. A sharper URL pushed here replaces
-	 * the standard-res src, so zooming out and losing hi-res blobs falls back
-	 * cleanly to the bitmap already held in `src` state.
-	 */
-	hiResRegistry?: { sub: Map<number, (s: string) => void> };
+	/** Separate override channel so removing a hi-res URL restores the standard image. */
+	hiResRegistry?: PageImageRegistry;
 	surface?: FlipPageSurface;
 }
 
@@ -49,25 +45,22 @@ export const FlipPage = memo(
 		{ pageNumber, registry, hiResRegistry, surface = "light" },
 		ref,
 	) {
-		const [src, setSrc] = useState<string | null>(() =>
+		const [standardSrc, setStandardSrc] = useState<string | null>(() =>
 			registry.getInitialSrc(pageNumber),
 		);
+		const [hiResSrc, setHiResSrc] = useState<string | null>(() =>
+			hiResRegistry?.getInitialSrc(pageNumber) ?? null,
+		);
+		const src = hiResSrc ?? standardSrc;
 
 		useEffect(() => {
-			// Immediate read in case a URL arrived between render and effect.
-			const snap = registry.getInitialSrc(pageNumber);
-			if (snap && snap !== src) setSrc(snap);
-			return registry.subscribe(pageNumber, setSrc);
-			// eslint-disable-next-line react-hooks/exhaustive-deps
+			setStandardSrc(registry.getInitialSrc(pageNumber));
+			return registry.subscribe(pageNumber, setStandardSrc);
 		}, [pageNumber, registry]);
 
 		useEffect(() => {
-			if (!hiResRegistry) return;
-			hiResRegistry.sub.set(pageNumber, setSrc);
-			return () => {
-				if (hiResRegistry.sub.get(pageNumber) === setSrc)
-					hiResRegistry.sub.delete(pageNumber);
-			};
+			setHiResSrc(hiResRegistry?.getInitialSrc(pageNumber) ?? null);
+			return hiResRegistry?.subscribe(pageNumber, setHiResSrc);
 		}, [pageNumber, hiResRegistry]);
 
 		return (

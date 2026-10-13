@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CloudCheck, CloudOff, Download, Loader2, X } from "lucide-react";
 import { toast } from '@/components/ui/goey-toaster';
 import { Button } from "@/components/ui/button";
@@ -84,7 +84,9 @@ export function SaveOfflineButton({
 	const handleConfirmSave = async () => {
 		setShowSaveDialog(false);
 		if (!book) return;
-		await save(estimatedSize ?? undefined);
+		if (await save(estimatedSize ?? undefined)) {
+			toast.success("Buku tersimpan. Sekarang bisa dibaca tanpa internet.");
+		}
 	};
 
 	const handleConfirmRemove = async () => {
@@ -97,15 +99,6 @@ export function SaveOfflineButton({
 	useEffect(() => {
 		if (error) toast.error(error);
 	}, [error]);
-
-	// Show success toast when caching transitions from active → cached
-	const wasCachingRef = useRef(false);
-	useEffect(() => {
-		if (wasCachingRef.current && !isCaching && isCached && !error) {
-			toast.success("Buku tersimpan. Sekarang bisa dibaca tanpa internet.");
-		}
-		wasCachingRef.current = isCaching;
-	}, [isCaching, isCached, error]);
 
 	const sizeLabel = useMemo(() => {
 		if (estimatedSize && estimatedSize > 0) return formatBytes(estimatedSize);

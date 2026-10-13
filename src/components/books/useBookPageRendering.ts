@@ -5,8 +5,8 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	type RefObject,
 } from "react";
+import type { RefObject } from "react";
 import type {
 	PageImageRegistry,
 	PageSrcSubscriber,
@@ -29,15 +29,10 @@ import {
 	nextFrame,
 	PORTRAIT_TARGET_PX,
 	scheduleIdle,
-	ZOOM_CACHE_INVALIDATE_DELTA,
 } from "./book-reader-layout";
 
-// pdf.js runtime types, narrowed to the surface this hook uses. Importing the
-// real types (instead of a hand-rolled minimal handle) keeps pdfjs-dist
-// upgrades honest: RenderParameters already covers canvas/background.
 import type {
 	PDFDocumentProxy,
-	PDFPageProxy,
 	RenderTask,
 } from "pdfjs-dist";
 
@@ -45,10 +40,19 @@ interface ActiveRenderTask {
 	cancel: () => void;
 }
 
-type PdfPageHandle = Pick<PDFPageProxy, "getViewport" | "render">;
+interface RenderOperation {
+	cancelled: boolean;
+	task: ActiveRenderTask | null;
+}
+
+interface StandardRaster {
+	url: string;
+	width: number;
+	isMobile: boolean;
+}
+
 type PdfDocumentHandle = Pick<PDFDocumentProxy, "numPages" | "getPage">;
 
-// RenderTask is structurally { cancel, promise } but cancel() returns void.
 type PdfRenderTask = Pick<RenderTask, "cancel" | "promise">;
 
 interface UseBookPageRenderingOptions {
@@ -75,81 +79,61 @@ export function useBookPageRendering({
 	const [windowRenderReady, setWindowRenderReady] = useState(false);
 	const [pageAspectRatio, setPageAspectRatio] = useState(DEFAULT_PAGE_RATIO);
 
-	// ─── Hi-res upgrade pass (zoom overlay) ────────────────────────────
-	// A separate blob cache. The standard-res URLs in `blobUrlsRef` MUST stay
-	// untouched: they are shared with the flipbook registry, and revoking them
-	// mid-session blanks the page. These live only while the overlay is open.
-	const [hiResImages, setHiResImages] = useState<Map<number, string>>(
-		() => new Map(),
-	);
+	const [isReady, setIsReady] = useState(false);
+	const [hiResImages, setHiResImages] = useState<Map<number, string>>(() => new Map());
 	const hiResBlobUrlsRef = useRef<Map<number, string>>(new Map());
-	// Tracked separately from activeRenderTaskRef so cancelling a hi-res render
-	// (e.g. on page change) does not abort the standard-res loop, and vice versa.
-	const hiResRenderTaskRef = useRef<ActiveRenderTask | null>(null);
-	// Pages already requested in the current zoom session, so the same page is
-	// not resubmitted when the effect re-fires.
-	const hiResRequestedRef = useRef<Set<number>>(new Set());
-	// Per-page zoom factor the cache entry was rendered at. Drift past
-	// ZOOM_CACHE_INVALIDATE_DELTA evicts and re-renders, which is what keeps the
-	// page sharp as the user steps through zoom levels.
-	const hiResZoomFactorsRef = useRef<Map<number, number>>(new Map());
-	const blobUrlsRef = useRef<Map<number, string>>(new Map());
+	const hiResWidthsRef = useRef<Map<number, number>>(new Map());
+	const hiResOperationRef = useRef<(RenderOperation & {
+		pages: number[];
+		width: number;
+		pdf: PdfDocumentHandle;
+	}) | null>(null);
+	const blobUrlsRef = useRef<Map<number, StandardRaster>>(new Map());
 	const pdfRef = useRef<PdfDocumentHandle | null>(null);
-	const renderPageRef = useRef<
-		((pageNum: number, captureRatio?: boolean, isMobile?: boolean) => Promise<boolean>) | null
-	>(null);
+	const renderPageRef = useRef<((page: number, mobile: boolean, operation: RenderOperation) => Promise<boolean>) | null>(null);
 	const pageImagesRef = useRef<Array<string | null>>([]);
 	const pageSubscribersRef = useRef<Map<number, PageSrcSubscriber>>(new Map());
 	const isFlippingRef = useRef(false);
 	const pendingNotifiesRef = useRef<Array<[number, string]>>([]);
+	const documentGenerationRef = useRef(0);
 	const activeRenderTaskRef = useRef<ActiveRenderTask | null>(null);
 
-	const flushPendingNotifies = useCallback(() => {
-		const queued = pendingNotifiesRef.current;
-		if (queued.length === 0) return;
-		pendingNotifiesRef.current = [];
-
-		for (const [pageNumber, url] of queued) {
-			pageImagesRef.current[pageNumber - 1] = url;
-		}
-
-		let index = 0;
-		const step = () => {
-			for (const [pageNumber, url] of queued.slice(index, index + 4)) {
-				pageSubscribersRef.current.get(pageNumber)?.(url);
-			}
-			index += 4;
-			if (index < queued.length) window.requestAnimationFrame(step);
-		};
-		step();
-
-		startTransition(() => {
-			setPageImages((previous) => {
-				const next = previous.slice();
-				for (const [pageNumber, url] of queued) next[pageNumber - 1] = url;
-				return next;
-			});
-		});
-	}, []);
-
 	const notifyPage = useCallback((pageNumber: number, url: string | null) => {
+		const generation = documentGenerationRef.current;
 		if (isFlippingRef.current && url !== null) {
 			pendingNotifiesRef.current.push([pageNumber, url]);
 			return;
 		}
 		pageImagesRef.current[pageNumber - 1] = url;
 		pageSubscribersRef.current.get(pageNumber)?.(url);
-		if (url !== null) {
-			startTransition(() => {
-				setPageImages((previous) => {
-					if (previous[pageNumber - 1] === url) return previous;
-					const next = previous.slice();
-					next[pageNumber - 1] = url;
-					return next;
-				});
+		startTransition(() => {
+			setPageImages((previous) => {
+				if (generation !== documentGenerationRef.current ||
+					(blobUrlsRef.current.get(pageNumber)?.url ?? null) !== url ||
+					previous[pageNumber - 1] === url) return previous;
+				const next = previous.slice();
+				next[pageNumber - 1] = url;
+				return next;
 			});
-		}
+		});
 	}, []);
+
+	const flushPendingNotifies = useCallback(() => {
+		const queued = pendingNotifiesRef.current;
+		pendingNotifiesRef.current = [];
+		const generation = documentGenerationRef.current;
+		let index = 0;
+		const step = () => {
+			if (generation !== documentGenerationRef.current) return;
+			const end = Math.min(index + 4, queued.length);
+			for (; index < end; index++) {
+				const [pageNumber, url] = queued[index];
+				if (blobUrlsRef.current.get(pageNumber)?.url === url) notifyPage(pageNumber, url);
+			}
+			if (index < queued.length) window.requestAnimationFrame(step);
+		};
+		step();
+	}, [notifyPage]);
 
 	const handleChangeState = useCallback(
 		(state: string) => {
@@ -164,150 +148,114 @@ export function useBookPageRendering({
 		[flushPendingNotifies],
 	);
 
-	/** Drop every hi-res blob. Runs when the overlay closes and on unmount. */
 	const clearHiRes = useCallback(() => {
-		hiResRenderTaskRef.current?.cancel();
-		hiResRenderTaskRef.current = null;
-		hiResRequestedRef.current.clear();
-		hiResZoomFactorsRef.current.clear();
+		const operation = hiResOperationRef.current;
+		if (operation) {
+			operation.cancelled = true;
+			operation.task?.cancel();
+		}
+		hiResOperationRef.current = null;
+		hiResWidthsRef.current.clear();
 		hiResBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
 		hiResBlobUrlsRef.current.clear();
 		setHiResImages(new Map());
 	}, []);
 
-	/**
-	 * Re-render the given (1-indexed) pages at a zoom-aware scale:
-	 *   renderScale = nativeFit x currentZoomFactor x devicePixelRatio
-	 * so the canvas always has enough device pixels for the current CSS scale
-	 * and text is never CSS-upscaled from a sub-resolution bitmap.
-	 *
-	 * Concurrency: the in-flight standard-res render is cancelled first, freeing
-	 * the main thread for the bitmap the user is actually looking at. The
-	 * flip-gated loop picks up where it left off once interaction stops.
-	 */
 	const requestHiRes = useCallback(
-		(pages: number[], currentZoomFactor = 1) => {
+		(pages: number[], zoomFactor: number, pageWidth: number) => {
 			const pdf = pdfRef.current;
 			if (!pdf) return;
-			const dpr =
-				typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
-			const requestedFactor = currentZoomFactor * dpr;
-
-			activeRenderTaskRef.current?.cancel();
-
-			// Evict pages whose cached factor drifted past the threshold. Pages
-			// already sharp enough for the current zoom are skipped.
-			const todo: number[] = [];
-			for (const pageNumber of pages) {
-				const cachedFactor = hiResZoomFactorsRef.current.get(pageNumber);
-				if (
-					cachedFactor !== undefined &&
-					Math.abs(cachedFactor - requestedFactor) < ZOOM_CACHE_INVALIDATE_DELTA
-				) {
-					continue;
-				}
-				if (hiResRequestedRef.current.has(pageNumber)) {
-					// The in-flight render is at the old factor. Drop the marker and
-					// cancel so the loop re-renders at the new one.
-					hiResRequestedRef.current.delete(pageNumber);
-					hiResRenderTaskRef.current?.cancel();
-				}
-				const staleUrl = hiResBlobUrlsRef.current.get(pageNumber);
-				if (staleUrl) {
-					URL.revokeObjectURL(staleUrl);
-					hiResBlobUrlsRef.current.delete(pageNumber);
-					setHiResImages((previous) => {
-						if (!previous.has(pageNumber)) return previous;
-						const next = new Map(previous);
-						next.delete(pageNumber);
-						return next;
-					});
-				}
-				todo.push(pageNumber);
+			const visible = [...new Set(pages.filter((page) => page >= 1 && page <= pdf.numPages))];
+			if (visible.length === 0) {
+				clearHiRes();
+				return;
 			}
-
-			if (todo.length === 0) return;
-			for (const pageNumber of todo) hiResRequestedRef.current.add(pageNumber);
-
-			hiResRenderTaskRef.current?.cancel();
-			hiResRenderTaskRef.current = null;
-
+			const requestedWidth = Math.ceil(pageWidth * zoomFactor * (window.devicePixelRatio || 1));
+			if (!(requestedWidth > 0)) return;
+			let evicted = false;
+			for (const [page, url] of hiResBlobUrlsRef.current) {
+				if (visible.includes(page)) continue;
+				URL.revokeObjectURL(url);
+				hiResBlobUrlsRef.current.delete(page);
+				hiResWidthsRef.current.delete(page);
+				evicted = true;
+			}
+			if (evicted) setHiResImages(new Map(hiResBlobUrlsRef.current));
+			const previous = hiResOperationRef.current;
+			if (previous && previous.pdf === pdf && previous.width === requestedWidth &&
+				previous.pages.length === visible.length && visible.every((page) => previous.pages.includes(page))) return;
+			if (previous) {
+				previous.cancelled = true;
+				previous.task?.cancel();
+			}
+			const todo = visible.filter((page) => Math.max(
+				hiResWidthsRef.current.get(page) ?? 0,
+				blobUrlsRef.current.get(page)?.width ?? 0,
+			) < requestedWidth);
+			if (todo.length === 0) {
+				hiResOperationRef.current = null;
+				return;
+			}
+			const operation = { cancelled: false, task: null as ActiveRenderTask | null, pages: visible, width: requestedWidth, pdf };
+			hiResOperationRef.current = operation;
+			const ownsRequest = () => !operation.cancelled && hiResOperationRef.current === operation && pdfRef.current === pdf;
+			activeRenderTaskRef.current?.cancel();
 			void (async () => {
-				for (const pageNumber of todo) {
-					// Bail if the overlay closed mid-loop (clearHiRes ran).
-					if (!hiResRequestedRef.current.has(pageNumber)) return;
-					// Defer while a flip animates, same gate as the standard-res loop.
-					while (
-						isFlippingRef.current &&
-						hiResRequestedRef.current.has(pageNumber)
-					) {
-						await nextFrame();
-					}
-					if (!hiResRequestedRef.current.has(pageNumber)) return;
-
-					try {
-						const page = await pdf.getPage(pageNumber);
-						const baseViewport = page.getViewport({ scale: 1 });
-						if (baseViewport.width <= 0) continue;
-
-						const scale = Math.min(
-							requestedFactor,
-							MAX_HI_RES_PIXEL_WIDTH / baseViewport.width,
-							MAX_HI_RES_RENDER_SCALE,
-						);
-						const viewport = page.getViewport({ scale });
-						const canvas = document.createElement("canvas");
-						canvas.width = Math.floor(viewport.width);
-						canvas.height = Math.floor(viewport.height);
-						const context = canvas.getContext("2d");
-						if (!context) continue;
-
-						const renderTask = page.render({
-							canvasContext: context,
-							viewport,
-							canvas,
-							background: "#ffffff",
-						});
-						hiResRenderTaskRef.current = renderTask as PdfRenderTask;
+				try {
+					for (const pageNumber of todo) {
+						while (isFlippingRef.current && ownsRequest()) await nextFrame();
+						if (!ownsRequest()) return;
 						try {
-							await renderTask.promise;
+							const page = await pdf.getPage(pageNumber);
+							if (!ownsRequest()) return;
+							const baseViewport = page.getViewport({ scale: 1 });
+							if (baseViewport.width <= 0) continue;
+							const scale = Math.min(requestedWidth / baseViewport.width,
+								MAX_HI_RES_PIXEL_WIDTH / baseViewport.width, MAX_HI_RES_RENDER_SCALE);
+							const viewport = page.getViewport({ scale });
+							const width = Math.floor(viewport.width);
+							if (Math.max(hiResWidthsRef.current.get(pageNumber) ?? 0,
+								blobUrlsRef.current.get(pageNumber)?.width ?? 0) >= width) continue;
+							const canvas = document.createElement("canvas");
+							canvas.width = width;
+							canvas.height = Math.floor(viewport.height);
+							const context = canvas.getContext("2d");
+							if (!context) continue;
+							const renderTask = page.render({ canvasContext: context, viewport, canvas, background: "#ffffff" });
+							operation.task = renderTask as PdfRenderTask;
+							try {
+								await renderTask.promise;
+							} finally {
+								if (operation.task === renderTask) operation.task = null;
+							}
+							if (!ownsRequest()) return;
+							const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
+							if (!blob || !ownsRequest()) continue;
+							if (Math.max(hiResWidthsRef.current.get(pageNumber) ?? 0,
+								blobUrlsRef.current.get(pageNumber)?.width ?? 0) >= width) continue;
+							const url = URL.createObjectURL(blob);
+							const oldUrl = hiResBlobUrlsRef.current.get(pageNumber);
+							if (oldUrl) URL.revokeObjectURL(oldUrl);
+							hiResBlobUrlsRef.current.set(pageNumber, url);
+							hiResWidthsRef.current.set(pageNumber, width);
+							setHiResImages((images) => {
+								if (pdfRef.current !== pdf || hiResBlobUrlsRef.current.get(pageNumber) !== url) return images;
+								const next = new Map(images);
+								next.set(pageNumber, url);
+								return next;
+							});
 						} catch (error) {
-							const name = (error as { name?: string } | null)?.name;
-							if (name === "RenderingCancelledException") continue;
-							throw error;
-						} finally {
-							if (hiResRenderTaskRef.current === renderTask) {
-								hiResRenderTaskRef.current = null;
+							if ((error as { name?: string } | null)?.name !== "RenderingCancelledException" && ownsRequest()) {
+								console.warn(`[useBookPageRendering] hi-res render failed for page ${pageNumber}`, error);
 							}
 						}
-						// The overlay may have closed while we were rendering.
-						if (!hiResRequestedRef.current.has(pageNumber)) continue;
-
-						const blob = await new Promise<Blob | null>((resolve) =>
-							canvas.toBlob(resolve, "image/jpeg", 0.95),
-						);
-						if (!blob || !hiResRequestedRef.current.has(pageNumber)) continue;
-
-						const url = URL.createObjectURL(blob);
-						hiResBlobUrlsRef.current.set(pageNumber, url);
-						hiResZoomFactorsRef.current.set(pageNumber, requestedFactor);
-						setHiResImages((previous) => {
-							const next = new Map(previous);
-							next.set(pageNumber, url);
-							return next;
-						});
-					} catch (error) {
-						console.warn(
-							`[useBookPageRendering] hi-res render failed for page ${pageNumber}`,
-							error,
-						);
-					} finally {
-						hiResRequestedRef.current.delete(pageNumber);
 					}
+				} finally {
+					if (hiResOperationRef.current === operation) hiResOperationRef.current = null;
 				}
 			})();
 		},
-		[],
+		[clearHiRes],
 	);
 
 	const pageRegistry = useMemo<PageImageRegistry>(
@@ -330,6 +278,12 @@ export function useBookPageRendering({
 		let cancelled = false;
 		let loadingTask: { destroy: () => Promise<void> } | null = null;
 
+		const generation = ++documentGenerationRef.current;
+		pendingNotifiesRef.current = [];
+		isFlippingRef.current = false;
+		clearHiRes();
+		setIsReady(false);
+
 		setLoadError(null);
 		setPageImages([]);
 		setNumPages(0);
@@ -337,7 +291,7 @@ export function useBookPageRendering({
 		setWindowRenderReady(false);
 		setPageAspectRatio(DEFAULT_PAGE_RATIO);
 		pageImagesRef.current = [];
-		blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+		blobUrlsRef.current.forEach(({ url }) => URL.revokeObjectURL(url));
 		blobUrlsRef.current.clear();
 		onBookLoadStart();
 
@@ -371,37 +325,32 @@ export function useBookPageRendering({
 				}
 
 				const pdf = await task.promise;
-				pdfRef.current = pdf;
 				if (cancelled) return;
+				pdfRef.current = pdf;
 				const total = pdf.numPages;
 				if (total === 0) throw new Error("PDF has no pages");
 				setNumPages(total);
 				setPageImages(Array<string | null>(total).fill(null));
 				pageImagesRef.current = Array<string | null>(total).fill(null);
 
-				let lastProgressPercent = 0;
-				const updateProgress = (rendered: number) => {
-					if (total === 0) return;
-					const percent = Math.round((rendered / total) * 100);
-					if (percent === lastProgressPercent) return;
-					lastProgressPercent = percent;
-					startTransition(() => setRenderProgress(percent));
-				};
+				// Page one owns layout metadata, not the restored reading position.
+				const firstPage = await pdf.getPage(1);
+				if (cancelled) return;
+				const firstViewport = firstPage.getViewport({ scale: 1 });
+				if (firstViewport.width > 0) setPageAspectRatio(firstViewport.height / firstViewport.width);
 
 				const renderPage = async (
 					pageNumber: number,
-					captureRatio = false,
-					isMobile = false,
+					isMobile: boolean,
+					operation: RenderOperation,
 				): Promise<boolean> => {
-					if (cancelled) return false;
-					const page = await pdf.getPage(pageNumber);
+					const ownsWindow = () => !cancelled && !operation.cancelled && pdfRef.current === pdf;
+					if (!ownsWindow()) return false;
+					const cached = blobUrlsRef.current.get(pageNumber);
+					if (cached && (isMobile || !cached.isMobile)) return true;
+					const page = pageNumber === 1 ? firstPage : await pdf.getPage(pageNumber);
+					if (!ownsWindow()) return false;
 					const baseViewport = page.getViewport({ scale: 1 });
-					if (captureRatio && baseViewport.width > 0) {
-						const ratio = baseViewport.height / baseViewport.width;
-						if (Math.abs(ratio - pageAspectRatio) > 0.02) {
-							setPageAspectRatio(ratio);
-						}
-					}
 
 					const isLandscapePage = baseViewport.width > baseViewport.height;
 					const targetPx = isMobile
@@ -417,6 +366,10 @@ export function useBookPageRendering({
 						MAX_RENDER_SCALE,
 					);
 					const viewport = page.getViewport({ scale });
+					if (cached && cached.width >= Math.floor(viewport.width)) {
+						if (!isMobile) cached.isMobile = false;
+						return true;
+					}
 					const canvas = document.createElement("canvas");
 					canvas.width = Math.floor(viewport.width);
 					canvas.height = Math.floor(viewport.height);
@@ -430,6 +383,7 @@ export function useBookPageRendering({
 						background: "#ffffff",
 					});
 					activeRenderTaskRef.current = renderTask as PdfRenderTask;
+					operation.task = renderTask as PdfRenderTask;
 					try {
 						await renderTask.promise;
 					} catch (error) {
@@ -438,53 +392,35 @@ export function useBookPageRendering({
 						}
 						throw error;
 					} finally {
+						if (operation.task === renderTask) operation.task = null;
 						if (activeRenderTaskRef.current === renderTask) {
 							activeRenderTaskRef.current = null;
 						}
 					}
-					if (cancelled) return false;
+					if (!ownsWindow()) return false;
 
 					const blob = await new Promise<Blob | null>((resolve) =>
 						canvas.toBlob(resolve, "image/webp", isMobile ? 0.85 : 0.93),
 					);
-					if (!blob || cancelled) return false;
+					if (!blob || !ownsWindow()) return false;
+					const previousRaster = blobUrlsRef.current.get(pageNumber);
+					if (previousRaster && previousRaster.width >= canvas.width) return true;
 					const url = URL.createObjectURL(blob);
-					const previousUrl = blobUrlsRef.current.get(pageNumber);
-					if (previousUrl && previousUrl !== url) URL.revokeObjectURL(previousUrl);
-					blobUrlsRef.current.set(pageNumber, url);
+					if (previousRaster) URL.revokeObjectURL(previousRaster.url);
+					blobUrlsRef.current.set(pageNumber, { url, width: canvas.width, isMobile });
 					notifyPage(pageNumber, url);
+					const hiResUrl = hiResBlobUrlsRef.current.get(pageNumber);
+					if (hiResUrl && (hiResWidthsRef.current.get(pageNumber) ?? 0) <= canvas.width) {
+						URL.revokeObjectURL(hiResUrl);
+						hiResBlobUrlsRef.current.delete(pageNumber);
+						hiResWidthsRef.current.delete(pageNumber);
+						setHiResImages(new Map(hiResBlobUrlsRef.current));
+					}
 					return true;
 				};
 
 				renderPageRef.current = renderPage;
-				const isMobile =
-					containerRef.current !== null &&
-					containerRef.current.clientWidth < MOBILE_BREAKPOINT;
-				const eagerCount = Math.min(
-					isMobile ? MOBILE_INITIAL_EAGER : INITIAL_EAGER_PAGES,
-					total,
-				);
-				for (let pageNumber = 1; pageNumber <= eagerCount; pageNumber++) {
-					if (cancelled) break;
-					while (isFlippingRef.current && !cancelled) await nextFrame();
-					if (cancelled) break;
-					const rendered = await renderPage(
-						pageNumber,
-						pageNumber === 1,
-						isMobile,
-					);
-					if (!rendered && !cancelled) {
-						pageNumber--;
-						continue;
-					}
-					updateProgress(pageNumber);
-					await nextFrame();
-				}
-
-				if (!cancelled) {
-					setWindowRenderReady(true);
-					startTransition(() => setRenderProgress(100));
-				}
+				setWindowRenderReady(true);
 			} catch (error) {
 				if (!cancelled) {
 					setLoadError("Gagal memuat PDF. Silakan coba lagi.");
@@ -495,6 +431,9 @@ export function useBookPageRendering({
 
 		return () => {
 			cancelled = true;
+			documentGenerationRef.current = generation + 1;
+			pendingNotifiesRef.current = [];
+			clearHiRes();
 			pdfRef.current = null;
 			renderPageRef.current = null;
 			activeRenderTaskRef.current?.cancel();
@@ -502,47 +441,66 @@ export function useBookPageRendering({
 			void loadingTask?.destroy();
 			loadingTask = null;
 		};
-	}, [pdfUrl, pdfData, notifyPage, onBookLoadStart]); // eslint-disable-line react-hooks/exhaustive-deps -- pageAspectRatio is captured only for the initial ratio comparison
+	}, [pdfUrl, pdfData, notifyPage, onBookLoadStart, clearHiRes]);
 
 	useEffect(() => {
 		const urls = blobUrlsRef.current;
 		return () => {
-			urls.forEach((url) => URL.revokeObjectURL(url));
+			urls.forEach(({ url }) => URL.revokeObjectURL(url));
 			urls.clear();
 		};
 	}, []);
 
 	useEffect(() => {
 		if (!windowRenderReady || !pdfRef.current || !renderPageRef.current) return;
-		let cancelled = false;
+		const operation: RenderOperation = { cancelled: false, task: null };
 		const renderPage = renderPageRef.current;
-		const windowSize = isMobileViewport
+		const mobile = isMobileViewport || (containerRef.current !== null &&
+			containerRef.current.clientWidth > 0 && containerRef.current.clientWidth < MOBILE_BREAKPOINT);
+		const windowSize = mobile
 			? MOBILE_RENDER_WINDOW
 			: DESKTOP_RENDER_WINDOW;
+		const page = Math.max(1, Math.min(numPages, currentPage + 1));
 		const halfWindow = Math.floor(windowSize / 2);
-		const startPage = Math.max(1, currentPage + 1 - halfWindow);
-		const endPage = Math.min(numPages, currentPage + 1 + halfWindow);
+		const startPage = Math.max(1, page - halfWindow);
+		const endPage = Math.min(numPages, page + halfWindow);
+		const priority = [page, page + 1].filter((number) => number <= numPages);
+		const queue = [...priority];
+		for (let number = startPage; number <= endPage; number++) {
+			if (!priority.includes(number)) queue.push(number);
+		}
+		const eagerCount = Math.min(mobile ? MOBILE_INITIAL_EAGER : INITIAL_EAGER_PAGES, queue.length);
 
 		void (async () => {
-			for (let pageNumber = startPage; pageNumber <= endPage; pageNumber++) {
-				if (cancelled) break;
-				if (blobUrlsRef.current.has(pageNumber)) continue;
-				while (isFlippingRef.current && !cancelled) await nextFrame();
-				if (cancelled) break;
-				const rendered = await renderPage(pageNumber, false, isMobileViewport);
-				if (!rendered && !cancelled) {
-					pageNumber--;
-					continue;
+			try {
+				for (let index = 0; index < queue.length; index++) {
+					while ((isFlippingRef.current || hiResOperationRef.current !== null) && !operation.cancelled) await nextFrame();
+					if (operation.cancelled) return;
+					const pageNumber = queue[index];
+					const rendered = await renderPage(pageNumber, mobile, operation);
+					if (operation.cancelled) return;
+					if (rendered) {
+						if (pageNumber === page) setIsReady(true);
+						const percent = Math.min(100, Math.round(((index + 1) / eagerCount) * 100));
+						startTransition(() => setRenderProgress((previous) => Math.max(previous, percent)));
+					} else {
+						index--;
+					}
+					await nextFrame();
 				}
-				await nextFrame();
+			} catch (error) {
+				if (!operation.cancelled) {
+					setLoadError("Gagal memuat PDF. Silakan coba lagi.");
+					console.warn("[useBookPageRendering] standard render failed", error);
+				}
 			}
 		})();
 
 		queueMicrotask(() => {
-			if (cancelled) return;
-			for (const [pageNumber, url] of blobUrlsRef.current.entries()) {
+			if (operation.cancelled) return;
+			for (const [pageNumber, raster] of blobUrlsRef.current.entries()) {
 				if (pageNumber < startPage || pageNumber > endPage) {
-					URL.revokeObjectURL(url);
+					URL.revokeObjectURL(raster.url);
 					blobUrlsRef.current.delete(pageNumber);
 					notifyPage(pageNumber, null);
 				}
@@ -550,7 +508,9 @@ export function useBookPageRendering({
 		});
 
 		return () => {
-			cancelled = true;
+			operation.cancelled = true;
+			operation.task?.cancel();
+			if (activeRenderTaskRef.current === operation.task) activeRenderTaskRef.current = null;
 		};
 	}, [
 		currentPage,
@@ -558,7 +518,9 @@ export function useBookPageRendering({
 		numPages,
 		notifyPage,
 		pdfUrl,
+		pdfData,
 		windowRenderReady,
+		containerRef,
 	]);
 
 	// activeRenderTaskRef, isFlippingRef, and pdfRef stay private: cancellation
@@ -568,6 +530,7 @@ export function useBookPageRendering({
 		clearHiRes,
 		handleChangeState,
 		hiResImages,
+		isReady,
 		loadError,
 		numPages,
 		pageAspectRatio,

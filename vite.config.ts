@@ -58,7 +58,7 @@ export default ({ mode }: { mode: string }) => {
 					{
 						src: path
 							.resolve(
-								__dirname,
+								import.meta.dirname,
 								"node_modules/pdfjs-dist/standard_fonts/*",
 							)
 							.replace(/\\/g, "/"),
@@ -67,14 +67,14 @@ export default ({ mode }: { mode: string }) => {
 					},
 					{
 						src: path
-							.resolve(__dirname, "node_modules/pdfjs-dist/cmaps/*")
+							.resolve(import.meta.dirname, "node_modules/pdfjs-dist/cmaps/*")
 							.replace(/\\/g, "/"),
 						dest: "pdf/cmaps",
 						rename: { stripBase: true },
 					},
 					{
 						src: path
-							.resolve(__dirname, "node_modules/pdfjs-dist/wasm/*")
+							.resolve(import.meta.dirname, "node_modules/pdfjs-dist/wasm/*")
 							.replace(/\\/g, "/"),
 						dest: "pdf/wasm",
 						rename: { stripBase: true },
@@ -227,8 +227,8 @@ export default ({ mode }: { mode: string }) => {
 		},
 		resolve: {
 			alias: {
-				"@": path.resolve(__dirname, "./src"),
-				"@shared": path.resolve(__dirname, "./shared"),
+				"@": path.resolve(import.meta.dirname, "./src"),
+				"@shared": path.resolve(import.meta.dirname, "./shared"),
 			},
 		},
 		optimizeDeps: {

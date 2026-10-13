@@ -22,7 +22,9 @@ function envelopeMatches(bytes: Uint8Array): boolean {
 	return true;
 }
 
-export function stripBookPdfEnvelope(buffer: ArrayBuffer | Uint8Array): Uint8Array {
+export function stripBookPdfEnvelope<TBuffer extends ArrayBufferLike = ArrayBuffer>(
+	buffer: ArrayBuffer | Uint8Array<TBuffer>,
+): Uint8Array<TBuffer | ArrayBuffer> {
 	const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 	if (!envelopeMatches(bytes)) {
 		throw new Error("Invalid book payload: missing envelope");

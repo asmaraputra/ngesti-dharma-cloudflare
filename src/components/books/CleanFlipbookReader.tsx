@@ -109,6 +109,7 @@ export function CleanFlipbookReader({
 		clearHiRes,
 		handleChangeState,
 		hiResImages,
+		isReady,
 		loadError,
 		numPages,
 		pageAspectRatio,
@@ -210,18 +211,15 @@ export function CleanFlipbookReader({
 	}, []);
 	const exitZoom = useCallback(() => setIsZoomed(false), []);
 
-	// Clean up hi-res blobs when the overlay closes or the reader unmounts.
-	// `clearHiRes` is stable, so this also runs exactly once on unmount.
-	useEffect(() => {
-		if (!isZoomed) clearHiRes();
-		return () => clearHiRes();
-	}, [isZoomed, clearHiRes]);
-
-
 	// Inline (in-place) zoom for the bottom toolbar. Applied to the book
 	// wrapper via CSS transform; we keep page-flip's internal coordinates
 	// untouched (a real width/height change would force-remount the book).
 	const inlineScale = INLINE_ZOOM_STEPS[zoomStepIdx];
+
+	useEffect(() => {
+		if (!isZoomed && inlineScale === 1) clearHiRes();
+	}, [isZoomed, inlineScale, clearHiRes]);
+	useEffect(() => () => clearHiRes(), [clearHiRes]);
 	const canInlineZoomIn = zoomStepIdx < INLINE_ZOOM_STEPS.length - 1;
 	const canInlineZoomOut = zoomStepIdx > 0;
 	const inlineZoomIn = useCallback(() => {
@@ -246,17 +244,19 @@ export function CleanFlipbookReader({
 			if (isZoomed) return;
 			if (e.key === "ArrowLeft") {
 				e.preventDefault();
-				flipPrev();
+				if (isMobileViewport) goPrev();
+				else flipPrev();
 			} else if (e.key === "ArrowRight") {
 				e.preventDefault();
-				flipNext();
+				if (isMobileViewport) goNext();
+				else flipNext();
 			}
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [isZoomed, flipNext, flipPrev, exitZoom]);
+	}, [isZoomed, isMobileViewport, goNext, goPrev, flipNext, flipPrev, exitZoom]);
 
-	const firstPageReady = pageImages.length > 0 && pageImages[0] !== null;
+	const firstPageReady = isReady;
 	const isRendering = pageImages.length > 0 && renderProgress < 100;
 	const layoutReady = containerSize.width > 0;
 

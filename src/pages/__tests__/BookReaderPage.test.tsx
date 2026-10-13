@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	freshness: "fresh" as "fresh" | "stale",
 	getBookBlob: vi.fn(),
 	refreshOfflineCopy: vi.fn(),
+	fetchBookPdfBytes: vi.fn(),
 	readerRenders: [] as Array<{ pdfUrl: string; bytes: number[] }>,
 }));
 
@@ -78,7 +79,7 @@ vi.mock("@/lib/book-progress", () => ({
 	setBookProgress: vi.fn(),
 }));
 vi.mock("@/lib/fetch-book-pdf", () => ({
-	fetchBookPdfBytes: vi.fn(() => new Promise<Uint8Array>(() => undefined)),
+	fetchBookPdfBytes: mocks.fetchBookPdfBytes,
 }));
 
 function makeBook(slug: string): DigitalBook {
@@ -119,9 +120,27 @@ describe("BookReaderPage", () => {
 		mocks.queryBook = makeBook("old-book");
 		mocks.freshness = "fresh";
 		mocks.getBookBlob.mockReset();
-		mocks.refreshOfflineCopy.mockReset().mockResolvedValue(undefined);
+		mocks.refreshOfflineCopy.mockReset().mockResolvedValue(true);
+		mocks.fetchBookPdfBytes.mockReset().mockImplementation(
+			() => new Promise<Uint8Array>(() => undefined),
+		);
 		mocks.readerRenders.length = 0;
 		window.scrollTo = vi.fn();
+	});
+
+	it("leaves the loading state after retrying a failed PDF download", async () => {
+		mocks.getBookBlob.mockResolvedValue(null);
+		mocks.fetchBookPdfBytes
+			.mockRejectedValueOnce(new Error("HTTP 503"))
+			.mockResolvedValueOnce(new Uint8Array([1, 2]));
+		renderPage();
+
+		fireEvent.click(await screen.findByRole("button", { name: "Coba Lagi" }));
+
+		await waitFor(() => {
+			expect(screen.queryByText("Memuat buku…")).not.toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: "Coba Lagi" })).not.toBeInTheDocument();
+		});
 	});
 
 	it("opens a cached PDF when the metadata request fails", async () => {

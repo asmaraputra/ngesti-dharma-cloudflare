@@ -6,6 +6,7 @@ import {
 export interface FetchBookPdfOptions {
 	signal?: AbortSignal;
 	onProgress?: (loaded: number, total: number) => void;
+	onLastModified?: (value: string | null) => void;
 }
 
 // Uint8Array<ArrayBuffer>: DOM fetch bodies (Blob, pdf.js) reject the
@@ -24,6 +25,7 @@ export async function fetchBookPdfBytes(
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status}`);
 	}
+	options?.onLastModified?.(response.headers.get("Last-Modified"));
 
 	const expectedLength = Number(response.headers.get("Content-Length"));
 	const hasKnownLength =
@@ -59,7 +61,7 @@ export async function fetchBookPdfBytes(
 		if (loaded < combined.byteLength) {
 			throw new Error("PDF response shorter than Content-Length");
 		}
-		return stripPdfFromBytes(combined);
+		return stripBookPdfEnvelope(combined);
 	}
 
 	const fallback = new Uint8Array(loaded);
@@ -69,10 +71,5 @@ export async function fetchBookPdfBytes(
 		offset += chunk.byteLength;
 	}
 
-	return stripPdfFromBytes(fallback);
-}
-
-// subarray() widens to ArrayBufferLike, so copy into a fresh ArrayBuffer view.
-function stripPdfFromBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-	return new Uint8Array(stripBookPdfEnvelope(bytes));
+	return stripBookPdfEnvelope(fallback);
 }

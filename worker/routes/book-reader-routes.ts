@@ -48,7 +48,10 @@ function buildBookPdfHeaders(
 	headers.set("Accept-Ranges", "bytes");
 	const updatedAt = book.updated_at ?? book.created_at;
 	if (updatedAt) {
-		const date = new Date(updatedAt);
+		const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(updatedAt)
+			? `${updatedAt.replace(" ", "T")}Z`
+			: updatedAt;
+		const date = new Date(normalized);
 		if (!Number.isNaN(date.getTime())) {
 			headers.set("Last-Modified", date.toUTCString());
 		}
@@ -244,6 +247,13 @@ export function registerBookReaderRoutes(
 			const { book } = access;
 
 			const hasRange = c.req.raw.headers.has("range");
+			if (c.req.method === "HEAD" && !hasRange) {
+				const metadata = await c.env.R2_IMAGES.head(book.pdfKey);
+				if (!metadata) return notFound(c, "PDF not found");
+				return new Response(null, {
+					headers: buildBookPdfHeaders(book, metadata.size),
+				});
+			}
 			// R2 throws when the range starts past the object end. Uncaught it became
 			// a 500 plus one error_logs row, so a public endpoint could flood the
 			// admin error table in a loop.

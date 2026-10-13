@@ -14,10 +14,6 @@ export const MAX_PIXEL_WIDTH = 3000;
 // whatever zoom the user is at, capped here so a large PDF cannot OOM the tab.
 export const MAX_HI_RES_RENDER_SCALE = 5;
 export const MAX_HI_RES_PIXEL_WIDTH = 4000;
-// Re-render threshold: if the requested zoom factor differs from the cached
-// factor by more than this delta, evict and re-render. 0.2 catches the toolbar
-// steps (1, 1.5, 2, 2.5, 3) without firing on every pinch micro-delta.
-export const ZOOM_CACHE_INVALIDATE_DELTA = 0.2;
 export const MOBILE_BREAKPOINT = 768;
 export const DEFAULT_PAGE_RATIO = 1.41;
 export const INITIAL_EAGER_PAGES = 4;

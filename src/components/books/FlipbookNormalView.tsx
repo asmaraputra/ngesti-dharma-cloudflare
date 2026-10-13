@@ -6,8 +6,8 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	type ReactNode,
 } from "react";
+import type { ReactNode } from "react";
 import HTMLFlipBook from "react-pageflip";
 import {
 	ChevronLeft,
@@ -22,7 +22,8 @@ import {
 	ReaderToolbarDivider,
 	ReaderToolbarExtras,
 } from "@/components/books/ReaderToolbar";
-import { FlipPage, type PageImageRegistry } from "@/components/books/FlipPage";
+import { FlipPage } from "@/components/books/FlipPage";
+import type { PageImageRegistry, PageSrcSubscriber } from "@/components/books/FlipPage";
 import {
 	bookFootprintWidth,
 	flipbookConfig,
@@ -46,12 +47,6 @@ export interface FlipBookHandle {
 	};
 }
 
-/**
- * Subscription contract between the reader and each FlipPage.
- *
- * Registry contract and the page leaf itself live in `./FlipPage.tsx`, shared
- * with the zoom overlay so both views agree on how a page gets its image.
- */
 export type { PageImageRegistry, PageSrcSubscriber } from "./FlipPage";
 
 interface FlipbookNormalViewProps {
@@ -82,7 +77,7 @@ interface FlipbookNormalViewProps {
 	onInlineZoomOut: () => void;
 	/** Request hi-res re-rasterisation of the given (1-indexed) pages when the
 	 * inline zoom crosses the crisp threshold. */
-	onRequestHiRes?: (pages: number[], currentZoomFactor: number) => void;
+	onRequestHiRes?: (pages: number[], currentZoomFactor: number, pageWidth: number) => void;
 	/** Map of 1-indexed page number → high-res blob URL. Pushed to FlipPages. */
 	hiResImages?: Map<number, string>;
 	extraToolbarSlot?: ReactNode;
@@ -215,12 +210,20 @@ export const FlipbookNormalView = memo(
 
 			const pageCounter = pageLabel(currentPage, numPages, isTwoPage);
 
-			// Imperative hi-res subscriber map. Declared BEFORE pageElements so
-			// the useMemo closure can reference hiResRegistryRef without a TDZ error.
-			const hiResSubscribersRef = useRef<Map<number, (src: string) => void>>(new Map());
-			const hiResRegistryRef = useRef<{ sub: Map<number, (s: string) => void> }>(
-				{ sub: hiResSubscribersRef.current },
-			);
+			const hiResSubscribersRef = useRef<Map<number, PageSrcSubscriber>>(new Map());
+			const hiResImagesRef = useRef(hiResImages);
+			hiResImagesRef.current = hiResImages;
+			const hiResRegistry = useMemo<PageImageRegistry>(() => ({
+				getInitialSrc: (page) => hiResImagesRef.current?.get(page) ?? null,
+				subscribe: (page, subscriber) => {
+					hiResSubscribersRef.current.set(page, subscriber);
+					return () => {
+						if (hiResSubscribersRef.current.get(page) === subscriber)
+							hiResSubscribersRef.current.delete(page);
+					};
+				},
+			}), []);
+			const previousHiResImagesRef = useRef<Map<number, string> | undefined>(undefined);
 
 			// Stable across progressive page-image loads. Depends ONLY on the total
 			// page count + the registry reference; not on individual page URLs.
@@ -229,9 +232,9 @@ export const FlipbookNormalView = memo(
 			const pageElements = useMemo(
 				() =>
 					Array.from({ length: numPages }, (_, idx) => (
-						<FlipPage key={idx} pageNumber={idx + 1} registry={registry} hiResRegistry={hiResRegistryRef.current} />
+						<FlipPage key={idx} pageNumber={idx + 1} registry={registry} hiResRegistry={hiResRegistry} />
 					)),
-				[numPages, registry],
+				[numPages, registry, hiResRegistry],
 			);
 
 			// When the inline zoom crosses the crisp threshold, request hi-res
@@ -241,22 +244,21 @@ export const FlipbookNormalView = memo(
 			useEffect(() => {
 				if (!onRequestHiRes || inlineScale <= INLINE_HIRES_THRESHOLD) return;
 				const valid = visiblePages(currentPage, numPages, isTwoPage);
-				if (valid.length > 0) onRequestHiRes(valid, inlineScale);
-			}, [inlineScale, currentPage, isTwoPage, numPages, onRequestHiRes]);
+				if (valid.length > 0) onRequestHiRes(valid, inlineScale, pageWidth);
+			}, [inlineScale, currentPage, isTwoPage, numPages, pageWidth, onRequestHiRes]);
 
-			// When hi-res images arrive, push the updated URLs to each subscribed
-			// FlipPage via a local imperative subscriber map — mirrors the pattern
-			// used by CleanFlipbookReader.notifyPage / the zoom-overlay registry.
-			// We keep a ref-based write map so the FlipPages receive sharper
-			// bitmaps without rebuilding pageElements (which would jitter).
-
+			// Keep children stable while publishing additions and removed overrides.
 			useEffect(() => {
-				if (!hiResImages || hiResImages.size === 0) return;
-				for (const [pageNum, url] of hiResImages) {
-					const cb = hiResRegistryRef.current.sub.get(pageNum);
-					if (cb) cb(url);
+				if (previousHiResImagesRef.current) {
+					for (const pageNum of previousHiResImagesRef.current.keys()) {
+						if (!hiResImages?.has(pageNum)) hiResSubscribersRef.current.get(pageNum)?.(null);
+					}
 				}
-			}, [hiResImages]);
+				if (hiResImages) {
+					for (const [pageNum, url] of hiResImages) hiResSubscribersRef.current.get(pageNum)?.(url);
+				}
+				previousHiResImagesRef.current = hiResImages;
+			}, [hiResImages, pageWidth, pageHeight, numPages]);
 
 		// In two-page mode the last spread starts at numPages-2, so the Next
 		// button must disable one spread earlier than in single-page mode —
@@ -421,30 +423,7 @@ export const FlipbookNormalView = memo(
 						/>
 					</button>
 
-					{/* The flipbook itself. White bg on the stage fills any sub-pixel
-              transition gap during a flip so the dark reader background never
-              flashes through between frames.
-
-              react-pageflip / page-flip locks setting.width and setting.height
-              into the PageFlip instance at construction. The library exposes
-              no API to update those after mount, so when the container size
-              changes (fullscreen toggle, window resize, orientation change)
-              the internal boundsRect still uses the OLD page dimensions while
-              the wrapper visibly stretches — pages render in the upper-left
-              corner of the new wrapper and the flip animation only covers a
-              fraction of the visible area.
-
-              We force a clean remount via `key={width}x{height}` whenever the
-              effective page dimensions change. `startPage={currentPage}` keeps
-              the user on the same page across the remount.
-
-              Inline zoom does NOT change the key — the book keeps its real
-              layout size and is visually scaled via `transform: scale()` on
-              this wrapper. That avoids a remount per zoom step (which would
-              reset the flip position and risk jitter) and, crucially, avoids
-              the "flex centering overflow" bug that cut off the top of the
-              book and blocked left/right panning when the layout itself grew.
-              Pan is handled by the pointer handlers below (drag-to-pan). */}
+					{/* Page-flip dimensions require a keyed remount; CSS zoom preserves the instance. */}
 				<div
 					ref={bookWrapperRef}
 					className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)]"

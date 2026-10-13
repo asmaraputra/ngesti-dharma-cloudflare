@@ -28,9 +28,10 @@ export function useOfflineBookFreshness(
 	const [serverUpdatedAt, setServerUpdatedAt] = useState<string | null>(null);
 	const online = useOnline();
 	const checkTokenRef = useRef(0);
+	const activeScopeRef = useRef<{ slug: string | undefined; online: boolean } | null>(null);
 
 	const performCheck = useCallback(async () => {
-		if (!slug) return;
+		if (!slug || !online || activeScopeRef.current?.slug !== slug || !activeScopeRef.current.online) return;
 		const token = ++checkTokenRef.current;
 		setState("checking");
 
@@ -96,17 +97,23 @@ export function useOfflineBookFreshness(
 			setState("unknown");
 			setServerUpdatedAt(null);
 		}
-	}, [slug]);
+	}, [slug, online]);
 
 	// Run the check on mount + when online state flips to true. Don't fire while
 	// offline — HEAD will fail and pollute state.
 	useEffect(() => {
+		const checkToken = checkTokenRef;
+		activeScopeRef.current = { slug, online };
 		if (!slug || !online) {
 			setState("unknown");
 			setServerUpdatedAt(null);
-			return;
+		} else {
+			void performCheck();
 		}
-		void performCheck();
+		return () => {
+			++checkToken.current;
+			activeScopeRef.current = null;
+		};
 	}, [slug, online, performCheck]);
 
 	// React to BroadcastChannel events: if this slug is re-saved (e.g. after
@@ -127,6 +134,9 @@ export function useOfflineBookFreshness(
 
 function parseDate(value: string | undefined | null): number | null {
 	if (!value) return null;
-	const t = Date.parse(value);
+	const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+		? `${value.replace(" ", "T")}Z`
+		: value;
+	const t = Date.parse(normalized);
 	return Number.isFinite(t) ? t : null;
 }

@@ -70,6 +70,7 @@ export function BookReaderPage() {
 	const [cachedBook, setCachedBook] = useState<DigitalBook | null>(null);
 	const [offlineChecked, setOfflineChecked] = useState(false);
 	const [pdfFetchError, setPdfFetchError] = useState(false);
+	const [pdfFetchAttempt, setPdfFetchAttempt] = useState(0);
 	const activeSlugRef = useRef(slug);
 	activeSlugRef.current = slug;
 	const pdfData = loadedPdf?.slug === slug ? loadedPdf.bytes : null;
@@ -155,7 +156,7 @@ export function BookReaderPage() {
 			window.clearTimeout(timeoutId);
 			controller.abort();
 		};
-	}, [book?.pdfUrl, pdfData, slug, offlineChecked]);
+	}, [book?.pdfUrl, pdfData, slug, offlineChecked, pdfFetchAttempt]);
 
 	const isOfflineNoCache = !online && offlineChecked && !pdfData;
 	const activeBook = book ?? currentCachedBook;
@@ -188,10 +189,13 @@ export function BookReaderPage() {
 	// quietly compare the cached Last-Modified against the server. If a newer
 	// version exists, surface a non-intrusive "Perbarui" banner above the reader.
 	const freshness = useOfflineBookFreshness(slug);
-	const { save: refreshOfflineCopy, isCaching: isRefreshingOffline } =
-		useOfflineBook(activeBook);
+	const {
+		save: refreshOfflineCopy,
+		isCaching: isRefreshingOffline,
+		error: offlineRefreshError,
+	} = useOfflineBook(activeBook);
 	const handleRefreshOfflineCopy = useCallback(async () => {
-		await refreshOfflineCopy();
+		if (!(await refreshOfflineCopy())) return;
 
 		const refreshed = await getBookBlob(slug);
 		if (!refreshed || activeSlugRef.current !== slug) return;
@@ -362,6 +366,7 @@ export function BookReaderPage() {
 								onClick={() => {
 									setPdfFetchError(false);
 									setLoadedPdf(null);
+									setPdfFetchAttempt((attempt) => attempt + 1);
 								}}
 							>
 								Coba Lagi
@@ -370,6 +375,11 @@ export function BookReaderPage() {
 					</div>
 				) : pdfData ? (
 					<div className="relative flex h-full flex-col">
+						{offlineRefreshError && (
+							<p role="alert" className="bg-red-950/30 px-4 py-2 text-sm text-red-200">
+								{offlineRefreshError}
+							</p>
+						)}
 						{showStaleBanner && (
 							<StaleBookBanner
 								isRefreshing={isRefreshingOffline}

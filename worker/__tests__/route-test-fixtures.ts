@@ -253,6 +253,11 @@ export class FakeR2Bucket {
 
 	constructor(private readonly objects = new Map<string, Uint8Array>()) {}
 
+	async head(key: string) {
+		const source = this.objects.get(key);
+		return source ? { size: source.byteLength } : null;
+	}
+
 	async get(key: string, options?: { range?: Headers | RangeShape }) {
 		const source = this.objects.get(key);
 		if (!source) return null;

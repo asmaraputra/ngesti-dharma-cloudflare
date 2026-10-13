@@ -352,4 +352,36 @@ describe("book routes regressions", () => {
 		expect(response.headers.get("Accept-Ranges")).toBe("bytes");
 		expect(await response.text()).toBe("abc");
 	});
+
+	it("uses SQLite UTC revisions in HEAD regardless of the runtime timezone", async () => {
+		const timezone = process.env.TZ;
+		process.env.TZ = "Asia/Jakarta";
+		try {
+			const env = {
+				DB: new FakeDb([], [{
+					id: "sample-book",
+					slug: "sample-book",
+					title: "Sample",
+					coverKey: "books/covers/sample.webp",
+					pdfKey: "books/pdf/sample.pdf",
+					status: "published",
+					created_at: "2026-04-28 10:00:00",
+					updated_at: "2026-04-28 10:00:00",
+				}]),
+				R2_IMAGES: new FakeR2Bucket(new Map([["books/pdf/sample.pdf", new TextEncoder().encode("abcdef")]])),
+			};
+			const { app } = createTestApp(env);
+			const response = await app.request("http://localhost/books/sample-book/read", {
+				method: "HEAD",
+				headers: { "X-Dharma-Reader": "1" },
+			}, env);
+			expect(response.status).toBe(200);
+			expect(response.headers.get("Last-Modified")).toBe("Tue, 28 Apr 2026 10:00:00 GMT");
+			expect(response.headers.get("Content-Length")).toBe("6");
+			expect(await response.text()).toBe("");
+		} finally {
+			if (timezone === undefined) delete process.env.TZ;
+			else process.env.TZ = timezone;
+		}
+	});
 });

@@ -63,7 +63,7 @@ interface FlipbookZoomViewProps {
 	 * numbers. Triggered by the zoom view when the user zooms past the crisp
 	 * threshold so text stays sharp instead of being upscaled from the
 	 * low-res raster used by the normal view. */
-	onRequestHiRes: (pages: number[], currentZoomFactor: number) => void;
+	onRequestHiRes: (pages: number[], currentZoomFactor: number, pageWidth: number) => void;
 	/** Map of 1-indexed page number → high-res blob URL, produced by the
 	 * parent's `onRequestHiRes`. The zoom view prefers these over
 	 * `pageImages` when present so visible pages stay crisp at high zoom. */
@@ -161,6 +161,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		lastTouchTime: 0,
 		// rAF coalesce id.
 		raf: 0,
+		animate: false,
 	});
 
 	// ─── page-image registry (subscription pattern) ───────────────────
@@ -240,21 +241,21 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			g.ty = cy;
 			g.scale = nextScale;
 
-			if (g.raf) return;
-			g.raf = requestAnimationFrame(() => {
-				g.raf = 0;
-				const w = wrapperRef.current;
-				if (!w) return;
-				w.style.transition = animate ? TRANSITION_CSS : "none";
-				w.style.transform = `translate3d(${cx}px, ${cy}px, 0) scale(${nextScale})`;
-			});
+			g.animate = animate;
 			if (animate) {
-				// Flush React state so toolbar % label updates.
 				setTx(cx);
 				setTy(cy);
 				setScale(nextScale);
 				setIsGesturing(false);
 			}
+			if (g.raf) return;
+			g.raf = requestAnimationFrame(() => {
+				g.raf = 0;
+				const w = wrapperRef.current;
+				if (!w) return;
+				w.style.transition = g.animate ? TRANSITION_CSS : "none";
+				w.style.transform = `translate3d(${g.tx}px, ${g.ty}px, 0) scale(${g.scale})`;
+			});
 		},
 		[bookW, bookH],
 	);
@@ -564,7 +565,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 
 	// ─── reset gesture state when layout changes (resize, orientation) ─
 	useEffect(() => {
-		applyTransform(0, 0, 1, false);
+		applyTransform(0, 0, 1, true);
 	}, [pageWidth, pageHeight, applyTransform]);
 
 	// ─── keyboard shortcuts ───────────────────────────────────────────
@@ -641,10 +642,8 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		// `currentPage` is 0-indexed; the parent expects 1-indexed page numbers.
 		const valid = visiblePages(currentPage, numPages, isTwoPage);
 		if (valid.length === 0) return;
-		// Pass current zoom factor so the parent can compute a sharp
-		// render scale = baseScale × scale × devicePixelRatio.
-		onRequestHiRes(valid, scale);
-	}, [scale, currentPage, isTwoPage, numPages, onRequestHiRes]);
+		onRequestHiRes(valid, scale, pageWidth);
+	}, [scale, currentPage, isTwoPage, numPages, pageWidth, onRequestHiRes]);
 
 	const layoutReady = containerSize.width > 0;
 

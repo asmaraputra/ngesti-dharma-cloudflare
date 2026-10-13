@@ -130,9 +130,26 @@ export async function listCachedSlugs(): Promise<Set<string>> {
 	}
 }
 
-export async function saveBook(record: CachedBook): Promise<void> {
+export async function saveBook(
+	record: CachedBook,
+	signal?: AbortSignal,
+): Promise<void> {
 	const db = await getDB();
-	await db.put(STORE_BOOKS, record);
+	signal?.throwIfAborted();
+	const tx = db.transaction(STORE_BOOKS, "readwrite");
+	const abort = () => {
+		try {
+			tx.abort();
+		} catch {
+			// Cancellation cannot roll back a transaction that already committed.
+		}
+	};
+	signal?.addEventListener("abort", abort, { once: true });
+	try {
+		await Promise.all([tx.store.put(record), tx.done]);
+	} finally {
+		signal?.removeEventListener("abort", abort);
+	}
 	broadcast("saved", record.slug);
 }
 
@@ -174,10 +191,18 @@ export async function deleteOldestBooks(count: number): Promise<string[]> {
 export async function touchLastRead(slug: string): Promise<void> {
 	try {
 		const db = await getDB();
-		const record = (await db.get(STORE_BOOKS, slug)) as CachedBook | undefined;
-		if (!record) return;
-		record.lastReadAt = Date.now();
-		await db.put(STORE_BOOKS, record);
+		const tx = db.transaction(STORE_BOOKS, "readwrite");
+		try {
+			const record = (await tx.store.get(slug)) as CachedBook | undefined;
+			if (record) {
+				record.lastReadAt = Date.now();
+				await tx.store.put(record);
+			}
+			await tx.done;
+		} catch (err) {
+			await tx.done.catch(() => {});
+			throw err;
+		}
 	} catch {
 		// ignore
 	}

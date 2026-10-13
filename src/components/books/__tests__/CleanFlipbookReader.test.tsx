@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CleanFlipbookReader } from "../CleanFlipbookReader";
 
@@ -14,12 +14,13 @@ interface PdfDocumentMock {
 
 const mocks = vi.hoisted(() => ({
 	loadingTasks: [] as LoadingTaskMock[],
+	viewportWidth: 1000,
 	pageRequests: [] as number[],
 	firstPageRender: null as { resolve: () => void } | null,
 	getDocument: vi.fn(),
 	normalViewProps: null as {
 		hiResImages: Map<number, string>;
-		onRequestHiRes: (pages: number[], zoomFactor?: number) => void;
+		onRequestHiRes: (pages: number[], zoomFactor: number, pageWidth: number) => void;
 	} | null,
 }));
 
@@ -42,7 +43,6 @@ vi.mock("../FlipbookNormalView", async () => {
 	};
 });
 vi.mock("../FlipbookZoomView", () => ({ FlipbookZoomView: () => null }));
-vi.mock("../MobilePageReader", () => ({ MobilePageReader: () => null }));
 
 function makePdfDocument(): PdfDocumentMock {
 	return {
@@ -86,6 +86,7 @@ function renderReader(pdfData = new Uint8Array([1])) {
 describe("CleanFlipbookReader", () => {
 	beforeEach(() => {
 		mocks.loadingTasks.length = 0;
+		mocks.viewportWidth = 1000;
 		mocks.pageRequests.length = 0;
 		mocks.firstPageRender = { resolve: () => undefined };
 		mocks.normalViewProps = null;
@@ -103,7 +104,7 @@ describe("CleanFlipbookReader", () => {
 			) {}
 			observe() {
 				this.callback(
-					[{ contentRect: { width: 1000, height: 800 } } as ResizeObserverEntry],
+					[{ contentRect: { width: mocks.viewportWidth, height: 800 } } as ResizeObserverEntry],
 					this,
 				);
 			}
@@ -120,6 +121,21 @@ describe("CleanFlipbookReader", () => {
 			() => `blob:page-${mocks.pageRequests.length}`,
 		);
 		vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+	});
+
+	it("navigates mobile pages with the arrow keys", async () => {
+		mocks.viewportWidth = 390;
+		renderReader();
+		await waitFor(() => expect(mocks.pageRequests).toContain(1));
+		await act(async () => {
+			mocks.firstPageRender?.resolve();
+		});
+		await screen.findByAltText("Halaman 1");
+
+		fireEvent.keyDown(window, { key: "ArrowRight" });
+		await screen.findByAltText("Halaman 2");
+		fireEvent.keyDown(window, { key: "ArrowLeft" });
+		await screen.findByAltText("Halaman 1");
 	});
 
 	it("does not render eager pages again in the window renderer", async () => {
@@ -170,7 +186,7 @@ describe("CleanFlipbookReader", () => {
 		});
 		await waitFor(() => expect(mocks.normalViewProps).not.toBeNull());
 
-		act(() => mocks.normalViewProps?.onRequestHiRes([1], 2));
+		act(() => mocks.normalViewProps?.onRequestHiRes([1], 2, 800));
 
 		await waitFor(() => expect(mocks.normalViewProps?.hiResImages.has(1)).toBe(true));
 	});

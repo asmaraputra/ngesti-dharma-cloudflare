@@ -480,25 +480,29 @@ Shared constants and strip logic: `shared/book-pdf.ts`. Tests: `shared/__tests__
 Uint8Array PDF (from fetchBookPdfBytes or offline IndexedDB blob)
     │
     ├── Cloned to Uint8Array (avoid ArrayBuffer detach in pdf.js worker)
-    ├── pdfjs-dist renders pages to canvas
+    ├── pdfjs-dist renders the current/restored page and next page first
     ├── canvas.toBlob() → URL.createObjectURL() (not toDataURL — 30% less memory)
     ├── PageImageRegistry (Map<pageNumber, src>) — subscription pattern
     │       ├── FlipPage self-manages src via subscribe()
     │       └── pageImages state never flows into HTMLFlipBook children
-    └── Sliding render window [currentPage-3 .. currentPage+8]
-            eviction outside [currentPage-8 .. currentPage+16]
+    └── Bounded render window: desktop radius 30 pages, mobile radius 4 pages
+            eviction outside that same window
 ```
 Fonts (`standardFontDataUrl`), packed CMaps (`cMapUrl`) and WASM/JS decoder modules (`wasmUrl`) come from that same installed package. Vite copies them under `/pdf/standard_fonts/`, `/pdf/cmaps/` and `/pdf/wasm/`. The decoder directory includes both `.wasm` files and the JavaScript fallbacks; copying WASM alone breaks scanned PDFs when WASM cannot run.
+
+Standard and hi-res jobs own their cancellation state; obsolete renders and delayed blob callbacks cannot publish into another window or PDF. Initial readiness is latched independently of page-one eviction. Cached mobile rasters upgrade on desktop; sharper images are never downsampled. Hi-res requests use fitted CSS page width x zoom x DPR and retain only requested visible pages. Both image channels use stable registry snapshots so retained hi-res sources survive the wrapper's deferred remount.
 
 
 ### Jitter-Prevention Patterns
 
-1. **Subscription pattern**: `pageElements` deps = `[numPages, registry]` (stable after PDF load) → no HTMLFlipBook remount mid-flip.
+1. **Subscription pattern**: `pageElements` depends only on `numPages` and stable registry identities (standard and optional hi-res), never progressive image arrays.
 2. **Flip-activity gate**: `useBookPageRendering` listens to `onChangeState` from page-flip, pauses the render loop while state ≠ `'read'`, and cancels the in-flight pdfjs render. Both the flip gate and the cancellation token stay private to that module: the standard-res loop and the hi-res upgrade pass live behind one seam, so no caller can start a second render pipeline.
 3. **Post-flip flush**: queued subscriber notifications spread over `requestAnimationFrame` batches (4/frame).
 4. **`renderOnlyPageLengthChange={true}`** as safety net.
 5. **`maxShadowOpacity={0.18}`** (default 1.0 causes visible black blink at 0.5).
 6. **Force-remount on resize**: `key={`${pageWidth}x${pageHeight}`}` on `<HTMLFlipBook>`.
+
+Installed `react-pageflip@2.0.3` and `page-flip@2.0.7` have persisted Bun patches in `patches/`, registered by `package.json` and `bun.lock`. Wrapper unmount destroys the instance; destruction cancels RAF, removes resize listeners regardless of pointer mode, and releases an active flip's `read` gate without advancing the cancelled animation.
 
 ### Mobile Gesture Model
 
@@ -547,6 +551,8 @@ Fonts (`standardFontDataUrl`), packed CMaps (`cMapUrl`) and WASM/JS decoder modu
 │   → if newer, show amber banner             │
 └─────────────────────────────────────────────┘
 ```
+
+The save result is `Promise<boolean>`: only a committed save returns true. Cancellation aborts the owned IndexedDB transaction without deleting an earlier copy; slug change/unmount aborts pending work. Saved `updatedAt` comes from the PDF POST's Last-Modified header, with metadata fallback. Freshness interprets legacy SQLite timestamps as UTC. Non-ranged HEAD uses R2 metadata only; `touchLastRead` reads and writes in one readwrite transaction so it cannot revert a concurrent refresh or deletion.
 
 ### IndexedDB Schema (`offline-books` DB)
 

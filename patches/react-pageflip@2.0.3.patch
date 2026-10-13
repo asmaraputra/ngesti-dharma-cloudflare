@@ -1,0 +1,36 @@
+diff --git a/build/index.es.js b/build/index.es.js
+index 7534964f4c939c1f1b6d3923423918c01a0659c3..7aad5fb9d7da3a5a79eb9e05c5f6ccf2f5a89a92 100644
+--- a/build/index.es.js
++++ b/build/index.es.js
+@@ -81,6 +81,13 @@ const HTMLFlipBookForward = React.forwardRef((props, ref) => {
+         }
+         // eslint-disable-next-line react-hooks/exhaustive-deps
+     }, [pages]);
++    useEffect(() => () => {
++        const flip = pageFlip.current;
++        if (flip) {
++            flip.destroy();
++            pageFlip.current = undefined;
++        }
++    }, []);
+     return (React.createElement("div", { ref: htmlElementRef, className: props.className, style: props.style }, pages));
+ });
+ const HTMLFlipBook = React.memo(HTMLFlipBookForward);
+diff --git a/build/index.js b/build/index.js
+index d2c59a53623df8e28353908bbc43b016dc4ca975..5af2fcadce5ac3a468a2860bc0aa63dfb81488be 100644
+--- a/build/index.js
++++ b/build/index.js
+@@ -87,6 +87,13 @@ const HTMLFlipBookForward = React__default['default'].forwardRef((props, ref) =>
+         }
+         // eslint-disable-next-line react-hooks/exhaustive-deps
+     }, [pages]);
++    React.useEffect(() => () => {
++        const flip = pageFlip$1.current;
++        if (flip) {
++            flip.destroy();
++            pageFlip$1.current = undefined;
++        }
++    }, []);
+     return (React__default['default'].createElement("div", { ref: htmlElementRef, className: props.className, style: props.style }, pages));
+ });
+ const HTMLFlipBook = React__default['default'].memo(HTMLFlipBookForward);
