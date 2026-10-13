@@ -16,7 +16,7 @@
     "analyze": "node -e \"const{execSync}=require('child_process');const p=process.platform;const o=p==='win32'?'start':p==='darwin'?'open':'xdg-open';execSync(o+' dist/stats.html',{stdio:'inherit',shell:true})\"",
     "lint": "eslint --cache -f json --quiet .",
     "preview": "cross-env PORT=4173 vite preview --host 0.0.0.0 --port 4173",
-    "deploy": "bun run build && wrangler deploy",
+    "deploy": "node -e \"const{spawnSync}=require('node:child_process');const win=process.platform==='win32';const result=spawnSync(win?'powershell':'bash',win?['-NoProfile','-ExecutionPolicy','Bypass','-File','scripts/deploy-code.ps1']:['scripts/deploy-code.sh'],{stdio:'inherit'});if(result.error)console.error(result.error.message);process.exit(result.status??1)\"",
     "deploy:code": "powershell -ExecutionPolicy Bypass -File scripts/deploy-code.ps1",
     "deploy:code:sh": "bash scripts/deploy-code.sh",
     "deploy:full": "bash scripts/deploy-with-data.sh",

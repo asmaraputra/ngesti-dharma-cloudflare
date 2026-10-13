@@ -43,7 +43,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 - [Bun](https://bun.sh/) package manager
 - [Node.js](https://nodejs.org/) 22.13+ pada jalur Node 22, atau Node 24+ (gabungan tooling Cloudflare, Vite 8, Vitest dan PDF.js; Node 20/23 tidak didukung). CI memakai Node 24.
 - [Cloudflare account](https://dash.cloudflare.com/sign-up)
-- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated (`wrangler login`)
+- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated (`node node_modules/wrangler/bin/wrangler.js login`)
 
 ### Setup di PC Baru (Lengkap)
 
@@ -262,6 +262,8 @@ Images are stored in Cloudflare R2 with the following optimizations:
 > **Note:** Avoid direct `wrangler deploy` for this setup. Use version-based deployment scripts (`versions upload` + `versions deploy`).
 
 ### Code-Only Deploy
+`bun run deploy` memilih script code-only sesuai OS (PowerShell di Windows, Bash di Linux/Mac).
+
 ```sh
 # Windows (PowerShell)
 bun run deploy:code
@@ -273,8 +275,8 @@ bun run deploy:code:sh
 Or manually (cross-platform):
 ```sh
 bun run build
-wrangler versions upload
-wrangler versions deploy <version-id>@100 --yes
+node node_modules/wrangler/bin/wrangler.js versions upload
+node node_modules/wrangler/bin/wrangler.js versions deploy <version-id>@100 --yes
 ```
 
 ### Deploy with Data Sync
@@ -286,13 +288,25 @@ bun run deploy:full:win
 bun run deploy:full
 ```
 
-### Wrangler Version Consistency (Windows)
+### Wrangler Version Consistency
 
-Saat menjalankan deploy via `bun run ...`, PATH Windows bisa memilih Wrangler lama dari Bun shim.
+Semua script deploy menjalankan `node node_modules/wrangler/bin/wrangler.js`, sehingga versi CLI mengikuti dependency project, bukan Wrangler global atau shim Bun/npm.
 
-- Script deploy di project ini sudah memaksa penggunaan npm-global Wrangler (`%APPDATA%\npm\wrangler.cmd`)
-- Di awal deploy script akan tampil baris `Using Wrangler: ...` dan output `--version`
-- Pastikan versi yang tampil sesuai versi terbaru yang terpasang di mesin kamu
+- Jalankan `bun install` sebelum deploy; script berhenti jika CLI lokal tidak ditemukan.
+- Gunakan Node sesuai `engines` di `package.json`.
+- Di awal deploy script tampil `Using Wrangler: node ...` dan hasil `--version`.
+- Cek CLI lokal tanpa deploy: `node node_modules/wrangler/bin/wrangler.js --version`.
+
+Script deploy mempertahankan `CI=true` dan memeriksa ketersediaan kredensial sebelum build melalui `auth token --json`; output token dibuang, tidak dicetak. Cache OAuth yang expired dan tidak bisa diperbarui memerlukan login ulang lewat CLI lokal, bukan `--temporary` yang memakai account lain.
+
+Untuk login ulang di PowerShell:
+
+```powershell
+Remove-Item Env:CI -ErrorAction SilentlyContinue
+node node_modules/wrangler/bin/wrangler.js login
+```
+
+Di Bash, jalankan `unset CI` lalu perintah login yang sama. Untuk CI, sediakan `CLOUDFLARE_API_TOKEN` melalui secret environment; saat lokal, variabel ini juga bisa berada di `.env.local` yang di-gitignore. Jangan memakai prefix `VITE_`. Preflight memeriksa ketersediaan/refresh kredensial, bukan membuktikan izin upload atau validitas API token di server.
 
 ## Cross-Platform Development (Windows ↔ Linux)
 
@@ -325,7 +339,7 @@ git config --global core.autocrlf input
 ### Per-Machine Setup (Wajib di setiap mesin)
 
 1. **Install dependencies:** `bun install` (jangan sync `node_modules` antar OS — native binary berbeda)
-2. **Authenticate Wrangler:** `wrangler login` (token disimpan di `~/.config/.wrangler/` di Linux, `%USERPROFILE%\.wrangler\` di Windows)
+2. **Authenticate Wrangler:** `node node_modules/wrangler/bin/wrangler.js login`; OAuth tersimpan di direktori config Wrangler milik user (legacy `~/.wrangler` atau direktori XDG config).
 3. **Copy `.dev.vars`** lewat secure channel (password manager, dll.) — file ini di-gitignore, tidak ikut `git pull`
 4. **Linux only:** Set executable bit untuk shell script:
    ```sh

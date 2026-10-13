@@ -3,13 +3,11 @@ $ErrorActionPreference = "Stop"
 
 $env:CI = "true"
 
-# Force npm-global Wrangler first to avoid old Bun-shim version on PATH
-$npmGlobalWrangler = Join-Path $env:APPDATA "npm\wrangler.cmd"
-if (Test-Path $npmGlobalWrangler) {
-    $script:WranglerCmd = $npmGlobalWrangler
-} else {
-    $wranglerCommand = Get-Command wrangler -ErrorAction Stop
-    $script:WranglerCmd = $wranglerCommand.Source
+# Invoke the project-local CLI through Node, bypassing Bun shims and stale globals.
+$script:WranglerCmd = Join-Path (Get-Location) "node_modules\wrangler\bin\wrangler.js"
+if (-not (Test-Path $script:WranglerCmd)) {
+    Write-Host "ERROR: Project-local Wrangler not found. Run bun install first." -ForegroundColor Red
+    exit 1
 }
 
 function Invoke-Wrangler {
@@ -22,7 +20,7 @@ function Invoke-Wrangler {
     try {
         # Native stderr contains Wrangler warnings; callers decide failure from LASTEXITCODE.
         $ErrorActionPreference = "Continue"
-        & $script:WranglerCmd @Args
+        & node $script:WranglerCmd @Args
     }
     finally {
         $ErrorActionPreference = $previousErrorActionPreference
@@ -31,7 +29,7 @@ function Invoke-Wrangler {
 
 Write-Host "=== Ngesti Dharma - Full Deployment (Code + Data) ===" -ForegroundColor Magenta
 Write-Host ""
-Write-Host "Using Wrangler: $script:WranglerCmd" -ForegroundColor Gray
+Write-Host "Using Wrangler: node $script:WranglerCmd" -ForegroundColor Gray
 Invoke-Wrangler --version
 Write-Host ""
 
@@ -46,6 +44,23 @@ if (Test-Path $envFile) {
             [Environment]::SetEnvironmentVariable($name, $value, "Process")
         }
     }
+}
+
+Write-Host "[Preflight] Checking Cloudflare credentials..." -ForegroundColor Cyan
+# auth token emits secret-bearing JSON and logs it unless disk logging is disabled.
+$previousWriteLogs = $env:WRANGLER_WRITE_LOGS
+try {
+    $env:WRANGLER_WRITE_LOGS = "false"
+    Invoke-Wrangler auth token --json | Out-Null
+    $authExitCode = $LASTEXITCODE
+} finally {
+    $env:WRANGLER_WRITE_LOGS = $previousWriteLogs
+}
+if ($authExitCode -ne 0) {
+    Write-Host "ERROR: Cloudflare credentials unavailable. Deploy stopped before build." -ForegroundColor Red
+    Write-Host "Local: node node_modules/wrangler/bin/wrangler.js login" -ForegroundColor Yellow
+    Write-Host "CI: set CLOUDFLARE_API_TOKEN with the required deploy permissions." -ForegroundColor Yellow
+    exit 1
 }
 
 # Function to purge Cloudflare cache

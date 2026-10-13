@@ -139,7 +139,8 @@ Knowledge graph MCP (`codebase-memory-mcp` v0.9+, binary at `~/.local/bin/codeba
 - **`versions deploy` tree UI is not interactive** when scripts pass `--yes` + `CI=true` (percentage/version already selected). Scripts also pass `--message` / upload `--tag` from `git rev-parse --short HEAD` + subject so Cloudflare history is not "skipped".
 - **Deploy bundles the working tree, not `HEAD`**: `bun run build` reads files on disk, so deploying with uncommitted changes ships code the tagged commit does not contain, and Cloudflare history points at the wrong commit. Deploy scripts now check `git status --porcelain` and tag such versions `<sha>-dirty` plus print a warning. The tag is a label, not a guard: it still deploys. Commit first if you want the history traceable.
 - **PowerShell native stderr**: keep `Invoke-Wrangler` at `ErrorActionPreference=Continue` and decide failure from `LASTEXITCODE`; Wrangler warnings otherwise become terminating `NativeCommandError` records before the exit code check.
-- **Windows PATH gotcha**: `bun run ...` can pick older `~/.bun/bin/wrangler.exe`. Deploy scripts force npm-global Wrangler (`%APPDATA%\npm\wrangler.cmd`)
+- **Wrangler PATH gotcha**: Bun on Windows creates `.exe` shims, not `.cmd`; resolving only `.cmd` can select a stale global version. All deploy scripts run `node node_modules/wrangler/bin/wrangler.js` directly and require `bun install` first.
+- **Deploy authentication**: all four scripts check credential availability/refresh before build and discard `auth token --json` stdout. Keep `CI=true` for deployment; re-authenticate with the project-local CLI outside CI when saved OAuth is unavailable, or set `CLOUDFLARE_API_TOKEN` for automation. Never use `--temporary` for the production account.
 - **`wrangler cache purge` does not exist** — use Cloudflare Dashboard → Caching → Purge Everything
 - Use `--env=""` to suppress multi-environment warning
 

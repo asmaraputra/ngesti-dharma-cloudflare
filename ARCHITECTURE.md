@@ -696,6 +696,7 @@ Agent workflow detail → `AGENTS.md` § codebase-memory-mcp.
 Code-only (recommended):
   bun run deploy:code       (Windows)
   bun run deploy:code:sh    (Mac/Linux)
+    → auth preflight (env token atau saved OAuth; token output discarded)
     → bun run build (Vite + Worker)
     → wrangler versions upload
     → wrangler versions deploy
@@ -705,7 +706,9 @@ With data sync (use when articles/gallery changed locally):
   bun run deploy:full:win   / bun run deploy:full
     → code deploy
     → D1 export → production (appends, errors on duplicate IDs)
-    → R2 upload (covers, PDFs)
+    → R2 tidak disalin oleh script deploy:full saat ini
 ```
 
-Scripts force npm-global `wrangler.cmd` on Windows to avoid Bun shim PATH issues.
+Semua script deploy menjalankan entrypoint project-local `node node_modules/wrangler/bin/wrangler.js`, bukan shim Bun/npm atau Wrangler global. `bun run deploy` memilih script code-only berdasarkan OS. Instal dependency dengan `bun install` dan gunakan Node sesuai `engines` di `package.json`; CLI lokal yang tidak ditemukan menghentikan script sebelum build.
+
+Preflight `auth token --json` dijalankan setelah `.env.local` dimuat dan sebelum build pada keempat script. `CI=true` tetap berlaku untuk deploy. Jika OAuth tidak tersedia atau tidak dapat diperbarui, login ulang lewat CLI lokal di luar mode CI; automation harus menyediakan `CLOUDFLARE_API_TOKEN`. Preflight tidak memverifikasi izin deployment di server.

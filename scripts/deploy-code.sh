@@ -19,19 +19,16 @@ RED='\033[1;31m'
 GRAY='\033[0;37m'
 NC='\033[0m'
 
-# Prefer the project-local wrangler (pinned in package.json) over any
-# global one. A stale global wrangler can predate the fix that demoted the
-# redirected-config "legacy_env" check from a hard error to a warning, which
-# makes `versions upload` fail on the build-redirected dist config.
-# Fall back to PATH/global only when the project pin is absent.
-if [ -x "./node_modules/.bin/wrangler" ]; then
-    WRANGLER_CMD="./node_modules/.bin/wrangler"
-elif command -v wrangler >/dev/null 2>&1; then
-    WRANGLER_CMD="$(command -v wrangler)"
-else
-    echo -e "${RED}ERROR: wrangler not found (install: bun add wrangler)${NC}" >&2
+# Invoke the project-local CLI through Node, bypassing Bun shims and stale globals.
+WRANGLER_CLI="./node_modules/wrangler/bin/wrangler.js"
+if [ ! -f "$WRANGLER_CLI" ]; then
+    echo -e "${RED}ERROR: Project-local Wrangler not found. Run bun install first.${NC}" >&2
     exit 1
 fi
+
+invoke_wrangler() {
+    node "$WRANGLER_CLI" "$@"
+}
 
 # Label this version/deploy for Cloudflare history (avoid "message skipped").
 #
@@ -59,8 +56,8 @@ echo -e "${MAGENTA}======================================${NC}"
 echo -e "${MAGENTA}  Ngesti Dharma - Code Deployment${NC}"
 echo -e "${MAGENTA}======================================${NC}"
 echo ""
-echo -e "${GRAY}Using Wrangler: ${WRANGLER_CMD}${NC}"
-"$WRANGLER_CMD" --version
+echo -e "${GRAY}Using Wrangler: node ${WRANGLER_CLI}${NC}"
+invoke_wrangler --version
 echo -e "${GRAY}Deploy message: ${DEPLOY_MSG}${NC}"
 if [ "$IS_DIRTY" = "1" ]; then
     echo ""
@@ -71,13 +68,22 @@ if [ "$IS_DIRTY" = "1" ]; then
 fi
 echo ""
 
-# Load .env.local for cache purge vars (optional).
+# Load .env.local for Cloudflare authentication and optional cache purge.
 # Strip CR so Windows-cloned .env.local (CRLF) does not break bash.
 if [ -f ".env.local" ]; then
     set -a
     # shellcheck disable=SC1091
     . <(sed 's/\r$//' .env.local)
     set +a
+fi
+
+echo -e "${CYAN}[Preflight] Checking Cloudflare credentials...${NC}"
+# auth token emits secret-bearing JSON and logs it unless disk logging is disabled.
+if ! WRANGLER_WRITE_LOGS=false invoke_wrangler auth token --json > /dev/null; then
+    echo -e "${RED}ERROR: Cloudflare credentials unavailable. Deploy stopped before build.${NC}" >&2
+    echo "Local: node node_modules/wrangler/bin/wrangler.js login" >&2
+    echo "CI: set CLOUDFLARE_API_TOKEN with the required deploy permissions." >&2
+    exit 1
 fi
 
 purge_cloudflare_cache() {
@@ -117,7 +123,7 @@ UPLOAD_LOG="$(mktemp)"
 trap 'rm -f "$UPLOAD_LOG"' EXIT
 
 set +o pipefail
-"$WRANGLER_CMD" versions upload \
+invoke_wrangler versions upload \
     --env="" \
     --tag "$GIT_TAG" \
     --message "$DEPLOY_MSG" \
@@ -152,7 +158,7 @@ echo ""
 
 echo -e "${CYAN}[Step 3/3] Deploying version ${VERSION_ID} to production (100%, non-interactive)...${NC}"
 # Tree UI below is Wrangler decoration; --yes accepts defaults (no real prompts).
-if ! "$WRANGLER_CMD" versions deploy "${VERSION_ID}@100" \
+if ! invoke_wrangler versions deploy "${VERSION_ID}@100" \
     --yes \
     --message "$DEPLOY_MSG" \
     --env="" \
