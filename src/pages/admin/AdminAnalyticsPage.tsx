@@ -1,71 +1,13 @@
-import { lazy, Suspense } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  BookOpen,
-  Eye,
-  FileText,
-  Image as ImageIcon,
-  Layers,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
-
+import { Link } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, BookOpen, FileText, Image } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import type { AnalyticsOverview } from '@shared/types';
-
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
-
-const CategoryBarChart = lazy(() =>
-  import('@/components/admin/AnalyticsCharts').then((mod) => ({ default: mod.CategoryBarChart }))
-);
-const StatusPieChart = lazy(() =>
-  import('@/components/admin/AnalyticsCharts').then((mod) => ({ default: mod.StatusPieChart }))
-);
-const TrendLineChart = lazy(() =>
-  import('@/components/admin/AnalyticsCharts').then((mod) => ({ default: mod.TrendLineChart }))
-);
-
-interface StatCardProps {
-  title: string;
-  value: number | string;
-  description?: string;
-  icon: React.ReactNode;
-  accent?: string;
-}
-
-function StatCard({ title, value, description, icon, accent = 'text-brand-accent' }: StatCardProps) {
-  return (
-    <Card>
-      <CardContent className="flex items-start gap-4 p-5">
-        <div className={`rounded-lg bg-brand-surface-muted p-3 ${accent}`}>{icon}</div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-brand-text-muted">{title}</p>
-          <p className="mt-1 text-2xl font-semibold text-brand-text">
-            {typeof value === 'number' ? value.toLocaleString('id-ID') : value}
-          </p>
-          {description ? <p className="mt-1 text-xs text-brand-text-muted">{description}</p> : null}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ChartFallback() {
-  return <Skeleton className="h-72 w-full rounded-lg" />;
-}
 
 export function AdminAnalyticsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
@@ -73,255 +15,59 @@ export function AdminAnalyticsPage() {
     queryFn: () => api<AnalyticsOverview>('/api/v1/analytics/overview'),
     staleTime: 60_000,
   });
+  const articles = data?.articles;
+  const books = data?.books;
+  const collectionTotal = (articles?.total ?? 0) + (books?.total ?? 0) + (data?.gallery.total ?? 0);
+  const publicationTotal = (articles?.total ?? 0) + (books?.total ?? 0);
+  const published = (articles?.published ?? 0) + (books?.published ?? 0);
+  const publicationRate = publicationTotal ? Math.round(published / publicationTotal * 100) : 0;
+  const categoryTotal = articles?.byCategory.reduce((sum, category) => sum + category.count, 0) ?? 0;
+  const uncategorized = articles?.byCategory.find((category) => category.name === 'Tanpa kategori')?.count ?? (categoryTotal === articles?.total ? 0 : null);
+  const activity = (data?.trend ?? []).reduce((sum, point) => ({ articles: sum.articles + point.articles, books: sum.books + point.books, gallery: sum.gallery + point.gallery }), { articles: 0, books: 0, gallery: 0 });
+  const activityTotal = activity.articles + activity.books + activity.gallery;
+  const composition = [
+    { label: 'Artikel', count: articles?.total ?? 0, detail: `${articles?.published ?? 0} terbit · ${articles?.draft ?? 0} draf`, icon: FileText, color: 'bg-brand-primary' },
+    { label: 'Buku digital', count: books?.total ?? 0, detail: `${books?.published ?? 0} publik · ${books?.totalPages ?? 0} halaman`, icon: BookOpen, color: 'bg-[#D7B66E]' },
+    { label: 'Foto galeri', count: data?.gallery.total ?? 0, detail: 'Dokumentasi dalam koleksi', icon: Image, color: 'bg-brand-highlight' },
+  ];
 
   return (
-      <Container className="py-6">
-        <AdminPageHeader
-          title="Dasbor Analitik"
-          description="Ringkasan konten dan aktivitas pengunjung Pura Ngesti Dharma."
-        />
-
-        {isError ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-              <p className="text-brand-text">Gagal memuat data analytics.</p>
-              <Button onClick={() => refetch()}>Coba lagi</Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-6">
-            {/* Stat Cards */}
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {isLoading ? (
-                Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-lg" />)
-              ) : (
-                <>
-                  <StatCard
-                    title="Total Artikel"
-                    value={data?.articles.total ?? 0}
-                    description={`${data?.articles.published ?? 0} published \u00B7 ${data?.articles.draft ?? 0} draft`}
-                    icon={<FileText className="h-5 w-5" />}
-                  />
-                  <StatCard
-                    title="Total Buku"
-                    value={data?.books.total ?? 0}
-                    description={`${data?.books.published ?? 0} publik \u00B7 ${data?.books.private ?? 0} privat \u00B7 ${(data?.books.totalPages ?? 0).toLocaleString('id-ID')} halaman`}
-                    icon={<BookOpen className="h-5 w-5" />}
-                  />
-                  <StatCard
-                    title="Foto Galeri"
-                    value={data?.gallery.total ?? 0}
-                    description="Total gambar di galeri"
-                    icon={<ImageIcon className="h-5 w-5" />}
-                  />
-                  <StatCard
-                    title="Pengunjung"
-                    value={data?.visitors.total ?? 0}
-                    description={`Hari ini: ${(data?.visitors.today ?? 0).toLocaleString('id-ID')}`}
-                    icon={<Users className="h-5 w-5" />}
-                  />
-                </>
-              )}
-            </div>
-
-            {/* Trend Chart */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-brand-accent" />
-                  <CardTitle>Tren Konten 30 Hari Terakhir</CardTitle>
-                </div>
-                <CardDescription>Jumlah artikel, buku, dan foto galeri yang ditambahkan per hari.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoading || !data ? (
-                  <ChartFallback />
-                ) : (
-                  <Suspense fallback={<ChartFallback />}>
-                    <TrendLineChart data={data.trend} />
-                  </Suspense>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Pie Charts: Article & Book Status */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-brand-accent" />
-                    <CardTitle>Status Artikel</CardTitle>
-                  </div>
-                  <CardDescription>Distribusi artikel published vs draft.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading || !data ? (
-                    <ChartFallback />
-                  ) : (
-                    <Suspense fallback={<ChartFallback />}>
-                      <StatusPieChart
-                        data={[
-                          { name: 'Dipublikasikan', value: data.articles.published },
-                          { name: 'Draf', value: data.articles.draft },
-                        ]}
-                      />
-                    </Suspense>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-brand-accent" />
-                    <CardTitle>Status Buku</CardTitle>
-                  </div>
-                  <CardDescription>Distribusi buku publik vs privat.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading || !data ? (
-                    <ChartFallback />
-                  ) : (
-                    <Suspense fallback={<ChartFallback />}>
-                      <StatusPieChart
-                        data={[
-                          { name: 'Publik', value: data.books.published },
-                          { name: 'Privat', value: data.books.private },
-                        ]}
-                      />
-                    </Suspense>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Bar Charts: Categories */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Top Kategori Artikel</CardTitle>
-                  <CardDescription>10 kategori artikel teratas berdasarkan jumlah.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading || !data ? (
-                    <ChartFallback />
-                  ) : (
-                    <Suspense fallback={<ChartFallback />}>
-                      <CategoryBarChart data={data.articles.byCategory} />
-                    </Suspense>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Top Kategori Buku</CardTitle>
-                  <CardDescription>10 kategori buku teratas berdasarkan jumlah.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading || !data ? (
-                    <ChartFallback />
-                  ) : (
-                    <Suspense fallback={<ChartFallback />}>
-                      <CategoryBarChart data={data.books.byCategory} />
-                    </Suspense>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Recent Lists */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Artikel Terbaru</CardTitle>
-                  <CardDescription>5 artikel terakhir berdasarkan tanggal.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className="space-y-2">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Skeleton key={i} className="h-12 w-full" />
-                      ))}
-                    </div>
-                  ) : data && data.articles.recent.length > 0 ? (
-                    <ul className="divide-y divide-brand-accent/15">
-                      {data.articles.recent.map((article) => (
-                        <li key={article.slug} className="flex items-center justify-between gap-3 py-3">
-                          <div className="min-w-0">
-                            <Link
-                              to={`/admin/edit-article/${article.slug}`}
-                              className="block truncate font-medium text-brand-text hover:text-brand-accent"
-                            >
-                              {article.title}
-                            </Link>
-                            <p className="text-xs text-brand-text-muted">
-                              {article.date}
-                              {article.category ? ` \u00B7 ${article.category}` : ''}
-                            </p>
-                          </div>
-                          {article.status === 'draft' ? (
-                            <Badge variant="secondary" className="shrink-0">Draf</Badge>
-                          ) : (
-                            <Badge className="shrink-0">Dipublikasikan</Badge>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="py-8 text-center text-sm text-brand-text-muted">Belum ada artikel.</p>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Buku Terbaru</CardTitle>
-                  <CardDescription>5 buku digital terakhir yang ditambahkan.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className="space-y-2">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Skeleton key={i} className="h-12 w-full" />
-                      ))}
-                    </div>
-                  ) : data && data.books.recent.length > 0 ? (
-                    <ul className="divide-y divide-brand-accent/15">
-                      {data.books.recent.map((book) => (
-                        <li key={book.slug} className="flex items-center justify-between gap-3 py-3">
-                          <div className="min-w-0">
-                            <Link
-                              to={`/buku/${book.slug}`}
-                              className="block truncate font-medium text-brand-text hover:text-brand-accent"
-                            >
-                              {book.title}
-                            </Link>
-                            <p className="text-xs text-brand-text-muted">
-                              {book.author ? `oleh ${book.author}` : 'Tanpa penulis'}
-                              {book.year ? ` \u00B7 ${book.year}` : ''}
-                              {book.category ? ` \u00B7 ${book.category}` : ''}
-                            </p>
-                          </div>
-                          {book.status === 'private' ? (
-                            <Badge variant="secondary" className="shrink-0">
-                              <Eye className="mr-1 h-3 w-3" /> Privat
-                            </Badge>
-                          ) : (
-                            <Badge className="shrink-0">Publik</Badge>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="py-8 text-center text-sm text-brand-text-muted">Belum ada buku.</p>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        )}
-      </Container>
+    <Container className="space-y-7 px-5 py-5 sm:py-6 lg:px-8 lg:py-8 xl:px-8 2xl:px-8">
+      <AdminPageHeader title="Analitik" description="Jangkauan website, kondisi koleksi, dan langkah berikutnya." actions={<Button variant="outline" asChild><Link to="/">Lihat website<ArrowUpRight className="h-4 w-4" aria-hidden /></Link></Button>} />
+      {isLoading ? <div className="space-y-7" aria-label="Memuat analitik"><Skeleton className="h-64" /><Skeleton className="h-36" /><Skeleton className="h-72" /></div> : isError || !data ? (
+        <div role="alert" className="rounded-lg border border-brand-border p-12 text-center"><p>Gagal memuat data analitik.</p><Button onClick={() => void refetch()} className="mt-4">Coba Lagi</Button></div>
+      ) : <>
+        <section aria-label="Jangkauan website" className="grid gap-6 rounded-lg bg-brand-deep p-6 text-white sm:p-8 lg:grid-cols-[2fr_1fr] lg:gap-10">
+          <div><p className="text-xs font-semibold tracking-wider text-brand-inverse-muted">JANGKAUAN WEBSITE</p><p className="mt-3 text-6xl font-semibold leading-none tabular-nums sm:text-7xl">{data.visitors.total.toLocaleString('id-ID')}</p><h2 className="mt-3 text-lg font-medium">Pengunjung tercatat</h2><p className="mt-2 text-xs text-brand-inverse-muted">Total kumulatif, bukan jumlah pengunjung dalam 30 hari terakhir.</p></div>
+          <div className="border-t border-white/20 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"><p className="text-xs font-semibold tracking-wider text-brand-highlight">HARI INI</p><p className="mt-4 text-4xl font-semibold tabular-nums">{data.visitors.today.toLocaleString('id-ID')}</p><p className="mt-3 text-sm text-brand-inverse-muted">{data.visitors.today ? 'Kunjungan yang tercatat hari ini.' : 'Belum ada kunjungan yang tercatat hari ini.'}</p></div>
+        </section>
+        <section aria-label="Komposisi koleksi" className="border-b border-brand-border pb-6">
+          <h2 className="mb-5 text-xs font-semibold tracking-wider text-brand-text-muted">KOMPOSISI KOLEKSI · {collectionTotal} ITEM</h2>
+          <div className="grid grid-cols-3 gap-3 sm:gap-6">{composition.map(({ label, count, detail, icon: Icon }) => <div key={label} className="min-w-0 border-brand-border px-1 sm:border-r sm:last:border-0"><p className="flex flex-wrap items-center gap-2 text-xs text-brand-text-muted"><Icon className="h-4 w-4 text-brand-primary" aria-hidden />{label}</p><p className="mt-3 text-3xl font-semibold tabular-nums sm:text-4xl">{count.toLocaleString('id-ID')}</p><p className="mt-2 text-xs text-brand-text-muted">{detail}</p></div>)}</div>
+          <div className="mt-6 flex h-2 gap-1 overflow-hidden rounded-sm" aria-hidden>{composition.map(({ label, count, color }) => <span key={label} className={color} style={{ width: `${collectionTotal ? count / collectionTotal * 100 : 0}%` }} />)}</div>
+        </section>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <section className="min-w-0 rounded-lg bg-brand-soft p-6 sm:p-7" aria-labelledby="catalog-quality-title">
+            <p className="text-xs font-semibold tracking-wider text-brand-text-muted">KUALITAS KATALOG</p>
+            <h2 id="catalog-quality-title" className="mt-4 text-xl font-bold">{uncategorized === null ? 'Periksa kategori koleksi.' : uncategorized ? 'Kategori perlu dirapikan.' : articles?.total ? 'Kategori sudah tertata.' : 'Mulai merawat koleksi.'}</h2>
+            <div className="mt-6 flex h-14 gap-2" aria-hidden>{(articles?.byCategory ?? []).map((category) => <div key={category.name} className="flex gap-2" style={{ flexGrow: category.count, flexBasis: 0 }}>{Array.from({ length: Math.min(category.count, 30) }, (_, index) => <span key={index} className={`flex-1 ${category.name === 'Tanpa kategori' ? 'bg-[#D7B66E]' : 'bg-brand-primary'}`} />)}</div>)}</div>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-brand-text-muted">{articles?.byCategory.map((category) => <li key={category.name} className="flex items-center gap-2"><span className={`h-2 w-2 ${category.name === 'Tanpa kategori' ? 'bg-[#D7B66E]' : 'bg-brand-primary'}`} aria-hidden />{category.name} · {category.count}</li>)}</ul>
+            <div className="mt-6 flex flex-col gap-3 border-t border-brand-border pt-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-brand-text-muted">{uncategorized === null ? 'Kategori teratas ditampilkan. Tinjau artikel untuk memeriksa kategori lainnya.' : `${uncategorized} dari ${articles?.total ?? 0} artikel belum memiliki kategori.`}</p><Button variant="ghost" size="sm" asChild><Link to="/admin/dashboard?review=category#artikel">Tinjau artikel<ArrowRight className="h-4 w-4" aria-hidden /></Link></Button></div>
+          </section>
+          <section className="rounded-lg bg-brand-tint p-6 sm:p-7" aria-labelledby="publication-title">
+            <p className="text-xs font-semibold tracking-wider text-brand-primary">PUBLIKASI</p><p className="mt-5 text-5xl font-semibold tabular-nums text-brand-primary">{publicationRate}%</p><h2 id="publication-title" className="mt-4 text-lg font-bold">{publicationTotal === 0 ? 'Belum ada publikasi.' : publicationRate === 100 ? 'Siap dibaca publik.' : 'Masih ada yang bisa dibagikan.'}</h2>
+            <p className="mt-3 text-sm text-brand-text-muted">{articles?.published ?? 0} artikel dan {books?.published ?? 0} buku telah dipublikasikan.</p><div className="mt-6 grid grid-cols-2 gap-4 border-t border-brand-border pt-4 text-xs text-brand-primary"><p>{articles?.total ?? 0} artikel<br />{articles?.draft ?? 0} draf</p><p>{books?.total ?? 0} buku<br />{books?.private ?? 0} privat</p></div>
+          </section>
+        </div>
+        <section aria-label="Aktivitas 30 hari terakhir" className="flex flex-col gap-4 border-y border-brand-border py-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-5"><div className="shrink-0"><p className="text-4xl font-semibold tabular-nums">{activityTotal}</p><p className="text-xs text-brand-text-muted">konten baru</p></div><div><h2 className="text-sm font-semibold">{activityTotal ? 'Pengetahuan terus bertambah.' : 'Belum ada penambahan konten.'}</h2><p className="mt-2 text-xs text-brand-text-muted">{activity.articles} artikel · {activity.books} buku · {activity.gallery} foto galeri</p></div></div><p className="text-xs text-brand-primary">30 hari terakhir</p>
+        </section>
+        <div className="grid gap-8 lg:grid-cols-2">
+          <section aria-labelledby="recent-articles-title"><h2 id="recent-articles-title" className="text-lg font-bold">Artikel terbaru</h2><ul className="mt-3 divide-y divide-brand-border">{articles?.recent.map((article) => <li key={article.slug} className="py-4"><Link to={`/admin/edit-article/${article.slug}`} className="block text-sm font-medium hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">{article.title}</Link><p className="mt-1 text-xs text-brand-text-muted">{article.date} · {article.status === 'draft' ? 'Draf' : 'Terbit'}</p></li>)}</ul>{!articles?.recent.length && <p className="py-6 text-sm text-brand-text-muted">Belum ada artikel.</p>}<Button variant="ghost" asChild><Link to="/admin/dashboard">Kelola semua artikel<ArrowRight className="h-4 w-4" aria-hidden /></Link></Button></section>
+          <section aria-labelledby="recent-books-title"><h2 id="recent-books-title" className="text-lg font-bold">Buku terbaru</h2><ul className="mt-3 divide-y divide-brand-border">{books?.recent.map((book) => <li key={book.slug} className="py-4"><Link to="/admin/books" className="block text-sm font-medium hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">{book.title}</Link><p className="mt-1 text-xs text-brand-text-muted">{book.category || 'Tanpa kategori'} · {book.status === 'published' ? 'Publik' : 'Privat'}</p></li>)}</ul>{!books?.recent.length && <p className="py-6 text-sm text-brand-text-muted">Belum ada buku.</p>}<Button variant="ghost" asChild><Link to="/admin/books">Kelola semua buku<ArrowRight className="h-4 w-4" aria-hidden /></Link></Button></section>
+        </div>
+      </>}
+    </Container>
   );
 }
 

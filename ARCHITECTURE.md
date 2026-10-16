@@ -181,8 +181,9 @@ key-prefix change, authentication change, or reader workflow change is required.
 
 ### Resource Query Modules (`src/lib/queries/`)
 
-Pages do not call `useQuery` directly. One module per resource owns its key, its
-URL, and its cache policy, and exports the hooks pages use:
+Article, book, gallery, and category pages use resource hooks. One module per
+resource owns its key, URL, and cache policy. Analytics, error logs, and storage
+currently keep their queries in their admin pages while using the same key factory:
 
 | Module | Hooks | Cache policy |
 |--------|-------|--------------|
@@ -199,6 +200,34 @@ page key a gallery query on `limit: 8` while requesting `limit=7`.
 Admin writes go through `useAdminMutation` (`src/lib/admin-mutation.ts`), which
 owns toast + invalidation, so a new caller cannot forget to invalidate.
 
+### Admin workspace
+
+`AdminLayout` wraps the existing protected admin routes. It owns the shared
+sidebar, mobile Sheet, breadcrumb header, and skip link. Presentation follows
+`ngesti-dharma.pen`; dimensions, surfaces, and responsive ordering live in
+`DESIGN.md`. Login remains outside this shell.
+
+| Owner | Data and behavior |
+|-------|-------------------|
+| `AdminDashboardPage` | `useAdminArticleList`; title/author search, status and date-order controls, and `?review=category` for articles without a category. Edit actions open the existing editor; delete retains confirmation. |
+| `AdminGalleryPage` | `useGalleryList({ page: 1, limit: 100 })`; photo cards, title/alt/file-name search, and caption completeness filter. Gallery has no category field. Existing create/edit/delete mutations remain. |
+| `AdminBooksPage`, `AdminBookCatalog` | `useAdminBookList(50)` supplies the visual catalog. The catalog shows the server collection total and derives publication/page details and title/author/access filters from loaded rows; partial responses are labelled explicitly. the page retains upload/edit dialogs and save/delete/copy actions. Private books have no public read/copy action. |
+| `AdminAnalyticsPage` | `GET /api/v1/analytics/overview`; cumulative/today visitors, collection composition, category quality, publication ratio, 30-day additions, and recent content. Publication uses article + book totals, excluding gallery. The API zero-fills the 30-day trend; the UI sums those points. Category statistics contain the top ten groups, so an absent uncategorized group is treated as unknown unless the returned counts cover all articles. |
+| `AdminErrorsPage` | Existing list and summary endpoints; server search/severity and five logs per page. Selection reveals metadata/stack below responsive records, including logs without a stack. Purge still requires confirmation and targets only logs older than 90 days. |
+| `AdminStoragePage` | Existing R2 objects endpoint, folder navigation, page-local name search, cursor pagination, image preview, and confirmed deletion. UI disables deletion unless usage is `orphan`; `books/*` previews redirect to book management rather than raw object URLs. This is a UI guard, not a new Worker deletion policy. |
+| `AdminSearch`, `AdminActionMenu` | Shared labelled search fields/native selects and disclosure action menus; destructive actions stay inside AlertDialog confirmations. Keep the disclosure open through dialog dismissal so focus can return to a visible trigger. Dashboard table overflow permits its action menus to extend beyond the final row. |
+
+Client filters and catalog summaries describe the loaded response: dashboard
+uses the existing admin article request, books load up to 50, and gallery up to
+100. Analytics remains the source of collection-wide aggregates. Storage search
+covers only the current R2 cursor page. Server state stays in TanStack Query;
+filter/selection state remains local or in the dashboard review URL. No new API,
+auth flow, D1 migration, or R2 prefix is introduced.
+
+Admin regressions in `src/pages/admin/__tests__/` cover filters, category-review
+links, book access/editor behavior, analytics derivation, log review/purge
+confirmation, protected storage controls, and the existing mutation routes.
+
 ### Query Key Structure (`src/lib/query-keys.ts`)
 
 Keys stay centralized because mutations invalidate by prefix (`queryKeys.*.all`).
@@ -211,7 +240,7 @@ queryKeys.books.list(params)          → GET /api/v1/books
 queryKeys.books.detail(slug)          → GET /api/v1/books/:slug
 queryKeys.gallery.list(params)        → GET /api/v1/gallery
 queryKeys.categories.list()           → GET /api/v1/categories
-queryKeys.analytics.overview()        → GET /api/v1/analytics
+queryKeys.analytics.overview          → GET /api/v1/analytics/overview
 queryKeys.visitors.count()            → GET /api/analytics/visitor-count
 queryKeys.errorLogs.list(params)      → GET /api/v1/errors
 queryKeys.errorLogs.summary           → GET /api/v1/errors/summary
@@ -285,7 +314,7 @@ that used to drift against each other:
 |--------|---------|
 | `ARTICLE_PUBLIC_SQL`, `ARTICLE_DRAFT_SQL` | `stores/articles.ts` WHERE filters, `routes/analytics.ts` `SUM(CASE WHEN ...)` aggregates |
 | `BOOK_PUBLIC_SQL`, `BOOK_PRIVATE_SQL` | `stores/books.ts` WHERE filters, `routes/analytics.ts` aggregates |
-| `isArticleVisibleToPublic` | `AdminDashboardPage`, `AdminArticlesChart` |
+| `isArticleVisibleToPublic` | `AdminDashboardPage` |
 | `isBookVisibleToPublic` | `routes/books.ts`, `routes/book-reader-routes.ts` |
 
 Every SQL constant is parenthesised so it can be interpolated into a `WHERE`
@@ -343,7 +372,7 @@ gallery image. `worker/__tests__/gallery-routes.test.ts` locks that path.
 
 Out of scope, deliberately: `isSafeR2Key` (path-traversal guard, applies to all
 keys including folders) and `PRESET_PREFIXES` in `AdminStoragePage` (admin
-storage browser folder list, includes non-public `books/pdf/`).
+storage browser folder list, includes non-public `books/pdfs/`).
 
 #### Orphan Flag Coverage (`STATIC_ASSET_KEYS`)
 
@@ -353,7 +382,8 @@ treating `body/hero-bgn/` as folder-driven. Images hardcoded in components,
 `index.html`, or `seo-config.ts` are reachable by none of those, so they used to
 show up as `orphan` in `/admin/storage` while being live. That flag drives an
 irreversible delete button: removing `body/Icon-Site-Gold.png` alone would kill
-the icon in SiteHeader, SiteFooter, AdminLayout, and AdminLoginPage.
+the site icon and other shared identity assets. Admin workspace/login now use
+the approved text identity; the public identity assets remain protected.
 
 `STATIC_ASSET_KEYS` in `shared/r2-keys.ts` closes those 9 false positives and is
 folded into the index. The list mirrors literals in the code, so it can drift —

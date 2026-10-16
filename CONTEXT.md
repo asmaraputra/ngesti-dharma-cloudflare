@@ -28,9 +28,11 @@ Istilah di kolom **Domain** adalah yang dipakai di copy UI. Kolom **Kode** adala
 | Envelope NDHARMA | `shared/book-pdf.ts` | 8 byte `NDHARMA\0` di depan bytes PDF. Pertahanan terhadap download manager. Klien wajib `stripBookPdfEnvelope()` sebelum pdf.js. |
 | Pengunjung | tabel `visitor_stats`, `visitor_hashes` | Penghitung kunjungan unik harian. Dedup lewat hash IP+UA, bukan penyimpanan IP. |
 | Log galat | `ErrorLog`, tabel `error_logs` | Galat klien dan server yang tersimpan di D1 untuk ditinjau di `/admin/errors`. Retensi 90 hari, maksimum 1000 baris. |
+| Dipakai | R2 usage `used` | File masih direferensikan oleh konten, aset tetap, atau kumpulan file aktif. Bukan kandidat hapus langsung dari UI Penyimpanan. |
+| Tidak direferensikan | R2 usage `orphan` | Indeks penggunaan tidak menemukan referensi aktif. Masih perlu ditinjau sebelum dihapus; bukan jaminan bahwa file tidak dibutuhkan. |
 | Batas laju | tabel `rate_limits` | Kunci `ip:endpoint` dengan jendela waktu. Kunci IP **hanya** dari `CF-Connecting-IP`. |
 | Visibilitas publik | `shared/visibility.ts` | Pemilik tunggal aturan mana Artikel dan Buku yang terlihat publik. Mengekspor fragmen SQL (`ARTICLE_PUBLIC_SQL`, `BOOK_PUBLIC_SQL`, plus pasangan `ARTICLE_DRAFT_SQL` / `BOOK_PRIVATE_SQL`) dan predikat baris (`isArticleVisibleToPublic`, `isBookVisibleToPublic`). Dipakai worker **dan** admin React. |
-| Prefix gambar publik | `shared/r2-keys.ts` | Pemilik tunggal daftar prefix R2 gambar publik (`uploads`, `body`, `articles`). Bentuk kunci (`PUBLIC_IMAGE_PREFIXES`, tanpa slash) dan bentuk path (`PUBLIC_IMAGE_PATH_PREFIXES`, berslash) plus predikat `isPublicImageKey` / `isPublicImagePath`. Di luar cakupan: `isSafeR2Key` (guard traversal) dan `PRESET_PREFIXES` admin (daftar folder, termasuk `books/pdf/` yang bukan publik). |
+| Prefix gambar publik | `shared/r2-keys.ts` | Pemilik tunggal daftar prefix R2 gambar publik (`uploads`, `body`, `articles`). Bentuk kunci (`PUBLIC_IMAGE_PREFIXES`, tanpa slash) dan bentuk path (`PUBLIC_IMAGE_PATH_PREFIXES`, berslash) plus predikat `isPublicImageKey` / `isPublicImagePath`. Di luar cakupan: `isSafeR2Key` (guard traversal) dan `PRESET_PREFIXES` admin (daftar folder, termasuk `books/pdfs/` yang bukan publik). |
 
 ### Aturan penamaan yang mengikat
 

@@ -88,10 +88,23 @@ describe("AdminGalleryPage", () => {
 		expect(await screen.findByText("Satu")).toBeInTheDocument();
 	});
 
+	it("returns focus to a visible action after cancelling deletion", async () => {
+		renderPage();
+		await screen.findByText("Satu");
+		fireEvent.click(screen.getByLabelText("Aksi gambar Upacara"));
+		const trigger = screen.getByRole("button", { name: "Hapus gambar Upacara" });
+		fireEvent.click(trigger);
+		fireEvent.click(await screen.findByRole("button", { name: "Batal" }));
+		await waitFor(() => expect(trigger).toHaveFocus());
+		expect(trigger.closest("details")).toHaveAttribute("open");
+		expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+	});
+
 	it("deletes through /api/v1/gallery/:id, not /api/gallery/:id", async () => {
 		renderPage();
 		await screen.findByText("Satu");
 
+		fireEvent.click(screen.getByLabelText("Aksi gambar Upacara"));
 		fireEvent.click(
 			screen.getByRole("button", { name: "Hapus gambar Upacara" }),
 		);

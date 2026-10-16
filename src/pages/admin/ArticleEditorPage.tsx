@@ -365,8 +365,8 @@ export function ArticleEditorPage() {
   return (
     <>
       {/* Sticky action bar: keeps save/publish reachable over the long form */}
-      <div className="sticky top-[57px] lg:top-0 z-30 border-b bg-brand-surface/95 backdrop-blur supports-[backdrop-filter]:bg-brand-surface/80">
-        <Container className="py-3">
+      <div className="sticky top-[80px] lg:top-0 z-30 border-b bg-brand-surface/95 backdrop-blur supports-[backdrop-filter]:bg-brand-surface/80">
+        <Container className="py-3 lg:px-8 xl:px-8 2xl:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3 min-w-0">
               <h1 className="font-display text-lg sm:text-xl font-semibold text-brand-text truncate">
@@ -411,7 +411,7 @@ export function ArticleEditorPage() {
         </Container>
       </div>
 
-      <Container className="py-6">
+      <Container className="px-5 py-5 sm:py-6 lg:px-8 lg:py-8 xl:px-8 2xl:px-8">
       <div className="max-w-screen-2xl mx-auto">
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
           {/* Editor Form */}

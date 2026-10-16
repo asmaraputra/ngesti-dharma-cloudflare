@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Folder,
-  HardDrive,
+  AlertTriangle,
+  ArrowRight,
+  LockKeyhole,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -14,20 +16,8 @@ import { Container } from "@/components/Container";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Link } from 'react-router-dom';
+import { AdminSearch, adminSelectClassName } from '@/components/admin/AdminSearch';
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -76,7 +66,7 @@ interface StorageListResponse {
 const PRESET_PREFIXES = [
   { value: "", label: "Root (semua folder)" },
   { value: "books/covers/", label: "books/covers" },
-  { value: "books/pdf/", label: "books/pdf" },
+  { value: "books/pdfs/", label: "books/pdfs" },
   { value: "books/pages/", label: "books/pages" },
   { value: "body/hero-bgn/", label: "body/hero-bgn" },
   { value: "uploads/", label: "uploads" },
@@ -111,6 +101,7 @@ function parentPrefix(prefix: string): string {
 }
 
 export function AdminStoragePage() {
+  const [search, setSearch] = useState("");
   const [prefix, setPrefix] = useState("");
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const [preview, setPreview] = useState<StorageObject | null>(null);
@@ -157,6 +148,7 @@ export function AdminStoragePage() {
 
   const navigatePrefix = (next: string) => {
     setPrefix(next);
+    setSearch("");
     setCursorStack([null]);
   };
 
@@ -170,340 +162,57 @@ export function AdminStoragePage() {
     setCursorStack((stack) => stack.slice(0, -1));
   };
 
+  const needle = search.trim().toLocaleLowerCase('id-ID');
+  const visibleFolders = folders.filter((folder) => folder.toLocaleLowerCase('id-ID').includes(needle));
+  const visibleObjects = objects.filter((object) => object.key.toLocaleLowerCase('id-ID').includes(needle));
+  const foldersOnly = !objects.length;
+
   return (
-      <Container className="py-6">
-        <AdminPageHeader
-          title="Penyimpanan R2"
-          description='Browse & hapus object di bucket. Badge "on" = terpakai, "off" = tidak direferensikan (aman ditinjau untuk hapus).'
-          actions={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void listQuery.refetch()}
-              disabled={listQuery.isFetching}
-            >
-              <RefreshCw
-                className={`mr-2 h-4 w-4 ${listQuery.isFetching ? "animate-spin" : ""}`}
-              />
-              Muat ulang
-            </Button>
-          }
-        />
-
-        <Card className="mb-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <HardDrive className="h-5 w-5 text-brand-accent" />
-              Filter prefix
-            </CardTitle>
-            <CardDescription>
-              Hapus object lepas (orphan). Cover/PDF buku yang masih dipakai di
-              D1 bisa putus jika dihapus di sini. Prefer Edit Buku.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Select
-              value={
-                PRESET_PREFIXES.some((p) => p.value === prefix)
-                  ? prefix || "__root__"
-                  : "__custom__"
-              }
-              onValueChange={(v) => {
-                if (v === "__root__") navigatePrefix("");
-                else if (v !== "__custom__") navigatePrefix(v);
-              }}
-            >
-              <SelectTrigger className="w-full sm:max-w-xs">
-                <SelectValue placeholder="Pilih prefix" />
-              </SelectTrigger>
-              <SelectContent>
-                {PRESET_PREFIXES.map((p) => (
-                  <SelectItem
-                    key={p.value || "root"}
-                    value={p.value || "__root__"}
-                  >
-                    {p.label}
-                  </SelectItem>
-                ))}
-                {!PRESET_PREFIXES.some((p) => p.value === prefix) && prefix ? (
-                  <SelectItem value="__custom__">{prefix}</SelectItem>
-                ) : null}
-              </SelectContent>
-            </Select>
-            <nav
-              aria-label="Breadcrumb R2"
-              className="flex flex-wrap items-center gap-1 text-sm text-brand-text-muted"
-            >
-              {breadcrumb.map((crumb, i) => (
-                <span key={crumb.value || "root"} className="inline">
-                  {i > 0 ? (
-                    <span className="mx-1 select-none opacity-50" aria-hidden="true">
-                      /
-                    </span>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="rounded px-1 py-0.5 hover:bg-brand-surface-muted hover:text-brand-text"
-                    onClick={() => navigatePrefix(crumb.value)}
-                  >
-                    {crumb.label}
-                  </button>
-                </span>
-              ))}
-            </nav>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-            <div>
-              <CardTitle>Object</CardTitle>
-              <CardDescription>
-                Prefix:{" "}
-                <code className="text-xs">{data?.prefix || "(root)"}</code>
-              </CardDescription>
-            </div>
-            {prefix ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => navigatePrefix(parentPrefix(prefix))}
-              >
-                Naik folder
-              </Button>
-            ) : null}
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nama</TableHead>
-                    <TableHead className="w-[7rem]">Status</TableHead>
-                    <TableHead className="hidden sm:table-cell">Ukuran</TableHead>
-                    <TableHead className="hidden md:table-cell">
-                      Diunggah
-                    </TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {listQuery.isLoading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                      <TableRow key={i}>
-                        <TableCell colSpan={5}>
-                          <Skeleton className="h-8 w-full" />
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : listQuery.isError ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="py-8 text-center text-brand-text-muted"
-                      >
-                        Gagal memuat.{" "}
-                        {listQuery.error instanceof Error
-                          ? listQuery.error.message
-                          : null}
-                      </TableCell>
-                    </TableRow>
-                  ) : folders.length === 0 && objects.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="py-8 text-center text-brand-text-muted"
-                      >
-                        Kosong di prefix ini.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    <>
-                      {folders.map((folder) => (
-                        <TableRow key={folder}>
-                          <TableCell>
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-2 font-medium text-brand-text hover:text-brand-accent"
-                              onClick={() => navigatePrefix(folder)}
-                            >
-                              <Folder className="h-4 w-4 text-brand-accent" />
-                              {folder.slice(prefix.length) || folder}
-                            </button>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">folder</Badge>
-                          </TableCell>
-                          <TableCell className="hidden text-brand-text-muted sm:table-cell">
-                            —
-                          </TableCell>
-                          <TableCell className="hidden text-brand-text-muted md:table-cell">
-                            —
-                          </TableCell>
-                          <TableCell />
-                        </TableRow>
-                      ))}
-                      {objects.map((obj) => (
-                        <TableRow key={obj.key}>
-                          <TableCell>
-                            <button
-                              type="button"
-                              className="max-w-[min(60vw,28rem)] truncate text-left font-mono text-xs text-brand-text hover:text-brand-accent sm:text-sm"
-                              title={obj.key}
-                              onClick={() => setPreview(obj)}
-                            >
-                              {obj.key.slice(prefix.length) || obj.key}
-                            </button>
-                          </TableCell>
-                          <TableCell>
-                            {obj.usage === "used" ? (
-                              <Badge
-                                title="on: direferensikan di D1 atau folder hero"
-                              >
-                                on
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant="outline"
-                                className="border-amber-300 bg-amber-50 text-amber-900"
-                                title="off: tidak di D1; kandidat hapus"
-                              >
-                                off
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="hidden whitespace-nowrap text-brand-text-muted sm:table-cell">
-                            {formatBytes(obj.size)}
-                          </TableCell>
-                          <TableCell className="hidden whitespace-nowrap text-brand-text-muted md:table-cell">
-                            {formatUploaded(obj.uploaded)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-1">
-                              {isImageKey(obj.key) ? (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => setPreview(obj)}
-                                >
-                                  Lihat
-                                </Button>
-                              ) : (
-                                <Button type="button" size="sm" variant="ghost" asChild>
-                                  <a
-                                    href={obj.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    Buka
-                                  </a>
-                                </Button>
-                              )}
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    className="text-destructive hover:text-destructive"
-                                    disabled={deleteMutation.isPending}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>
-                                      Hapus object R2?
-                                    </AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      <code className="break-all text-xs">
-                                        {obj.key}
-                                      </code>
-                                      <br />
-                                      ({formatBytes(obj.size)}). Tidak bisa
-                                      dibatalkan.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Batal</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() =>
-                                        deleteMutation.mutate(obj.key)
-                                      }
-                                    >
-                                      Hapus
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={cursorStack.length <= 1}
-                onClick={loadPrevPage}
-              >
-                Halaman sebelumnya
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!data?.truncated || !data.cursor}
-                onClick={loadMore}
-              >
-                Muat berikutnya
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-      <Dialog open={Boolean(preview)} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Preview</DialogTitle>
-            <DialogDescription className="break-all font-mono text-xs">
-              {preview?.key}
-            </DialogDescription>
-          </DialogHeader>
-          {preview && isImageKey(preview.key) ? (
-            <div className="relative max-h-[70vh] overflow-auto rounded-lg border bg-brand-surface-muted">
-              <img
-                src={preview.url}
-                alt={preview.key}
-                className="mx-auto max-h-[70vh] w-auto object-contain"
-              />
-            </div>
-          ) : preview ? (
-            <p className="text-sm text-brand-text-muted">
-              Bukan gambar.{" "}
-              <a
-                className="text-brand-primary underline"
-                href={preview.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                buka di tab baru
-              </a>{" "}
-              ({formatBytes(preview.size)})
-            </p>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+    <Container className="space-y-6 px-5 py-5 sm:py-6 lg:px-8 lg:py-8 xl:px-8 2xl:px-8">
+      <AdminPageHeader title="Penyimpanan" description="Telusuri file R2 dan periksa keterkaitannya dengan konten." actions={<Button variant="outline" onClick={() => void listQuery.refetch()} disabled={listQuery.isFetching}><RefreshCw className={`h-4 w-4 ${listQuery.isFetching ? 'animate-spin' : ''}`} aria-hidden />Muat ulang</Button>} />
+      <aside className="flex gap-4 rounded-lg bg-amber-50 p-5 text-amber-900"><AlertTriangle className="h-5 w-5 shrink-0" aria-hidden /><div><h2 className="text-sm font-semibold">File yang masih dipakai tidak boleh dihapus langsung.</h2><p className="mt-2 text-xs">Perubahan sampul dan PDF dilakukan melalui Edit Buku. File yang tidak direferensikan tetap perlu ditinjau sebelum dihapus.</p></div></aside>
+      <section aria-label="Penjelajah penyimpanan" className="min-w-0 space-y-5 rounded-lg bg-white p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <select aria-label="Folder penyimpanan" className={`${adminSelectClassName} sm:max-w-xs`} value={prefix} onChange={(event) => navigatePrefix(event.target.value)}>
+            {PRESET_PREFIXES.map((preset) => <option key={preset.value} value={preset.value}>{preset.label}</option>)}
+            {!PRESET_PREFIXES.some((preset) => preset.value === prefix) && <option value={prefix}>{prefix}</option>}
+          </select>
+          <AdminSearch label="Cari file atau folder" placeholder="Cari nama file atau folder" value={search} onChange={setSearch} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <nav aria-label="Breadcrumb R2" className="flex flex-wrap items-center gap-1 text-xs font-semibold text-brand-primary"><span>R2 /</span>{breadcrumb.map((crumb, index) => <span key={crumb.value}>{index > 0 && <span className="mx-1 text-brand-text-muted" aria-hidden>/</span>}<button className="min-h-11 rounded px-2 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary" onClick={() => navigatePrefix(crumb.value)}>{crumb.label === 'root' ? 'Root' : crumb.label}</button></span>)}</nav>
+          {prefix && <Button variant="ghost" size="sm" onClick={() => navigatePrefix(parentPrefix(prefix))}>Naik folder</Button>}
+        </div>
+        <Table className="table-fixed">
+          <TableHeader><TableRow><TableHead>Nama</TableHead><TableHead className="hidden w-36 sm:table-cell">{foldersOnly ? 'Jenis' : 'Status'}</TableHead><TableHead className="hidden w-28 md:table-cell">{foldersOnly ? 'Lokasi' : 'Ukuran'}</TableHead>{!foldersOnly && <TableHead className="hidden w-40 xl:table-cell">Diunggah</TableHead>}<TableHead className="w-28 text-right sm:w-40">Aksi</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {listQuery.isLoading ? [0, 1, 2, 3].map((index) => <TableRow key={index}><TableCell colSpan={5}><Skeleton className="h-12" /></TableCell></TableRow>) : listQuery.isError ? <TableRow><TableCell colSpan={5} className="py-10 text-center"><div role="alert"><p>Gagal memuat penyimpanan.</p><Button variant="outline" className="mt-4" onClick={() => void listQuery.refetch()}>Coba Lagi</Button></div></TableCell></TableRow> : !visibleFolders.length && !visibleObjects.length ? <TableRow><TableCell colSpan={5} className="py-12 text-center text-sm text-brand-text-muted">{search ? 'Tidak ada file atau folder yang sesuai.' : 'Kosong di folder ini.'}</TableCell></TableRow> : <>
+              {visibleFolders.map((folder) => <TableRow key={folder}>
+                <TableCell className="py-4"><button className="inline-flex min-h-11 max-w-full items-center gap-3 rounded-sm text-left text-sm font-medium text-brand-text hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary" onClick={() => navigatePrefix(folder)}><Folder className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden /><span className="break-all">{folder.slice(prefix.length) || folder}</span></button></TableCell>
+                <TableCell className="hidden text-xs text-brand-text-muted sm:table-cell">Folder</TableCell><TableCell className="hidden text-xs text-brand-text-muted md:table-cell">{prefix || 'Root'}</TableCell>{!foldersOnly && <TableCell className="hidden xl:table-cell" />}<TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => navigatePrefix(folder)}>Buka<ArrowRight className="h-4 w-4" aria-hidden /></Button></TableCell>
+              </TableRow>)}
+              {visibleObjects.map((object) => {
+                const protectedBook = object.key.startsWith('books/');
+                return <TableRow key={object.key}>
+                  <TableCell className="py-4"><button onClick={() => setPreview(object)} className="min-h-11 max-w-full break-all rounded-sm text-left text-sm font-medium hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">{object.key.slice(prefix.length) || object.key}</button><p className="mt-1 text-xs text-brand-text-muted sm:hidden">{object.usage === 'used' ? 'Dipakai' : object.usage === 'orphan' ? 'Tidak direferensikan' : 'Status belum tersedia'} · {formatBytes(object.size)}</p></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Badge variant="outline" className={object.usage === 'used' ? 'border-brand-border bg-brand-tint text-brand-primary' : 'border-amber-200 bg-amber-50 text-amber-900'}>{object.usage === 'used' ? 'Dipakai' : object.usage === 'orphan' ? 'Tidak direferensikan' : 'Belum diketahui'}</Badge></TableCell>
+                  <TableCell className="hidden text-xs text-brand-text-muted md:table-cell">{formatBytes(object.size)}</TableCell><TableCell className="hidden text-xs text-brand-text-muted xl:table-cell">{formatUploaded(object.uploaded)}</TableCell>
+                  <TableCell className="text-right"><div className="flex flex-wrap justify-end gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => setPreview(object)}>{protectedBook ? <LockKeyhole className="h-4 w-4" aria-hidden /> : null}Lihat</Button>
+                    <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" aria-label={`Hapus ${object.key}`} disabled={object.usage !== 'orphan' || deleteMutation.isPending} className="text-destructive hover:text-destructive" title={object.usage === 'used' ? 'File masih dipakai. Ubah melalui pengelolaan konten.' : 'Hapus file'}><Trash2 className="h-4 w-4" aria-hidden /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Hapus file?</AlertDialogTitle><AlertDialogDescription><span className="break-all">{object.key}</span> ({formatBytes(object.size)}). File tidak direferensikan, tetapi tetap perlu diperiksa. Penghapusan tidak dapat dibatalkan.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction disabled={deleteMutation.isPending || object.usage !== 'orphan'} className="bg-destructive hover:bg-destructive/90" onClick={() => deleteMutation.mutate(object.key)}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+                  </div></TableCell>
+                </TableRow>;
+              })}
+            </>}
+          </TableBody>
+        </Table>
+        {!listQuery.isLoading && !listQuery.isError && <p role="status" className="text-xs text-brand-text-muted">{visibleFolders.length} folder · {visibleObjects.length} file. Buka folder untuk melihat file, status penggunaan, dan ukuran.{data?.truncated ? ' Pencarian berlaku pada halaman yang dimuat.' : ''}</p>}
+        {(cursorStack.length > 1 || data?.truncated) && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-4"><Button variant="outline" size="sm" disabled={cursorStack.length <= 1 || listQuery.isFetching} onClick={loadPrevPage}>Sebelumnya</Button><Button variant="outline" size="sm" disabled={!data?.truncated || !data.cursor || listQuery.isFetching} onClick={loadMore}>Berikutnya</Button></div>}
+      </section>
+      <section aria-labelledby="storage-usage-title" className="rounded-lg bg-white p-5 sm:p-6"><h2 id="storage-usage-title" className="text-lg font-bold">Kenali status sebelum menghapus</h2><div className="mt-5 grid gap-6 sm:grid-cols-2"><div><p className="flex items-center gap-2 text-sm font-semibold text-brand-primary"><LockKeyhole className="h-4 w-4" aria-hidden />Dipakai</p><p className="mt-2 text-xs text-brand-text-muted">Masih terhubung ke artikel, galeri, atau buku. Ubah melalui pengelolaan konten terkait.</p></div><div><p className="flex items-center gap-2 text-sm font-semibold text-amber-900"><AlertTriangle className="h-4 w-4" aria-hidden />Tidak direferensikan</p><p className="mt-2 text-xs text-brand-text-muted">Tidak ditemukan referensi aktif. Periksa file dan pastikan tidak dibutuhkan sebelum menghapus.</p></div></div></section>
+      <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{preview?.key.startsWith('books/') ? 'File buku terlindungi' : 'Pratinjau file'}</DialogTitle><DialogDescription className="break-all text-xs">{preview?.key}</DialogDescription></DialogHeader>
+        {preview?.key.startsWith('books/') ? <div className="space-y-4"><p className="text-sm text-brand-text-muted">Sampul dan PDF buku dikelola melalui Buku Digital. Buka halaman baca publik dari koleksi buku.</p><Button asChild><Link to="/admin/books">Kelola Buku Digital</Link></Button></div> : preview && isImageKey(preview.key) ? <img src={preview.url} alt={preview.key} className="mx-auto max-h-[65vh] max-w-full rounded-lg object-contain" /> : preview ? <p className="text-sm"><a href={preview.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center text-brand-primary underline">Buka file di tab baru</a> ({formatBytes(preview.size)})</p> : null}
+      </DialogContent></Dialog>
     </Container>
   );
 }

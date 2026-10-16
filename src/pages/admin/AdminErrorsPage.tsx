@@ -1,183 +1,22 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  Bug,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react';
-
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Trash2 } from 'lucide-react';
 import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
-import type { ErrorLog, ErrorLogListResponse, ErrorLogSummary } from '@shared/types';
-
+import type { ErrorLogListResponse, ErrorLogSummary } from '@shared/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { toast } from '@/components/ui/goey-toaster';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminSearch, adminSelectClassName } from '@/components/admin/AdminSearch';
 
-const SEVERITY_OPTIONS = [
-  { value: 'all', label: 'Semua severity' },
-  { value: 'error', label: 'Error' },
-  { value: 'warning', label: 'Warning' },
-  { value: 'info', label: 'Info' },
-] as const;
-
-function severityVariant(severity: string): 'destructive' | 'secondary' | 'outline' {
-  if (severity === 'error') return 'destructive';
-  if (severity === 'warning') return 'secondary';
-  return 'outline';
-}
-
-function formatTimestamp(value: string): string {
-  try {
-    return new Date(value).toLocaleString('id-ID', {
-      dateStyle: 'short',
-      timeStyle: 'medium',
-    });
-  } catch {
-    return value;
-  }
-}
-
-function SummaryCard({
-  title,
-  value,
-  description,
-}: {
-  title: string;
-  value: number;
-  description?: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="p-5">
-        <p className="text-sm font-medium text-brand-text-muted">{title}</p>
-        <p className="mt-1 text-2xl font-semibold text-brand-text">
-          {value.toLocaleString('id-ID')}
-        </p>
-        {description ? (
-          <p className="mt-1 text-xs text-brand-text-muted">{description}</p>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-function ErrorDetailRow({ log }: { log: ErrorLog }) {
-  const [expanded, setExpanded] = useState(false);
-  const hasDetails = Boolean(log.stack || log.component_stack);
-
-  return (
-    <>
-      <TableRow>
-        <TableCell className="whitespace-nowrap text-xs text-brand-text-muted">
-          {formatTimestamp(log.timestamp)}
-        </TableCell>
-        <TableCell>
-          <Badge variant={severityVariant(log.severity)}>{log.severity}</Badge>
-        </TableCell>
-        <TableCell className="max-w-[280px]">
-          <p className="truncate font-medium text-brand-text" title={log.message}>
-            {log.message}
-          </p>
-          {log.source ? (
-            <p className="truncate text-xs text-brand-text-muted">{log.source}</p>
-          ) : null}
-        </TableCell>
-        <TableCell className="max-w-[200px]">
-          <p className="truncate text-xs text-brand-text-muted" title={log.url ?? undefined}>
-            {log.url ?? '-'}
-          </p>
-        </TableCell>
-        <TableCell className="text-right">
-          {hasDetails ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setExpanded((prev) => !prev)}
-              aria-expanded={expanded}
-            >
-              {expanded ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </Button>
-          ) : null}
-        </TableCell>
-      </TableRow>
-      {expanded && hasDetails ? (
-        <TableRow>
-          <TableCell colSpan={5} className="bg-brand-surface-muted">
-            <div className="space-y-3 p-2 text-xs">
-              {log.stack ? (
-                <div>
-                  <p className="mb-1 font-semibold text-brand-text">Stack trace</p>
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-brand-deep p-3 text-brand-surface">
-                    {log.stack}
-                  </pre>
-                </div>
-              ) : null}
-              {log.component_stack ? (
-                <div>
-                  <p className="mb-1 font-semibold text-brand-text">Component stack</p>
-                  <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded-md bg-brand-surface-muted p-3 text-brand-text">
-                    {log.component_stack}
-                  </pre>
-                </div>
-              ) : null}
-              {log.user_agent ? (
-                <p className="text-brand-text-muted">
-                  <span className="font-semibold">User agent:</span> {log.user_agent}
-                </p>
-              ) : null}
-            </div>
-          </TableCell>
-        </TableRow>
-      ) : null}
-    </>
-  );
+function formatTimestamp(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
 export function AdminErrorsPage() {
@@ -185,227 +24,68 @@ export function AdminErrorsPage() {
   const [severity, setSeverity] = useState('all');
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
-
-  const listParams = {
-    page,
-    limit: 20,
-    severity: severity === 'all' ? undefined : severity,
-    search: search || undefined,
-  };
-
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listParams = { page, limit: 5, severity: severity === 'all' ? undefined : severity, search: search || undefined };
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: queryKeys.errorLogs.list(listParams),
     queryFn: () => {
-      const params = new URLSearchParams();
-      params.set('page', String(page));
-      params.set('limit', '20');
+      const params = new URLSearchParams({ page: String(page), limit: '5' });
       if (severity !== 'all') params.set('severity', severity);
       if (search) params.set('search', search);
-      return api<ErrorLogListResponse>(`/api/v1/errors?${params.toString()}`);
+      return api<ErrorLogListResponse>(`/api/v1/errors?${params}`);
     },
     staleTime: 30_000,
   });
-
-  const { data: summary, isLoading: summaryLoading } = useQuery({
-    queryKey: queryKeys.errorLogs.summary,
-    queryFn: () => api<ErrorLogSummary>('/api/v1/errors/summary'),
-    staleTime: 30_000,
-  });
-
+  const summaryQuery = useQuery({ queryKey: queryKeys.errorLogs.summary, queryFn: () => api<ErrorLogSummary>('/api/v1/errors/summary'), staleTime: 30_000 });
   const purgeMutation = useAdminMutation<{ deleted: number; olderThanDays: number }>({
-    run: () =>
-      api<{ deleted: number; olderThanDays: number }>(
-        '/api/v1/errors?olderThanDays=90',
-        { method: 'DELETE' },
-      ),
+    run: () => api('/api/v1/errors?olderThanDays=90', { method: 'DELETE' }),
     invalidates: [queryKeys.errorLogs.all],
     success: (result) => `${result.deleted} log lama dihapus.`,
     error: 'Gagal menghapus log lama.',
   });
-
-  const handleSearch = (event: React.FormEvent) => {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-  };
-
   const items = data?.items ?? [];
   const pagination = data?.pagination;
+  const selected = items.find((item) => item.id === selectedId) ?? items[0];
+  const summary = summaryQuery.data;
+  const metrics = [
+    { title: 'Total log', value: summary?.total, description: 'Seluruh log tersimpan' },
+    { title: 'Error', value: summary?.errors, description: 'Memerlukan peninjauan' },
+    { title: 'Warning', value: summary?.warnings, description: 'Log peringatan tersimpan' },
+    { title: '24 jam terakhir', value: summary?.last24h, description: 'Semua tingkat severity' },
+  ];
 
   return (
-      <Container className="py-6">
-        <AdminPageHeader
-          title="Log Kesalahan"
-          description="Pantau error klien dan server yang tersimpan di D1."
-          actions={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => refetch()}
-              disabled={isFetching}
-            >
-              <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-              Muat Ulang
-            </Button>
-          }
-        />
-
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {summaryLoading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-24 rounded-lg" />
-            ))
-          ) : (
-            <>
-              <SummaryCard title="Total log" value={summary?.total ?? 0} />
-              <SummaryCard title="Kesalahan" value={summary?.errors ?? 0} />
-              <SummaryCard title="Warning" value={summary?.warnings ?? 0} />
-              <SummaryCard
-                title="24 jam terakhir"
-                value={summary?.last24h ?? 0}
-                description="Semua severity"
-              />
-            </>
-          )}
+    <Container className="space-y-6 px-5 py-5 sm:py-6 lg:px-8 lg:py-8 xl:px-8 2xl:px-8">
+      <AdminPageHeader title="Log Kesalahan" description="Pantau error klien dan server dari satu tempat." actions={<Button variant="outline" onClick={() => { void refetch(); void summaryQuery.refetch(); }} disabled={isFetching}><RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} aria-hidden />Muat ulang</Button>} />
+      <section aria-label="Ringkasan log" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        {metrics.map((metric) => <div key={metric.title} className="min-w-0 rounded-lg border border-brand-border bg-white p-4 sm:p-5"><p className="text-xs text-brand-text-muted">{metric.title}</p>{summaryQuery.isLoading ? <Skeleton className="my-3 h-9" /> : <p className="mt-3 text-3xl font-semibold tabular-nums">{metric.value?.toLocaleString('id-ID') ?? '–'}</p>}<p className="mt-2 text-xs text-brand-text-muted">{summaryQuery.isError ? 'Ringkasan belum tersedia' : metric.description}</p></div>)}
+      </section>
+      <section aria-label="Daftar log kesalahan" className="rounded-lg bg-white p-4 sm:p-6">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+          <form className="flex min-w-0 flex-1 gap-2" onSubmit={(event) => { event.preventDefault(); setPage(1); setSelectedId(null); setSearch(searchInput.trim()); }}>
+            <AdminSearch label="Cari log" placeholder="Cari pesan, URL, atau sumber" value={searchInput} onChange={setSearchInput} /><Button type="submit" variant="outline">Cari</Button>
+          </form>
+          <select aria-label="Severity log" className={adminSelectClassName} value={severity} onChange={(event) => { setSeverity(event.target.value); setSelectedId(null); setPage(1); }}><option value="all">Semua severity</option><option value="error">Error</option><option value="warning">Warning</option><option value="info">Info</option></select>
         </div>
-
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Bug className="h-5 w-5 text-brand-accent" />
-                  Daftar Error
-                </CardTitle>
-                <CardDescription>
-                  Data dari ErrorBoundary, window.onerror, dan server global handler.
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <form onSubmit={handleSearch} className="flex gap-2">
-                  <Input
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    placeholder="Cari pesan, URL, source..."
-                    className="w-56"
-                  />
-                  <Button type="submit" variant="secondary">
-                    Cari
-                  </Button>
-                </form>
-                <Select
-                  value={severity}
-                  onValueChange={(value) => {
-                    setSeverity(value);
-                    setPage(1);
-                  }}
-                >
-                  <SelectTrigger className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SEVERITY_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button type="button" variant="outline">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Bersihkan &gt;90 hari
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Hapus log lama?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Semua error log lebih dari 90 hari akan dihapus permanen dari D1.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Batal</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => purgeMutation.mutate()}>
-                        Hapus
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isError ? (
-              <div className="flex flex-col items-center gap-3 py-12 text-center">
-                <AlertTriangle className="h-8 w-8 text-amber-600" />
-                <p className="text-brand-text">Gagal memuat error logs.</p>
-                <Button onClick={() => refetch()}>Coba lagi</Button>
-              </div>
-            ) : isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <Skeleton key={index} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : items.length === 0 ? (
-              <div className="py-12 text-center text-brand-text-muted">
-                Belum ada error log tersimpan.
-              </div>
-            ) : (
-              <>
-                <div className="overflow-x-auto rounded-lg border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Waktu</TableHead>
-                        <TableHead>Severity</TableHead>
-                        <TableHead>Pesan</TableHead>
-                        <TableHead>URL / Path</TableHead>
-                        <TableHead className="text-right">Detail</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((log) => (
-                        <ErrorDetailRow key={log.id} log={log} />
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {pagination && pagination.totalPages > 1 ? (
-                  <div className="mt-4 flex items-center justify-between">
-                    <p className="text-sm tabular-nums text-brand-text-muted">
-                      Halaman {pagination.page} dari {pagination.totalPages} ({pagination.total}{' '}
-                      total)
-                    </p>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={page <= 1}
-                        onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                      >
-                        Sebelumnya
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={page >= pagination.totalPages}
-                        onClick={() => setPage((prev) => prev + 1)}
-                      >
-                        Berikutnya
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </Container>
+        {isError ? <div role="alert" className="py-12 text-center"><p>Gagal memuat log kesalahan.</p><Button className="mt-4" variant="outline" onClick={() => void refetch()}>Coba Lagi</Button></div> : isLoading ? <div className="space-y-3">{[0, 1, 2, 3, 4].map((index) => <Skeleton key={index} className="h-16" />)}</div> : !items.length ? <p className="py-12 text-center text-sm text-brand-text-muted">Belum ada log yang sesuai.</p> : <>
+          <Table className="table-fixed">
+            <TableHeader className="hidden md:table-header-group"><TableRow><TableHead className="w-[16%]">Waktu</TableHead><TableHead className="w-[12%]">Severity</TableHead><TableHead>Pesan &amp; sumber</TableHead><TableHead className="w-[23%]">URL / path</TableHead><TableHead className="w-14 text-right">Detail</TableHead></TableRow></TableHeader>
+            <TableBody className="block md:table-row-group">
+              {items.map((log) => <TableRow key={log.id} className={`block space-y-3 p-4 md:table-row md:space-y-0 md:p-0 ${selected?.id === log.id ? 'bg-brand-soft' : ''}`}>
+                <TableCell className="block p-0 text-xs text-brand-text-muted md:table-cell md:p-3">{formatTimestamp(log.timestamp)}</TableCell>
+                <TableCell className="block p-0 md:table-cell md:p-3"><Badge variant="outline" className={log.severity === 'error' ? 'border-red-200 bg-red-50 text-red-800' : log.severity === 'warning' || log.severity === 'warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'bg-brand-tint text-brand-primary'}>{log.severity}</Badge></TableCell>
+                <TableCell className="block p-0 md:table-cell md:p-3"><p className="break-words text-sm font-medium">{log.message}</p><p className="mt-1 break-all text-xs text-brand-text-muted">{log.source || 'Sumber tidak tersedia'}</p></TableCell>
+                <TableCell className="block break-all p-0 text-xs text-brand-text-muted md:table-cell md:p-3">{log.url || 'Path tidak tersedia'}</TableCell>
+                <TableCell className="block p-0 md:table-cell md:p-2"><Button variant="ghost" size="sm" aria-label={`Detail log ${log.message}`} aria-expanded={selected?.id === log.id} aria-controls="selected-log-detail" onClick={() => setSelectedId(log.id)}><span className="md:sr-only">Lihat detail</span><ChevronDown className="h-4 w-4" aria-hidden /></Button></TableCell>
+              </TableRow>)}
+            </TableBody>
+          </Table>
+          {pagination && <div className="mt-5 flex flex-col gap-4 border-t border-brand-border pt-4 text-xs text-brand-text-muted sm:flex-row sm:items-center sm:justify-between"><p role="status">{(page - 1) * 5 + 1}–{Math.min(page * 5, pagination.total)} dari {pagination.total} log · 5 per halaman</p><div className="flex items-center justify-between gap-2"><Button variant="ghost" size="icon" aria-label="Halaman sebelumnya" disabled={page <= 1 || isFetching} onClick={() => setPage((value) => value - 1)}><ChevronLeft className="h-4 w-4" aria-hidden /></Button><p>Halaman {page} dari {pagination.totalPages}</p><Button variant="ghost" size="icon" aria-label="Halaman berikutnya" disabled={page >= pagination.totalPages || isFetching} onClick={() => setPage((value) => value + 1)}><ChevronRight className="h-4 w-4" aria-hidden /></Button></div></div>}
+        </>}
+      </section>
+      {!isError && !isLoading && selected && <section id="selected-log-detail" aria-label="Detail log terpilih" className="min-w-0 space-y-3 rounded-lg bg-white p-5 sm:p-6"><h2 className="text-sm font-semibold">Detail log · {formatTimestamp(selected.timestamp)}</h2><p className="break-words text-sm font-medium text-destructive">{selected.message}</p><p className="break-all text-xs text-brand-text-muted">Sumber: {selected.source || 'Tidak tersedia'} · Path: {selected.url || 'Tidak tersedia'}</p>{selected.stack ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-brand-soft p-4 text-xs">{selected.stack}</pre> : <p className="text-xs text-brand-text-muted">Stack trace tidak tersedia.</p>}{selected.component_stack && <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-brand-soft p-4 text-xs">{selected.component_stack}</pre>}{selected.user_agent && <p className="break-all text-xs text-brand-text-muted">Browser: {selected.user_agent}</p>}</section>}
+      <aside className="flex flex-col gap-4 rounded-lg bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between"><p className="flex gap-3 text-xs text-amber-900"><AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />Pembersihan hanya berlaku untuk log lebih dari 90 hari. Tinjau dan konfirmasi sebelum menghapus.</p><AlertDialog><AlertDialogTrigger asChild><Button variant="outline" className="shrink-0 bg-white text-destructive" disabled={purgeMutation.isPending}><Trash2 className="h-4 w-4" aria-hidden />Bersihkan log lama</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Hapus log lama?</AlertDialogTitle><AlertDialogDescription>Semua log lebih dari 90 hari akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction className="bg-destructive hover:bg-destructive/90" disabled={purgeMutation.isPending} onClick={() => purgeMutation.mutate()}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></aside>
+    </Container>
   );
 }
 

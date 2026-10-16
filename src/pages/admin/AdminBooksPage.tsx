@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Copy, Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { toast } from '@/components/ui/goey-toaster';
 import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
@@ -9,27 +9,13 @@ import type { BookStatus, DigitalBookAdmin } from '@shared/types';
 import { BookFileUploader } from '@/components/admin/BookFileUploader';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { AdminBookCatalog } from '@/components/admin/AdminBookCatalog';
 
 interface BookFormState {
   title: string;
@@ -87,7 +73,7 @@ export function AdminBooksPage() {
   const [editingBook, setEditingBook] = useState<DigitalBookAdmin | null>(null);
   const [form, setForm] = useState<BookFormState>(emptyForm);
 
-  const { data, isLoading } = useAdminBookList(50);
+  const { data, isLoading, isError, refetch } = useAdminBookList(50);
 
   const books = data?.items ?? [];
   const isEditing = Boolean(editingBook);
@@ -174,138 +160,18 @@ export function AdminBooksPage() {
   };
 
   return (
-    <Container className="py-6">
+    <Container className="px-5 py-5 sm:py-6 lg:px-8 lg:py-8 xl:px-8 2xl:px-8">
       <AdminPageHeader
         title="Buku Digital"
-        description="Upload PDF, atur cover, status, dan link baca publik."
+        description="Rawat koleksi, kelola akses, dan bagikan pengetahuan."
         actions={
           <Button type="button" onClick={openCreateDialog}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Tambah Buku
+            Tambah buku <Plus className="ml-2 h-4 w-4" aria-hidden />
           </Button>
         }
       />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Manajemen Perpustakaan</CardTitle>
-            <CardDescription>Upload PDF, atur cover, status, dan link baca publik.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-hidden rounded-lg bg-brand-surface">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Buku</TableHead>
-                    <TableHead className="hidden sm:table-cell">Status</TableHead>
-                    <TableHead className="hidden md:table-cell">Halaman</TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    Array.from({ length: 4 }).map((_, index) => (
-                      <TableRow key={index}>
-                        <TableCell><Skeleton className="h-5 w-56" /></TableCell>
-                        <TableCell className="hidden sm:table-cell"><Skeleton className="h-5 w-20" /></TableCell>
-                        <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-12" /></TableCell>
-                        <TableCell><Skeleton className="ml-auto h-8 w-24" /></TableCell>
-                      </TableRow>
-                    ))
-                  ) : books.length > 0 ? (
-                    books.map((book) => (
-                      <TableRow key={book.slug}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <div className="hidden h-14 w-11 overflow-hidden rounded border bg-brand-surface-muted sm:block">
-                              <img src={book.coverUrl} alt={`Sampul buku ${book.title}`} className="h-full w-full object-cover" />
-                            </div>
-                            <div>
-                              <div className="font-medium">{book.title}</div>
-                              <div className="text-xs text-muted-foreground">/buku/{book.slug}</div>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden sm:table-cell">
-                          <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
-                            {book.status === 'published' ? 'Dipublikasikan' : 'Privat'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">{book.pageCount ?? '-'}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            {book.status === 'published' && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Salin link publik buku ${book.title}`}
-                                onClick={() => void copyPublicLink(book.slug)}
-                              >
-                                <Copy className="h-4 w-4" aria-hidden="true" />
-                              </Button>
-                            )}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Edit buku ${book.title}`}
-                              onClick={() => openEditDialog(book)}
-                            >
-                              <Edit className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Hapus buku ${book.title}`}
-                                  className="text-destructive hover:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Hapus buku?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Buku, cover, dan PDF akan dihapus permanen.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Batal</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    disabled={deleteMutation.isPending}
-                                    onClick={() => deleteMutation.mutate(book.slug)}
-                                    className="bg-destructive hover:bg-destructive/90"
-                                  >
-                                    Hapus
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={4} className="h-32 text-center">
-                        <div className="flex flex-col items-center gap-3">
-                          <BookOpen className="h-8 w-8 text-brand-accent" />
-                          <div>
-                            <p className="font-medium">Belum ada buku digital</p>
-                            <p className="text-sm text-muted-foreground">Upload PDF pertama untuk mulai membuat flipbook.</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+      <AdminBookCatalog books={books} total={data?.pagination?.total ?? books.length} isLoading={isLoading} isError={isError} onRetry={() => void refetch()} onEdit={openEditDialog} onCopy={(slug) => void copyPublicLink(slug)} onDelete={(slug) => deleteMutation.mutate(slug)} isDeleting={deleteMutation.isPending} />
 
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">

@@ -161,7 +161,7 @@ git checkout -b feature/<slug>   # or fix/<slug>
 - Decorative transitions: `OrnamentalDivider` (`src/components/OrnamentalDivider.tsx`).
 - Responsive padding: `<Container>` (`src/components/Container.tsx`). Never re-type `px-4 sm:px-6 lg:px-16 xl:px-32 2xl:px-48` per section.
 - Body text on light backgrounds: `text-brand-text` / `text-brand-text-muted` (not raw `gray-*` or `stone-*`).
-- Admin pages: `min-h-screen bg-brand-background` + `<Container className="py-4 sm:py-6 lg:py-8">`; copy in Indonesian.
+- Admin pages: `AdminLayout` owns white/`brand-soft` workspace surfaces. Use `<Container>` with the compact admin gutters (20px mobile, 24px tablet, 32px desktop) and responsive vertical spacing from `DESIGN.md`. Copy stays in Indonesian.
 
 ---
 

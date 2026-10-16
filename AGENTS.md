@@ -55,6 +55,7 @@ Skrip (`scripts/db-pull.mjs`) lintas-platform (Windows/Mac/Linux), menggunakan n
 | Book reader engine, PWA/offline | `ARCHITECTURE.md` § Book Reader … § Offline Reading & PWA |
 | D1 tables, R2 keys, migrations | `SCHEMA.md` |
 | State management rules | `ARCHITECTURE.md` § State Management Rules |
+| Admin workspace, filters, data scope | `ARCHITECTURE.md` § Admin workspace; `DESIGN.md` § Public pages, navigation, admin |
 
 **Book reader agent work:** read `ARCHITECTURE.md` § Book Reader first; operational traps live in [Known Gotchas](#known-gotchas) below (react-pageflip, FlipbookZoomView, Offline & PWA).
 

@@ -1,21 +1,20 @@
 import { useEffect, useState, useRef, lazy, Suspense } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { useAdminStore } from '@/stores/admin-store';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/goey-toaster';
 import { api } from '@/lib/api-client';
+import { HERO_IMAGE_URL } from '@/components/home/constants';
 import type { ReCAPTCHA } from 'react-google-recaptcha';
 
 // Keep the package out of the login chunk while showing the widget as soon as
 // the server confirms it is required.
 const ReCAPTCHAComponent = lazy(() => import('react-google-recaptcha'));
 
-const LOGO_SRC =
-  'https://ngesti-dharma.com/cdn-cgi/image/w=112,h=112,q=85,f=auto,fit=contain/https://ngesti-dharma.com/body/Icon-Site-Gold.png';
-
 export function AdminLoginPage() {
+  const [loginError, setLoginError] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -69,6 +68,7 @@ export function AdminLoginPage() {
       return;
     }
 
+    setLoginError('');
     setIsLoading(true);
     try {
       await api('/api/admin/login', {
@@ -82,11 +82,9 @@ export function AdminLoginPage() {
       login();
       navigate('/admin/dashboard');
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Gagal masuk. Periksa kata sandi dan coba lagi.',
-      );
+      const message = error instanceof Error ? error.message : 'Gagal masuk. Periksa kata sandi dan coba lagi.';
+      setLoginError(message);
+      toast.error(message);
       setRecaptchaToken(null);
       recaptchaRef.current?.reset();
     } finally {
@@ -95,167 +93,81 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-svh bg-brand-soft lg:grid lg:grid-cols-2">
-      {/* Identity panel */}
-      <aside className="relative hidden min-h-svh overflow-hidden border-b-4 border-brand-highlight bg-brand-primary text-white lg:flex lg:flex-col">
-        {/* Brand identity */}
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-12 text-center">
-          <img
-            src={LOGO_SRC}
-            alt=""
-            className="mb-6 h-16 w-16"
-            width={64}
-            height={64}
-          />
-          <p className="font-display text-[2.35rem] font-semibold leading-none tracking-[0.06em] text-white xl:text-5xl">
-            Pura Ngesti Dharma
-          </p>
-          <p className="mt-3 font-display text-sm font-semibold uppercase tracking-[0.42em] text-brand-highlight">
-            Admin
-          </p>
-          <p className="mt-8 max-w-xs font-display text-lg leading-relaxed text-brand-inverse-muted xl:text-xl">
-            Menjaga tradisi, merawat spiritualitas.
-          </p>
-          <div
-            className="mt-8 h-px w-16 bg-brand-highlight"
-            aria-hidden
-          />
+    <div className="min-h-svh bg-brand-background lg:grid lg:grid-cols-[5fr_7fr]">
+      <aside className="hidden min-h-svh flex-col justify-between gap-12 border-r-4 border-brand-highlight bg-brand-primary p-10 text-white lg:flex xl:p-14">
+        <div>
+          <p className="text-2xl font-bold">Ngesti Dharma</p>
+          <p className="mt-1 text-xs font-semibold tracking-widest text-brand-inverse-muted">ADMINISTRASI PURA</p>
         </div>
-
-        <p className="relative z-10 pb-10 text-center text-[11px] tracking-[0.18em] text-brand-inverse-muted">
-          Sumberjo · Banyuwangi · Jawa Timur
-        </p>
+        <div className="space-y-6">
+          <h2 className="text-3xl font-bold leading-tight xl:text-[40px]">Menjaga tradisi.<br />Merawat spiritualitas.</h2>
+          <p className="text-base text-brand-inverse-muted">Ruang pengelolaan untuk merawat cerita, pengetahuan, dan kebersamaan umat.</p>
+          <figure>
+            <img src={HERO_IMAGE_URL} alt="Dokumentasi Pura Ngesti Dharma di Banyuwangi" width={768} height={512} className="aspect-[3/2] w-full rounded-lg object-cover" />
+            <figcaption className="mt-3 text-xs text-brand-inverse-muted">Tradisi yang hidup, untuk generasi berikutnya.</figcaption>
+          </figure>
+        </div>
+        <p className="text-xs text-brand-inverse-muted">Sumberjo, Jambewangi · Banyuwangi</p>
       </aside>
 
-      {/* Sign-in form */}
-      <div className="relative flex min-h-svh items-center justify-center overflow-hidden px-4 py-12 sm:px-8 lg:min-h-0">
-        <div className="relative w-full max-w-[28rem]">
-          <div className="relative overflow-hidden rounded-lg border border-brand-border bg-brand-surface px-8 pb-8 pt-10 shadow-soft sm:px-11 sm:pb-9 sm:pt-12">
-            {/* Form heading */}
-            <header className="relative mb-8 text-center sm:mb-9">
-              <div className="mb-3 flex items-center justify-center gap-2.5">
-                <img
-                  src={LOGO_SRC}
-                  alt=""
-                  className="h-9 w-9 sm:h-10 sm:w-10"
-                  width={40}
-                  height={40}
-                />
-                <p className="font-display text-xl font-semibold leading-none tracking-wide text-brand-primary sm:text-2xl">
-                  Pura Ngesti Dharma
-                </p>
-              </div>
-              <div className="flex items-center justify-center gap-2.5">
-                <span
-                  className="h-px w-6 bg-gradient-to-r from-transparent to-brand-primary/70"
-                  aria-hidden
-                />
-                <p className="font-display text-xs font-semibold uppercase tracking-[0.38em] text-brand-primary">
-                  Admin
-                </p>
-                <span className="text-[8px] text-brand-primary" aria-hidden>
-                  ◆
-                </span>
-                <p className="font-display text-xs font-semibold uppercase tracking-[0.38em] text-brand-primary">
-                  Access
-                </p>
-                <span
-                  className="h-px w-6 bg-gradient-to-l from-transparent to-brand-primary/70"
-                  aria-hidden
-                />
-              </div>
-              <h1 className="sr-only">Masuk Admin</h1>
-              <p className="mt-4 text-sm text-brand-text-muted">
-                {captchaRequired
-                  ? 'Selesaikan verifikasi untuk melanjutkan.'
-                  : 'Masukkan kata sandi admin.'}
-              </p>
-            </header>
-
-            <form onSubmit={handleSubmit} className="relative space-y-5">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="password"
-                  className="text-xs font-medium uppercase tracking-[0.18em] text-brand-text-muted"
-                >
-                  Kata Sandi
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Masukkan kata sandi"
-                    required
-                    className="h-[3.15rem] rounded-lg border border-brand-border bg-brand-surface px-3.5 pr-12 text-[15px] text-brand-text placeholder:text-brand-text-muted focus-visible:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary/25"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-brand-primary transition-colors hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
-                    aria-label={
-                      showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
-                    }
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden />
+      <div className="flex min-h-svh flex-col">
+        <div className="border-b-4 border-brand-highlight bg-brand-primary px-5 py-6 text-white lg:hidden">
+          <p className="text-xl font-bold">Ngesti Dharma</p>
+          <p className="mt-1 text-xs font-medium tracking-wider text-brand-inverse-muted">ADMINISTRASI PURA</p>
+        </div>
+        <div className="flex flex-1 flex-col px-4 pb-6 sm:px-8 lg:px-12 xl:px-16">
+          <Link to="/" className="my-5 inline-flex min-h-11 w-fit items-center gap-2 rounded-sm text-sm font-semibold text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary lg:my-8">
+            <ArrowLeft className="h-4 w-4" aria-hidden />Kembali ke website
+          </Link>
+          <main className="flex flex-1 items-center justify-center py-6 lg:py-10">
+            <div className="w-full max-w-[400px] space-y-6">
+              <header className="space-y-3">
+                <p className="text-xs font-semibold tracking-wider text-brand-primary">AKSES TERBATAS · ADMIN</p>
+                <h1 className="text-[32px] font-bold leading-tight text-brand-text">Selamat datang<br />kembali.</h1>
+                <p className="text-sm text-brand-text-muted">Masuk untuk mengelola artikel, galeri, dan informasi Pura Ngesti Dharma.</p>
+              </header>
+              {loginError && <div id="login-error" role="alert" className="flex gap-3 rounded-lg border border-destructive p-4 text-sm text-destructive"><CircleAlert className="h-5 w-5 shrink-0" aria-hidden /><p>{loginError}</p></div>}
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="password" className="text-sm font-semibold text-brand-text">Kata sandi admin</Label>
+                  <div className="relative">
+                    <Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Masukkan kata sandi" required aria-invalid={Boolean(loginError)} aria-describedby={loginError ? "login-error" : undefined} className="h-14 rounded-lg border-brand-border bg-white px-4 pr-14 text-base" />
+                    <button type="button" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-brand-primary transition-colors hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
+                      {showPassword ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
+                    </button>
+                  </div>
+                </div>
+                {captchaRequired && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold text-brand-text">Verifikasi keamanan</p>
+                    {captchaMisconfigured ? (
+                      <div role="alert" className="rounded-lg border border-destructive bg-red-50 p-4 text-sm text-destructive">
+                        <p className="font-semibold">Kesalahan Konfigurasi CAPTCHA</p>
+                        <p>Verifikasi belum tersedia. Hubungi pengelola pura.</p>
+                      </div>
                     ) : (
-                      <Eye className="h-4 w-4" aria-hidden />
+                      <Suspense fallback={<div className="h-[78px] animate-pulse rounded-lg bg-brand-soft" aria-label="Memuat reCAPTCHA" />}>
+                        <ReCAPTCHAComponent ref={recaptchaRef} sitekey={siteKey} onChange={(token) => setRecaptchaToken(token)} />
+                      </Suspense>
                     )}
-                  </button>
-                </div>
+                    <p className="text-xs text-brand-text-muted">Selesaikan verifikasi untuk melanjutkan.</p>
+                  </div>
+                )}
+                <button type="submit" disabled={isLoading || !canSubmit} className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-brand-primary text-sm font-semibold text-white transition-colors hover:bg-brand-primary-hover disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                  {isLoading ? 'Sedang masuk…' : 'Masuk ke admin'}
+                  {!isLoading && <ArrowRight className="h-4 w-4" aria-hidden />}
+                </button>
+              </form>
+              <div>
+                <p className="text-xs text-brand-text-muted">Mengalami kendala akses?</p>
+                <a href="mailto:sekretariat@ngesti-dharma.com" className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Hubungi pengelola pura</a>
               </div>
-
-              {captchaRequired ? (
-                <div className="flex justify-center py-0.5">
-                  {captchaMisconfigured ? (
-                    <div className="w-full rounded-lg border border-red-200 bg-red-50 p-4 text-center text-red-700">
-                      <p className="font-semibold">Kesalahan Konfigurasi CAPTCHA</p>
-                      <p className="text-sm">
-                        Kunci situs tidak ditemukan. Periksa file .env.local.
-                      </p>
-                    </div>
-                  ) : (
-                    <Suspense
-                      fallback={
-                        <div
-                          className="flex items-center justify-center"
-                          style={{ height: '78px' }}
-                          aria-label="Memuat reCAPTCHA"
-                        />
-                      }
-                    >
-                      <ReCAPTCHAComponent
-                        ref={recaptchaRef}
-                        sitekey={siteKey}
-                        onChange={(token) => setRecaptchaToken(token)}
-                      />
-                    </Suspense>
-                  )}
-                </div>
-              ) : null}
-
-              <button
-                type="submit"
-                disabled={isLoading || !canSubmit}
-                className="flex h-[3.15rem] w-full items-center justify-center gap-2 rounded-full bg-brand-primary text-sm font-semibold text-white transition-[background-color,transform] hover:bg-brand-primary-hover active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 focus-visible:ring-offset-brand-surface"
-              >
-                {isLoading ? 'Sedang masuk…' : 'Masuk'}
-                {!isLoading ? (
-                  <span className="text-base leading-none opacity-80" aria-hidden>
-                    ›
-                  </span>
-                ) : null}
-              </button>
-            </form>
-
-            <p className="relative mt-7 text-center text-xs tracking-[0.14em] text-brand-text-muted">
-              Sumberjo · Banyuwangi · Jawa Timur
-            </p>
-          </div>
+            </div>
+          </main>
+          <footer className="mt-8 border-t border-brand-border pt-5 text-xs text-brand-text-muted lg:border-0">
+            <p>© {new Date().getFullYear()} Pura Ngesti Dharma · Akses khusus pengelola</p>
+            <p className="mt-1 lg:hidden">Sumberjo, Jambewangi · Banyuwangi</p>
+          </footer>
         </div>
       </div>
     </div>

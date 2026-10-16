@@ -3,6 +3,9 @@ import { forwardRef } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminLoginPage } from '../AdminLoginPage';
+import { api } from '@/lib/api-client';
+
+vi.mock('@/lib/api-client', () => ({ api: vi.fn() }));
 
 // react-google-recaptcha's default export is a forwardRef component (the page
 // attaches a ref via recaptchaRef). Mock it with forwardRef so presence/absence
@@ -61,10 +64,28 @@ describe('AdminLoginPage', () => {
   it('skips CAPTCHA when server sets recaptchaEnabled false', async () => {
     mockLoginConfig(false);
     renderPage();
-    fireEvent.change(await screen.findByLabelText(/^Kata Sandi$/i), {
+    fireEvent.change(await screen.findByLabelText(/^Kata sandi admin$/i), {
       target: { value: 'secret' },
     });
     expect(screen.queryByTestId('recaptcha')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /masuk/i })).not.toBeDisabled();
+  });
+
+  it('preserves password visibility and announces failed login inline', async () => {
+    mockLoginConfig(false);
+    vi.mocked(api).mockRejectedValueOnce(new Error('Kata sandi salah.'));
+    renderPage();
+    const password = await screen.findByLabelText('Kata sandi admin');
+    fireEvent.change(password, { target: { value: 'wrong-password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tampilkan kata sandi' }));
+    expect(password).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Sembunyikan kata sandi' }));
+    expect(password).toHaveAttribute('type', 'password');
+    await screen.findByRole('button', { name: 'Masuk ke admin' });
+    fireEvent.submit(password.closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kata sandi salah.');
+    expect(api).toHaveBeenCalledWith('/api/admin/login', {
+      method: 'POST', body: JSON.stringify({ password: 'wrong-password' }),
+    });
   });
 });
