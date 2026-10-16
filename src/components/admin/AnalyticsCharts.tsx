@@ -17,7 +17,7 @@ import {
 
 import type { AnalyticsCategoryStat, AnalyticsTrendPoint } from '@shared/types';
 
-const PIE_COLORS = ['#b45309', '#0e7490', '#7c3aed', '#059669', '#db2777', '#475569', '#ea580c', '#0891b2', '#9333ea', '#16a34a'];
+const PIE_COLORS = ['#0A6160', '#0e7490', '#7c3aed', '#059669', '#db2777', '#475569', '#ea580c', '#0891b2', '#9333ea', '#16a34a'];
 
 interface CategoryBarChartProps {
   data: AnalyticsCategoryStat[];
@@ -32,14 +32,14 @@ export function CategoryBarChart({ data, emptyLabel = 'Belum ada data kategori' 
   return (
     <ResponsiveContainer width="100%" height={288}>
       <BarChart data={data} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" horizontal={false} />
-        <XAxis type="number" allowDecimals={false} stroke="#78716c" fontSize={12} />
-        <YAxis type="category" dataKey="name" stroke="#78716c" fontSize={12} width={120} />
+        <CartesianGrid strokeDasharray="3 3" stroke="#D8E2E1" horizontal={false} />
+        <XAxis type="number" allowDecimals={false} stroke="#5F6969" fontSize={12} />
+        <YAxis type="category" dataKey="name" stroke="#5F6969" fontSize={12} width={120} />
         <Tooltip
-          contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e7e5e4' }}
-          cursor={{ fill: 'rgba(180, 83, 9, 0.08)' }}
+          contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #D8E2E1' }}
+          cursor={{ fill: 'rgba(10, 97, 96, 0.08)' }}
         />
-        <Bar dataKey="count" fill="#b45309" radius={[0, 6, 6, 0]} />
+        <Bar dataKey="count" fill="#0A6160" radius={[0, 6, 6, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -73,7 +73,7 @@ export function StatusPieChart({ data }: StatusPieChartProps) {
             <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
           ))}
         </Pie>
-        <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e7e5e4' }} />
+        <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #D8E2E1' }} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
       </PieChart>
     </ResponsiveContainer>
@@ -98,15 +98,15 @@ export function TrendLineChart({ data }: TrendLineChartProps) {
   return (
     <ResponsiveContainer width="100%" height={288}>
       <LineChart data={formatted} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-        <XAxis dataKey="label" stroke="#78716c" fontSize={11} interval={4} />
-        <YAxis allowDecimals={false} stroke="#78716c" fontSize={12} />
+        <CartesianGrid strokeDasharray="3 3" stroke="#D8E2E1" />
+        <XAxis dataKey="label" stroke="#5F6969" fontSize={11} interval={4} />
+        <YAxis allowDecimals={false} stroke="#5F6969" fontSize={12} />
         <Tooltip
-          contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e7e5e4' }}
+          contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #D8E2E1' }}
           labelStyle={{ fontWeight: 600 }}
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Line type="monotone" dataKey="articles" name="Artikel" stroke="#b45309" strokeWidth={2} dot={false} />
+        <Line type="monotone" dataKey="articles" name="Artikel" stroke="#0A6160" strokeWidth={2} dot={false} />
         <Line type="monotone" dataKey="books" name="Buku" stroke="#0e7490" strokeWidth={2} dot={false} />
         <Line type="monotone" dataKey="gallery" name="Galeri" stroke="#7c3aed" strokeWidth={2} dot={false} />
       </LineChart>

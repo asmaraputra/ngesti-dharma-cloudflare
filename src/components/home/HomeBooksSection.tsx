@@ -9,7 +9,7 @@ import { CARD_SRCSET_WIDTHS } from "@/lib/image-transform";
 import { cn } from "@/lib/utils";
 import type { DigitalBook } from "@shared/types";
 
-/** Cascade offsets — fan of covers matching redesign reference */
+/** Existing cover cascade is retained during the style refresh. */
 const CASCADE = [
 	{ rotate: "-14deg", x: "0%", y: "8%", z: 10, scale: 0.92 },
 	{ rotate: "2deg", x: "22%", y: "0%", z: 30, scale: 1 },
@@ -34,18 +34,9 @@ export function HomeBooksSection({
 
 	return (
 		<section
-			className="relative overflow-hidden bg-brand-surface-muted/70 py-16 md:py-24"
+			className="relative overflow-hidden bg-brand-tint py-16 md:py-24"
 			aria-labelledby="books-heading"
 		>
-			{/* Soft wood-like grain hint — pure CSS, no asset */}
-			<div
-				className="pointer-events-none absolute inset-0 opacity-[0.35]"
-				aria-hidden
-				style={{
-					backgroundImage:
-						"repeating-linear-gradient(90deg, transparent, transparent 48px, rgba(120,0,0,0.025) 48px, rgba(120,0,0,0.025) 49px)",
-				}}
-			/>
 
 			<Container className="relative">
 				{isLoading ? (
@@ -102,7 +93,7 @@ export function HomeBooksSection({
 					</div>
 				) : (
 					<div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-6 xl:gap-10">
-						{/* Copy + CTAs — left */}
+						{/* Copy and actions */}
 						<FadeInView className="order-2 max-w-lg lg:order-1">
 							<span className="mb-5 inline-flex items-center rounded-full border border-brand-accent/50 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-brand-primary">
 								Pustaka Digital
@@ -146,7 +137,7 @@ export function HomeBooksSection({
 							</div>
 						</FadeInView>
 
-						{/* Cascading covers — right */}
+						{/* Existing cover cascade */}
 						<FadeInView
 							delayMs={100}
 							className="order-1 lg:order-2"
@@ -174,9 +165,9 @@ export function HomeBooksSection({
 											<div
 												className={cn(
 													"relative h-full w-full overflow-hidden rounded-md border border-brand-text/5 bg-brand-surface",
-													"shadow-[0_18px_40px_-12px_rgba(35,28,21,0.35)] ring-1 ring-black/5",
+													"shadow-soft ring-1 ring-black/5",
 													"transition-[transform,box-shadow] duration-300 ease-smooth",
-													"group-hover:z-40 group-hover:scale-105 group-hover:shadow-[0_24px_48px_-10px_rgba(35,28,21,0.4)]",
+													"group-hover:z-40 group-hover:scale-105 group-hover:shadow-elegant",
 													"group-active:scale-95",
 												)}
 											>

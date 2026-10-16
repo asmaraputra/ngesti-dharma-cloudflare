@@ -5,19 +5,8 @@ export default {
   theme: {
 	  	extend: {
   		fontFamily: {
-  			sans: [
-  				'Lora',
-  				'Georgia',
-  				'Cambria',
-  				'Times New Roman',
-  				'serif'
-  			],
-  			display: [
-  				'Cormorant Garamond',
-  				'Playfair Display',
-  				'Georgia',
-  				'serif'
-  			],
+        sans: ['Montserrat', 'Arial', 'sans-serif'],
+      display: ['Montserrat', 'Arial', 'sans-serif'],
   			mono: [
   				'JetBrains Mono',
   				'Fira Code',
@@ -57,19 +46,25 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
 	  		colors: {
-	        'brand-background': '#F9F5EE',
-	        'brand-surface': '#FFFCF6',
-	        'brand-surface-muted': '#F2E9D9',
-	        'brand-text': '#231C15',
-	        'brand-text-muted': '#65574B',
-	        'brand-accent': '#B88A1F',
-	        'brand-accent-hover': '#9B7317',
-		        'brand-primary': '#780000',
-		        'brand-primary-hover': '#5E0000',
-		        // Cultural maximalist tokens (R5): deep maroon ink, saffron accent, immersive maroon panel
-		        'brand-ink': '#780000',
-		        'brand-saffron': '#C26A1B',
-		        'brand-deep': '#1f1712',
+	        'brand-background': '#FFFFFF',
+	        'brand-surface': '#FFFFFF',
+	        'brand-surface-muted': '#E6EDED',
+	        'brand-text': '#262626',
+	        'brand-text-muted': '#5F6969',
+	        'brand-accent': '#0A6160',
+	        'brand-accent-hover': '#134F4E',
+		        'brand-primary': '#0A6160',
+		        'brand-primary-hover': '#134F4E',
+		        // Compatibility aliases keep existing layouts on the refreshed palette.
+		        'brand-ink': '#0A6160',
+		        'brand-saffron': '#0A6160',
+		        'brand-deep': '#134F4E',
+          'brand-highlight': '#A5CF4C',
+          'brand-border': '#D8E2E1',
+          'brand-soft': '#F2F6F6',
+          'brand-tint': '#EAF3F3',
+          'brand-hero': '#F1F6F3',
+          'brand-inverse-muted': '#E4EEEE',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			muted: {
@@ -122,11 +117,11 @@ export default {
   			}
   		},
 	  		boxShadow: {
-	  			soft: '0 8px 28px -10px rgba(35, 28, 21, 0.2)',
-        elegant: '0 22px 60px -26px rgba(35, 28, 21, 0.35)',
-	  			floating: '0 16px 46px -24px rgba(35, 28, 21, 0.4)',
-	  			glow: '0 0 20px -5px rgba(197, 160, 40, 0.4)',
-	  			'glow-lg': '0 0 40px -10px rgba(197, 160, 40, 0.3)',
+          soft: '0 4px 16px -8px rgba(19, 79, 78, 0.12)',
+        elegant: '0 12px 28px -14px rgba(19, 79, 78, 0.18)',
+          floating: '0 8px 24px -12px rgba(19, 79, 78, 0.2)',
+          glow: '0 0 20px -5px rgba(10, 97, 96, 0.4)',
+          'glow-lg': '0 0 40px -10px rgba(10, 97, 96, 0.3)',
 	  			primary: '0 0 20px -5px hsl(var(--primary) / 0.4)',
 	  			glass: '0 8px 32px 0 rgba(255, 255, 255, 0.37)',
 	  			'inset-soft': 'inset 0 1px 0 rgba(255, 255, 255, 0.5)'
@@ -153,8 +148,8 @@ export default {
   				'100%': { transform: 'translateX(100%)' }
   			},
   			glow: {
-  				'0%, 100%': { boxShadow: '0 0 20px -5px rgba(197, 160, 40, 0.4)' },
-  				'50%': { boxShadow: '0 0 40px -5px rgba(197, 160, 40, 0.6)' }
+          '0%, 100%': { boxShadow: '0 0 20px -5px rgba(10, 97, 96, 0.4)' },
+          '50%': { boxShadow: '0 0 40px -5px rgba(10, 97, 96, 0.6)' }
   			},
   			float: {
   				'0%, 100%': { transform: 'translateY(0px)' },
@@ -211,7 +206,7 @@ export default {
   			smooth: 'cubic-bezier(0.2, 0, 0, 1)'
   		},
   		backgroundImage: {
-  			'gradient-primary': 'linear-gradient(135deg, #C5A028, #A1821D)',
+        'gradient-primary': 'linear-gradient(135deg, #0A6160, #134F4E)',
   		}
   	}
   },

@@ -155,6 +155,30 @@ User Browser
                                   include_drafts/include_private, R2 books/*
 ```
 
+### Homepage Composition (`src/pages/HomePage.tsx`)
+
+`HomePage` composes the sections in `src/components/home/`. Layout, breakpoints,
+brand tokens, and navigation labels are defined in `DESIGN.md`.
+
+| Owner | Responsibility |
+|-------|----------------|
+| `HomeHeroSection.tsx` | Queries `/api/v1/hero-backgrounds`, merges API photos with existing fallback assets by URL, and limits the slideshow to three unique images |
+| `UpcomingEventsSection.tsx` | Composes holy-day details, previous/next controls, and the Embla timeline using local `getUpcomingHolyDays()` data |
+| `use-timeline-rails.ts`, `TimelineNode.tsx`, `event-timeline.ts` | Own timeline geometry/animation, selectable nodes, and date/status calculations respectively |
+| `HomeQuickAccessSection.tsx` | Static shortcuts using existing React Router routes, the Renungan query filter, and the shared Maps URL; no API, store, or new route |
+| `constants.ts` | Shared hero image dimensions/assets and Maps URLs used by home, header, and footer |
+| `src/lib/smooth-scroll.ts` | Shared in-page scrolling for hero and quick-access agenda actions, including header offset and reduced-motion handling |
+
+Hero, agenda, and quick access are eager imports. Articles, books, gallery,
+location, and lightbox remain lazy components behind Suspense. Article/book/gallery
+queries are enabled by `useBelowFoldReady`: browser idle (timeout 2 seconds),
+a 150ms fallback without `requestIdleCallback`, or the sentinel within 400px of
+the viewport. The sentinel sits after the agenda and before quick access;
+the latter is hidden with responsive CSS below 768px and occupies no mobile space.
+
+The refresh uses the existing API and storage contracts. No D1 migration, R2
+key-prefix change, authentication change, or reader workflow change is required.
+
 ### Resource Query Modules (`src/lib/queries/`)
 
 Pages do not call `useQuery` directly. One module per resource owns its key, its

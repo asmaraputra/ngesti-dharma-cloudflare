@@ -12,7 +12,7 @@ import { buildHomeMasonryTiles } from "@/components/home/home-gallery-utils";
 import type { GalleryImage } from "@shared/types";
 
 const STITCH_CARD_SHADOW =
-	"shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)]";
+	"shadow-[0_10px_30px_-10px_rgba(19,79,78,0.08)]";
 
 const HOME_GALLERY_MASONRY = [
 	"md:col-start-1 md:col-span-4 md:row-start-1 md:row-span-3",
@@ -133,7 +133,7 @@ export function HomeGallerySection({
 					<Button
 						asChild
 						size="lg"
-						className="bg-brand-accent text-brand-text transition-colors duration-300 hover:bg-brand-accent-hover"
+						className="bg-brand-accent text-white transition-colors duration-300 hover:bg-brand-accent-hover"
 					>
 						<Link to="/gallery">
 							<Camera className="mr-2 h-5 w-5" /> Jelajahi Galeri

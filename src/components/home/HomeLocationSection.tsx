@@ -10,7 +10,7 @@ import {
 } from "@/components/home/constants";
 
 const STITCH_CARD_SHADOW =
-	"shadow-[0_10px_30px_-10px_rgba(120,0,0,0.08)]";
+	"shadow-[0_10px_30px_-10px_rgba(19,79,78,0.08)]";
 
 const VISIT_ETIQUETTE = [
 	"Berpakaian sopan",
@@ -76,7 +76,7 @@ export function HomeLocationSection() {
 								<Button
 									asChild
 									size="lg"
-									className="rounded-full bg-brand-accent px-7 text-brand-text hover:bg-brand-accent-hover"
+									className="rounded-full bg-brand-accent px-7 text-white hover:bg-brand-accent-hover"
 								>
 									<a
 										href={GOOGLE_MAPS_URL}

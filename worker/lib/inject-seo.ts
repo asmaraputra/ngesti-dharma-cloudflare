@@ -49,7 +49,7 @@ export function buildCrawlableShellHtml(meta: SeoMeta): string {
 		"Pura Ngesti Dharma Sumberjo, Banyuwangi, Jawa Timur adalah tempat suci umat Hindu untuk upacara, pembelajaran Dharma, dan komunitas spiritual.";
 
 	return [
-		`<main id="seo-crawl-content" style="padding:1.5rem 1rem 3rem;max-width:42rem;margin:0 auto;font-family:Georgia,serif;color:#231c15;background:#f9f5ee">`,
+		`<main id="seo-crawl-content" style="padding:1.5rem 1rem 3rem;max-width:42rem;margin:0 auto;font-family:Montserrat,Arial,sans-serif;color:#262626;background:#ffffff">`,
 		`<h1 style="font-size:1.75rem;line-height:1.2;margin:0 0 0.75rem">${t(h1)}</h1>`,
 		`<p style="margin:0 0 0.75rem;line-height:1.55">${t(meta.description)}</p>`,
 		`<p style="margin:0 0 1.25rem;line-height:1.55">${t(extra)}</p>`,

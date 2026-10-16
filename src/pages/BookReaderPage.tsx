@@ -258,7 +258,7 @@ export function BookReaderPage() {
 				{activeBook && (
 					<>
 						<div className="h-4 w-px shrink-0 bg-white/20" />
-						<BookOpen className="h-4 w-4 shrink-0 text-brand-accent" />
+						<BookOpen className="h-4 w-4 shrink-0 text-brand-highlight" />
 						<div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm">
 							<span className="truncate font-medium text-white">
 								{activeBook.title}
@@ -304,7 +304,7 @@ export function BookReaderPage() {
 					!pdfFetchError) ? (
 					<div className="flex h-full items-center justify-center">
 						<div className="flex flex-col items-center gap-3 text-white/75">
-							<Loader2 className="h-8 w-8 animate-spin text-brand-accent" />
+							<Loader2 className="h-8 w-8 animate-spin text-brand-highlight" />
 							<span className="text-sm">Memuat buku…</span>
 						</div>
 					</div>
@@ -322,7 +322,7 @@ export function BookReaderPage() {
 							<Button
 								asChild
 								variant="outline"
-								className="mt-4 border-white/20 text-white hover:bg-white/10"
+								className="mt-4 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
 							>
 								<Link to="/buku/offline">Lihat Buku Tersimpan</Link>
 							</Button>

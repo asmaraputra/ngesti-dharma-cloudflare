@@ -30,7 +30,7 @@ export function FloatingScrollToTop() {
         onClick={() => scrollToTop()}
         size="icon"
         tabIndex={isVisible ? 0 : -1}
-        className="bg-brand-accent text-brand-text hover:bg-brand-accent-hover shadow-floating hover:shadow-elegant rounded-full min-h-touch min-w-touch"
+        className="bg-brand-accent text-white hover:bg-brand-accent-hover shadow-floating hover:shadow-elegant rounded-full min-h-touch min-w-touch"
         aria-label="Kembali ke atas"
         title="Kembali ke atas"
       >

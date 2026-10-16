@@ -64,7 +64,7 @@ export function LazyGoogleMap({
 					<button
 						type="button"
 						onClick={activate}
-						className="mt-1 inline-flex items-center gap-2 rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-brand-text shadow-md hover:bg-brand-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+						className="mt-1 inline-flex items-center gap-2 rounded-full bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-brand-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 						aria-label={activateLabel}
 					>
 						<MapPin className="h-4 w-4" aria-hidden="true" />

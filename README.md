@@ -6,7 +6,9 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 
 ## Key Features
 
-- **Stunning Homepage:** Full-screen hero optimized for mobile performance
+- **Homepage:** Split hero with three authentic Pura photos, a compact holy-day timeline, articles, digital books, gallery, and location
+- **Quick Access:** Article, agenda, gallery, and temple shortcuts on tablet/desktop; hidden below 768px to save mobile space
+- **Pencil Design Refresh:** Local Montserrat fonts, teal/lime palette, centered desktop navigation with a Maps action, and a compact footer. Visual contracts and responsive behavior live in [DESIGN.md](DESIGN.md).
 - **Rich Text Articles:** TinyMCE editor with auto image upload to R2
 - **Immersive Gallery:** Masonry layout with lightbox viewer
 - **Digital Book Library (Buku Digital):** PDF flipbook reader dengan animasi flip halaman, zoom, fullscreen, thumbnail panel, keyboard navigation, resume reading, dan progress indicators

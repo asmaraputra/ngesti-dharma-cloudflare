@@ -42,7 +42,7 @@ export function OfflineFirstTimeHint() {
       role="status"
       className="pointer-events-auto absolute right-2 top-12 z-30 flex max-w-[18rem] items-start gap-3 rounded-xl border border-brand-accent/40 bg-brand-deep/95 p-3 text-xs text-white shadow-lg backdrop-blur sm:right-4 sm:text-sm"
     >
-      <div className="rounded-full bg-brand-accent/20 p-1.5 text-brand-accent">
+      <div className="rounded-full bg-brand-accent/20 p-1.5 text-brand-highlight">
         <Download className="h-4 w-4" />
       </div>
       <div className="flex-1">

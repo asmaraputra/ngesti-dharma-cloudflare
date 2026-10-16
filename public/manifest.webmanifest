@@ -1,7 +1,7 @@
 {
   "name": "Pura Ngesti Dharma",
   "short_name": "Ngesti Dharma",
-  "description": "Sanctuary digital Pura Ngesti Dharma — baca artikel dan buku dharma offline.",
+  "description": "Sanctuary digital Pura Ngesti Dharma. Baca artikel dan buku dharma offline.",
   "lang": "id",
   "dir": "ltr",
   "id": "/",
@@ -9,8 +9,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#A47148",
-  "background_color": "#FAF7F2",
+  "theme_color": "#0A6160",
+  "background_color": "#FFFFFF",
   "categories": ["books", "education", "lifestyle"],
   "icons": [
     {

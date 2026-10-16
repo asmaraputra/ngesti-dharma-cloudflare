@@ -297,21 +297,21 @@ export function ArticlePage() {
 				<style>{`
           /* Headings - consistent with editor */
           .prose h1 {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: 'Montserrat', Arial, sans-serif;
             font-size: 2.3rem;
             line-height: 2.75rem;
             margin-top: 2rem;
             margin-bottom: 1.5rem;
-            color: var(--color-brand-text, #231c15);
+            color: var(--color-brand-text, #262626);
             font-weight: 800;
           }
           .prose h2 {
-            font-family: 'Cormorant Garamond', serif;
+            font-family: 'Montserrat', Arial, sans-serif;
             font-size: 1.9rem;
             line-height: 2.25rem;
             margin-top: 2rem;
             margin-bottom: 1.25rem;
-            color: var(--color-brand-text, #2f261f);
+            color: var(--color-brand-text, #262626);
             font-weight: 700;
           }
           .prose h3 {
@@ -319,7 +319,7 @@ export function ArticlePage() {
             line-height: 1.75rem;
             margin-top: 1.5rem;
             margin-bottom: 1rem;
-            color: var(--color-brand-text, #3b3027);
+            color: var(--color-brand-text, #262626);
             font-weight: 600;
           }
           .prose h4 {
@@ -327,7 +327,7 @@ export function ArticlePage() {
             line-height: 1.5rem;
             margin-top: 1.25rem;
             margin-bottom: 0.75rem;
-            color: var(--color-brand-text, #4a3d31);
+            color: var(--color-brand-text, #262626);
             font-weight: 600;
           }
           
@@ -335,7 +335,7 @@ export function ArticlePage() {
           .prose p {
             font-size: 1.0625rem;
             line-height: 1.8;
-            color: var(--color-brand-text-muted, #65574b);
+            color: var(--color-brand-text-muted, #5F6969);
             margin-bottom: 0.5rem;
           }
           .prose p:has(+ h2),
@@ -366,7 +366,7 @@ export function ArticlePage() {
             display: list-item;
           }
           .prose li::marker {
-            color: var(--color-brand-text-muted, #8b7c6e);
+            color: var(--color-brand-text-muted, #5F6969);
           }
           /* Nested lists */
           .prose ul ul, .prose ol ol, .prose ul ol, .prose ol ul {
@@ -376,21 +376,21 @@ export function ArticlePage() {
           
           /* Links */
           .prose a {
-            color: var(--color-brand-saffron, #b88a1f);
+            color: var(--color-brand-saffron, #0A6160);
             text-decoration: underline;
             /* Long source URLs must wrap on mobile instead of overflowing */
             overflow-wrap: anywhere;
             word-break: break-word;
           }
           .prose a:hover {
-            color: var(--color-brand-saffron, #9b7317);
+            color: var(--color-brand-primary-hover, #134F4E);
           }
           
           /* Bold/Strong */
           .prose strong,
           .prose b {
             font-weight: 700 !important;
-            color: var(--color-brand-text, #2f261f);
+            color: var(--color-brand-text, #262626);
           }
           
           /* Italic/Emphasis */
@@ -406,27 +406,27 @@ export function ArticlePage() {
           
           /* Blockquote */
           .prose blockquote {
-            border-left: 4px solid var(--color-brand-saffron, #b88a1f);
+            border-left: 4px solid var(--color-brand-saffron, #0A6160);
             padding-left: 1rem;
             margin-left: 0;
             margin-right: 0;
             margin-top: 1.25rem;
             margin-bottom: 1.25rem;
             font-style: italic;
-            color: var(--color-brand-text-muted, #7b6c5f);
+            color: var(--color-brand-text-muted, #5F6969);
           }
           
           /* Code */
           .prose code {
-            background-color: var(--color-brand-surface-muted, #f4ecdc);
+            background-color: var(--color-brand-surface-muted, #E6EDED);
             padding: 0.25rem 0.5rem;
             border-radius: 0.25rem;
             font-size: 0.9em;
-            color: var(--color-brand-saffron, #8a5a14);
+            color: var(--color-brand-saffron, #0A6160);
           }
           .prose pre {
-            background-color: #1f1712;
-            color: #fffdf8;
+            background-color: #134F4E;
+            color: #FFFFFF;
             padding: 1rem;
             border-radius: 0.5rem;
             overflow-x: auto;

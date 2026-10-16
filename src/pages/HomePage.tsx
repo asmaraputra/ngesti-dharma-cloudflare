@@ -16,6 +16,7 @@ import { useBookList } from "@/lib/queries/books";
 import { useGalleryRandom } from "@/lib/queries/gallery";
 import { HomeHeroSection } from "@/components/home/HomeHeroSection";
 import { UpcomingEventsSection } from "@/components/home/UpcomingEventsSection";
+import { HomeQuickAccessSection } from "@/components/home/HomeQuickAccessSection";
 import { buildGalleryLightboxSlides } from "@/components/home/home-gallery-utils";
 
 const HomeArticlesSection = lazy(() =>
@@ -115,6 +116,7 @@ export function HomePage() {
 				className="h-px w-full"
 				aria-hidden="true"
 			/>
+			<HomeQuickAccessSection />
 			<Suspense fallback={<BelowFoldFallback minHeight="28rem" />}>
 				<HomeArticlesSection
 					articles={articles}

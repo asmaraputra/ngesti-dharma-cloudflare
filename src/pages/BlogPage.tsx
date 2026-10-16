@@ -149,7 +149,7 @@ export function BlogPage() {
 
 			<div>
 				{/* Hero Section */}
-				<section className="relative bg-[#2C2420] text-brand-background overflow-hidden min-h-[280px] sm:min-h-[360px] md:min-h-[440px] flex items-center">
+				<section className="relative bg-brand-deep text-brand-background overflow-hidden min-h-[280px] sm:min-h-[360px] md:min-h-[440px] flex items-center">
 					{/* Background Image Layer */}
 					<div className="absolute inset-0 z-0">
 						<OptimizedImage

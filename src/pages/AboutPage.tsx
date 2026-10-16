@@ -39,14 +39,14 @@ export function AboutPage() {
 						<span className="hidden sm:block">ABOUT / 01</span>
 					</div>
 					<div className="max-w-4xl pb-10 sm:pb-14">
-						<RuleLabel className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100">Tentang Pura</RuleLabel>
+						<RuleLabel className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-brand-highlight">Tentang Pura</RuleLabel>
 						<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-6 max-w-3xl font-display text-5xl leading-[0.94] tracking-[-0.035em] text-brand-background sm:text-7xl lg:text-8xl" style={{ animationDelay: "100ms" }}>
 							Menjaga Tradisi, Menerangi Nurani.
 						</h1>
 						<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-7 max-w-xl text-base leading-relaxed text-brand-background/80 sm:text-lg" style={{ animationDelay: "200ms" }}>
 							Pura Ngesti Dharma merawat warisan leluhur dan membina keharmonisan komunitas melalui ajaran Dharma.
 						</p>
-						<a href="#sejarah" className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-8 inline-flex min-h-touch items-center gap-3 border-b border-brand-accent pb-2 text-sm font-semibold text-brand-background transition-[color,transform] hover:text-brand-accent active:scale-[0.96]" style={{ animationDelay: "300ms" }}>
+						<a href="#sejarah" className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-8 inline-flex min-h-touch items-center gap-3 border-b border-brand-highlight pb-2 text-sm font-semibold text-brand-background transition-[color,transform] hover:text-brand-highlight active:scale-[0.96]" style={{ animationDelay: "300ms" }}>
 							Jelajahi kisah kami <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
 						</a>
 					</div>

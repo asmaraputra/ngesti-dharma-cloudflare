@@ -25,8 +25,8 @@ const formatDate = (dateStr: string) =>
 
 function FeaturedSkeleton() {
 	return (
-		<div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl sm:aspect-[4/5] lg:aspect-auto lg:min-h-[34rem]">
-			<Skeleton className="h-full w-full rounded-2xl" />
+		<div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg sm:aspect-[4/5] lg:aspect-auto lg:min-h-[34rem]">
+			<Skeleton className="h-full w-full rounded-lg" />
 		</div>
 	);
 }
@@ -106,12 +106,12 @@ export function HomeArticlesSection({
 						aria-busy={false}
 						aria-live="polite"
 					>
-						{/* Featured — left panel */}
+						{/* Featured article */}
 						<FadeInView>
 							{featured && (
 								<Link
 									to={`/blog/${featured.slug}`}
-									className="group relative block overflow-hidden rounded-2xl shadow-[0_20px_50px_-20px_rgba(35,28,21,0.28)] transition-[transform] duration-300 active:scale-[0.98]"
+									className="group relative block overflow-hidden rounded-lg shadow-soft transition-[transform] duration-300 active:scale-[0.98]"
 								>
 									<div className="relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-auto lg:min-h-[34rem]">
 										<OptimizedImage
@@ -131,7 +131,7 @@ export function HomeArticlesSection({
 											Featured
 										</span>
 										<div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-											<h3 className="font-display text-2xl font-semibold leading-snug tracking-tight text-[#F5E6C8] sm:text-3xl lg:text-[2rem]">
+											<h3 className="font-display text-2xl font-semibold leading-snug tracking-tight text-white sm:text-3xl lg:text-[2rem]">
 												{featured.title}
 											</h3>
 										</div>
@@ -140,7 +140,7 @@ export function HomeArticlesSection({
 							)}
 						</FadeInView>
 
-						{/* List — right panel */}
+						{/* Recent articles */}
 						<FadeInView delayMs={80} className="flex flex-col lg:pt-2">
 							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-brand-primary">
 								Artikel &amp; Wawasan

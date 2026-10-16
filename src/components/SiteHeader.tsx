@@ -1,7 +1,8 @@
 import { useState, useEffect, memo, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Container } from '@/components/Container';
-import { Menu } from 'lucide-react';
+import { ArrowUpRight, Menu } from 'lucide-react';
+import { GOOGLE_MAPS_URL } from '@/components/home/constants';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 // Route through the worker-backed apex domain so Cloudflare Image Transformations
@@ -19,7 +20,6 @@ const navLinks = [
 ];
 function SiteHeader() {
   const { pathname } = useLocation();
-  const isHome = pathname === '/';
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -76,51 +76,32 @@ function SiteHeader() {
     lastScrollYRef.current = window.scrollY;
   }, [pathname]);
 
-  const isHeroOverlay = isHome && !isScrolled;
-  const activeLinkClass = isHeroOverlay
-    ? 'bg-white/15 text-white shadow-inset-soft'
-    : 'bg-brand-accent/15 text-brand-text shadow-inset-soft';
-  const inactiveLinkClass = isHeroOverlay
-    ? 'text-white/80 hover:text-white hover:bg-white/10'
-    : 'text-brand-text-muted hover:text-brand-text hover:bg-brand-surface';
+  const activeLinkClass = 'bg-white/15 text-white';
+  const inactiveLinkClass = 'text-brand-inverse-muted hover:text-white hover:bg-white/10';
   return (
     <header
       className={cn(
         'site-header sticky top-0 z-50 w-full',
         !isVisible && 'site-header--hidden',
-        isHeroOverlay
-          ? 'border-b-0 bg-transparent shadow-none backdrop-blur-none'
-          : cn(
-              'border-b',
-              isScrolled
-                ? 'bg-brand-background/84 backdrop-blur-lg shadow-soft border-black/5'
-                : 'border-transparent bg-brand-background/35 backdrop-blur-sm',
-            ),
+        'border-b-4 border-brand-highlight bg-brand-primary text-white lg:border-b-[5px]',
+        isScrolled && 'shadow-soft',
       )}
       data-visible={isVisible ? 'true' : 'false'}
     >
       <Container>
-        <div className="flex items-center justify-between h-20">
+        <div className="flex h-20 items-center justify-between gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <Link
             to="/"
-            className={cn(
-              'flex items-center gap-2 text-2xl font-semibold font-display',
-              isHeroOverlay ? 'text-white' : 'text-brand-text',
-            )}
+            className="flex min-w-0 items-center gap-2 text-base font-bold font-display text-white sm:text-xl xl:text-2xl lg:justify-self-start"
             aria-label="Pura Ngesti Dharma - Kembali ke Beranda"
           >
             <img src={SITE_ICON} alt="" width="28" height="28" className="h-7 w-7" aria-hidden="true" />
             <span>Pura Ngesti Dharma</span>
           </Link>
-          <div className="hidden md:flex items-center">
+          <div className="hidden items-center justify-self-center lg:flex">
             <nav
               aria-label="Navigasi utama"
-              className={cn(
-                'flex items-center gap-1 rounded-full px-2 py-1 shadow-inset-soft',
-                isHeroOverlay
-                  ? 'border border-white/25 bg-black/20 backdrop-blur-sm'
-                  : 'border border-black/10 bg-brand-surface/70',
-              )}
+              className="flex items-center gap-1 px-2 py-1"
             >
               {navLinks.map((link) => (
                 <NavLink
@@ -129,7 +110,7 @@ function SiteHeader() {
                   end={link.href === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'nav-link rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] leading-none',
+                      'nav-link rounded-full px-3 py-2 text-sm font-semibold leading-none',
                       isActive ? activeLinkClass : inactiveLinkClass
                     )
                   }
@@ -139,30 +120,36 @@ function SiteHeader() {
               ))}
             </nav>
           </div>
-          <div className="md:hidden">
+          <Button asChild variant="outline" className="hidden justify-self-end border-white bg-white text-brand-primary hover:bg-brand-tint lg:inline-flex">
+            <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer">
+              Kunjungi Pura <ArrowUpRight aria-hidden="true" />
+            </a>
+          </Button>
+          <div className="lg:hidden">
             <Sheet open={isMobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button
+                  className="text-white hover:bg-white/10 hover:text-white"
                   variant="ghost"
                   size="icon"
                   aria-label="Buka menu navigasi"
                   aria-expanded={isMobileMenuOpen}
                   aria-controls="mobile-nav"
                 >
-                  <Menu className={cn('h-6 w-6', isHeroOverlay ? 'text-white' : 'text-brand-text')} />
+                  <Menu className="h-6 w-6" />
                   <span className="sr-only">Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent id="mobile-nav" side="right" className="w-[300px] sm:w-[400px] border-l border-black/10 bg-brand-background">
+              <SheetContent id="mobile-nav" side="right" className="w-[300px] overflow-y-auto sm:w-[400px] border-l border-brand-border bg-brand-background">
                 <VisuallyHidden>
                   <SheetTitle>Menu Navigasi</SheetTitle>
                 </VisuallyHidden>
                 <VisuallyHidden>
                   <SheetDescription>Tautan navigasi utama situs Pura Ngesti Dharma</SheetDescription>
                 </VisuallyHidden>
-                <div className="p-4 flex flex-col h-full">
+                <div className="p-4 flex min-h-full flex-col">
                   <div className="flex justify-between items-center mb-8">
-                    <Link to="/" className="flex items-center gap-2 text-xl font-semibold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
+                    <Link to="/" className="flex items-center gap-2 text-base sm:text-xl font-semibold font-display text-brand-text" onClick={() => setMobileMenuOpen(false)}>
                       <img src={SITE_ICON} alt="" width="24" height="24" className="h-6 w-6" aria-hidden="true" />
                       <span>Pura Ngesti Dharma</span>
                     </Link>
@@ -176,9 +163,9 @@ function SiteHeader() {
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
                           cn(
-                            'nav-link rounded-2xl px-4 py-3 text-xl font-medium',
+                            'nav-link rounded-lg px-4 py-3 text-xl font-medium',
                             isActive
-                              ? 'bg-brand-accent/15 text-brand-text font-semibold'
+                              ? 'bg-brand-tint text-brand-primary font-semibold'
                               : 'text-brand-text-muted hover:bg-brand-surface hover:text-brand-text'
                           )
                         }
@@ -187,6 +174,11 @@ function SiteHeader() {
                       </NavLink>
                     ))}
                   </nav>
+                  <Button asChild className="mt-6 w-full">
+                    <a href={GOOGLE_MAPS_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
+                      Kunjungi Pura <ArrowUpRight aria-hidden="true" />
+                    </a>
+                  </Button>
                 </div>
               </SheetContent>
             </Sheet>

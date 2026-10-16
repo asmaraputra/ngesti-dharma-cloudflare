@@ -18,15 +18,15 @@ const EVENTS: HolyDay[] = [
 ];
 
 describe("UpcomingEventsSection", () => {
-	it("renders pilgrimage timeline with Hari Suci heading (not tab roles)", () => {
+	it("renders the agenda without introductory copy and keeps its accessible name", () => {
 		stubLayout();
 
 		render(<UpcomingEventsSection />);
 
-		expect(
-			screen.getByRole("heading", { name: "Langkah Ritual Selanjutnya" }),
-		).toBeInTheDocument();
-		expect(screen.getByText("Hari Suci")).toBeInTheDocument();
+		expect(screen.getByRole("region", { name: "Agenda hari suci" })).toBeInTheDocument();
+		for (const copy of ["Menjaga irama tradisi", "Hari suci & kegiatan", "Bersama dalam doa dan kebersamaan."]) {
+			expect(screen.queryByText(copy)).not.toBeInTheDocument();
+		}
 		expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 		expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 
