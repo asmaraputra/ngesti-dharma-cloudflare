@@ -31,7 +31,7 @@ describe("UpcomingEventsSection", () => {
 		expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 
 		expect(screen.getByLabelText("Timeline hari suci")).toBeInTheDocument();
-		expect(screen.getByText("Geser atau ketuk tanggal")).toBeInTheDocument();
+		expect(screen.queryByText("Geser atau ketuk tanggal")).not.toBeInTheDocument();
 	});
 
 	it("exposes tappable timeline nodes and live detail region", () => {

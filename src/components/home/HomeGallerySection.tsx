@@ -102,13 +102,13 @@ export function HomeGallerySection({
 								<FadeInView
 									key={image.key}
 									delayMs={index * 80}
-									className={`${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
+									className={`relative aspect-[16/10] min-w-0 md:aspect-auto ${index >= 6 ? "hidden md:block" : ""} ${HOME_GALLERY_MASONRY[index]}`}
 								>
 								<button
 									type="button"
 									onClick={() => onImageClick(index)}
 									aria-label={image.alt || `Lihat foto galeri ${index + 1}`}
-									className={`group relative aspect-[16/10] overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface transition-[transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 md:aspect-auto ${STITCH_CARD_SHADOW}`}
+									className={`group absolute inset-0 h-full w-full overflow-hidden rounded-lg border border-brand-surface-muted bg-brand-surface transition-[transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 ${STITCH_CARD_SHADOW}`}
 								>
 									<OptimizedImage
 										src={image.src}

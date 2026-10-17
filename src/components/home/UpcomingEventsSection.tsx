@@ -57,53 +57,8 @@ export function UpcomingEventsSection({
 			aria-label="Agenda hari suci"
 		>
 			<Container className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center lg:gap-8">
-				<div className="flex min-w-0 flex-col gap-4">
-					<div aria-live="polite" aria-atomic="true" className="min-w-0">
-						<div key={detailKey} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 animate-detail-swap motion-reduce:animate-none sm:gap-6">
-							<div className="border-r border-brand-border pr-4 text-center sm:pr-6" aria-hidden="true">
-								<p className="text-[10px] font-medium uppercase tracking-widest text-brand-primary">{activeMeta.month}</p>
-								<p className="text-4xl font-bold leading-tight tabular-nums text-brand-text">{activeMeta.day}</p>
-								<p className="text-[10px] tabular-nums text-brand-text-muted">{activeMeta.year}</p>
-							</div>
-							<div className="min-w-0">
-								<p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-brand-primary">
-									{statusLabel(activeDays, current === 0)}
-								</p>
-								<h3 className="font-display text-xl font-bold leading-tight text-brand-text">{activeEvent.name}</h3>
-								<p className="mt-1 text-sm leading-relaxed text-brand-text-muted">{activeEvent.description}</p>
-								<span className="sr-only">{activeMeta.full}</span>
-							</div>
-						</div>
-					</div>
-
-					{total > 1 && (
-						<div className="flex items-center gap-2">
-							<button
-								type="button"
-								onClick={() => api?.scrollPrev()}
-								disabled={current === 0}
-								aria-label="Hari suci sebelumnya"
-								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-border text-brand-primary transition-[background-color,transform] hover:bg-brand-tint active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
-							>
-								<ChevronLeft className="h-4 w-4" aria-hidden />
-							</button>
-							<button
-								type="button"
-								onClick={() => api?.scrollNext()}
-								disabled={current >= total - 1}
-								aria-label="Hari suci berikutnya"
-								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-border text-brand-primary transition-[background-color,transform] hover:bg-brand-tint active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
-							>
-								<ChevronRight className="h-4 w-4" aria-hidden />
-							</button>
-							<span className="min-w-10 text-center text-xs tabular-nums text-brand-text-muted">{current + 1} / {total}</span>
-						</div>
-					)}
-				</div>
-
-				<div className="min-w-0">
-					<div className="border-t border-brand-border/70 pt-3 lg:border-0 lg:pt-0">
-						<p className="mb-1 text-xs text-brand-text-muted">Geser atau ketuk tanggal</p>
+				<div className="order-1 min-w-0 md:order-2">
+					<div className="md:border-t md:border-brand-border/70 md:pt-3 lg:border-0 lg:pt-0">
 						<div ref={trackRef} className="relative">
 							<div
 								className={cn("pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-150", railsReady ? "opacity-100" : "opacity-0")}
@@ -154,6 +109,50 @@ export function UpcomingEventsSection({
 									<span className={cn("block h-1 rounded-full transition-[width,background-color] duration-300 ease-smooth", index === current ? "w-4 bg-brand-primary" : "w-1 bg-brand-primary/30 group-hover:bg-brand-primary/50")} />
 								</button>
 							))}
+						</div>
+					)}
+				</div>
+
+				<div className="order-2 flex min-w-0 flex-col gap-4 max-md:border-t max-md:border-brand-border/70 max-md:pt-3 md:order-1">
+					<div aria-live="polite" aria-atomic="true" className="min-w-0">
+						<div key={detailKey} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 animate-detail-swap motion-reduce:animate-none sm:gap-6">
+							<div className="border-r border-brand-border pr-4 text-center sm:pr-6" aria-hidden="true">
+								<p className="text-[10px] font-medium uppercase tracking-widest text-brand-primary">{activeMeta.month}</p>
+								<p className="text-4xl font-bold leading-tight tabular-nums text-brand-text">{activeMeta.day}</p>
+								<p className="text-[10px] tabular-nums text-brand-text-muted">{activeMeta.year}</p>
+							</div>
+							<div className="min-w-0">
+								<p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-brand-primary">
+									{statusLabel(activeDays, current === 0)}
+								</p>
+								<h3 className="font-display text-xl font-bold leading-tight text-brand-text">{activeEvent.name}</h3>
+								<p className="mt-1 text-sm leading-relaxed text-brand-text-muted">{activeEvent.description}</p>
+								<span className="sr-only">{activeMeta.full}</span>
+							</div>
+						</div>
+					</div>
+
+					{total > 1 && (
+						<div className="flex items-center gap-2">
+							<button
+								type="button"
+								onClick={() => api?.scrollPrev()}
+								disabled={current === 0}
+								aria-label="Hari suci sebelumnya"
+								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-border text-brand-primary transition-[background-color,transform] hover:bg-brand-tint active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
+							>
+								<ChevronLeft className="h-4 w-4" aria-hidden />
+							</button>
+							<button
+								type="button"
+								onClick={() => api?.scrollNext()}
+								disabled={current >= total - 1}
+								aria-label="Hari suci berikutnya"
+								className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-brand-border text-brand-primary transition-[background-color,transform] hover:bg-brand-tint active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40"
+							>
+								<ChevronRight className="h-4 w-4" aria-hidden />
+							</button>
+							<span className="min-w-10 text-center text-xs tabular-nums text-brand-text-muted">{current + 1} / {total}</span>
 						</div>
 					)}
 				</div>

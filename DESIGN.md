@@ -61,7 +61,7 @@ Source: `src/index.css`. shadcn `primary` and Tailwind `brand-primary` share the
 - Variable normal/italic weights 400–700, Latin and Latin Extended, self-hosted in `public/fonts/`. License: `public/fonts/montserrat-OFL.txt`.
 - Preload normal Latin only; body and headings share it. Use `font-display: swap`.
 - Body: 16px/1.7. Existing article dimensions and line-height 1.8 remain.
-- Homepage hero: 36px mobile, 48px from `sm`, line-height 1.22. Shared section headings: 36px mobile/48px desktop, weight 700, line-height 1.22.
+- Homepage hero: fluid 24–32px below `md`, 48px from `md`, line-height 1.22. Mobile description uses 14px with 1.625 line-height, 24px section padding, 20px block gaps, and two equal-width 44px action buttons. Photo height is capped at `clamp(9rem, 30svh, 15rem)` on mobile. Preserve comfortable spacing and allow scrolling on short screens. Shared section headings: 36px mobile/48px desktop, weight 700, line-height 1.22.
 - Preserve responsive page-specific type scales. Balance headings and use pretty wrapping for copy.
 - Buttons: 14px/600. Metadata typically 12–14px; do not use metadata sizing for reading copy.
 - Dynamic numbers use `tabular-nums`; `font-mono` remains for code only.
@@ -87,7 +87,7 @@ Use `<Container>` from `src/components/Container.tsx`: `px-4 sm:px-6 lg:px-16 xl
 Keep this order from `src/pages/HomePage.tsx`:
 
 1. Hero: split at `lg`, stacked below, pale background/content-driven height. Preserve H1 **Pura Ngesti Dharma**, subtitle **Keheningan Dalam Dharma**, descriptive copy, **Agenda & Upacara** and **Lokasi Kami** anchor actions. No full-screen image backdrop or transparent header overlap.
-2. Hari Suci: compact two-column agenda from `lg`, with the active date, event summary, and previous/next controls in the left column and the scrolling timeline/dots in the right column. Omit introductory eyebrow, heading, and tagline. Preserve the section's accessible name, Embla snap/drag progress, keyboard/touch controls, navigation dots, and the mounted live region. Mobile stacks the summary/controls above the timeline; control targets remain at least 44px high.
+2. Hari Suci: compact two-column agenda from `lg`, with the active date, event summary, and previous/next controls in the left column and the scrolling timeline/dots in the right column. Omit introductory eyebrow, heading, and tagline. Preserve the section's accessible name, Embla snap/drag progress, keyboard/touch controls, navigation dots, and the mounted live region. Below `md`, place the timeline first, a divider, then the summary/controls; from `md` to `lg`, keep the summary/controls above the timeline. Omit the timeline instruction on all screens; control targets remain at least 44px high.
 3. Quick access: Pencil's **Ngesti Dharma untuk Anda**, four white cards on `brand-tint` for reading, agenda, gallery, and the pura. Hide the entire section below `md` (768px) to save mobile space; two columns from `md`, four from `xl`, and centered summaries from `lg`. Use existing routes, the Blog Renungan filter, shared agenda scrolling, and the shared Maps URL. Start below-fold loading before these cards so articles can load while users browse the shortcuts.
 4. Articles: existing featured image left/recent list right and mobile stacking.
 5. Pustaka Digital: existing copy/actions and cascading covers, including mobile order.
@@ -105,8 +105,8 @@ Use Tailwind v3 breakpoints: `md` = 768px, `lg` = 1024px, `xl` = 1280px.
 | Area | Below 768px | 768–1023px | From 1024px |
 |------|-------------|------------|-------------|
 | Header | Mobile Sheet, 4px lime rule | Mobile Sheet, 4px lime rule | Centered navigation, Maps button, 5px lime rule |
-| Hero | Stacked text/photo | Stacked text/photo | Text left, photo right |
-| Agenda | Details/controls above timeline | Details/controls above timeline | Details/controls left, timeline right (1:2 columns) |
+| Hero | Intro/description, photo/caption, actions/location | Stacked text/photo | Text left, photo right |
+| Agenda | Timeline above divider and details/controls | Details/controls above timeline | Details/controls left, timeline right (1:2 columns) |
 | Quick access | Hidden, no reserved height | Two columns | Two columns; four from 1280px |
 | Footer | Identity, two navigation columns, social links below; 4px lime rule | Same stacked structure | Four columns; 6px lime rule |
 

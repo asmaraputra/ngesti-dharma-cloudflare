@@ -92,40 +92,44 @@ export function HomeHeroSection() {
 		<section
 			ref={sectionRef}
 			id="hero"
-			className="overflow-hidden bg-brand-hero py-10 text-brand-text md:py-14 lg:py-16"
+			className="overflow-hidden bg-brand-hero py-6 text-brand-text md:py-14 lg:py-16"
 			aria-label="Bagian utama"
 		>
-			<Container className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-				<div className="max-w-xl">
-					<p className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">
-						Ruang suci, hati yang harmonis
-					</p>
-					<h1 className="animate-hero-enter font-display text-4xl font-bold leading-[1.22] tracking-tight motion-reduce:animate-none sm:text-5xl">
-						Pura Ngesti Dharma
-					</h1>
-					<p className="mt-4 text-xl font-semibold leading-snug text-brand-primary sm:text-2xl">
-						Keheningan Dalam Dharma
-					</p>
-					<p className="mt-5 max-w-lg text-base leading-relaxed text-brand-text-muted">
-						Tempat suci umat Hindu di Sumberjo, Banyuwangi. Menyatu dengan semesta,
-						merawat keseimbangan batin, untuk kontemplasi, persembahyangan, dan
-						pemahaman spiritual yang mendalam.
-					</p>
-					<div className="mt-7 flex flex-col gap-3 sm:flex-row">
-						<Button type="button" size="lg" onClick={() => scrollToElementId("events")}>
-							Agenda &amp; Upacara <ArrowUpRight aria-hidden="true" />
-						</Button>
-						<Button type="button" size="lg" variant="outline" onClick={() => scrollToElementId("location")}>
-							Lokasi Kami <ArrowUpRight aria-hidden="true" />
-						</Button>
+			<Container className="grid items-center gap-5 md:gap-8 lg:grid-cols-2 lg:gap-12">
+				<div className="contents md:block md:max-w-xl">
+					<div className="order-1 max-w-xl md:order-none">
+						<p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary md:mb-5">
+							Ruang suci, hati yang harmonis
+						</p>
+						<h1 className="animate-hero-enter font-display text-[clamp(1.5rem,7vw,2rem)] font-bold leading-[1.22] tracking-tight motion-reduce:animate-none md:text-5xl">
+							Pura Ngesti Dharma
+						</h1>
+						<p className="mt-3 text-base font-semibold leading-snug text-brand-primary md:mt-4 md:text-2xl">
+							Keheningan Dalam Dharma
+						</p>
+						<p className="mt-4 max-w-lg text-sm leading-relaxed text-brand-text-muted md:mt-5 md:text-base md:leading-relaxed">
+							Tempat suci umat Hindu di Sumberjo, Banyuwangi. Menyatu dengan semesta,
+							merawat keseimbangan batin, untuk kontemplasi, persembahyangan, dan
+							pemahaman spiritual yang mendalam.
+						</p>
 					</div>
-					<p className="mt-6 flex items-center gap-2 text-xs text-brand-text-muted">
-						<MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-						Sumberjo, Jambewangi · Banyuwangi
-					</p>
+					<div className="order-3 max-w-xl md:order-none md:mt-7">
+						<div className="grid grid-cols-2 gap-3 md:flex">
+							<Button type="button" size="lg" className="max-md:h-11 max-md:min-h-11 max-md:gap-1 max-md:px-2 max-md:text-xs max-md:[&_svg]:size-3" onClick={() => scrollToElementId("events")}>
+								Agenda &amp; Upacara <ArrowUpRight aria-hidden="true" />
+							</Button>
+							<Button type="button" size="lg" variant="outline" className="max-md:h-11 max-md:min-h-11 max-md:gap-1 max-md:px-2 max-md:text-xs max-md:[&_svg]:size-3" onClick={() => scrollToElementId("location")}>
+								Lokasi Kami <ArrowUpRight aria-hidden="true" />
+							</Button>
+						</div>
+						<p className="mt-4 flex items-center gap-2 text-xs text-brand-text-muted md:mt-6">
+							<MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+							Sumberjo, Jambewangi · Banyuwangi
+						</p>
+					</div>
 				</div>
-				<figure className="min-w-0">
-					<div className="image-edge relative aspect-[3/2] overflow-hidden rounded-lg bg-brand-surface-muted">
+				<figure className="order-2 min-w-0 md:order-none">
+					<div className="image-edge relative aspect-[3/2] w-full overflow-hidden rounded-lg bg-brand-surface-muted max-md:max-h-[clamp(9rem,30svh,15rem)]">
 						{slides.map((slide, slideIndex) => {
 							const { src, srcSet } = getOptimizedImageProps(slide.src, {
 								defaultWidth: HERO_LCP_WIDTH,
@@ -155,7 +159,7 @@ export function HomeHeroSection() {
 							);
 						})}
 					</div>
-					<figcaption className="mt-3 flex items-center justify-between gap-4 text-xs text-brand-text-muted">
+					<figcaption className="mt-3 flex items-center justify-between gap-2 text-xs text-brand-text-muted md:gap-4">
 						<span>Dokumentasi Pura Ngesti Dharma.</span>
 						<span className="shrink-0 tabular-nums">{String(index + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}</span>
 					</figcaption>
