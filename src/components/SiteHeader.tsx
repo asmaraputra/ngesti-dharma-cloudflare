@@ -23,6 +23,7 @@ function SiteHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const lastScrollYRef = useRef(0);
   const rafRef = useRef(0);
 
@@ -31,7 +32,7 @@ function SiteHeader() {
       const currentY = window.scrollY;
       setIsScrolled(currentY > 10);
 
-      if (isMobileMenuOpen) {
+      if (isMobileMenuOpen || headerRef.current?.contains(document.activeElement)) {
         lastScrollYRef.current = currentY;
         setIsVisible(true);
         return;
@@ -80,6 +81,8 @@ function SiteHeader() {
   const inactiveLinkClass = 'text-brand-inverse-muted hover:text-white hover:bg-white/10';
   return (
     <header
+      ref={headerRef}
+      onFocusCapture={() => setIsVisible(true)}
       className={cn(
         'site-header sticky top-0 z-50 w-full',
         !isVisible && 'site-header--hidden',

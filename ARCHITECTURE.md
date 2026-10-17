@@ -631,6 +631,8 @@ The save result is `Promise<boolean>`: only a committed save returns true. Cance
 
 ## State Management Rules
 
+The public books page uses `usePublicBookCollection` (`src/lib/queries/books.ts`) to collect public metadata from each 50-item API page under `queryKeys.books.collection`. Filtering covers the complete collection; card batches are local UI state. Requests share the query abort signal, do not fetch PDF bytes, and do not retry automatically. A failed page fails the collection query so an incomplete search is never presented as complete. Existing paginated `useBookList` consumers and admin lists keep their own cache keys.
+
 | State type | Tool | Example |
 |------------|------|---------|
 | Server data | TanStack Query | Articles, books, gallery, analytics |

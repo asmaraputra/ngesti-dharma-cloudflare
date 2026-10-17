@@ -34,9 +34,7 @@ const formatDate = (dateStr: string) =>
 
 export function BlogPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [searchInput, setSearchInput] = useState(
-		searchParams.get("search") || "",
-	);
+	const searchInput = searchParams.get("search") || "";
 	const [debouncedSearch, setDebouncedSearch] = useState(
 		searchParams.get("search") || "",
 	);
@@ -104,7 +102,6 @@ export function BlogPage() {
 	}, [pageData, page]);
 
 	const handleCategoryClick = (category: string) => {
-		window.scrollTo({ top: 0, behavior: "instant" });
 		setPage(1);
 		const newParams = new URLSearchParams(searchParams);
 		if (category === "Semua") {
@@ -117,7 +114,6 @@ export function BlogPage() {
 
 	const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const value = e.target.value;
-		setSearchInput(value);
 		setPage(1);
 		const newParams = new URLSearchParams(searchParams);
 		if (value) {
@@ -125,7 +121,7 @@ export function BlogPage() {
 		} else {
 			newParams.delete("search");
 		}
-		setSearchParams(newParams);
+		setSearchParams(newParams, { replace: true });
 	};
 
 	// Featured layout only when browsing unfiltered — search results read as a plain list.
@@ -397,7 +393,6 @@ export function BlogPage() {
 										variant="outline"
 										className="mt-6 rounded-full border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-brand-background"
 										onClick={() => {
-											setSearchInput("");
 											setSearchParams(new URLSearchParams());
 										}}
 									>

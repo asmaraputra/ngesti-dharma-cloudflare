@@ -57,6 +57,28 @@ export function useBookList(
 	});
 }
 
+/** The public filters need metadata from every page, without fetching PDFs. */
+export function usePublicBookCollection() {
+	return useQuery({
+		queryKey: queryKeys.books.collection,
+		queryFn: async ({ signal }) => {
+			const items: DigitalBook[] = [];
+			let page = 1;
+			let pages: number;
+			do {
+				const result = await api<BookListResponse>(listPath({ page, limit: 50 }), { signal });
+				items.push(...result.items);
+				pages = result.pagination.pages;
+				page += 1;
+			} while (page <= pages);
+			return items;
+		},
+		staleTime: LIST_STALE_TIME,
+		retry: false,
+		refetchOnWindowFocus: false,
+	});
+}
+
 export function useAdminBookList(limit = 50) {
 	const params: BookListParams = { includePrivate: true, limit };
 	return useQuery({

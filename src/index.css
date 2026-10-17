@@ -197,6 +197,12 @@
 		pointer-events: none;
 	}
 
+	.site-header:focus-within {
+		transform: translate3d(0, 0, 0);
+		pointer-events: auto;
+		transition-duration: 0ms;
+	}
+
 	/* Desktop nav: soft hover/active without layout shift */
 	.site-header .nav-link {
 		transition:

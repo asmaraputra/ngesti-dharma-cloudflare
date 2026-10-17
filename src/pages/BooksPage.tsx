@@ -29,16 +29,17 @@ import { OfflineIndicator } from "@/components/books/OfflineIndicator";
 import { SaveOfflineButton } from "@/components/books/SaveOfflineButton";
 import { useCachedBookSlugs } from "@/hooks/use-cached-book-slugs";
 import { useOnline } from "@/hooks/use-online";
-import { useBookList } from "@/lib/queries/books";
+import { usePublicBookCollection } from "@/lib/queries/books";
 import { getBookProgress, getProgressPercent } from "@/lib/book-progress";
 import { cn } from "@/lib/utils";
-import type { BookListResponse } from "@shared/types";
 
 const ALL_CATEGORIES = "__all__";
+const BOOK_BATCH_SIZE = 50;
 
 export function BooksPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
+	const [visibleCount, setVisibleCount] = useState(BOOK_BATCH_SIZE);
 	const cachedSlugs = useCachedBookSlugs();
 	const online = useOnline();
 
@@ -46,25 +47,18 @@ export function BooksPage() {
 		window.scrollTo({ top: 0, behavior: "instant" });
 	}, []);
 
-	// Use the worker's max page size so client-side search/filter cover the
-	// entire library in a single request. The pura library is bounded; if it
-	// grows past this number, promote search to a debounced server-side query
-	// (the worker already supports ?search=... on articles — same pattern).
-	const { data, isPending, isError, refetch } = useBookList({
-		page: 1,
-		limit: 50,
-	});
+	const { data, isPending, isError, refetch } = usePublicBookCollection();
 
 	// Compute reading progress per book once when the list changes.
 	// Reads localStorage so it must run on the client only (acceptable here
 	// since this is a client-rendered page).
 	const booksWithProgress = useMemo(() => {
-		const items = data?.items ?? [];
+		const items = data ?? [];
 		return items.map((book) => ({
 			book,
 			progress: getProgressPercent(getBookProgress(book.slug)),
 		}));
-	}, [data?.items]);
+	}, [data]);
 
 	const categories = useMemo(() => {
 		const set = new Set<string>();
@@ -160,7 +154,7 @@ export function BooksPage() {
 								<Input
 									type="search"
 									value={searchQuery}
-									onChange={(event) => setSearchQuery(event.target.value)}
+									onChange={(event) => { setSearchQuery(event.target.value); setVisibleCount(BOOK_BATCH_SIZE); }}
 									placeholder="Cari berdasarkan judul, penulis, atau deskripsi..."
 									className="pl-9"
 									aria-label="Cari buku"
@@ -168,7 +162,7 @@ export function BooksPage() {
 								{searchQuery && (
 									<button
 										type="button"
-										onClick={() => setSearchQuery("")}
+										onClick={() => { setSearchQuery(""); setVisibleCount(BOOK_BATCH_SIZE); }}
 										className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2.5 text-brand-text-muted transition-colors hover:bg-brand-surface-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 										aria-label="Bersihkan pencarian"
 									>
@@ -179,7 +173,7 @@ export function BooksPage() {
 							{categories.length > 0 && (
 								<Select
 									value={activeCategory}
-									onValueChange={setActiveCategory}
+									onValueChange={(value) => { setActiveCategory(value); setVisibleCount(BOOK_BATCH_SIZE); }}
 								>
 									<SelectTrigger
 										className="w-full sm:w-56"
@@ -208,9 +202,28 @@ export function BooksPage() {
 								<Skeleton key={index} className="aspect-[3/4] rounded-xl" />
 							))}
 						</div>
+					) : isError ? (
+						<div
+							className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+							data-nosnippet
+							role="alert"
+						>
+							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
+							<h2 className="font-display text-2xl font-semibold">
+								Gagal memuat koleksi buku
+							</h2>
+							<p className="mt-2 text-brand-text-muted">
+								Terjadi kesalahan saat mengambil data. Periksa koneksi internet
+								dan coba lagi.
+							</p>
+							<Button className="mt-5" onClick={() => void refetch()}>
+								Coba Lagi
+							</Button>
+						</div>
 					) : filteredBooks.length > 0 ? (
+						<>
 						<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-							{filteredBooks.map(({ book, progress }, index) => {
+							{filteredBooks.slice(0, visibleCount).map(({ book, progress }, index) => {
 								const isCached = cachedSlugs.has(book.slug);
 								const dimmed = !online && !isCached;
 								return (
@@ -312,6 +325,11 @@ export function BooksPage() {
 								);
 							})}
 						</div>
+						<div className="mt-8 flex flex-col items-center gap-4">
+							<p role="status" className="text-sm tabular-nums text-brand-text-muted">Menampilkan {Math.min(visibleCount, filteredBooks.length)} dari {filteredBooks.length} buku</p>
+							{visibleCount < filteredBooks.length && <Button variant="outline" onClick={() => setVisibleCount((count) => count + BOOK_BATCH_SIZE)}>Muat lebih banyak buku</Button>}
+						</div>
+						</>
 					) : hasActiveFilter ? (
 						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
 							<Search className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
@@ -327,27 +345,10 @@ export function BooksPage() {
 								onClick={() => {
 									setSearchQuery("");
 									setActiveCategory(ALL_CATEGORIES);
+									setVisibleCount(BOOK_BATCH_SIZE);
 								}}
 							>
 								Hapus Filter
-							</Button>
-						</div>
-					) : isError ? (
-						<div
-							className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
-							data-nosnippet
-							role="alert"
-						>
-							<AlertCircle className="mx-auto mb-4 h-10 w-10 text-destructive" />
-							<h2 className="font-display text-2xl font-semibold">
-								Gagal memuat koleksi buku
-							</h2>
-							<p className="mt-2 text-brand-text-muted">
-								Terjadi kesalahan saat mengambil data. Periksa koneksi internet
-								dan coba lagi.
-							</p>
-							<Button className="mt-5" onClick={() => void refetch()}>
-								Coba Lagi
 							</Button>
 						</div>
 					) : (

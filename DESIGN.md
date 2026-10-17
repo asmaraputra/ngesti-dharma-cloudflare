@@ -133,6 +133,9 @@ the same Maps URL from `src/components/home/constants.ts`.
 - Article: retain title/cover, content/sidebar, adjacent navigation, related content, comments. Update prose and preview typography/colors together.
 - Gallery: retain editorial opening, five expandable moments, collapsed desktop collection/visible mobile collection, square 2/3/4-column grid, numbered pagination (10 photos/request).
 - Books: retain header, filters/search, book grid, offline controls, reader links.
+- Public book search/category filters cover metadata from all API pages (50 books per request). Render cards in batches of 50 with **Muat lebih banyak buku** and a visible result count; changing a filter resets the displayed batch. A failed metadata page shows the retry state rather than an incomplete collection.
+- Blog search text follows the URL through Back/Forward; typing replaces the current history entry. Selecting a category preserves scroll position near the filters/results.
+- Public header becomes visible immediately when keyboard focus enters and stays visible while focus remains inside, including during scrolling.
 - About: retain full-photo opening, history, vision/mission, values, visit layout. The split-hero exception applies only to home.
 - Offline books, privacy, error pages inherit shared styling and retain their flows.
 - Header: retain sticky hide-down/show-up behavior and 80px content row. At `lg`, use equal flexible outer columns: brand left, primary navigation at the page center, white **Kunjungi Pura** button right. The action links directly to the shared Google Maps URL in a new tab. Below `lg`, use the right-side Sheet with the same Maps action. Opaque teal with a 4px lime bottom rule on mobile and 5px at `lg`, matching Pencil, on all public routes; no extra navigation rows.
