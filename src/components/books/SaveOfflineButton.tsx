@@ -32,6 +32,7 @@ interface SaveOfflineButtonProps {
 
 const LARGE_PDF_THRESHOLD = 40 * 1024 * 1024; // 40 MB
 const SOFT_BOOK_LIMIT = 30;
+const SIZE_PROBE_TIMEOUT_MS = 8_000;
 
 export function SaveOfflineButton({
 	book,
@@ -46,40 +47,54 @@ export function SaveOfflineButton({
 	const [showRemoveDialog, setShowRemoveDialog] = useState(false);
 	const [estimatedSize, setEstimatedSize] = useState<number | null>(null);
 	const [storageWarning, setStorageWarning] = useState<string | null>(null);
+	const [isCheckingStorage, setIsCheckingStorage] = useState(false);
 
-	const handleOpenSave = async () => {
+	const handleOpenSave = () => {
 		if (!book || !online) return;
 		setEstimatedSize(null);
 		setStorageWarning(null);
+		setShowSaveDialog(true);
+	};
 
-		// Probe size + storage stats in parallel
-		const [head, stats] = await Promise.all([
+	useEffect(() => {
+		if (!showSaveDialog || !book || !online) return;
+		const controller = new AbortController();
+		setIsCheckingStorage(true);
+		// The optional size estimate must never block saving or outlive the dialog.
+		const timeout = window.setTimeout(() => {
+			controller.abort();
+			setIsCheckingStorage(false);
+		}, SIZE_PROBE_TIMEOUT_MS);
+		void Promise.all([
 			fetch(book.pdfUrl, {
 				method: "HEAD",
 				credentials: "include",
+				signal: controller.signal,
 				headers: {
 					"X-Dharma-Reader": BOOK_PDF_FETCH_HEADERS["X-Dharma-Reader"],
 					"X-Requested-With": BOOK_PDF_FETCH_HEADERS["X-Requested-With"],
 				},
 			}).catch(() => null),
-			getStorageStats(),
-		]);
-		if (head?.ok) {
-			const lengthHeader = head.headers.get("Content-Length");
-			const length = lengthHeader ? Number(lengthHeader) : 0;
-			if (length > 0) setEstimatedSize(length);
-		}
-		if (stats.quota > 0 && stats.usage / stats.quota > 0.9) {
-			setStorageWarning(
-				"Memori HP hampir penuh. Hapus beberapa buku tersimpan dulu sebelum menambah baru.",
-			);
-		} else if (stats.count >= SOFT_BOOK_LIMIT) {
-			setStorageWarning(
-				`Anda sudah menyimpan ${stats.count} buku. Pertimbangkan menghapus beberapa supaya HP tidak penuh.`,
-			);
-		}
-		setShowSaveDialog(true);
-	};
+			getStorageStats().catch(() => null),
+		]).then(([head, stats]) => {
+			if (controller.signal.aborted) return;
+			window.clearTimeout(timeout);
+			if (head?.ok) {
+				const length = Number(head.headers.get("Content-Length"));
+				if (Number.isFinite(length) && length > 0) setEstimatedSize(length);
+			}
+			if (stats && stats.quota > 0 && stats.usage / stats.quota > 0.9) {
+				setStorageWarning("Memori HP hampir penuh. Hapus beberapa buku tersimpan dulu sebelum menambah baru.");
+			} else if (stats && stats.count >= SOFT_BOOK_LIMIT) {
+				setStorageWarning(`Anda sudah menyimpan ${stats.count} buku. Pertimbangkan menghapus beberapa supaya HP tidak penuh.`);
+			}
+			setIsCheckingStorage(false);
+		});
+		return () => {
+			controller.abort();
+			window.clearTimeout(timeout);
+		};
+	}, [showSaveDialog, book, online]);
 
 	const handleConfirmSave = async () => {
 		setShowSaveDialog(false);
@@ -224,6 +239,7 @@ export function SaveOfflineButton({
 					<DialogHeader>
 						<DialogTitle>Simpan ke HP?</DialogTitle>
 						<DialogDescription className="space-y-2">
+							{isCheckingStorage && <span role="status" className="block">Memeriksa ukuran dan ruang penyimpanan. Anda tetap bisa melanjutkan.</span>}
 							<span className="block">
 								Buku <span className="font-semibold">{book.title}</span> akan
 								disimpan di HP Anda (ukuran{" "}

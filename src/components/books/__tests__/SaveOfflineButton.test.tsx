@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DigitalBook } from "@shared/types";
 import { SaveOfflineButton } from "../SaveOfflineButton";
@@ -57,5 +57,41 @@ describe("SaveOfflineButton notifications", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Simpan ke HP" }));
 		await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
 		expect(mocks.success).toHaveBeenCalledTimes(saved ? 1 : 0);
+	});
+
+	it("opens immediately and allows saving when the size probe never responds", async () => {
+		vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+		mocks.save.mockResolvedValue(true);
+		render(<SaveOfflineButton book={book} />);
+		fireEvent.click(screen.getByRole("button", { name: "Simpan offline" }));
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Simpan ke HP" }));
+		await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(undefined));
+	});
+
+	it("aborts the size probe when its dialog is dismissed", () => {
+		vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+		render(<SaveOfflineButton book={book} />);
+		fireEvent.click(screen.getByRole("button", { name: "Simpan offline" }));
+		const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
+		fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+		expect(signal?.aborted).toBe(true);
+	});
+
+	it("times out an unresponsive estimate while leaving confirmation available", () => {
+		vi.useFakeTimers();
+		try {
+			vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+			render(<SaveOfflineButton book={book} />);
+			fireEvent.click(screen.getByRole("button", { name: "Simpan offline" }));
+			const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
+			expect(screen.getByRole("status")).toBeInTheDocument();
+			act(() => vi.advanceTimersByTime(8_000));
+			expect(signal?.aborted).toBe(true);
+			expect(screen.queryByRole("status")).not.toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Simpan ke HP" })).toBeEnabled();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

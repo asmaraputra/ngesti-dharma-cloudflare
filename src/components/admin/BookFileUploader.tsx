@@ -21,6 +21,8 @@ interface BookFileUploaderProps {
   accept: string;
   kind: 'cover' | 'pdf';
   onChange: (key: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
+  disabled?: boolean;
   onUploadSuccess?: (file: File, uploaded: BookUploadResponse) => Promise<void> | void;
 }
 
@@ -42,25 +44,33 @@ export function BookFileUploader({
   kind,
   onChange,
   onUploadSuccess,
+  onUploadingChange,
+  disabled,
 }: BookFileUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(value ? `/api/v1/books/files/${value}` : '');
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    uploadRef.current?.abort();
+    uploadRef.current = null;
+  }, []);
 
   useEffect(() => {
     setPreviewUrl(value ? `/api/v1/books/files/${value}` : '');
   }, [value]);
 
-  const uploadFile = async (file: File): Promise<BookUploadResponse> => {
+  const uploadFile = async (file: File, signal: AbortSignal): Promise<BookUploadResponse> => {
     const formData = new FormData();
     formData.append('file', file);
 
-    return uploadFormData<BookUploadResponse>(endpoint, formData);
+    return uploadFormData<BookUploadResponse>(endpoint, formData, { signal });
   };
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file || disabled || uploadRef.current) return;
 
     // Client-side size validation — gives instant feedback before any upload starts
     const maxSize = MAX_SIZES[kind];
@@ -72,8 +82,12 @@ export function BookFileUploader({
       return;
     }
 
+    const controller = new AbortController();
+    uploadRef.current = controller;
+    const ownsUpload = () => uploadRef.current === controller && !controller.signal.aborted;
     try {
       setIsUploading(true);
+      onUploadingChange?.(true);
 
       // Cover only: match gallery path (WebP ≤0.5MB). PDF stays raw.
       let toUpload = file;
@@ -91,17 +105,22 @@ export function BookFileUploader({
         });
       }
 
-      const uploaded = await uploadFile(toUpload);
-      setPreviewUrl(uploaded.url);
+      if (!ownsUpload()) return;
+      const uploaded = await uploadFile(toUpload, controller.signal);
+      if (!ownsUpload()) return;
       await onUploadSuccess?.(toUpload, uploaded);
+      if (!ownsUpload()) return;
+      setPreviewUrl(uploaded.url);
       onChange(uploaded.key);
       toast.success(`${label} berhasil diunggah`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Upload gagal');
+      if (ownsUpload()) toast.error(error instanceof Error ? error.message : 'Upload gagal');
     } finally {
-      setIsUploading(false);
-      if (inputRef.current) {
-        inputRef.current.value = '';
+      if (uploadRef.current === controller) {
+        uploadRef.current = null;
+        setIsUploading(false);
+        onUploadingChange?.(false);
+        if (inputRef.current) inputRef.current.value = '';
       }
     }
   };
@@ -120,6 +139,7 @@ export function BookFileUploader({
             type="button"
             variant="ghost"
             size="sm"
+            disabled={disabled || isUploading}
             onClick={() => {
               onChange('');
               setPreviewUrl('');
@@ -133,8 +153,8 @@ export function BookFileUploader({
 
       <div className="flex items-center gap-2">
         <Input value={value} readOnly placeholder="Belum ada file" className="font-mono text-xs" />
-        <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFileSelect} />
-        <Button type="button" onClick={() => inputRef.current?.click()} disabled={isUploading} className="w-28">
+        <input ref={inputRef} type="file" accept={accept} disabled={disabled || isUploading} className="hidden" onChange={handleFileSelect} />
+        <Button type="button" aria-label={`Upload ${label}`} onClick={() => inputRef.current?.click()} disabled={disabled || isUploading} className="w-28">
           {isUploading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (

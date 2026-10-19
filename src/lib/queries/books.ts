@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
 	BookListResponse,
 	DigitalBook,
@@ -80,10 +80,12 @@ export function usePublicBookCollection() {
 }
 
 export function useAdminBookList(limit = 50) {
-	const params: BookListParams = { includePrivate: true, limit };
-	return useQuery({
-		queryKey: queryKeys.books.list(params),
-		queryFn: () => api<AdminBookListResponse>(listPath(params)),
+	return useInfiniteQuery({
+		queryKey: queryKeys.books.adminCollection(limit),
+		initialPageParam: 1,
+		queryFn: ({ pageParam, signal }) => api<AdminBookListResponse>(listPath({ includePrivate: true, limit, page: pageParam }), { signal }),
+		getNextPageParam: (lastPage, _pages, lastPageParam) =>
+			lastPageParam < (lastPage.pagination?.pages ?? 1) ? lastPageParam + 1 : undefined,
 		staleTime: LIST_STALE_TIME,
 		retry: false,
 		refetchOnWindowFocus: false,

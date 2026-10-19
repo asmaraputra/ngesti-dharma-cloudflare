@@ -24,6 +24,7 @@ export const queryKeys = {
 	books: {
 		all: ["books"] as const,
 		collection: ["books", "collection"] as const,
+		adminCollection: (limit: number) => ["books", "admin-collection", { limit }] as const,
 		list: (params: {
 			page?: number;
 			limit?: number;

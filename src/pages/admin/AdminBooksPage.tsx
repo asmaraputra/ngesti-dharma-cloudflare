@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from '@/components/ui/goey-toaster';
 import { useAdminMutation } from '@/lib/admin-mutation';
@@ -72,33 +72,37 @@ export function AdminBooksPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<DigitalBookAdmin | null>(null);
   const [form, setForm] = useState<BookFormState>(emptyForm);
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [formSession, setFormSession] = useState(0);
+  const sessionRef = useRef(0);
+  const [uploads, setUploads] = useState({ cover: false, pdf: false });
+  const isUploading = uploads.cover || uploads.pdf;
 
-  const { data, isLoading, isError, refetch } = useAdminBookList(50);
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = useAdminBookList(50);
 
-  const books = data?.items ?? [];
+  const books = useMemo(() => [...new Map(data?.pages.flatMap((page) => page.items).map((book) => [book.slug, book])).values()], [data]);
   const isEditing = Boolean(editingBook);
 
-  useEffect(() => {
-    if (isEditing) return;
-    setForm((current) => {
-      if (!current.title || current.slug) return current;
-      return { ...current, slug: generateSlug(current.title) };
-    });
-  }, [form.title, isEditing]);
-
   const closeDialog = () => {
+    sessionRef.current += 1;
     setDialogOpen(false);
     setEditingBook(null);
     setForm(emptyForm);
+    setUploads({ cover: false, pdf: false });
   };
 
   const openCreateDialog = () => {
+    setFormSession(++sessionRef.current);
+    setSlugEdited(false);
+    setUploads({ cover: false, pdf: false });
     setEditingBook(null);
     setForm(emptyForm);
     setDialogOpen(true);
   };
 
   const openEditDialog = (book: DigitalBookAdmin) => {
+    setFormSession(++sessionRef.current);
+    setUploads({ cover: false, pdf: false });
     setEditingBook(book);
     setForm(toFormState(book));
     setDialogOpen(true);
@@ -117,29 +121,30 @@ export function AdminBooksPage() {
     year: form.year ? Number(form.year) : null,
   }), [form]);
 
-  const saveMutation = useAdminMutation({
-    run: () => {
-      if (!payload.title || !payload.coverKey || !payload.pdfKey) {
+  const saveMutation = useAdminMutation<DigitalBookAdmin, { session: number; slug: string | null; values: typeof payload }>({
+    run: ({ slug, values }) => {
+      if (isUploading) throw new Error('Tunggu unggahan file selesai sebelum menyimpan.');
+      if (!values.title || !values.coverKey || !values.pdfKey) {
         throw new Error('Judul, cover, dan PDF wajib diisi');
       }
-      if (!payload.slug) {
+      if (!values.slug) {
         throw new Error('Slug tidak boleh kosong. Pastikan judul mengandung huruf atau angka latin.');
       }
 
-      return editingBook
-        ? api<DigitalBookAdmin>(`/api/v1/books/${editingBook.slug}`, {
+      return slug
+        ? api<DigitalBookAdmin>(`/api/v1/books/${slug}`, {
             method: 'PUT',
-            body: JSON.stringify(payload),
+            body: JSON.stringify(values),
           })
         : api<DigitalBookAdmin>('/api/v1/books', {
             method: 'POST',
-            body: JSON.stringify(payload),
+            body: JSON.stringify(values),
           });
     },
     invalidates: [queryKeys.books.all, queryKeys.analytics.overview],
-    success: editingBook ? 'Buku berhasil diperbarui' : 'Buku berhasil dibuat',
+    success: (_data, { slug }) => slug ? 'Buku berhasil diperbarui' : 'Buku berhasil dibuat',
     error: 'Gagal menyimpan buku',
-    onDone: closeDialog,
+    onDone: (_data, { session }) => { if (sessionRef.current === session) closeDialog(); },
   });
 
   const deleteMutation = useAdminMutation<unknown, string>({
@@ -165,16 +170,19 @@ export function AdminBooksPage() {
         title="Buku Digital"
         description="Rawat koleksi, kelola akses, dan bagikan pengetahuan."
         actions={
-          <Button type="button" onClick={openCreateDialog}>
+          <Button type="button" onClick={openCreateDialog} disabled={saveMutation.isPending}>
             Tambah buku <Plus className="ml-2 h-4 w-4" aria-hidden />
           </Button>
         }
       />
 
-      <AdminBookCatalog books={books} total={data?.pagination?.total ?? books.length} isLoading={isLoading} isError={isError} onRetry={() => void refetch()} onEdit={openEditDialog} onCopy={(slug) => void copyPublicLink(slug)} onDelete={(slug) => deleteMutation.mutate(slug)} isDeleting={deleteMutation.isPending} />
+      <AdminBookCatalog books={books} total={data?.pages[0]?.pagination?.total ?? books.length} isLoading={isLoading} isError={isError && !data} onRetry={() => void refetch()} onEdit={openEditDialog} onCopy={(slug) => void copyPublicLink(slug)} onDelete={(slug) => deleteMutation.mutate(slug)} isDeleting={deleteMutation.isPending} />
+
+      {isFetchNextPageError && <p role="alert" className="mt-4 text-sm text-destructive">Gagal memuat buku berikutnya. Buku yang sudah dimuat tetap tersedia.</p>}
+      {hasNextPage && <div className="mt-5 flex justify-center"><Button variant="outline" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>{isFetchingNextPage ? 'Memuat buku...' : isFetchNextPageError ? 'Coba muat lagi' : 'Muat Lebih Banyak Buku'}</Button></div>}
 
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent key={formSession} className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editingBook ? 'Edit Buku Digital' : 'Tambah Buku Digital'}</DialogTitle>
             <DialogDescription>
@@ -189,7 +197,10 @@ export function AdminBooksPage() {
                 <Input
                   id="book-title"
                   value={form.title}
-                  onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
+                  onChange={(event) => {
+                    const title = event.target.value;
+                    setForm((current) => ({ ...current, title, ...(!isEditing && !slugEdited ? { slug: generateSlug(title) } : {}) }));
+                  }}
                   placeholder="Nama buku digital"
                 />
               </div>
@@ -199,7 +210,10 @@ export function AdminBooksPage() {
                   id="book-slug"
                   value={form.slug}
                   disabled={isEditing}
-                  onChange={(event) => setForm((current) => ({ ...current, slug: generateSlug(event.target.value) }))}
+                  onChange={(event) => {
+                    setSlugEdited(true);
+                    setForm((current) => ({ ...current, slug: generateSlug(event.target.value) }));
+                  }}
                   placeholder="nama-buku"
                 />
               </div>
@@ -284,7 +298,9 @@ export function AdminBooksPage() {
               endpoint="/api/v1/books/upload/cover"
               accept="image/jpeg,image/png,image/webp,image/avif"
               kind="cover"
-              onChange={(coverKey) => setForm((current) => ({ ...current, coverKey }))}
+              disabled={saveMutation.isPending}
+              onUploadingChange={(cover) => { if (sessionRef.current === formSession) setUploads((current) => ({ ...current, cover })); }}
+              onChange={(coverKey) => { if (sessionRef.current === formSession) setForm((current) => ({ ...current, coverKey })); }}
             />
 
             <BookFileUploader
@@ -293,8 +309,12 @@ export function AdminBooksPage() {
               endpoint="/api/v1/books/upload/pdf"
               accept="application/pdf"
               kind="pdf"
-              onChange={(pdfKey) => setForm((current) => ({ ...current, pdfKey }))}
+              disabled={saveMutation.isPending}
+              onUploadingChange={(pdf) => { if (sessionRef.current === formSession) setUploads((current) => ({ ...current, pdf })); }}
+              onChange={(pdfKey) => { if (sessionRef.current === formSession) setForm((current) => ({ ...current, pdfKey })); }}
             />
+
+            {isUploading && <p role="status" className="text-sm text-brand-text-muted">Mengunggah file. Tunggu hingga selesai sebelum menyimpan buku.</p>}
 
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={closeDialog}>
@@ -302,8 +322,8 @@ export function AdminBooksPage() {
               </Button>
               <Button
                 type="button"
-                disabled={saveMutation.isPending}
-                onClick={() => saveMutation.mutate()}
+                disabled={saveMutation.isPending || isUploading}
+                onClick={() => saveMutation.mutate({ session: formSession, slug: editingBook?.slug ?? null, values: payload })}
               >
                 {saveMutation.isPending ? 'Menyimpan...' : 'Simpan Buku'}
               </Button>

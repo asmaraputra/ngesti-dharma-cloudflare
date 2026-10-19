@@ -75,6 +75,8 @@ export function useBookPageRendering({
 	const [pageImages, setPageImages] = useState<Array<string | null>>([]);
 	const [numPages, setNumPages] = useState(0);
 	const [loadError, setLoadError] = useState<string | null>(null);
+	const [loadAttempt, setLoadAttempt] = useState(0);
+	const retry = useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
 	const [renderProgress, setRenderProgress] = useState(0);
 	const [windowRenderReady, setWindowRenderReady] = useState(false);
 	const [pageAspectRatio, setPageAspectRatio] = useState(DEFAULT_PAGE_RATIO);
@@ -441,7 +443,7 @@ export function useBookPageRendering({
 			void loadingTask?.destroy();
 			loadingTask = null;
 		};
-	}, [pdfUrl, pdfData, notifyPage, onBookLoadStart, clearHiRes]);
+	}, [pdfUrl, pdfData, notifyPage, onBookLoadStart, clearHiRes, loadAttempt]);
 
 	useEffect(() => {
 		const urls = blobUrlsRef.current;
@@ -538,5 +540,6 @@ export function useBookPageRendering({
 		pageRegistry,
 		renderProgress,
 		requestHiRes,
+		retry,
 	};
 }

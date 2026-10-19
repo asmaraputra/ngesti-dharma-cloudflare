@@ -7,17 +7,15 @@ import {
 	type ReactNode,
 } from "react";
 import {
-	ChevronLeft,
-	ChevronRight,
 	ChevronUp,
 	Loader2,
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
 import { CollapsibleToolbarPanel } from "@/components/books/CollapsibleToolbarPanel";
+import { MobilePageNavigation } from "./MobilePageNavigation";
 import {
 	ReaderToolbarButton,
-	ReaderToolbarDivider,
 	ReaderToolbarExtras,
 } from "@/components/books/ReaderToolbar";
 import { toolbarTransitionStyle } from "@/components/books/toolbar-motion";
@@ -77,8 +75,7 @@ interface PinchAnchor {
  * the DOM via `requestAnimationFrame` — React state (`scale`/`pan`) is only
  * synced at gesture END so toolbar labels + scrubber update once, not 60×/sec.
  *
- * The bottom toolbar is collapsed by default; expand/collapse is explicit via
- * the chevron button. Pinch-zoom and double-tap zoom work without expanding.
+ * Page navigation stays visible when the zoom toolbar is collapsed.
  *
  * `getBoundingClientRect()` is cached at pointerDown and reused for the
  * duration of the gesture (G2), avoiding layout thrashing per pointermove.
@@ -488,8 +485,6 @@ export function MobilePageReader({
 		applyTransform();
 	}, [syncState, applyTransform]);
 
-const atStart = currentPage <= 0;
-	const atEnd = currentPage >= numPages - 1;
 	const canZoomIn = scale < MAX_SCALE;
 	const canZoomOut = scale > MIN_SCALE;
 	const src = pageImages[currentPage] ?? null;
@@ -531,8 +526,9 @@ const atStart = currentPage <= 0;
 				</div>
 			</div>
 
-			{/* Bottom toolbar — expanded by default on mobile. Chevron toggles collapse.
-			    Pinch / double-tap zoom still work while collapsed. */}
+			<MobilePageNavigation currentPage={currentPage} numPages={numPages} onPrev={onFlipPrev} onNext={onFlipNext} onJump={onJumpToPage} />
+
+			{/* Zoom and offline controls can collapse without hiding navigation. */}
 			<div
 				className={cn(
 					"relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 backdrop-blur-sm",
@@ -570,28 +566,6 @@ const atStart = currentPage <= 0;
 					innerClassName="min-w-0 flex-1"
 					gap={1.5}
 				>
-					<ReaderToolbarButton
-						label="Halaman sebelumnya"
-						onClick={onFlipPrev}
-						disabled={atStart}
-						focusable={toolbarExpanded}
-						size="touch"
-					>
-						<ChevronLeft className="h-5 w-5" />
-					</ReaderToolbarButton>
-
-					<ReaderToolbarButton
-						label="Halaman berikutnya"
-						onClick={onFlipNext}
-						disabled={atEnd}
-						focusable={toolbarExpanded}
-						size="touch"
-					>
-						<ChevronRight className="h-5 w-5" />
-					</ReaderToolbarButton>
-
-					<ReaderToolbarDivider className="mx-0.5" />
-
 					<ReaderToolbarButton
 						label="Perkecil"
 						onClick={zoomOut}

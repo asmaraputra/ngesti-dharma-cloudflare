@@ -7,6 +7,7 @@ import {
 	type ReactNode,
 } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
 	FlipbookNormalView,
 	type FlipBookHandle,
@@ -117,6 +118,7 @@ export function CleanFlipbookReader({
 		pageRegistry,
 		renderProgress,
 		requestHiRes,
+		retry,
 	} = useBookPageRendering({
 		pdfUrl,
 		pdfData,
@@ -262,10 +264,11 @@ export function CleanFlipbookReader({
 
 	if (loadError) {
 		return (
-			<div className="flex h-full items-center justify-center bg-[#6e6e6e]">
+			<div ref={containerRef} className="flex h-full items-center justify-center bg-[#6e6e6e]">
 				<div className="flex flex-col items-center gap-3 text-white">
 					<AlertCircle className="h-10 w-10 text-red-400" />
 					<p className="text-sm">{loadError}</p>
+					<Button variant="secondary" onClick={retry}>Coba Lagi</Button>
 				</div>
 			</div>
 		);

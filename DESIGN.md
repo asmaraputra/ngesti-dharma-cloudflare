@@ -150,7 +150,7 @@ the same Maps URL from `src/components/home/constants.ts`.
 - Log Kesalahan: four summary metrics (two columns mobile), white records area with search/severity, five logs per server page, highlighted selection, then a separate detail panel and amber confirmed-cleanup area. Rows stack on mobile; long paths and stacks wrap/scroll within their container. Show unavailable/error/empty states separately from a real zero count.
 - Penyimpanan: amber safety notice, white folder/search/breadcrumb/browser area, then a white two-column usage explanation that stacks on mobile. Folder rows show Buka actions. File rows show actual usage/size/date, previews, and confirmed deletion. UI disables deletion for used or unknown status; book assets open management guidance rather than raw file links. Preserve cursor pagination and label the scope of search when more pages exist.
 - TinyMCE and mobile preview adopt the refreshed typography/palette.
-- Reader: retain immersive controls/PDF layout and neutral page canvas; shared brand styling changes only. Do not change fetching, zoom, paging, offline storage, API/auth contracts, or D1/R2 schema.
+- Reader: retain immersive PDF layout and neutral page canvas. Mobile has a persistent 44px-target navigation row with page/total and a numeric jump form above the collapsible zoom/offline toolbar. Offline confirmation opens immediately while its optional size/storage check runs; PDF load/render errors offer Coba Lagi. Preserve gestures, desktop paging/zoom, PDF delivery, offline storage, API/auth contracts, and D1/R2 schema.
 
 ## Information architecture
 

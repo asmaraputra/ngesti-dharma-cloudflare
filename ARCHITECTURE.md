@@ -211,14 +211,14 @@ sidebar, mobile Sheet, breadcrumb header, and skip link. Presentation follows
 |-------|-------------------|
 | `AdminDashboardPage` | `useAdminArticleList`; title/author search, status and date-order controls, and `?review=category` for articles without a category. Edit actions open the existing editor; delete retains confirmation. |
 | `AdminGalleryPage` | `useGalleryList({ page: 1, limit: 100 })`; photo cards, title/alt/file-name search, and caption completeness filter. Gallery has no category field. Existing create/edit/delete mutations remain. |
-| `AdminBooksPage`, `AdminBookCatalog` | `useAdminBookList(50)` supplies the visual catalog. The catalog shows the server collection total and derives publication/page details and title/author/access filters from loaded rows; partial responses are labelled explicitly. the page retains upload/edit dialogs and save/delete/copy actions. Private books have no public read/copy action. |
+| `AdminBooksPage`, `AdminBookCatalog` | `useAdminBookList(50)` uses an infinite query with a load-more/retry action. The catalog shows the server collection total and derives publication/page details and title/author/access filters from loaded rows; partial responses are labelled explicitly. Uploads block saving and are cancelled on editor unmount; editor sessions reject stale upload/save callbacks. Slugs follow the title until manually edited. Private books have no public read/copy action. |
 | `AdminAnalyticsPage` | `GET /api/v1/analytics/overview`; cumulative/today visitors, collection composition, category quality, publication ratio, 30-day additions, and recent content. Publication uses article + book totals, excluding gallery. The API zero-fills the 30-day trend; the UI sums those points. Category statistics contain the top ten groups, so an absent uncategorized group is treated as unknown unless the returned counts cover all articles. |
 | `AdminErrorsPage` | Existing list and summary endpoints; server search/severity and five logs per page. Selection reveals metadata/stack below responsive records, including logs without a stack. Purge still requires confirmation and targets only logs older than 90 days. |
 | `AdminStoragePage` | Existing R2 objects endpoint, folder navigation, page-local name search, cursor pagination, image preview, and confirmed deletion. UI disables deletion unless usage is `orphan`; `books/*` previews redirect to book management rather than raw object URLs. This is a UI guard, not a new Worker deletion policy. |
 | `AdminSearch`, `AdminActionMenu` | Shared labelled search fields/native selects and disclosure action menus; destructive actions stay inside AlertDialog confirmations. Keep the disclosure open through dialog dismissal so focus can return to a visible trigger. Dashboard table overflow permits its action menus to extend beyond the final row. |
 
 Client filters and catalog summaries describe the loaded response: dashboard
-uses the existing admin article request, books load up to 50, and gallery up to
+uses the existing admin article request, books load in batches of 50, and gallery up to
 100. Analytics remains the source of collection-wide aggregates. Storage search
 covers only the current R2 cursor page. Server state stays in TanStack Query;
 filter/selection state remains local or in the dashboard review URL. No new API,
@@ -480,6 +480,7 @@ containerSize.width >= 768 →  FlipbookNormalView   (react-pageflip, two-page s
 | `FlipbookNormalView.tsx` | Desktop: `HTMLFlipBook` + toolbar + `PageImageRegistry` subscription pattern |
 | `FlipbookZoomView.tsx` | Desktop overlay: own `HTMLFlipBook`, drag-pan, Ctrl+wheel zoom, fullscreen |
 | `MobilePageReader.tsx` | Mobile: single `<img>`, pointer events, pinch-zoom + pan + double-tap |
+| `MobilePageNavigation.tsx` | Always-visible mobile page position, validated one-based jump input, and previous/next controls |
 | `FlipPage.tsx` | Shared page leaf + `PageImageRegistry` contract (inline and overlay both use it; `surface` prop picks the placeholder) |
 | `flipbook-spread.ts` | Spread arithmetic (`spreadStep`, `isAtEnd`, `pageLabel`, `visiblePages`) + shared `flipbookConfig` for HTMLFlipBook |
 | `reader-gesture.ts` | Pure gesture math for mobile AND the zoom overlay AND inline drag-pan: `clampScale`, `clampPan`/`clampPanToSelf`, `adjustPanForScale`/`focalTranslate`, `nextDoubleTapScale`. Inline pan uses `clampPanToSelf` because the book is its own viewport there — same geometry as the overlay, so the same rule. |
@@ -490,8 +491,9 @@ containerSize.width >= 768 →  FlipbookNormalView   (react-pageflip, two-page s
 
 The three views compose their toolbars **differently on purpose**: the inline view
 carries a scrubber and never collapses, the overlay puts zoom before navigation,
-and the mobile view reverses that order and uses 44px touch targets. So the
-module owns the primitives, not the arrangement — one `onPrev/onNext/zoom`
+and the mobile view uses 44px touch targets with persistent navigation above its
+collapsible zoom controls. The module owns the primitives, not the arrangement.
+A single `onPrev/onNext/zoom`
 interface would only push the difference back out as per-view props.
 
 What it absorbs, previously respelled in each view: button chrome (14
@@ -546,6 +548,8 @@ Fonts (`standardFontDataUrl`), packed CMaps (`cMapUrl`) and WASM/JS decoder modu
 
 Standard and hi-res jobs own their cancellation state; obsolete renders and delayed blob callbacks cannot publish into another window or PDF. Initial readiness is latched independently of page-one eviction. Cached mobile rasters upgrade on desktop; sharper images are never downsampled. Hi-res requests use fitted CSS page width x zoom x DPR and retain only requested visible pages. Both image channels use stable registry snapshots so retained hi-res sources survive the wrapper's deferred remount.
 
+PDF load/render errors expose `Coba Lagi`. The rendering hook owns the retry attempt, cancels the previous generation, and reloads the existing PDF bytes while retaining the current page.
+
 
 ### Jitter-Prevention Patterns
 
@@ -563,6 +567,7 @@ Installed `react-pageflip@2.0.3` and `page-flip@2.0.7` have persisted Bun patche
 - `clampPan` receives the **image's rendered bounding box** (`imgRef.getBoundingClientRect()`), NOT stage size — `<img>` uses `object-contain`.
 - `nextDoubleTapScale` uses `SCALE_EPSILON` (1e-6) tolerance.
 - Page navigation: **buttons only** (no swipe) — prevents gesture conflicts.
+- Mobile navigation stays visible when zoom controls collapse. A one-based numeric input accepts only integer pages within the book and converts to the reader's zero-based index on submit.
 
 ### Navigation API
 
@@ -607,6 +612,8 @@ Installed `react-pageflip@2.0.3` and `page-flip@2.0.7` have persisted Bun patche
 ```
 
 The save result is `Promise<boolean>`: only a committed save returns true. Cancellation aborts the owned IndexedDB transaction without deleting an earlier copy; slug change/unmount aborts pending work. Saved `updatedAt` comes from the PDF POST's Last-Modified header, with metadata fallback. Freshness interprets legacy SQLite timestamps as UTC. Non-ranged HEAD uses R2 metadata only; `touchLastRead` reads and writes in one readwrite transaction so it cannot revert a concurrent refresh or deletion.
+
+The save confirmation opens immediately. Its optional HEAD size/storage probe has an eight-second deadline, aborts on dialog dismissal/unmount, and never blocks confirmation when the estimate is unavailable.
 
 ### IndexedDB Schema (`offline-books` DB)
 

@@ -138,6 +138,16 @@ describe("CleanFlipbookReader", () => {
 		await screen.findByAltText("Halaman 1");
 	});
 
+	it("retries a failed PDF load without reloading the route", async () => {
+		mocks.viewportWidth = 390;
+		mocks.getDocument.mockImplementationOnce(() => ({ promise: Promise.reject(new Error("Decoder failed")), destroy: vi.fn().mockResolvedValue(undefined) }));
+		renderReader();
+		fireEvent.click(await screen.findByRole("button", { name: "Coba Lagi" }));
+		await waitFor(() => expect(mocks.getDocument).toHaveBeenCalledTimes(2));
+		await act(async () => { mocks.firstPageRender?.resolve(); });
+		expect(await screen.findByAltText("Halaman 1")).toBeInTheDocument();
+	});
+
 	it("does not render eager pages again in the window renderer", async () => {
 		renderReader();
 

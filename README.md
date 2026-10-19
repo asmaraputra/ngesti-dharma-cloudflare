@@ -13,6 +13,7 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 - **Immersive Gallery:** Masonry layout with lightbox viewer
 - **Digital Book Library (Buku Digital):** PDF flipbook reader dengan animasi flip halaman, zoom, fullscreen, thumbnail panel, keyboard navigation, resume reading, dan progress indicators
 - **Book Search & Filter:** Cari buku berdasarkan judul/penulis/deskripsi + filter kategori
+- **Navigasi baca mobile:** posisi halaman dan input lompat halaman tetap tersedia saat toolbar zoom dilipat; galat PDF menyediakan tombol Coba Lagi. Admin dapat memuat koleksi bertahap dan penyimpanan menunggu unggahan file selesai.
 - **Admin Dashboard:** Manage articles, gallery, books, and content
 - **Image Optimization:** Client-side compression, lazy loading, responsive srcSet
 - **Responsive Design:** Mobile-first, works on all devices

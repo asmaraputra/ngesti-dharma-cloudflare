@@ -24,12 +24,14 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export async function uploadFormData<T>(
 	path: string,
 	formData: FormData,
+	{ signal }: { signal?: AbortSignal } = {},
 ): Promise<T> {
 	// No Content-Type header on purpose — fetch derives the multipart boundary.
 	const res = await fetch(path, {
 		method: "POST",
 		body: formData,
 		credentials: "include",
+		signal,
 	});
 
 	return parseApiResponse<T>(path, res);
