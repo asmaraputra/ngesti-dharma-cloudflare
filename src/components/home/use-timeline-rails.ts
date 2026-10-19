@@ -51,6 +51,7 @@ export function useTimelineRails({
 	const rafRef = useRef(0);
 	const trackingRafRef = useRef(0);
 	const isPointerDownRef = useRef(false);
+	const inViewRef = useRef(false);
 
 	totalRef.current = total;
 
@@ -142,12 +143,38 @@ export function useTimelineRails({
 	const scheduleSync = useCallback(
 		(embla: NonNullable<CarouselApi>) => {
 			cancelAnimationFrame(rafRef.current);
+			if (!inViewRef.current) return;
 			rafRef.current = requestAnimationFrame(() => {
+				if (!inViewRef.current) return;
 				publishVisualActive(syncRails(embla));
+				setRailsReady(true);
 			});
 		},
 		[publishVisualActive, syncRails],
 	);
+
+	useEffect(() => {
+		const track = trackRef.current;
+		if (!track || !api) return;
+
+		// Avoid layout reads below the fold; keep selection updates independent.
+		if (typeof IntersectionObserver === "undefined") {
+			inViewRef.current = true;
+			scheduleSync(api);
+			return;
+		}
+
+		inViewRef.current = false;
+		const observer = new IntersectionObserver(([entry]) => {
+			inViewRef.current = entry?.isIntersecting ?? false;
+			if (inViewRef.current) scheduleSync(api);
+		});
+		observer.observe(track);
+		return () => {
+			observer.disconnect();
+			inViewRef.current = false;
+		};
+	}, [api, total, scheduleSync]);
 
 	/** Continuous rAF while finger is down so we never miss frames between scroll events. */
 	const startPointerTracking = useCallback(
@@ -156,7 +183,7 @@ export function useTimelineRails({
 			cancelAnimationFrame(trackingRafRef.current);
 
 			const tick = () => {
-				if (!isPointerDownRef.current) return;
+				if (!isPointerDownRef.current || !inViewRef.current) return;
 				publishVisualActive(syncRails(embla));
 				trackingRafRef.current = requestAnimationFrame(tick);
 			};
@@ -203,10 +230,7 @@ export function useTimelineRails({
 			visualActiveRef.current = selected;
 			setVisualActive(selected);
 			// Layout after snap transform fully applied
-			requestAnimationFrame(() => {
-				syncRails(api);
-				setRailsReady(true);
-			});
+			scheduleSync(api);
 		};
 
 		const onPointerDown = () => startPointerTracking(api);
@@ -216,10 +240,7 @@ export function useTimelineRails({
 			setCurrent(selected);
 			visualActiveRef.current = selected;
 			setVisualActive(selected);
-			requestAnimationFrame(() => {
-				syncRails(api);
-				setRailsReady(true);
-			});
+			scheduleSync(api);
 		};
 
 		onReInit();
@@ -239,7 +260,7 @@ export function useTimelineRails({
 			cancelAnimationFrame(trackingRafRef.current);
 			isPointerDownRef.current = false;
 		};
-	}, [api, scheduleSync, startPointerTracking, syncRails]);
+	}, [api, scheduleSync, startPointerTracking]);
 
 	useEffect(() => {
 		const track = trackRef.current;
@@ -258,12 +279,9 @@ export function useTimelineRails({
 	// Remeasure when the node list changes and dots remount
 	useEffect(() => {
 		if (!api) return;
-		const id = requestAnimationFrame(() => {
-			syncRails(api);
-			setRailsReady(true);
-		});
-		return () => cancelAnimationFrame(id);
-	}, [api, total, syncRails]);
+		scheduleSync(api);
+		return () => cancelAnimationFrame(rafRef.current);
+	}, [api, total, scheduleSync]);
 
 	const setDotRef = useCallback(
 		(index: number) => (el: HTMLSpanElement | null) => {

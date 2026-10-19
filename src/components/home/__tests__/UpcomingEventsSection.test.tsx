@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HolyDay } from "@/lib/holy-days";
 import { UpcomingEventsSection } from "../UpcomingEventsSection";
 
@@ -125,5 +125,124 @@ describe("UpcomingEventsSection", () => {
 				"Ngembak Geni",
 			);
 		});
+	});
+});
+
+describe("agenda rail visibility", () => {
+	const intersections = new Map<Element, (visible: boolean) => void>();
+	const frames = new Map<number, FrameRequestCallback>();
+	let nextFrame = 0;
+
+	function flushFrame() {
+		act(() => {
+			const pending = [...frames.values()];
+			frames.clear();
+			pending.forEach((callback) => callback(0));
+		});
+	}
+
+	function measureTrack() {
+		const track = screen.getByLabelText("Timeline hari suci").parentElement!;
+		const measure = vi.spyOn(track, "getBoundingClientRect")
+			.mockReturnValue(new DOMRect(0, 0, 800, 200));
+		track.querySelectorAll("[data-timeline-dot]").forEach((dot, index) => {
+			vi.spyOn(dot, "getBoundingClientRect")
+				.mockReturnValue(new DOMRect(100 + index * 200, 20, 20, 20));
+		});
+		const baseline = track.querySelector<HTMLElement>("[aria-hidden] > div")!;
+		const setVisible = (visible: boolean) => {
+			act(() => intersections.get(track)?.(visible));
+			flushFrame();
+		};
+		return { track, measure, baseline, setVisible };
+	}
+
+	beforeEach(() => {
+		stubLayout();
+		intersections.clear();
+		frames.clear();
+		nextFrame = 0;
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+			frames.set(++nextFrame, callback);
+			return nextFrame;
+		});
+		vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+			frames.delete(id);
+		});
+		vi.stubGlobal("IntersectionObserver", class {
+			private targets = new Set<Element>();
+			constructor(private callback: (entries: { target: Element; isIntersecting: boolean }[]) => void) {}
+			observe(target: Element) {
+				this.targets.add(target);
+				intersections.set(target, (visible) => this.callback([{ target, isIntersecting: visible }]));
+			}
+			unobserve(target: Element) {
+				this.targets.delete(target);
+				intersections.delete(target);
+			}
+			disconnect() {
+				this.targets.forEach((target) => intersections.delete(target));
+				this.targets.clear();
+			}
+		});
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	it("defers geometry reads offscreen and aligns the rail when it enters view", () => {
+		render(<UpcomingEventsSection events={EVENTS} now={NOW} />);
+		const { measure, baseline, setVisible } = measureTrack();
+		flushFrame();
+		fireEvent(window, new Event("resize"));
+		flushFrame();
+		expect(measure).not.toHaveBeenCalled();
+		expect(baseline.style.opacity).toBe("0");
+
+		setVisible(true);
+		expect(measure).toHaveBeenCalled();
+		expect(baseline).toHaveStyle({ left: "110px", top: "30px", width: "400px", opacity: "1" });
+		expect(baseline.parentElement).toHaveClass("opacity-100");
+	});
+
+	it("keeps navigation working offscreen and resynchronizes on reentry", () => {
+		const view = render(<UpcomingEventsSection events={EVENTS} now={NOW} />);
+		const { track, measure, baseline, setVisible } = measureTrack();
+		setVisible(true);
+		measure.mockClear();
+		// A resize queued just before leaving must not measure the hidden track.
+		fireEvent(window, new Event("resize"));
+		setVisible(false);
+		fireEvent.keyDown(screen.getByLabelText("Timeline hari suci"), { key: "ArrowRight" });
+		flushFrame();
+		expect(measure).not.toHaveBeenCalled();
+		expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Ngembak Geni");
+		expect(screen.getByText("2 / 3")).toBeInTheDocument();
+
+		track.querySelectorAll("[data-timeline-dot]").forEach((dot, index) => {
+			vi.mocked(dot.getBoundingClientRect)
+				.mockReturnValue(new DOMRect(200 + index * 250, 40, 20, 20));
+		});
+		setVisible(true);
+		expect(measure).toHaveBeenCalled();
+		expect(baseline).toHaveStyle({ left: "210px", top: "50px", width: "500px" });
+		expect(screen.getByText("2 / 3")).toBeInTheDocument();
+		measure.mockClear();
+		fireEvent(window, new Event("resize"));
+		view.unmount();
+		flushFrame();
+		expect(measure).not.toHaveBeenCalled();
+	});
+
+	it("starts measuring when an initially empty agenda receives events", () => {
+		const view = render(<UpcomingEventsSection events={[]} now={NOW} />);
+		view.rerender(<UpcomingEventsSection events={EVENTS} now={NOW} />);
+		const { baseline, setVisible } = measureTrack();
+		setVisible(true);
+		expect(baseline).toHaveStyle({ width: "400px", opacity: "1" });
+		expect(baseline.parentElement).toHaveClass("opacity-100");
 	});
 });

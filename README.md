@@ -368,6 +368,58 @@ git config --global core.autocrlf input
 2. **Di OS lain:** `git pull && bun install`
 3. **Lanjutkan kerja** — `.dev.vars` & wrangler auth sudah ter-setup permanen per mesin
 
+## Kembali ke desain lama
+
+Desain sebelumnya tetap tersedia dalam riwayat Git. Titik acuan yang sudah diverifikasi:
+
+| Commit | Tampilan |
+|--------|----------|
+| `239472d19` | Sebelum seluruh pembaruan desain pen.dev |
+| `360a1baef` | Pembaruan desain publik, sebelum pembaruan login/admin |
+| `2fc51f77a` | Pembaruan login dan seluruh workspace admin |
+
+**Untuk membandingkan tanpa mengubah pekerjaan saat ini**, buka versi lama di worktree terpisah:
+
+```bash
+git worktree add --detach ../ngesti-dharma-design-lama 239472d19
+```
+
+Folder tersebut berisi seluruh kode pada commit lama, bukan hanya desainnya. Dependency, konfigurasi lokal, dan file rahasia yang diabaikan Git tidak ikut disalin. Ini tidak mengubah website production.
+
+**Untuk mengembalikan desain pada kode aktif**, simpan perubahan yang belum di-commit, lalu buat branch dari versi terbaru yang ingin dibatalkan:
+
+```bash
+git status
+git switch -c rollback/design-lama
+```
+
+Pilih **salah satu** langkah berikut, bukan keduanya:
+
+```bash
+# Hanya kembalikan login/admin, pertahankan desain publik saat ini
+git revert --no-commit 2fc51f77a
+```
+
+```bash
+# Kembalikan seluruh pembaruan pen.dev, dari commit terbaru ke yang lebih lama
+git revert --no-commit 2fc51f77a 360a1baef
+```
+
+Revert membatalkan seluruh perubahan dalam commit yang dipilih, termasuk dokumentasi terkait. Perubahan lain di luar kedua commit tersebut dipertahankan. Jika salah satu commit sudah pernah dibatalkan, jangan membatalkannya lagi tanpa memeriksa riwayat. Jika terjadi konflik, ikuti `git status` untuk menyelesaikannya; `git revert --abort` membatalkan proses revert yang sedang konflik.
+
+Periksa diff, jalankan verifikasi, lalu commit dan push branch rollback setelah hasilnya ditinjau:
+
+```bash
+git diff --cached
+bun lint
+bun run build
+bun run test -- --run
+git commit -m "revert: restore previous design"
+git push -u origin HEAD
+```
+
+Push hanya memperbarui repository. Untuk menampilkan desain lama di production, integrasikan branch rollback sesuai workflow proyek, lalu gunakan **deploy code only** (`bun run deploy:code` pada Windows atau `bun run deploy:code:sh` pada Mac/Linux), sesuai [Deployment Flow](ARCHITECTURE.md#deployment-flow). Jangan memakai deploy full untuk rollback tampilan: D1 dan R2 tidak perlu dikembalikan. Hindari `git reset --hard` dan force push pada riwayat yang sudah dibagikan.
+
 ## Scripts
 
 | Command | Description |

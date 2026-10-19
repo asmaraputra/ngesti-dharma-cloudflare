@@ -197,6 +197,10 @@ export default ({ mode }: { mode: string }) => {
 							) {
 								return "vendor-image-compression";
 							}
+							// Share tree-shaken icons across routes without per-icon requests.
+							if (normalizedId.includes("/node_modules/lucide-react/")) {
+								return "vendor-lucide";
+							}
 						}
 					},
 				},
