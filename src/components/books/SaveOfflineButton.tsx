@@ -75,7 +75,7 @@ export function SaveOfflineButton({
 					"X-Requested-With": BOOK_PDF_FETCH_HEADERS["X-Requested-With"],
 				},
 			}).catch(() => null),
-			getStorageStats().catch(() => null),
+			getStorageStats(controller.signal).catch(() => null),
 		]).then(([head, stats]) => {
 			if (controller.signal.aborted) return;
 			window.clearTimeout(timeout);

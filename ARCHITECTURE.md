@@ -613,7 +613,7 @@ Installed `react-pageflip@2.0.3` and `page-flip@2.0.7` have persisted Bun patche
 
 The save result is `Promise<boolean>`: only a committed save returns true. Cancellation aborts the owned IndexedDB transaction without deleting an earlier copy; slug change/unmount aborts pending work. Saved `updatedAt` comes from the PDF POST's Last-Modified header, with metadata fallback. Freshness interprets legacy SQLite timestamps as UTC. Non-ranged HEAD uses R2 metadata only; `touchLastRead` reads and writes in one readwrite transaction so it cannot revert a concurrent refresh or deletion.
 
-The save confirmation opens immediately. Its optional HEAD size/storage probe has an eight-second deadline, aborts on dialog dismissal/unmount, and never blocks confirmation when the estimate is unavailable.
+The save confirmation opens immediately. Its optional HEAD size/storage probe has an eight-second deadline, aborts on dialog dismissal/unmount, and never blocks confirmation when the estimate is unavailable. `getStorageStats(signal)` aborts its owned readonly IndexedDB transaction and stops waiting for a pending database open or quota estimate. Shared database opening and the browser quota API cannot be cancelled natively; their late results are discarded without starting another storage scan or modifying cached book data.
 
 ### IndexedDB Schema (`offline-books` DB)
 

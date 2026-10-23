@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CachedBook } from "../offline-books";
-import { saveBook, touchLastRead } from "../offline-books";
+import { getStorageStats, saveBook, touchLastRead } from "../offline-books";
 
 const mocks = vi.hoisted(() => ({ openDB: vi.fn() }));
 vi.mock("idb", () => ({ openDB: mocks.openDB }));
@@ -12,6 +12,7 @@ function record(title: string): CachedBook {
 let persisted: CachedBook | undefined;
 let concurrentWrite: (() => void) | undefined;
 let beforeCommit: (() => void) | undefined;
+let beforeRead: (() => void) | undefined;
 const broadcasts: Array<{ type: string; slug?: string }> = [];
 
 // The installed idb seam models the relevant transaction rule: conflicting writes
@@ -24,6 +25,10 @@ const db = {
 		return value;
 	},
 	async put(_store: string, value: CachedBook) { persisted = { ...value }; },
+	async getAll() {
+		beforeRead?.();
+		return persisted ? [{ ...persisted }] : [];
+	},
 	transaction: vi.fn(() => {
 		let staged: CachedBook | undefined;
 		let aborted = false;
@@ -31,6 +36,10 @@ const db = {
 		const tx = {
 			store: {
 				async get() { return persisted && { ...persisted }; },
+				async getAll() {
+					beforeRead?.();
+					return persisted ? [{ ...persisted }] : [];
+				},
 				async put(value: CachedBook) { staged = { ...value }; },
 			},
 			abort() {
@@ -63,6 +72,7 @@ describe("offline persistence transactions", () => {
 		persisted = record("old bytes");
 		concurrentWrite = undefined;
 		beforeCommit = undefined;
+		beforeRead = undefined;
 		broadcasts.length = 0;
 		db.transaction.mockClear();
 		mocks.openDB.mockResolvedValue(db);
@@ -117,5 +127,40 @@ describe("offline persistence transactions", () => {
 		controller.abort();
 		expect(await persisted?.blob.text()).toBe("replacement");
 		expect(broadcasts).toEqual([{ type: "saved", slug: "book" }]);
+	});
+
+	it("stops a cancelled storage scan without changing cached PDF bytes", async () => {
+		const controller = new AbortController();
+		beforeRead = () => controller.abort();
+		await expect(getStorageStats(controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+		expect(await persisted?.blob.text()).toBe("old bytes");
+		expect(broadcasts).toEqual([]);
+	});
+
+	it("settles cancellation without waiting for the browser quota estimate", async () => {
+		let releaseEstimate!: (value: StorageEstimate) => void;
+		let estimateStarted!: () => void;
+		const started = new Promise<void>((resolve) => { estimateStarted = resolve; });
+		const estimate = new Promise<StorageEstimate>((resolve) => { releaseEstimate = resolve; });
+		vi.stubGlobal("navigator", { storage: { estimate: () => { estimateStarted(); return estimate; } } });
+		const controller = new AbortController();
+		let outcome = "pending";
+		const pending = getStorageStats(controller.signal).then(
+			() => { outcome = "resolved"; },
+			(error: Error) => { outcome = error.name; },
+		);
+		try {
+			await started;
+			controller.abort();
+			await vi.waitFor(() => expect(outcome).toBe("AbortError"));
+		} finally {
+			releaseEstimate({ quota: 1000, usage: 100 });
+			await pending;
+		}
+	});
+
+	it("returns cached size and quota when the caller does not request cancellation", async () => {
+		vi.stubGlobal("navigator", { storage: { estimate: async () => ({ quota: 1000, usage: 100 }) } });
+		await expect(getStorageStats()).resolves.toEqual({ count: 1, totalBytes: 9, quota: 1000, usage: 100 });
 	});
 });

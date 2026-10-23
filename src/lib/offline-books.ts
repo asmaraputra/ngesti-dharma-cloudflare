@@ -208,27 +208,71 @@ export async function touchLastRead(slug: string): Promise<void> {
 	}
 }
 
-export async function getStorageStats(): Promise<StorageStats> {
+function awaitWithAbort<T>(
+	pending: Promise<T>,
+	signal?: AbortSignal,
+): Promise<T> {
+	if (!signal) return pending;
+	// Keep ES2022 browser support; Promise.withResolvers requires ES2024.
+	return new Promise<T>((resolve, reject) => {
+		const abort = () => reject(signal.reason);
+		if (signal.aborted) abort();
+		else signal.addEventListener("abort", abort, { once: true });
+		pending.then(
+			(value) => {
+				signal.removeEventListener("abort", abort);
+				resolve(value);
+			},
+			(error) => {
+				signal.removeEventListener("abort", abort);
+				reject(error);
+			},
+		);
+	});
+}
+
+export async function getStorageStats(signal?: AbortSignal): Promise<StorageStats> {
+	signal?.throwIfAborted();
 	let count = 0;
 	let totalBytes = 0;
 	try {
-		const db = await getDB();
-		const records = (await db.getAll(STORE_BOOKS)) as CachedBook[];
-		count = records.length;
-		totalBytes = records.reduce((sum, r) => sum + (r.size ?? 0), 0);
+		const db = await awaitWithAbort(getDB(), signal);
+		signal?.throwIfAborted();
+		const tx = db.transaction(STORE_BOOKS, "readonly");
+		const abort = () => {
+			try {
+				tx.abort();
+			} catch {
+				// The read transaction may already have completed.
+			}
+		};
+		signal?.addEventListener("abort", abort, { once: true });
+		try {
+			const [records] = await Promise.all([
+				tx.store.getAll() as Promise<CachedBook[]>,
+				tx.done,
+			]);
+			signal?.throwIfAborted();
+			count = records.length;
+			totalBytes = records.reduce((sum, r) => sum + (r.size ?? 0), 0);
+		} finally {
+			signal?.removeEventListener("abort", abort);
+		}
 	} catch {
-		// ignore
+		signal?.throwIfAborted();
 	}
 
+	signal?.throwIfAborted();
 	let quota = 0;
 	let usage = 0;
 	if (typeof navigator !== "undefined" && navigator.storage?.estimate) {
 		try {
-			const est = await navigator.storage.estimate();
+			const est = await awaitWithAbort(navigator.storage.estimate(), signal);
+			signal?.throwIfAborted();
 			quota = est.quota ?? 0;
 			usage = est.usage ?? 0;
 		} catch {
-			// ignore
+			signal?.throwIfAborted();
 		}
 	}
 
