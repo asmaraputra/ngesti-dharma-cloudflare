@@ -38,7 +38,7 @@ Single source of truth for stack, data flow, auth, book reader, PWA, security, a
 | Service worker | Workbox injectManifest + vite-plugin-pwa |
 | Comments | Disqus (disqus-react) |
 | Rich text | TinyMCE |
-| Build/runtime | Vite + Bun |
+| Build/tooling | Vite + Bun; Node 24.22.1 LTS dari `.nvmrc` untuk development, build, dan CLI deployment |
 
 ---
 
@@ -773,5 +773,9 @@ With data sync (use when articles/gallery changed locally):
 ```
 
 Semua script deploy menjalankan entrypoint project-local `node node_modules/wrangler/bin/wrangler.js`, bukan shim Bun/npm atau Wrangler global. `bun run deploy` memilih script code-only berdasarkan OS. Instal dependency dengan `bun install` dan gunakan Node sesuai `engines` di `package.json`; CLI lokal yang tidak ditemukan menghentikan script sebelum build.
+
+Baseline patch Node2Shell (CVE-2026-111497): `engines.node` membatasi Node ke `^22.23.4 || ^24.22.1 || ^26.12.1`. Seluruh job CI membaca `.nvmrc`, termasuk job Lighthouse; JavaScript actions memakai versi berbasis Node 24. Binary internal action berasal dari runner, bukan Node yang dipasang `setup-node`, sehingga patch level runner harus diverifikasi terpisah. `.nvmrc` tidak mengganti instalasi Node aktif secara otomatis.
+
+Backend production adalah runtime Cloudflare Workers (V8/workerd), bukan binary Node dari mesin build. `nodejs_compat` tidak memilih versi Node production. Status patch Brotli Cloudflare harus dikonfirmasi ke penyedia; build sukses dan versi Node lokal tidak membuktikannya.
 
 Preflight `auth token --json` dijalankan setelah `.env.local` dimuat dan sebelum build pada keempat script. `CI=true` tetap berlaku untuk deploy. Jika OAuth tidak tersedia atau tidak dapat diperbarui, login ulang lewat CLI lokal di luar mode CI; automation harus menyediakan `CLOUDFLARE_API_TOKEN`. Preflight tidak memverifikasi izin deployment di server.

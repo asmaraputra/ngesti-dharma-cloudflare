@@ -54,7 +54,7 @@ gh repo clone asmaraputra/ngesti-dharma-cloudflare ~/coding/ngesti-dharma-cloudf
 | Tool | Versi / path |
 |------|----------------|
 | Bun | `1.3.14` → `~/.bun/bin/bun` |
-| Node | `v24.18.0` (nvm) |
+| Node | Target `v24.22.1` LTS dari `.nvmrc`; sebelumnya tercatat `v24.18.0`, versi aktif Linux belum diverifikasi ulang |
 | npm | ikut nvm |
 | Wrangler | project-local: `./node_modules/.bin/wrangler` (juga lewat `bunx wrangler` / `bun run`) |
 | GitHub CLI | `gh` logged in as `asmaraputra` |
@@ -65,6 +65,8 @@ Pastikan PATH mencakup Bun (dan nvm bila perlu):
 export PATH="$HOME/.bun/bin:$PATH"
 # nvm biasanya sudah di ~/.bashrc
 ```
+
+Sebelum build atau deploy, jalankan `nvm install` lalu `nvm use` dari root proyek dan verifikasi `node -p "process.version + ' ' + process.execPath"`. Node 24 harus minimal 24.22.1 untuk patch CVE-2026-111497; instalasi dependency tidak memperbarui runtime.
 
 ## Perintah harian (Linux)
 

@@ -44,9 +44,13 @@ Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring Rea
 ### Prerequisites
 
 - [Bun](https://bun.sh/) package manager
-- [Node.js](https://nodejs.org/) 22.13+ pada jalur Node 22, atau Node 24+ (gabungan tooling Cloudflare, Vite 8, Vitest dan PDF.js; Node 20/23 tidak didukung). CI memakai Node 24.
+- [Node.js](https://nodejs.org/) 22.23.4+ pada jalur 22, 24.22.1+ pada jalur 24, atau 26.12.1+ pada jalur 26. Rekomendasi development/build/deploy: Node 24.22.1 LTS sesuai `.nvmrc`; seluruh job CI memakai file yang sama. Node EOL dan versi sebelum patch tidak didukung.
 - [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) authenticated (`node node_modules/wrangler/bin/wrangler.js login`)
+
+Runtime Node wajib diperbarui untuk [CVE-2026-111497 (Node2Shell)](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases); `bun install` atau `npm audit fix` tidak mengganti binary Node. Dengan nvm di Linux/macOS, jalankan `nvm install` lalu `nvm use` dari root proyek. Di Windows, instal versi pada `.nvmrc` melalui installer resmi atau version manager, lalu buka terminal baru. Verifikasi `node -p "process.version + ' ' + process.execPath"` sebelum build/deploy; `engines` dan `.nvmrc` tidak otomatis mengganti Node aktif.
+
+Backend production memakai Cloudflare Workers (V8/workerd), bukan server Node.js. Flag `nodejs_compat` menyediakan API kompatibel, bukan memilih versi Node production. Patch runtime Cloudflare dikelola penyedia; versi Node lokal atau build sukses bukan bukti status patch production. Runtime internal JavaScript actions GitHub juga dikelola runner dan tidak diganti oleh `actions/setup-node`; periksa pembaruan runner serta versi runtime action secara terpisah.
 
 ### Setup di PC Baru (Lengkap)
 

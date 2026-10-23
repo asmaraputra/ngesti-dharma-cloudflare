@@ -1,7 +1,7 @@
 import { createRef } from "react";
 import { act, render, screen } from "@testing-library/react";
 import HTMLFlipBook from "react-pageflip";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flipbookConfig } from "../flipbook-spread";
 import { FlipbookNormalView } from "../FlipbookNormalView";
 import type { FlipBookHandle } from "../FlipbookNormalView";
@@ -29,6 +29,10 @@ describe("real page-flip lifecycle", () => {
 		vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
 			frames.delete(id);
 		});
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
 	});
 
 	it("stops the animation loop after the real wrapper unmounts", () => {
@@ -60,6 +64,9 @@ describe("real page-flip lifecycle", () => {
 	});
 
 	it("releases the reader gate when an active flip is disposed without advancing it", () => {
+		// Happy DOM has no layout; a real flip needs measured book geometry.
+		vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(800);
+		vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600);
 		const ref = createRef<FlipBookHandle>();
 		const states: string[] = [];
 		const pages: number[] = [];
