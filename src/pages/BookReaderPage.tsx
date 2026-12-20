@@ -358,7 +358,7 @@ export function BookReaderPage() {
 							<p className="mt-3 text-sm text-white/50">
 								Ekstensi download manager (mis. IDM) mungkin memblokir pembukaan
 								buku. Nonaktifkan ekstensi IDM untuk situs ini, atau tambahkan{" "}
-								<span className="text-white/75">ngesti-dharma.com</span> ke
+								<span className="text-white/75">ngestidharma.web.id</span> ke
 								daftar pengecualian IDM, lalu muat ulang halaman.
 							</p>
 							<Button

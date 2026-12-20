@@ -126,7 +126,7 @@ for (const prefix of R2_PUBLIC_IMAGE_PREFIXES) {
 			headers.set("X-Content-Type-Options", "nosniff");
 			headers.set("Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
-			headers.set("Access-Control-Allow-Origin", "https://ngesti-dharma.com");
+			headers.set("Access-Control-Allow-Origin", "https://ngestidharma.web.id");
 			headers.set("Vary", "Accept");
 			return new Response(object.body, { headers });
 		} catch (error) {
@@ -144,7 +144,7 @@ const allowedOrigins = [
 	"http://localhost:3000",
 	"http://localhost:4173",
 	"https://ngesti-dharma.workers.dev",
-	"https://ngesti-dharma.com",
+	"https://ngestidharma.web.id",
 ];
 
 app.use(
@@ -359,7 +359,7 @@ function buildSpaCsp(isLocalDev: boolean): string {
 			"https://images.unsplash.com " +
 			"https://uploadthing.com https://*.uploadthing.com " +
 			"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
-			"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
+			"https://ngestidharma.web.id https://img.ngestidharma.web.id " +
 			"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
 			"https://cdn.tiny.cloud https://*.tiny.cloud https://sp.tinymce.com " +
 			"https://www.google.com https://cloudflareinsights.com"
@@ -367,7 +367,7 @@ function buildSpaCsp(isLocalDev: boolean): string {
 			"https://images.unsplash.com " +
 			"https://uploadthing.com https://*.uploadthing.com " +
 			"https://utfs.io https://*.utfs.io https://ufs.sh https://*.ufs.sh " +
-			"https://ngesti-dharma.com https://img.ngesti-dharma.com " +
+			"https://ngestidharma.web.id https://img.ngestidharma.web.id " +
 			"https://disqus.com https://*.disqus.com https://*.disquscdn.com " +
 			"https://cdn.tiny.cloud https://*.tiny.cloud https://sp.tinymce.com " +
 			"https://www.google.com https://cloudflareinsights.com";
@@ -386,7 +386,7 @@ function buildSpaCsp(isLocalDev: boolean): string {
 		"script-src-attr 'unsafe-hashes' " +
 			"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
 		"font-src 'self' https://fonts.gstatic.com",
-		"img-src 'self' data: blob: https: https://ngesti-dharma.com https://img.ngesti-dharma.com",
+		"img-src 'self' data: blob: https: https://ngestidharma.web.id https://img.ngestidharma.web.id",
 		"worker-src 'self' blob:",
 		connectSrc,
 		// Disqus comments + reCAPTCHA challenge are iframes

@@ -11,9 +11,9 @@ function baseMeta(overrides: Partial<SeoMeta> = {}): SeoMeta {
 		title: "Pura Ngesti Dharma - Tempat Suci Spiritual",
 		description:
 			"Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur.",
-		canonical: "https://ngesti-dharma.com/",
+		canonical: "https://ngestidharma.web.id/",
 		ogType: "website",
-		ogImage: "https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp",
+		ogImage: "https://img.ngestidharma.web.id/body/Sunrise-NgestiDharma.webp",
 		ogImageAlt: "Pura Ngesti Dharma",
 		noindex: false,
 		cacheControl: "public, max-age=3600",
@@ -45,7 +45,7 @@ describe("buildCrawlableShellHtml", () => {
 	it("uses page title without suffix as H1 on blog", () => {
 		const meta = baseMeta({
 			title: "Blog & Artikel - Pura Ngesti Dharma",
-			canonical: "https://ngesti-dharma.com/blog",
+			canonical: "https://ngestidharma.web.id/blog",
 			description: "Kumpulan artikel tentang ajaran Hindu.",
 		});
 		expect(crawlableHeading(meta)).toBe("Blog & Artikel");
@@ -59,7 +59,7 @@ describe("buildCrawlableShellHtml", () => {
 			baseMeta({
 				title: 'Evil <script>alert(1)</script>',
 				description: 'A "quote" & more',
-				canonical: "https://ngesti-dharma.com/blog/x",
+				canonical: "https://ngestidharma.web.id/blog/x",
 				ogImageAlt: 'alt "x"',
 			}),
 		);

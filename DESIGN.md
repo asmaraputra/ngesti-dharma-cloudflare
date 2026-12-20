@@ -188,10 +188,10 @@ Formal, reflective Indonesian headings; concise everyday public actions; practic
 
 Sources: `src/lib/seo-config.ts`, `src/lib/structured-data.ts`, `worker/lib/`.
 
-- Origin `https://ngesti-dharma.com`, name **Pura Ngesti Dharma**, locale `id_ID`.
+- Origin `https://ngestidharma.web.id`, name **Pura Ngesti Dharma**, locale `id_ID`.
 - Title `{Page Title} - Pura Ngesti Dharma`; home absolute title **Pura Ngesti Dharma - Tempat Suci Spiritual**. Home H1 stays **Pura Ngesti Dharma**.
 - Default description: "Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami."
-- Default OG image `https://img.ngesti-dharma.com/body/Sunrise-NgestiDharma.webp`.
+- Default OG image `https://img.ngestidharma.web.id/body/Sunrise-NgestiDharma.webp`.
 - Root canonical retains `/`; other paths have no trailing slash. Preserve route structures/anchor text. Worker limits: title 60 characters, description 160.
 - JSON-LD: Organization/PlaceOfWorship on home, BlogPosting on articles, Book on readers, BreadcrumbList on details.
 - Crawlable shell retains H1, copy, nav/image with alt before React mounts; its colors/font match `index.html`.

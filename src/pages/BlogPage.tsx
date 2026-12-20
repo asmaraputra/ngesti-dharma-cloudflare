@@ -149,7 +149,7 @@ export function BlogPage() {
 					{/* Background Image Layer */}
 					<div className="absolute inset-0 z-0">
 						<OptimizedImage
-							src="https://img.ngesti-dharma.com/body/header_blog.webp"
+							src="https://img.ngestidharma.web.id/body/header_blog.webp"
 							alt="Blog Header Background"
 							priority
 							width={1920}

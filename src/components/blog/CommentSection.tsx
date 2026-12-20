@@ -34,7 +34,7 @@ export function CommentSection({ slug, title, url }: CommentSectionProps) {
 
   const disqusConfig = useMemo(
     () => ({
-      url: url || `https://ngesti-dharma.com/blog/${slug}`,
+      url: url || `https://ngestidharma.web.id/blog/${slug}`,
       identifier: slug,
       title: title,
       language: 'id',

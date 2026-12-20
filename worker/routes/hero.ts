@@ -4,7 +4,7 @@ import { Env, internalError, ok } from "../core-utils";
 export const HERO_BGN_PREFIX = "body/hero-bgn/";
 const IMAGE_EXT = /\.(jpe?g|png|webp|avif|gif)$/i;
 // ponytail: apex domain — worker serves /body/* with immutable cache headers
-const PUBLIC_BASE = "https://ngesti-dharma.com";
+const PUBLIC_BASE = "https://ngestidharma.web.id";
 const CACHE_SECONDS = 300;
 
 export interface HeroBackgroundSlide {

@@ -35,8 +35,8 @@ function SiteFooter() {
 						<address className="mt-4 max-w-sm text-xs not-italic leading-relaxed text-brand-inverse-muted">
 							Dusun Sumberjo, Desa Jambewangi, Kec. Sempu, Kabupaten Banyuwangi, Jawa Timur 68468
 						</address>
-						<a href="mailto:sekretariat@ngesti-dharma.com" className={`${footerLinkClass} max-w-full break-all text-xs`}>
-							sekretariat@ngesti-dharma.com
+						<a href="mailto:sekretariat@ngestidharma.web.id" className={`${footerLinkClass} max-w-full break-all text-xs`}>
+							sekretariat@ngestidharma.web.id
 						</a>
 					</div>
 
@@ -56,7 +56,7 @@ function SiteFooter() {
 						<ul>
 							<li><Link to="/about" className={footerLinkClass}>About</Link></li>
 							<li><Link to="/buku" className={footerLinkClass}>Buku</Link></li>
-							<li><a href="mailto:sekretariat@ngesti-dharma.com" className={footerLinkClass}>Hubungi Kami</a></li>
+							<li><a href="mailto:sekretariat@ngestidharma.web.id" className={footerLinkClass}>Hubungi Kami</a></li>
 						</ul>
 					</nav>
 

@@ -182,7 +182,7 @@ echo -e "${MAGENTA}======================================${NC}"
 echo -e "${GREEN}  Deployment Complete!${NC}"
 echo -e "${MAGENTA}======================================${NC}"
 echo -e "${GRAY}  Version:    ${VERSION_ID}${NC}"
-echo -e "${CYAN}  Live URL:   https://ngesti-dharma.com${NC}"
+echo -e "${CYAN}  Live URL:   https://ngestidharma.web.id${NC}"
 if [ "$CACHE_PURGED" = "1" ]; then
     echo -e "${GRAY}  Cache:      Purged successfully${NC}"
 else

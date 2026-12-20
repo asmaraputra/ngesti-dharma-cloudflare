@@ -89,7 +89,7 @@ describe("isValidUrl", () => {
 		expect(isValidUrl("/api/v1/images/articles/a.png")).toBe(true);
 		expect(isValidUrl("/api/images/articles/a.png")).toBe(true);
 		expect(
-			isValidUrl("https://ngesti-dharma.com/api/v1/images/articles/a.png"),
+			isValidUrl("https://ngestidharma.web.id/api/v1/images/articles/a.png"),
 		).toBe(true);
 	});
 
@@ -97,6 +97,9 @@ describe("isValidUrl", () => {
 		expect(isValidUrl("https://images.unsplash.com/photo-123")).toBe(true);
 		expect(isValidUrl("https://utfs.io/f/abc123")).toBe(true);
 		expect(isValidUrl("https://ufs.sh/f/abc123")).toBe(true);
+		expect(
+			isValidUrl("https://img.ngesti-dharma.com/uploads/photo.webp"),
+		).toBe(true);
 	});
 
 	it("should reject non-HTTPS URLs (except localhost)", () => {

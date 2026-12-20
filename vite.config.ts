@@ -216,7 +216,7 @@ export default ({ mode }: { mode: string }) => {
 			devSourcemap: true,
 		},
 		server: {
-			allowedHosts: ["localhost", "127.0.0.1", ".ngesti-dharma.com"], // Vite 7 security: explicit allowlist instead of boolean
+			allowedHosts: ["localhost", "127.0.0.1", ".ngestidharma.web.id"], // Vite 7 security: explicit allowlist instead of boolean
 			proxy: {
 				"/api": {
 					target: "http://localhost:8787",

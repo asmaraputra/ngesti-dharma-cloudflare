@@ -5,7 +5,7 @@ import { OptimizedImage } from "@/components/OptimizedImage";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { SEO } from "@/components/SEO";
 
-const R2_BASE_URL = "https://img.ngesti-dharma.com";
+const R2_BASE_URL = "https://img.ngestidharma.web.id";
 
 function RuleLabel({ children, className = "" }: { children: string; className?: string }) {
 	return (

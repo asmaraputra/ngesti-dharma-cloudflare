@@ -139,8 +139,9 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 
 Only `uploads/`, `body/`, and `articles/` may be served anonymously, and only
 when R2 metadata declares `image/*`. `books/*` is never exposed through public
-image routes. `img.ngesti-dharma.com` must target the Worker, not an R2 public
-custom domain, so the same prefix/MIME policy is enforced.
+image routes. `img.ngestidharma.web.id` must target the Worker, not an R2 public
+custom domain, so the same prefix/MIME policy is enforced. URLs from the old
+expired domain are rewritten to the new apex at render time; no DB migration.
 
 ---
 

@@ -99,7 +99,7 @@ export function BooksPage() {
 				<section className="relative overflow-hidden bg-brand-deep text-brand-background min-h-[280px] sm:min-h-[360px] md:min-h-[400px] flex items-center">
 					<div className="absolute inset-0 z-0">
 						<OptimizedImage
-							src="https://img.ngesti-dharma.com/body/header_blog.webp"
+							src="https://img.ngestidharma.web.id/body/header_blog.webp"
 							alt=""
 							priority
 							width={1920}

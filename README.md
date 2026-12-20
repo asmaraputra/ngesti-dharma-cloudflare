@@ -1,6 +1,9 @@
 # Dharma Sanctuary: Pura Ngesti Dharma
 
-🌐 **Live Site:** [https://ngesti-dharma.com](https://ngesti-dharma.com)
+🌐 **Live Site:** [https://ngestidharma.web.id](https://ngestidharma.web.id)
+
+> Domain lama `ngesti-dharma.com` sudah tidak aktif. Hubungi pengelola lewat
+> `sekretariat@ngestidharma.web.id`.
 
 Digital sanctuary for Pura Ngesti Dharma - a modern web experience featuring React frontend on Cloudflare Workers with Hono backend, elegant design, and seamless image management via Cloudflare R2.
 

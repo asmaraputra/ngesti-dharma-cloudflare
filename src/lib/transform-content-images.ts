@@ -44,7 +44,7 @@ const DEFAULT_OPTIONS: TransformContentOptions = {
  * 
  * @example
  * const optimizedHtml = transformContentImages(article.content);
- * // <img src="https://ngesti-dharma.com/cdn-cgi/image/w=800,q=80/https://img.ngesti-dharma.com/articles/123.jpg" loading="lazy" decoding="async">
+ * // <img src="https://ngestidharma.web.id/cdn-cgi/image/w=800,q=80/https://img.ngestidharma.web.id/articles/123.jpg" loading="lazy" decoding="async">
  */
 export function transformContentImages(
     html: string,

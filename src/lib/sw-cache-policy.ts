@@ -35,13 +35,13 @@ export function getRuntimeCachePolicy({
 	if (
 		method === "GET" &&
 		isPublicImagePath(url.pathname) &&
-		(url.hostname === "ngesti-dharma.com" ||
-			url.hostname === "img.ngesti-dharma.com")
+		(url.hostname === "ngestidharma.web.id" ||
+			url.hostname === "img.ngestidharma.web.id")
 	) {
 		return "public-image";
 	}
 	if (
-		url.hostname === "img.ngesti-dharma.com" ||
+		url.hostname === "img.ngestidharma.web.id" ||
 		url.hostname.endsWith(".r2.dev")
 	) {
 		return "network-only";

@@ -424,7 +424,7 @@ Protected Mutation (any POST/PUT/PATCH/DELETE /api/v1/*)
     └── requireAuthCompat middleware
             ├── Verify session cookie (SESSION_SECRET)
             ├── CSRF: check Origin/Referer hostname ∈ allowlist
-            │         (ngesti-dharma.com, localhost, 127.0.0.1)
+            │         (ngestidharma.web.id, localhost, 127.0.0.1)
             │         Wrong origin → 403
             └── Pass → handler
 ```
@@ -446,19 +446,20 @@ IP key: `c.req.header('CF-Connecting-IP')` only — never `X-Forwarded-For`.
 
 ```
 DB stores legacy URL:
-  https://img.ngesti-dharma.com/uploads/photo.jpg
+  https://img.ngestidharma.web.id/uploads/photo.jpg
 
 normalizeImageUrl() in image-transform.ts rewrites to:
-  https://ngesti-dharma.com/uploads/photo.jpg
+  https://ngestidharma.web.id/uploads/photo.jpg
 
 OptimizedImage generates srcSet via CDN transform:
-  https://ngesti-dharma.com/cdn-cgi/image/w=800,q=80,f=auto,fit=cover/uploads/photo.jpg
+  https://ngestidharma.web.id/cdn-cgi/image/w=800,q=80,f=auto,fit=cover/uploads/photo.jpg
 
 Worker handles /uploads/* → R2 object → 1-year cache header
 Cloudflare CDN caches transform output (inherits 1-year TTL)
 ```
 
-No DB migration needed — rewrite is at render time only.
+No DB migration needed — rewrite is at render time only. Legacy expired-domain
+URLs (`ngesti-dharma.com` / `img.ngesti-dharma.com`) are rewritten the same way.
 
 ---
 

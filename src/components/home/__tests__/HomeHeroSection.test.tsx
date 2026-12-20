@@ -39,7 +39,7 @@ describe("HomeHeroSection", () => {
 	it("fills a partial listing without duplicating its existing photo", async () => {
 		vi.mocked(api).mockResolvedValueOnce([
 			{
-				src: "https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+				src: "https://ngestidharma.web.id/body/hero-bgn/hero-pura-ngestidharma.avif",
 				alt: "Foto utama pura",
 			},
 		]);

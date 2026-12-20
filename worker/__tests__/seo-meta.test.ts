@@ -41,12 +41,12 @@ describe("resolveSeoMeta", () => {
 	it("injects organization JSON-LD on home with valid @id", async () => {
 		const meta = await resolveSeoMeta("/", fakeEnv({}));
 		expect(meta).not.toBeNull();
-		expect(meta!.canonical).toBe("https://ngesti-dharma.com/");
+		expect(meta!.canonical).toBe("https://ngestidharma.web.id/");
 		expect(meta!.jsonLd?.length).toBe(1);
 		expect(meta!.jsonLd![0]).toMatchObject({
 			"@type": ["Organization", "PlaceOfWorship"],
-			"@id": "https://ngesti-dharma.com/#organization",
-			url: "https://ngesti-dharma.com/",
+			"@id": "https://ngestidharma.web.id/#organization",
+			url: "https://ngestidharma.web.id/",
 		});
 		const id = (meta!.jsonLd![0] as { "@id": string })["@id"];
 		expect(id).not.toContain("undefined");
@@ -87,7 +87,7 @@ describe("resolveSeoMeta", () => {
 					year: 2020,
 				},
 			}),
-			"https://img.ngesti-dharma.com",
+			"https://img.ngestidharma.web.id",
 		);
 		expect(meta).not.toBeNull();
 		expect(meta!.ogType).toBe("book");

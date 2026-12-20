@@ -26,8 +26,8 @@ interface HeroBackgroundSlide {
 
 const FALLBACK_SLIDES: HeroBackgroundSlide[] = [
 	HERO_IMAGE_URL,
-	"https://ngesti-dharma.com/body/hero-bgn/Sunrise-NgestiDharma.webp",
-	"https://ngesti-dharma.com/body/hero-bgn/sunrise2-ngestidharma.avif",
+	"https://ngestidharma.web.id/body/hero-bgn/Sunrise-NgestiDharma.webp",
+	"https://ngestidharma.web.id/body/hero-bgn/sunrise2-ngestidharma.avif",
 ].map((src) => ({
 	src,
 	alt: "Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi",

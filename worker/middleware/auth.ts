@@ -248,7 +248,7 @@ async function requireAuth(
 		}
 
 		const allowedHosts = new Set([
-			"ngesti-dharma.com",
+			"ngestidharma.web.id",
 			"ngesti-dharma.workers.dev",
 			"localhost",
 			"127.0.0.1",

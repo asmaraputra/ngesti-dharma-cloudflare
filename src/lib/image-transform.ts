@@ -10,7 +10,7 @@
 import { PUBLIC_IMAGE_PATH_PREFIXES } from "@shared/r2-keys";
 
 // Production domain where Image Transformations are enabled
-export const IMAGE_TRANSFORM_HOST = "https://ngesti-dharma.com";
+export const IMAGE_TRANSFORM_HOST = "https://ngestidharma.web.id";
 
 // R2 custom domain for image storage (legacy — kept for backward compat with
 // stored URLs in DB and any third-party references). Frontend code prefers
@@ -18,7 +18,10 @@ export const IMAGE_TRANSFORM_HOST = "https://ngesti-dharma.com";
 // 1-year `Cache-Control: immutable` header. Without that header the R2 custom
 // domain returns `cf-cache-status: DYNAMIC` and every transform variant cold
 // fetches the origin (~1.4s TTFB).
-export const R2_BASE_URL = "https://img.ngesti-dharma.com";
+export const R2_BASE_URL = "https://img.ngestidharma.web.id";
+
+// Expired old domain; stored rows may still reference it.
+const LEGACY_ORIGIN = "ngesti-dharma.com";
 
 // R2 path prefixes that are served by the Worker with proper cache headers.
 // Kebijakannya dimiliki `shared/r2-keys.ts`, bersama handler Worker dan
@@ -71,11 +74,17 @@ export function isTransformableUrl(src: string): boolean {
 	if (src.startsWith("data:")) return false;
 
 	// Check if it's from our R2 domain (legacy stored URLs)
-	if (src.includes("img.ngesti-dharma.com")) return true;
+	if (
+		src.includes("img.ngestidharma.web.id") ||
+		src.includes(`img.${LEGACY_ORIGIN}`)
+	) {
+		return true;
+	}
 
 	// Check if it's served via worker on the apex domain
 	if (
-		src.includes("ngesti-dharma.com/") &&
+		(src.includes("ngestidharma.web.id/") ||
+			src.includes(`${LEGACY_ORIGIN}/`)) &&
 		WORKER_BACKED_PREFIXES.some((p) => src.includes(p))
 	) {
 		return true;
@@ -118,18 +127,23 @@ export function isTransformEnabled(): boolean {
 export function normalizeImageUrl(src: string): string {
 	if (!src) return src;
 
-	// Rewrite legacy R2 custom-domain URLs onto the worker-backed apex domain.
-	// Stored URLs in D1 still use https://img.ngesti-dharma.com/... — instead of
+	// Expired-domain URLs stored in D1 before migration move to the new apex.
+	if (/^https?:\/\/(?:img\.)?ngesti-dharma\.com(\/|$)/.test(src)) {
+		return `${IMAGE_TRANSFORM_HOST}${src.replace(/^https?:\/\/(?:img\.)?ngesti-dharma\.com/, "")}`;
+	}
+
+	// Rewrite R2 custom-domain URLs onto the worker-backed apex domain.
+	// Stored URLs may use https://img.ngestidharma.web.id/... — instead of
 	// backfilling the database we rewrite at render time.
 	if (
-		src.startsWith("https://img.ngesti-dharma.com/") ||
-		src.startsWith("http://img.ngesti-dharma.com/")
+		src.startsWith("https://img.ngestidharma.web.id/") ||
+		src.startsWith("http://img.ngestidharma.web.id/")
 	) {
-		const path = src.replace(/^https?:\/\/img\.ngesti-dharma\.com/, "");
+		const path = src.replace(/^https?:\/\/img\.ngestidharma\.web\.id/, "");
 		if (WORKER_BACKED_PREFIXES.some((p) => path.startsWith(p))) {
 			return `${IMAGE_TRANSFORM_HOST}${path}`;
 		}
-		// Unknown prefix — leave the legacy URL alone.
+		// Unknown prefix — leave the URL alone.
 		return src;
 	}
 
@@ -177,7 +191,7 @@ function buildOptionsString(options: TransformOptions): string {
  *
  * @example
  * getTransformUrl('/body/hero.jpg', { width: 800, quality: 80 })
- * // => 'https://ngesti-dharma.com/cdn-cgi/image/w=800,q=80,f=auto/https://img.ngesti-dharma.com/body/hero.jpg'
+ * // => 'https://ngestidharma.web.id/cdn-cgi/image/w=800,q=80,f=auto/https://ngestidharma.web.id/body/hero.jpg'
  */
 export function getTransformUrl(
 	src: string,
@@ -190,8 +204,8 @@ export function getTransformUrl(
 
 	// Normalize the source URL first. The caller's src may be relative
 	// (/api/v1/images/...) while normalizeImageUrl outputs an absolute
-	// https://ngesti-dharma.com URL. Without this, getTransformUrl would
-	// emit https://ngesti-dharma.com/cdn-cgi/image/.../https://ngesti-dharma.com/...
+	// https://ngestidharma.web.id URL. Without this, getTransformUrl would
+	// emit https://ngestidharma.web.id/cdn-cgi/image/.../https://ngestidharma.web.id/...
 	// and cdn-cgi would 502 (ERROR 9509) on the doubled host.
 	const sourceUrl = normalizeImageUrl(src);
 	if (!sourceUrl.startsWith("http")) {

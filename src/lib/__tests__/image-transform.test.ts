@@ -3,13 +3,14 @@ import {
 	CARD_SRCSET_WIDTHS,
 	generateSrcSet,
 	getTransformUrl,
+	normalizeImageUrl,
 } from "@/lib/image-transform";
 
 describe("image-transform cover", () => {
 	it("includes width and height for fit=cover", () => {
-		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		vi.stubGlobal("window", { location: { hostname: "ngestidharma.web.id" } });
 		const url = getTransformUrl(
-			"https://ngesti-dharma.com/body/hero-image3.jpg",
+			"https://ngestidharma.web.id/body/hero-image3.jpg",
 			{ width: 768, height: 432, fit: "cover", quality: 75 },
 		);
 		expect(url).toContain("w=768");
@@ -18,9 +19,9 @@ describe("image-transform cover", () => {
 	});
 
 	it("respects custom srcsetWidths", () => {
-		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		vi.stubGlobal("window", { location: { hostname: "ngestidharma.web.id" } });
 		const srcSet = generateSrcSet(
-			"https://ngesti-dharma.com/body/hero-image3.jpg",
+			"https://ngestidharma.web.id/body/hero-image3.jpg",
 			{ quality: 70, srcsetWidths: CARD_SRCSET_WIDTHS },
 		);
 		expect(srcSet).not.toContain("1920w");
@@ -28,9 +29,9 @@ describe("image-transform cover", () => {
 	});
 
 	it("scales cover height per srcset width", () => {
-		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		vi.stubGlobal("window", { location: { hostname: "ngestidharma.web.id" } });
 		const srcSet = generateSrcSet(
-			"https://ngesti-dharma.com/body/hero-image3.jpg",
+			"https://ngestidharma.web.id/body/hero-image3.jpg",
 			{ fit: "cover", height: 432, coverRefWidth: 768, quality: 75 },
 		);
 		expect(srcSet).toContain("w=640,h=360");
@@ -38,25 +39,34 @@ describe("image-transform cover", () => {
 	});
 
 	it("skips cdn-cgi transform for AVIF sources (zone returns 415)", () => {
-		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		vi.stubGlobal("window", { location: { hostname: "ngestidharma.web.id" } });
 		const url = getTransformUrl(
-			"https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+			"https://ngestidharma.web.id/body/hero-bgn/hero-pura-ngestidharma.avif",
 			{ width: 768, height: 432, fit: "cover", quality: 75 },
 		);
 		expect(url).toBe(
-			"https://ngesti-dharma.com/body/hero-bgn/hero-pura-ngestidharma.avif",
+			"https://ngestidharma.web.id/body/hero-bgn/hero-pura-ngestidharma.avif",
 		);
 		expect(url).not.toContain("/cdn-cgi/image/");
 	});
 
+	it("rewrites stored expired-domain URLs to the new apex", () => {
+		expect(
+			normalizeImageUrl("https://img.ngesti-dharma.com/uploads/photo.webp"),
+		).toBe("https://ngestidharma.web.id/uploads/photo.webp");
+		expect(
+			normalizeImageUrl("https://ngesti-dharma.com/body/hero.jpg"),
+		).toBe("https://ngestidharma.web.id/body/hero.jpg");
+	});
+
 	it("transforms book cover URLs that carry the ?v= cache-buster", () => {
-		vi.stubGlobal("window", { location: { hostname: "ngesti-dharma.com" } });
+		vi.stubGlobal("window", { location: { hostname: "ngestidharma.web.id" } });
 		const src = "/api/v1/books/doahindu/cover?v=2026-06-12%2000%3A21%3A33";
 		const url = getTransformUrl(src, { width: 320, quality: 70 });
 		expect(url).toContain("/cdn-cgi/image/");
 		expect(url).toContain("w=320");
 		expect(url).toContain(
-			"/https://ngesti-dharma.com/api/v1/books/doahindu/cover?v=",
+			"/https://ngestidharma.web.id/api/v1/books/doahindu/cover?v=",
 		);
 
 		const srcSet = generateSrcSet(src, {

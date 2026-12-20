@@ -4,4 +4,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api
 
-Sitemap: https://ngesti-dharma.com/sitemap.xml
+Sitemap: https://ngestidharma.web.id/sitemap.xml

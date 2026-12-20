@@ -13,11 +13,11 @@ describe("mapHeroBackgroundKeys", () => {
 
 		expect(slides).toEqual([
 			{
-				src: "https://ngesti-dharma.com/body/hero-bgn/dawn.webp",
+				src: "https://ngestidharma.web.id/body/hero-bgn/dawn.webp",
 				alt: "Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi",
 			},
 			{
-				src: "https://ngesti-dharma.com/body/hero-bgn/sunset.avif",
+				src: "https://ngestidharma.web.id/body/hero-bgn/sunset.avif",
 				alt: "Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi",
 			},
 		]);

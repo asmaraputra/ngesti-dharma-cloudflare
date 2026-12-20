@@ -7,7 +7,7 @@ import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 // Route through the worker-backed apex domain so Cloudflare Image Transformations
 // can serve a properly-sized WebP/AVIF variant instead of the 128×128 PNG.
-const SITE_ICON = 'https://ngesti-dharma.com/cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/https://ngesti-dharma.com/body/Icon-Site-Gold.png';
+const SITE_ICON = 'https://ngestidharma.web.id/cdn-cgi/image/w=56,h=56,q=85,f=auto,fit=contain/https://ngestidharma.web.id/body/Icon-Site-Gold.png';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';

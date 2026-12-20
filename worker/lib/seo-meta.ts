@@ -200,7 +200,7 @@ export async function resolveSeoMeta(
 			const row = await bookStore(env).findPublicSeoRow(slug);
 			if (row) {
 				const coverUrl = row.coverKey
-					? `${r2PublicUrl ?? "https://img.ngesti-dharma.com"}/${row.coverKey}`
+					? `${r2PublicUrl ?? "https://img.ngestidharma.web.id"}/${row.coverKey}`
 					: DEFAULT_OG_IMAGE;
 				const description =
 					row.description ??

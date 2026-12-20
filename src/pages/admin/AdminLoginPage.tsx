@@ -160,7 +160,7 @@ export function AdminLoginPage() {
               </form>
               <div>
                 <p className="text-xs text-brand-text-muted">Mengalami kendala akses?</p>
-                <a href="mailto:sekretariat@ngesti-dharma.com" className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Hubungi pengelola pura</a>
+                <a href="mailto:sekretariat@ngestidharma.web.id" className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Hubungi pengelola pura</a>
               </div>
             </div>
           </main>

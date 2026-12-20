@@ -218,7 +218,7 @@ describe("error tracking routes", () => {
 			body: JSON.stringify({
 				message: "TypeError: Cannot read property",
 				stack: "at HomePage (HomePage.tsx:42:10)",
-				url: "https://ngesti-dharma.com/",
+				url: "https://ngestidharma.web.id/",
 				level: "error",
 				errorBoundary: true,
 				componentStack: "in HomePage",

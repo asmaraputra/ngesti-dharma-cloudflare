@@ -151,7 +151,7 @@ describe("worker routes regressions", () => {
 		};
 
 		const response = await worker.request(
-			"https://ngesti-dharma.com/api/admin/login",
+			"https://ngestidharma.web.id/api/admin/login",
 			{
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -169,7 +169,7 @@ describe("worker routes regressions", () => {
 
 	it("accepts a successful reCAPTCHA result from the request hostname", async () => {
 		const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-			Response.json({ success: true, hostname: "ngesti-dharma.com" }),
+			Response.json({ success: true, hostname: "ngestidharma.web.id" }),
 		);
 		const env = {
 			ADMIN_PASSWORD: "secret-password",
@@ -180,7 +180,7 @@ describe("worker routes regressions", () => {
 		};
 
 		const response = await worker.request(
-			"https://ngesti-dharma.com/api/admin/login",
+			"https://ngestidharma.web.id/api/admin/login",
 			{
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -199,7 +199,7 @@ describe("worker routes regressions", () => {
 	it("keeps CAPTCHA enabled on production hosts despite a stale false flag", async () => {
 		const { app, env } = createTestApp({ RECAPTCHA_ENABLED: "false" });
 		const response = await app.request(
-			"https://ngesti-dharma.com/admin/login-config",
+			"https://ngestidharma.web.id/admin/login-config",
 			{},
 			env,
 		);
@@ -226,7 +226,7 @@ describe("worker routes regressions", () => {
 
 	it("serves SPA HTML with an enforced CSP", async () => {
 		const response = await worker.request(
-			"https://ngesti-dharma.com/admin/login",
+			"https://ngestidharma.web.id/admin/login",
 			{},
 			{
 				ASSETS: {

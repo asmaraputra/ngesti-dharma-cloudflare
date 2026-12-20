@@ -204,7 +204,7 @@ Write-Host "======================================" -ForegroundColor Magenta
 Write-Host "  Deployment Complete!" -ForegroundColor Green
 Write-Host "======================================" -ForegroundColor Magenta
 Write-Host "  Version:    $versionId" -ForegroundColor Gray
-Write-Host "  Live URL:   https://ngesti-dharma.com" -ForegroundColor Cyan
+Write-Host "  Live URL:   https://ngestidharma.web.id" -ForegroundColor Cyan
 if ($cachePurged) {
     Write-Host "  Cache:      Purged successfully" -ForegroundColor Gray
 } else {

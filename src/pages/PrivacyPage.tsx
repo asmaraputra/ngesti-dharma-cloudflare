@@ -26,7 +26,7 @@ export function PrivacyPage() {
 
 					<p className="leading-relaxed text-brand-text-muted">
 						Halaman ini menjelaskan data yang diproses saat Anda menggunakan situs{" "}
-						<strong className="text-brand-text">ngesti-dharma.com</strong> (Pura
+						<strong className="text-brand-text">ngestidharma.web.id</strong> (Pura
 						Ngesti Dharma). Isinya mengikuti layanan yang benar-benar terpasang di
 						situs, bukan klaim generik.
 					</p>
@@ -39,10 +39,10 @@ export function PrivacyPage() {
 							Situs dioperasikan oleh pengelola Pura Ngesti Dharma, Dusun Sumberjo,
 							Desa Jambewangi, Kec. Sempu, Kabupaten Banyuwangi, Jawa Timur. Kontak:{" "}
 							<a
-								href="mailto:sekretariat@ngesti-dharma.com"
+								href="mailto:sekretariat@ngestidharma.web.id"
 								className="font-medium text-brand-primary underline-offset-2 hover:underline"
 							>
-								sekretariat@ngesti-dharma.com
+								sekretariat@ngestidharma.web.id
 							</a>
 							.
 						</p>

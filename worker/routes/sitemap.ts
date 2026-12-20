@@ -3,7 +3,7 @@ import type { Env } from "../core-utils";
 import { articleStore } from "../stores/articles";
 import { bookStore } from "../stores/books";
 
-const SITE_URL = "https://ngesti-dharma.com";
+const SITE_URL = "https://ngestidharma.web.id";
 
 /**
  * Canonical robots body for the Worker route.

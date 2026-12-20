@@ -101,7 +101,7 @@ export function isValidUrl(url: string, host?: string): boolean {
 
 	try {
 		const parsed = url.startsWith("/")
-			? new URL(url, "https://ngesti-dharma.com")
+			? new URL(url, "https://ngestidharma.web.id")
 			: new URL(url);
 
 		// Only allow HTTPS (or HTTP for localhost in dev)
@@ -121,8 +121,9 @@ export function isValidUrl(url: string, host?: string): boolean {
 		const trustedDomains = [
 			"images.unsplash.com",
 			"unsplash.com",
-			"ngesti-dharma.com", // R2 images served via worker
-			"img.ngesti-dharma.com", // R2 custom domain
+			"ngestidharma.web.id", // R2 images served via worker
+			"img.ngestidharma.web.id", // R2 custom domain
+			"ngesti-dharma.com", // legacy expired domain; old rows rewrite at render
 			"utfs.io", // UploadThing storage
 			"ufs.sh", // UploadThing short URL
 			"uploadthing.com", // UploadThing main domain

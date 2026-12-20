@@ -9,7 +9,7 @@ describe("buildRobotsTxt", () => {
 		expect(body).toContain("Allow: /");
 		expect(body).toContain("Disallow: /admin");
 		expect(body).toContain("Disallow: /api");
-		expect(body).toContain("Sitemap: https://ngesti-dharma.com/sitemap.xml");
+		expect(body).toContain("Sitemap: https://ngestidharma.web.id/sitemap.xml");
 		expect(body).not.toMatch(/Disallow:\s*\/$/);
 	});
 

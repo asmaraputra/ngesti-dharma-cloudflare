@@ -17,6 +17,7 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Regresi reader dan offline:** cakupan untuk prioritas halaman tersimpan, pembatalan render dan save, pergantian PDF, konsistensi cache gambar, transaksi IndexedDB, timestamp UTC, serta lifecycle wrapper flipbook nyata. Teardown saat flip aktif dan pemulihan hi-res setelah remount diverifikasi dengan wrapper dan engine asli.
 
 ### Changed
+- **Migrasi domain:** situs pindah ke `https://ngestidharma.web.id` dan host gambar `https://img.ngestidharma.web.id`; URL domain lama yang masih tersimpan di D1 ditulis ulang saat render.
 - **Optimasi beranda dan ikon:** pengukuran geometri timeline ditunda saat agenda berada di luar viewport, lalu disinkronkan saat masuk kembali tanpa menunda pembaruan pilihan hari suci. Ikon Lucide yang terpakai digabung dalam satu chunk bersama agar tidak terpecah menjadi banyak permintaan kecil.
 - **Urutan Agenda mobile:** timeline tampil paling atas, diikuti garis pemisah, detail tanggal/hari suci, dan navigasi. Teks petunjuk geser dihapus pada semua ukuran layar; susunan tablet/desktop tetap dipertahankan.
 - **Hero mobile responsif:** judul 24–32px, deskripsi 14px dengan jarak baris lebih lega, padding section 24px dan jarak blok 20px, foto mengikuti layar tanpa menjadi terlalu tipis, serta dua tombol berjajar dengan area sentuh 44px. Layar pendek tetap dapat digulir.

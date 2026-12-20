@@ -186,7 +186,7 @@ if ($hasData)
     Write-Host "Deployment complete!" -ForegroundColor Green
     Write-Host "  - Code deployed: Version $versionId" -ForegroundColor Gray
     Write-Host "  - Data synced: $($articleInserts.Count + $galleryInserts.Count) records" -ForegroundColor Gray
-    Write-Host "  - Live at: https://ngesti-dharma.com" -ForegroundColor Cyan
+    Write-Host "  - Live at: https://ngestidharma.web.id" -ForegroundColor Cyan
     Write-Host "=====================================" -ForegroundColor Magenta
 }
 else
@@ -229,7 +229,7 @@ else
     Write-Host "Deployment complete!" -ForegroundColor Green
     Write-Host "  - Code deployed: Version $versionId" -ForegroundColor Gray
     Write-Host "  - Data sync: Skipped (no new data)" -ForegroundColor Gray
-    Write-Host "  - Live at: https://ngesti-dharma.com" -ForegroundColor Cyan
+    Write-Host "  - Live at: https://ngestidharma.web.id" -ForegroundColor Cyan
     Write-Host "=====================================" -ForegroundColor Magenta
 }
 
