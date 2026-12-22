@@ -34,11 +34,9 @@ import {
 	prevSpreadPage,
 	visiblePages,
 } from "@/components/books/flipbook-spread";
-import {
-	adjustPanForResize,
-	clampPan as clampPanBounds,
-	type Size,
-} from "@/components/books/reader-gesture";
+import type { Size } from "@/components/books/reader-gesture";
+import { useAnchoredStageResize } from "@/components/books/use-anchored-stage-resize";
+import { useInlineBookPan } from "@/components/books/use-inline-book-pan";
 import { prefersReducedMotion } from "@/lib/smooth-scroll";
 import { cn } from "@/lib/utils";
 
@@ -275,43 +273,10 @@ export const FlipbookNormalView = memo(
 		const isInlineZoomed = inlineScale > 1;
 
 		// ─── Inline zoom pan (drag-to-pan) ──────────────────────────────
-		// The book is scaled via CSS `transform: scale()` on the wrapper — NOT by
-		// growing the real width/height. Growing the layout (the previous
-		// implementation) combined with the stage's `items-center justify-center`
-		// flex centering produced the well-known "flex centering overflow" bug:
-		// the top and left overflow became unreachable, so the top of the book
-		// was cut off and the left half couldn't be panned to. CSS transform
-		// doesn't change layout size, so there's no overflow to mis-center.
-		//
-		// Pan is drag-only (hold left button + move). Pointer state is
-		// ref-mirrored and the transform is written imperatively to the DOM
-		// during the gesture (no React state churn per pointermove), matching
-		// the proven pattern in FlipbookZoomView / MobilePageReader. The wrapper
-		// ref lets us write the transform directly; React state (panX/panY) is
-		// only synced at gesture END so the cursor label can toggle grab/grabbing.
+		// The book is scaled via CSS transform on the wrapper instead of growing
+		// layout size so flex centering never clips the top/left edges.
 		const stageRef = useRef<HTMLDivElement>(null);
 		const bookWrapperRef = useRef<HTMLDivElement>(null);
-		const [panX, setPanX] = useState(0);
-		const [panY, setPanY] = useState(0);
-		const [isPanning, setIsPanning] = useState(false);
-		// Ref mirror of pan so pointermove never reads stale React state.
-		const panRef = useRef({ x: 0, y: 0 });
-		const stageSizeRef = useRef<Size>({ width: 0, height: 0 });
-		const prevGeomRef = useRef<{ viewport: Size; content: Size }>({
-			viewport: { width: 0, height: 0 },
-			content: { width: 0, height: 0 },
-		});
-		const resizeRafRef = useRef(0);
-		const dragRef = useRef({
-			active: false,
-			startClientX: 0,
-			startClientY: 0,
-			startPanX: 0,
-			startPanY: 0,
-		});
-
-		// Logical (pre-scale) book footprint, used to clamp pan so the book
-		// never leaves more than half its scaled-overhang outside the stage.
 		const bookFootprintW = bookFootprintWidth(pageWidth, isTwoPage);
 		const bookFootprintH = pageHeight;
 		const inlineScaleRef = useRef(inlineScale);
@@ -325,220 +290,42 @@ export const FlipbookNormalView = memo(
 			height: bookFootprintH,
 		};
 
-		const getViewportSize = useCallback((): Size => {
-			const stage = stageSizeRef.current;
-			return stage.width > 0 && stage.height > 0
-				? stage
-				: bookFootprintRef.current;
-		}, []);
+		const viewportSizeRef = useRef<() => Size>(() => bookFootprintRef.current);
+		const getViewportSize = useCallback(() => viewportSizeRef.current(), []);
 
-		const clampPan = useCallback(
-			(x: number, y: number): [number, number] => {
-				const clamped = clampPanBounds(
-					{ x, y },
-					inlineScale,
-					getViewportSize(),
-					{ width: bookFootprintW, height: bookFootprintH },
-				);
-				return [clamped.x, clamped.y];
-			},
-			[inlineScale, bookFootprintW, bookFootprintH, getViewportSize],
-		);
-
-		// Write the combined translate + scale transform imperatively so
-		// pointermove stays on the GPU compositor without React re-renders.
-		const applyTransform = useCallback(
-			(x: number, y: number) => {
-				const w = bookWrapperRef.current;
-				if (!w) return;
-				w.style.transition = prefersReducedMotion() ? "none" : "";
-				w.style.transform =
-					inlineScale === 1
-						? ""
-						: `translate3d(${x}px, ${y}px, 0) scale(${inlineScale})`;
-			},
-			[inlineScale],
-		);
-
-		// Re-anchor pan when layout dimensions change while zoomed, and re-clamp
-		// when zoom level steps. Reset pan to (0, 0) at 1x.
-		useEffect(() => {
-			const nextViewport = getViewportSize();
-			const nextContent: Size = {
-				width: bookFootprintW,
-				height: bookFootprintH,
-			};
-			const prevGeom = prevGeomRef.current;
-			const viewportChanged =
-				Math.abs(nextViewport.width - prevGeom.viewport.width) >= 0.5 ||
-				Math.abs(nextViewport.height - prevGeom.viewport.height) >= 0.5;
-			const contentChanged =
-				Math.abs(nextContent.width - prevGeom.content.width) >= 0.5 ||
-				Math.abs(nextContent.height - prevGeom.content.height) >= 0.5;
-			prevGeomRef.current = { viewport: nextViewport, content: nextContent };
-
-			const nextPan =
-				inlineScale <= 1
-					? { x: 0, y: 0 }
-					: viewportChanged || contentChanged
-						? adjustPanForResize({
-								pan: panRef.current,
-								scale: inlineScale,
-								prevViewport: prevGeom.viewport,
-								prevContent: prevGeom.content,
-								nextViewport,
-								nextContent,
-							})
-						: clampPanBounds(
-								panRef.current,
-								inlineScale,
-								nextViewport,
-								nextContent,
-							);
-			panRef.current = nextPan;
-			setPanX(nextPan.x);
-			setPanY(nextPan.y);
-			applyTransform(nextPan.x, nextPan.y);
-		}, [
+		const {
+			panX,
+			panY,
+			panRef,
+			cursor,
+			applyResizedPan,
+			syncForLayout,
+			handlePanPointerDown,
+			handlePanPointerMove,
+			endPan,
+		} = useInlineBookPan({
+			bookWrapperRef,
 			inlineScale,
 			bookFootprintW,
 			bookFootprintH,
 			getViewportSize,
-			applyTransform,
-		]);
+		});
 
-		// Keep pan anchored when stage height or width changes without changing
-		// pageWidth/pageHeight (e.g. width-constrained book on height shrink).
-		useEffect(() => {
-			const el = stageRef.current;
-			if (!el) return;
-
-			const initialRect = el.getBoundingClientRect();
-			if (initialRect.width > 0 && initialRect.height > 0) {
-				const initialSize: Size = {
-					width: initialRect.width,
-					height: initialRect.height,
-				};
-				stageSizeRef.current = initialSize;
-				prevGeomRef.current = {
-					viewport: initialSize,
-					content: bookFootprintRef.current,
-				};
-			}
-
-			const obs = new ResizeObserver(() => {
-				if (resizeRafRef.current) return;
-				resizeRafRef.current = requestAnimationFrame(() => {
-					resizeRafRef.current = 0;
-					const stage = stageRef.current;
-					if (!stage) return;
-					const r = stage.getBoundingClientRect();
-					if (r.width <= 0 || r.height <= 0) return;
-
-					const nextViewport: Size = { width: r.width, height: r.height };
-					const prevStage = stageSizeRef.current;
-					stageSizeRef.current = nextViewport;
-					const stageChanged =
-						Math.abs(nextViewport.width - prevStage.width) >= 0.5 ||
-						Math.abs(nextViewport.height - prevStage.height) >= 0.5;
-					if (!stageChanged) return;
-
-					const prevGeom = prevGeomRef.current;
-					const nextContent = bookFootprintRef.current;
-					prevGeomRef.current = {
-						viewport: nextViewport,
-						content: nextContent,
-					};
-
-					const curScale = inlineScaleRef.current;
-					if (curScale <= 1) return;
-					const nextPan = adjustPanForResize({
-						pan: panRef.current,
-						scale: curScale,
-						prevViewport: prevGeom.viewport,
-						prevContent: prevGeom.content,
-						nextViewport,
-						nextContent,
-					});
-					if (
-						Math.abs(nextPan.x - panRef.current.x) > 0.01 ||
-						Math.abs(nextPan.y - panRef.current.y) > 0.01
-					) {
-						panRef.current = nextPan;
-						const w = bookWrapperRef.current;
-						if (w) {
-							w.style.transition = "none";
-							w.style.transform = `translate3d(${nextPan.x}px, ${nextPan.y}px, 0) scale(${curScale})`;
-						}
-						setPanX(nextPan.x);
-						setPanY(nextPan.y);
-					}
-				});
+		const { getViewportSize: getStageViewport, reanchor } =
+			useAnchoredStageResize({
+				stageRef,
+				getContentSize: () => bookFootprintRef.current,
+				getFallbackViewport: () => bookFootprintRef.current,
+				getScale: () => inlineScaleRef.current,
+				getPan: () => panRef.current,
+				onPanChange: applyResizedPan,
 			});
-			obs.observe(el);
-			return () => {
-				obs.disconnect();
-				if (resizeRafRef.current) {
-					cancelAnimationFrame(resizeRafRef.current);
-					resizeRafRef.current = 0;
-				}
-			};
-		}, []);
+		viewportSizeRef.current = getStageViewport;
 
-		const handlePanPointerDown = useCallback(
-			(e: React.PointerEvent) => {
-				if (!isInlineZoomed) return;
-				// Only left button initiates a pan drag.
-				if (e.button !== 0) return;
-				e.preventDefault();
-				(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-				const d = dragRef.current;
-				d.active = true;
-				d.startClientX = e.clientX;
-				d.startClientY = e.clientY;
-				d.startPanX = panRef.current.x;
-				d.startPanY = panRef.current.y;
-				setIsPanning(true);
-			},
-			[isInlineZoomed],
-		);
-
-		const handlePanPointerMove = useCallback(
-			(e: React.PointerEvent) => {
-				const d = dragRef.current;
-				if (!d.active) return;
-				const dx = e.clientX - d.startClientX;
-				const dy = e.clientY - d.startClientY;
-				const [cx, cy] = clampPan(d.startPanX + dx, d.startPanY + dy);
-				panRef.current = { x: cx, y: cy };
-				applyTransform(cx, cy);
-			},
-			[clampPan, applyTransform],
-		);
-
-		const endPan = useCallback(
-			(e: React.PointerEvent) => {
-				const d = dragRef.current;
-				if (!d.active) return;
-				d.active = false;
-				try {
-					(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-				} catch {
-					/* pointer may already be released */
-				}
-				// Sync React state once so the cursor label + any derived UI updates.
-				setPanX(panRef.current.x);
-				setPanY(panRef.current.y);
-				setIsPanning(false);
-			},
-			[],
-		);
-
-		const cursor = !isInlineZoomed
-			? undefined
-			: isPanning
-				? "grabbing"
-				: "grab";
+		// Resolve simultaneous book-size + stage-shrink in one step and re-clamp on zoom.
+		useEffect(() => {
+			syncForLayout(reanchor());
+		}, [inlineScale, bookFootprintW, bookFootprintH, reanchor, syncForLayout]);
 
 		return (
 			<div className="relative flex h-full w-full flex-col">

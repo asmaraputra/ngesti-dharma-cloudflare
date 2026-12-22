@@ -37,11 +37,36 @@ const props = {
 	onExitZoom: vi.fn(),
 };
 
+interface MockObserver {
+	callback: ResizeObserverCallback;
+	target: Element | null;
+}
+
 let frames: FrameRequestCallback[];
+let observers: MockObserver[];
+let originalResizeObserver: typeof ResizeObserver;
+
 function flushFrame() {
 	act(() => {
 		const pending = frames.splice(0);
 		for (const callback of pending) callback(0);
+	});
+}
+
+function mockStageRect(
+	stage: HTMLElement,
+	rect: { left: number; top: number; width: number; height: number },
+) {
+	Object.defineProperty(stage, "getBoundingClientRect", {
+		configurable: true,
+		value: () => ({
+			...rect,
+			right: rect.left + rect.width,
+			bottom: rect.top + rect.height,
+			x: rect.left,
+			y: rect.top,
+			toJSON: () => rect,
+		}),
 	});
 }
 
@@ -54,6 +79,23 @@ function parseTransform(el: HTMLElement): { x: number; y: number; scale: number 
 describe("FlipbookZoomView", () => {
 	beforeEach(() => {
 		frames = [];
+		observers = [];
+		originalResizeObserver = globalThis.ResizeObserver;
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				entry: MockObserver;
+				constructor(callback: ResizeObserverCallback) {
+					this.entry = { callback, target: null };
+					observers.push(this.entry);
+				}
+				observe(target: Element) {
+					this.entry.target = target;
+				}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
 		turnToPageSpy.mockClear();
 		lastFlipBookProps = null;
 		vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
@@ -64,6 +106,7 @@ describe("FlipbookZoomView", () => {
 	});
 
 	afterEach(() => {
+		vi.stubGlobal("ResizeObserver", originalResizeObserver);
 		vi.restoreAllMocks();
 	});
 
@@ -167,5 +210,77 @@ describe("FlipbookZoomView", () => {
 		flushFrame();
 		expect(lastFlipBookProps?.flippingTime).toBe(1);
 		expect(lastFlipBookProps?.showPageCorners).toBe(false);
+	});
+
+	it("keeps measured full-viewport stage height authoritative when containerSize shrinks", () => {
+		const view = render(
+			<FlipbookZoomView
+				{...props}
+				containerSize={{ width: 360, height: 800 }}
+				pageAspectRatio={1.4}
+			/>,
+		);
+		const stage = view.container.querySelector<HTMLElement>('[style*="touch-action: none"]')!;
+		const wrapper = stage.querySelector<HTMLElement>('[style*="will-change: transform"]')!;
+
+		mockStageRect(stage, { left: 0, top: 0, width: 360, height: 800 });
+		act(() => {
+			for (const observer of observers) observer.callback([], {} as ResizeObserver);
+		});
+		flushFrame();
+
+		// Zoom to 2x and pan to top edge against the full 360x800 stage.
+		fireEvent.keyDown(window, { key: "+" });
+		flushFrame();
+		fireEvent.keyDown(window, { key: "+" });
+		flushFrame();
+		fireEvent.pointerDown(stage, { pointerId: 1, clientX: 180, clientY: 200 });
+		fireEvent.pointerMove(stage, { pointerId: 1, clientX: 180, clientY: 800 });
+		fireEvent.pointerUp(stage, { pointerId: 1, clientX: 180, clientY: 800 });
+		flushFrame();
+
+		const layout = computeZoomLayout(360, 800, 1.4);
+		const before = parseTransform(wrapper);
+		const expectedMaxY = (layout.pageHeight * 2 - 800) / 2;
+		expect(before.scale).toBe(2);
+		expect(before.y).toBeCloseTo(expectedMaxY, 4);
+
+		// Shrink containerSize by 44px (header/banner toggle) while stage stays 360x800.
+		view.rerender(
+			<FlipbookZoomView
+				{...props}
+				containerSize={{ width: 360, height: 756 }}
+				pageAspectRatio={1.4}
+			/>,
+		);
+		flushFrame();
+
+		const after = parseTransform(wrapper);
+		expect(after.scale).toBe(2);
+		expect(after.x).toBe(before.x);
+		expect(after.y).toBeCloseTo(before.y, 4);
+	});
+
+	it("re-anchors pinch on 3-to-2 finger lift without jumping scale", () => {
+		const view = render(<FlipbookZoomView {...props} />);
+		const stage = view.container.querySelector<HTMLElement>('[style*="touch-action: none"]')!;
+		const wrapper = stage.querySelector<HTMLElement>('[style*="will-change: transform"]')!;
+		mockStageRect(stage, { left: 0, top: 0, width: 1280, height: 900 });
+		act(() => {
+			for (const observer of observers) observer.callback([], {} as ResizeObserver);
+		});
+		flushFrame();
+
+		fireEvent.pointerDown(stage, { pointerId: 1, clientX: 540, clientY: 450 });
+		fireEvent.pointerDown(stage, { pointerId: 2, clientX: 740, clientY: 450 });
+		fireEvent.pointerMove(stage, { pointerId: 2, clientX: 940, clientY: 450 });
+		expect(parseTransform(wrapper).scale).toBeCloseTo(2, 4);
+
+		// Add a third finger, lift the first, then nudge the third by 1px.
+		fireEvent.pointerDown(stage, { pointerId: 3, clientX: 1040, clientY: 450 });
+		fireEvent.pointerUp(stage, { pointerId: 1, clientX: 540, clientY: 450 });
+		fireEvent.pointerMove(stage, { pointerId: 3, clientX: 1041, clientY: 450 });
+
+		expect(parseTransform(wrapper).scale).toBeCloseTo(2.02, 2);
 	});
 });

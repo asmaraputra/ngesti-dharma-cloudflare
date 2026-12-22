@@ -126,7 +126,7 @@ interface FlipbookConfigOptions {
  * - `startPage` (not `initialPage`) so a forced remount keeps its position.
  * - `size: "fixed"` + `autoSize: false` because the parent computes geometry.
  *
- * The caller still supplies `key={`${pageWidth}x${pageHeight}x${isTwoPage ? 2 : 1}`}`,
+ * The caller still supplies `key={`${isTwoPage ? 2 : 1}:${pageWidth}x${pageHeight}`}`,
  * `ref`, the event handlers, and the children. Those cannot travel in a props object.
  */
 export function flipbookConfig({
