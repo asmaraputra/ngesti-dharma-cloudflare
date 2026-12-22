@@ -19,8 +19,13 @@ import {
 	INLINE_ZOOM_STEPS,
 	MOBILE_BREAKPOINT,
 } from "./book-reader-layout";
-import { spreadStep } from "./flipbook-spread";
+import { nextSpreadPage, prevSpreadPage } from "./flipbook-spread";
 import { useBookPageRendering } from "./useBookPageRendering";
+
+function clampPage(page: number, numPages: number): number {
+	if (numPages <= 0) return Math.max(0, page);
+	return Math.max(0, Math.min(numPages - 1, page));
+}
 
 interface CleanFlipbookReaderProps {
 	pdfUrl: string;
@@ -38,7 +43,7 @@ export function CleanFlipbookReader({
 	onPageChange,
 	extraToolbarSlot,
 }: CleanFlipbookReaderProps) {
-	const [currentPage, setCurrentPage] = useState(initialPage);
+	const [currentPage, setCurrentPage] = useState(() => Math.max(0, initialPage));
 	const [isZoomed, setIsZoomed] = useState(false);
 	const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 	// Inline zoom level for the in-page "Perbesar / Perkecil" controls.
@@ -66,7 +71,7 @@ export function CleanFlipbookReader({
 	useEffect(() => {
 		if (initialPage !== prevInitialPageRef.current) {
 			prevInitialPageRef.current = initialPage;
-			setCurrentPage(initialPage);
+			setCurrentPage(Math.max(0, initialPage));
 		}
 	}, [initialPage]);
 
@@ -130,6 +135,18 @@ export function CleanFlipbookReader({
 	// handleBookLoadStart fires from inside the hook, before `clearHiRes` is in
 	// scope, so it reaches it through this ref.
 	clearHiResRef.current = clearHiRes;
+	// Clamp currentPage once the PDF's real numPages is known, without clamping
+	// prematurely against the previous book's numPages during a book switch.
+	useEffect(() => {
+		if (numPages <= 0) return;
+		setCurrentPage((prev) => {
+			const clamped = clampPage(prev, numPages);
+			return clamped === prev ? prev : clamped;
+		});
+	}, [numPages]);
+
+	const safeCurrentPage = clampPage(currentPage, numPages);
+
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
 		() =>
 			computeLayout(containerSize.width, containerSize.height, pageAspectRatio),
@@ -144,24 +161,21 @@ export function CleanFlipbookReader({
 		[numPages, onPageChange],
 	);
 
-	// Navigation steps by ONE SPREAD, not one page. In two-page mode page-flip
-	// groups pages into spreads ([0,1], [2,3], …), so pages N and N+1 live on
-	// the SAME spread — turnToPage(currentPage + 1) would land back on the
-	// current spread and silently no-op (the bug that broke the Next button on
-	// two-page books). Stepping by `isTwoPage ? 2 : 1` advances to the next
-	// spread. turnToPage() safely no-ops when the target index is out of range,
-	// so we never crash at the book boundaries.
+	// Navigation steps by one spread using spreadRange so odd-page endings and
+	// odd currentPage values (e.g. preserved from portrait mode) advance cleanly.
 	const flipNext = useCallback(() => {
+		if (numPages <= 0) return;
 		flipBookRef.current
 			?.pageFlip()
-			?.turnToPage(currentPage + spreadStep(isTwoPage));
-	}, [currentPage, isTwoPage]);
+			?.turnToPage(nextSpreadPage(safeCurrentPage, numPages, isTwoPage));
+	}, [safeCurrentPage, numPages, isTwoPage]);
 
 	const flipPrev = useCallback(() => {
+		if (numPages <= 0) return;
 		flipBookRef.current
 			?.pageFlip()
-			?.turnToPage(currentPage - spreadStep(isTwoPage));
-	}, [currentPage, isTwoPage]);
+			?.turnToPage(prevSpreadPage(safeCurrentPage, numPages, isTwoPage));
+	}, [safeCurrentPage, numPages, isTwoPage]);
 
 	// Mobile-safe navigation. The desktop flip*/jumpToPage helpers above call
 	// `flipBookRef.current?.pageFlip()`, which only exists when HTMLFlipBook
@@ -170,14 +184,14 @@ export function CleanFlipbookReader({
 	// so progress persistence + URL sync keep working.
 	const goPrev = useCallback(() => {
 		setCurrentPage((p) => {
-			const n = Math.max(0, p - 1);
+			const n = Math.max(0, clampPage(p, numPages) - 1);
 			onPageChange?.(n, numPages);
 			return n;
 		});
 	}, [numPages, onPageChange]);
 	const goNext = useCallback(() => {
 		setCurrentPage((p) => {
-			const n = Math.min(Math.max(0, numPages - 1), p + 1);
+			const n = clampPage(clampPage(p, numPages) + 1, numPages);
 			onPageChange?.(n, numPages);
 			return n;
 		});
@@ -185,7 +199,7 @@ export function CleanFlipbookReader({
 	const goTo = useCallback(
 		(page: number) => {
 			setCurrentPage(() => {
-				const n = Math.max(0, Math.min(Math.max(0, numPages - 1), page));
+				const n = clampPage(page, numPages);
 				onPageChange?.(n, numPages);
 				return n;
 			});
@@ -199,7 +213,7 @@ export function CleanFlipbookReader({
 
 	const jumpToPage = useCallback(
 		(page: number) => {
-			const clamped = Math.max(0, Math.min(Math.max(0, numPages - 1), page));
+			const clamped = clampPage(page, numPages);
 			flipBookRef.current?.pageFlip()?.turnToPage(clamped);
 		},
 		[numPages],
@@ -331,7 +345,7 @@ export function CleanFlipbookReader({
 					<MobilePageReader
 						pageImages={pageImages}
 						numPages={numPages}
-						currentPage={currentPage}
+						currentPage={safeCurrentPage}
 						onFlipPrev={goPrev}
 						onFlipNext={goNext}
 						onJumpToPage={goTo}
@@ -342,7 +356,7 @@ export function CleanFlipbookReader({
 						ref={flipBookRef}
 						registry={pageRegistry}
 						numPages={numPages}
-						currentPage={currentPage}
+						currentPage={safeCurrentPage}
 						pageWidth={pageWidth}
 						pageHeight={pageHeight}
 						isTwoPage={isTwoPage}
@@ -371,7 +385,7 @@ export function CleanFlipbookReader({
 			{isZoomed && !isMobileViewport && firstPageReady && layoutReady && (
 				<FlipbookZoomView
 					pageImages={pageImages}
-					currentPage={currentPage}
+					currentPage={safeCurrentPage}
 					numPages={numPages}
 					containerSize={containerSize}
 					pageAspectRatio={pageAspectRatio}

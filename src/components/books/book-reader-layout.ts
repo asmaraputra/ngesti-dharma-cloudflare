@@ -20,28 +20,29 @@ export const INITIAL_EAGER_PAGES = 4;
 export const MOBILE_INITIAL_EAGER = 2;
 export const MOBILE_RENDER_WINDOW = 8;
 
-// ponytail: desktop holds a wider window than mobile. Increase this only if
-// users prefer memory growth over the brief re-render after long jumps.
-export const DESKTOP_RENDER_WINDOW = 60;
+// ponytail: desktop holds a wider window than mobile (radius 6, 3 spreads per
+// side). Increase this only if users prefer memory growth over brief re-renders.
+export const DESKTOP_RENDER_WINDOW = 12;
 
 export const INLINE_ZOOM_STEPS = [1, 1.25, 1.5, 1.75, 2] as const;
 
 const LANDSCAPE_RATIO_THRESHOLD = 1;
 
 /**
- * Per-variant geometry. The inline reader sits above a docked toolbar and packs
- * tighter; the zoom overlay floats its toolbar and needs a larger minimum page
+ * Per-variant geometry. The inline reader sits above a docked toolbar with side
+ * chevrons; the zoom overlay floats its toolbar and needs a larger minimum page
  * before it will spread. Everything else about the fit is identical, so both go
  * through {@link fitPages}.
  */
 interface LayoutVariant {
-	/** Padding on each side of the book. */
-	pad: number;
-	/** Available width at which a portrait book switches to a two-page spread. */
-	twoPageWidth: number;
-	/** Floor for available width and height, so a tiny container still renders. */
-	minAvailW: number;
-	minAvailH: number;
+	/** Horizontal padding on each side of the book. */
+	padX: number;
+	/** Vertical padding on each side of the book. */
+	padY: number;
+	/** Minimum per-page width required to allow a two-page spread. */
+	minTwoPagePageW: number;
+	/** Minimum per-page height required to allow a two-page spread. */
+	minTwoPagePageH: number;
 	/** Height reserved for a docked toolbar. */
 	toolbarHeight: number;
 	/** Page size used before the container has been measured. */
@@ -49,19 +50,19 @@ interface LayoutVariant {
 }
 
 const INLINE_VARIANT: LayoutVariant = {
-	pad: 16,
-	twoPageWidth: 680,
-	minAvailW: 300,
-	minAvailH: 400,
+	padX: 56,
+	padY: 16,
+	minTwoPagePageW: 340,
+	minTwoPagePageH: 360,
 	toolbarHeight: 44,
 	fallback: { pageWidth: 360, pageHeight: 508 },
 };
 
 const ZOOM_VARIANT: LayoutVariant = {
-	pad: 32,
-	twoPageWidth: 800,
-	minAvailW: 400,
-	minAvailH: 500,
+	padX: 32,
+	padY: 32,
+	minTwoPagePageW: 400,
+	minTwoPagePageH: 400,
 	toolbarHeight: 0,
 	fallback: { pageWidth: 480, pageHeight: 677 },
 };
@@ -96,35 +97,69 @@ interface Layout {
 	pageHeight: number;
 }
 
+interface FitCountOptions {
+	count: 1 | 2;
+	availW: number;
+	availH: number;
+	pageAspectRatio: number;
+	gap?: number;
+}
+
+function fitCount({
+	count,
+	availW,
+	availH,
+	pageAspectRatio,
+	gap = 0,
+}: FitCountOptions): { pageWidth: number; pageHeight: number } {
+	const slotW = Math.max(1, Math.floor((availW - gap) / count));
+	const hFromW = Math.floor(slotW * pageAspectRatio);
+	if (hFromW <= availH) {
+		return { pageWidth: slotW, pageHeight: Math.max(1, hFromW) };
+	}
+	return {
+		pageWidth: Math.max(1, Math.floor(availH / pageAspectRatio)),
+		pageHeight: availH,
+	};
+}
+
 function fitPages(
 	variant: LayoutVariant,
 	containerW: number,
 	containerH: number,
 	pageAspectRatio: number,
 ): Layout {
-	if (!containerW) return { isTwoPage: false, ...variant.fallback };
+	if (!containerW || !containerH) {
+		return { isTwoPage: false, ...variant.fallback };
+	}
 
-	const availW = Math.max(variant.minAvailW, containerW - variant.pad * 2);
+	const rawH = Math.max(1, containerH - variant.toolbarHeight);
+	const availW = Math.max(
+		1,
+		containerW - variant.padX * 2 > 0 ? containerW - variant.padX * 2 : containerW,
+	);
 	const availH = Math.max(
-		variant.minAvailH,
-		containerH - variant.toolbarHeight - variant.pad * 2,
+		1,
+		rawH - variant.padY * 2 > 0 ? rawH - variant.padY * 2 : rawH,
 	);
 
 	// Landscape pages (width > height) have ratio < 1. Force single-page mode so
 	// a landscape image fills the available width instead of being letterboxed
 	// into a portrait two-page slot (which looked like 4 tiny pages).
 	const isLandscape = pageAspectRatio < LANDSCAPE_RATIO_THRESHOLD;
-	const isTwoPage = !isLandscape && availW >= variant.twoPageWidth;
-	const slotW = isTwoPage ? Math.floor(availW / 2) : availW;
-
-	const hFromW = Math.floor(slotW * pageAspectRatio);
-	if (hFromW <= availH) {
-		return { isTwoPage, pageWidth: slotW, pageHeight: hFromW };
+	if (!isLandscape) {
+		const two = fitCount({ count: 2, availW, availH, pageAspectRatio });
+		if (
+			two.pageWidth >= variant.minTwoPagePageW &&
+			two.pageHeight >= variant.minTwoPagePageH
+		) {
+			return { isTwoPage: true, ...two };
+		}
 	}
+
 	return {
-		isTwoPage,
-		pageWidth: Math.floor(availH / pageAspectRatio),
-		pageHeight: availH,
+		isTwoPage: false,
+		...fitCount({ count: 1, availW, availH, pageAspectRatio }),
 	};
 }
 

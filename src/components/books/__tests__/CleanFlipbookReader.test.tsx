@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 	firstPageRender: null as { resolve: () => void } | null,
 	getDocument: vi.fn(),
 	normalViewProps: null as {
+		currentPage: number;
 		hiResImages: Map<number, string>;
 		onRequestHiRes: (pages: number[], zoomFactor: number, pageWidth: number) => void;
 	} | null,
@@ -199,5 +200,31 @@ describe("CleanFlipbookReader", () => {
 		act(() => mocks.normalViewProps?.onRequestHiRes([1], 2, 800));
 
 		await waitFor(() => expect(mocks.normalViewProps?.hiResImages.has(1)).toBe(true));
+	});
+
+	it("clamps an out-of-range initialPage once the PDF numPages is known", async () => {
+		const view = render(
+			<CleanFlipbookReader
+				pdfUrl="/api/v1/books/book/read"
+				pdfData={new Uint8Array([1])}
+				title="Book"
+				initialPage={99}
+			/>,
+		);
+		await waitFor(() => expect(mocks.pageRequests).toContain(1));
+		await act(async () => {
+			mocks.firstPageRender?.resolve();
+		});
+		await waitFor(() => expect(mocks.normalViewProps?.currentPage).toBe(3));
+
+		view.rerender(
+			<CleanFlipbookReader
+				pdfUrl="/api/v1/books/book/read"
+				pdfData={new Uint8Array([1])}
+				title="Book"
+				initialPage={-2}
+			/>,
+		);
+		await waitFor(() => expect(mocks.normalViewProps?.currentPage).toBe(0));
 	});
 });

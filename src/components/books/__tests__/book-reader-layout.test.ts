@@ -3,31 +3,57 @@ import {
 	computeLayout,
 	computeZoomLayout,
 	DEFAULT_PAGE_RATIO,
+	DESKTOP_RENDER_WINDOW,
 	INLINE_ZOOM_STEPS,
 } from "../book-reader-layout";
+
+const INLINE_PAD_X = 56;
+const INLINE_PAD_Y = 16;
+const INLINE_TOOLBAR = 44;
+const ZOOM_PAD_X = 32;
+const ZOOM_PAD_Y = 32;
+
+function expectedAvail(
+	containerW: number,
+	containerH: number,
+	padX: number,
+	padY: number,
+	toolbarH: number,
+) {
+	const rawH = Math.max(1, containerH - toolbarH);
+	return {
+		availW: Math.max(1, containerW - padX * 2 > 0 ? containerW - padX * 2 : containerW),
+		availH: Math.max(1, rawH - padY * 2 > 0 ? rawH - padY * 2 : rawH),
+	};
+}
 
 /**
  * computeLayout decides the two-page spread, and the spread decides the
  * navigation step. Getting it wrong is what broke the Next button on landscape
- * PDFs, so the spread rule is pinned here.
+ * PDFs and clipped short viewports, so both axes and spread rules are pinned.
  */
 describe("computeLayout", () => {
-	it("falls back to a portrait page when the container has no width", () => {
+	it("falls back to a portrait page when the container lacks width or height", () => {
 		expect(computeLayout(0, 800)).toEqual({
+			isTwoPage: false,
+			pageWidth: 360,
+			pageHeight: 508,
+		});
+		expect(computeLayout(1280, 0)).toEqual({
 			isTwoPage: false,
 			pageWidth: 360,
 			pageHeight: 508,
 		});
 	});
 
-	it("stays single-page below the two-page width threshold", () => {
-		// 700 - 2*16 pad = 668 available, under the 680 threshold.
-		expect(computeLayout(700, 1200).isTwoPage).toBe(false);
+	it("stays single-page below the two-page per-page width threshold", () => {
+		// 790 - 2*56 padX = 678 available -> 339 per page, under 340.
+		expect(computeLayout(790, 1200).isTwoPage).toBe(false);
 	});
 
-	it("switches to a spread once the available width reaches the threshold", () => {
-		// 712 - 32 = 680, exactly at the threshold.
-		expect(computeLayout(712, 1200).isTwoPage).toBe(true);
+	it("switches to a spread once per-page width and height reach thresholds", () => {
+		// 792 - 112 = 680 -> 340x479 per page, meeting 340x360.
+		expect(computeLayout(792, 1200).isTwoPage).toBe(true);
 		expect(computeLayout(1400, 1200).isTwoPage).toBe(true);
 	});
 
@@ -37,41 +63,61 @@ describe("computeLayout", () => {
 		expect(computeLayout(3000, 2000, 0.5).isTwoPage).toBe(false);
 	});
 
-	it("treats a square page as portrait, so it still spreads", () => {
+	it("treats a square page as portrait, so it still spreads when space allows", () => {
 		expect(computeLayout(1400, 1200, 1).isTwoPage).toBe(true);
 	});
 
 	it("derives height from width when height is not the constraint", () => {
 		const { pageWidth, pageHeight } = computeLayout(1400, 2000);
-		// Spread: half of (1400-32) = 684, height = floor(684 * 1.41).
-		expect(pageWidth).toBe(684);
-		expect(pageHeight).toBe(Math.floor(684 * DEFAULT_PAGE_RATIO));
+		// Spread: half of (1400 - 112) = 644, height = floor(644 * 1.41).
+		expect(pageWidth).toBe(644);
+		expect(pageHeight).toBe(Math.floor(644 * DEFAULT_PAGE_RATIO));
 	});
 
 	it("derives width from height when the container is short", () => {
-		// 500 - 44 toolbar - 2*16 pad = 424 available height, above the 400 floor.
-		const { pageWidth, pageHeight } = computeLayout(1400, 500);
+		// 500 - 44 toolbar - 2*16 padY = 424 available height; width = 300 (< 340 -> single-page).
+		const { isTwoPage, pageWidth, pageHeight } = computeLayout(1400, 500);
+		expect(isTwoPage).toBe(false);
 		expect(pageHeight).toBe(424);
 		expect(pageWidth).toBe(Math.floor(424 / DEFAULT_PAGE_RATIO));
 	});
 
-	it("clamps available height to a 400 floor on very short containers", () => {
-		// 300 - 44 - 32 = 224, below the floor, so 400 is used instead.
-		expect(computeLayout(1400, 300).pageHeight).toBe(400);
+	it("never exceeds available height on very short containers", () => {
+		// 300 - 44 toolbar - 2*16 padY = 224 available height.
+		const layout = computeLayout(1400, 300);
+		expect(layout.isTwoPage).toBe(false);
+		expect(layout.pageHeight).toBeLessThanOrEqual(224);
+		expect(layout.pageHeight).toBe(224);
+		expect(layout.pageWidth).toBe(Math.floor(224 / DEFAULT_PAGE_RATIO));
 	});
 
-	it("keeps the page within the available box in every mode", () => {
-		for (const [w, h, ratio] of [
-			[1400, 1200, DEFAULT_PAGE_RATIO],
-			[800, 600, DEFAULT_PAGE_RATIO],
-			[1920, 1080, 0.7],
-			[400, 900, DEFAULT_PAGE_RATIO],
+	it("fits common mobile-landscape and desktop viewports inside both axes", () => {
+		for (const [w, h, ratio, expectTwoPage] of [
+			[767, 390, DEFAULT_PAGE_RATIO, false],
+			[768, 390, DEFAULT_PAGE_RATIO, false],
+			[800, 360, DEFAULT_PAGE_RATIO, false],
+			[844, 390, DEFAULT_PAGE_RATIO, false],
+			[1024, 768, DEFAULT_PAGE_RATIO, true],
+			[1280, 720, DEFAULT_PAGE_RATIO, true],
+			[1440, 900, DEFAULT_PAGE_RATIO, true],
+			[1920, 1080, 0.7, false],
+			[1400, 1200, 1, true],
+			[400, 900, DEFAULT_PAGE_RATIO, false],
+			[100, 120, DEFAULT_PAGE_RATIO, false],
 		] as const) {
 			const { isTwoPage, pageWidth, pageHeight } = computeLayout(w, h, ratio);
-			const availW = Math.max(300, w - 32);
+			const { availW, availH } = expectedAvail(
+				w,
+				h,
+				INLINE_PAD_X,
+				INLINE_PAD_Y,
+				INLINE_TOOLBAR,
+			);
+			expect(isTwoPage).toBe(expectTwoPage);
 			expect(pageWidth).toBeGreaterThan(0);
 			expect(pageHeight).toBeGreaterThan(0);
-			expect(pageWidth * (isTwoPage ? 2 : 1)).toBeLessThanOrEqual(availW + 1);
+			expect(pageWidth * (isTwoPage ? 2 : 1)).toBeLessThanOrEqual(availW);
+			expect(pageHeight).toBeLessThanOrEqual(availH);
 		}
 	});
 
@@ -88,15 +134,34 @@ describe("computeZoomLayout", () => {
 			pageWidth: 480,
 			pageHeight: 677,
 		});
+		expect(computeZoomLayout(1280, 0)).toEqual({
+			isTwoPage: false,
+			pageWidth: 480,
+			pageHeight: 677,
+		});
 	});
 
 	it("needs more width than the inline reader before it spreads", () => {
-		// 860 - 2*32 pad = 796, under the overlay's 800 threshold, but well over
-		// the inline reader's 680.
+		// 860 - 2*32 pad = 796 -> 398 per page, under overlay's 400 threshold.
+		// Inline: 860 - 2*56 padX = 748 -> 374 per page, over inline's 340 threshold.
 		expect(computeZoomLayout(860, 1200).isTwoPage).toBe(false);
 		expect(computeLayout(860, 1200).isTwoPage).toBe(true);
 
 		expect(computeZoomLayout(864, 1200).isTwoPage).toBe(true);
+	});
+
+	it("fits short zoom overlay viewports without exceeding available height", () => {
+		for (const [w, h] of [
+			[844, 390],
+			[844, 346],
+			[800, 316],
+		] as const) {
+			const layout = computeZoomLayout(w, h);
+			const { availW, availH } = expectedAvail(w, h, ZOOM_PAD_X, ZOOM_PAD_Y, 0);
+			expect(layout.isTwoPage).toBe(false);
+			expect(layout.pageWidth).toBeLessThanOrEqual(availW);
+			expect(layout.pageHeight).toBeLessThanOrEqual(availH);
+		}
 	});
 
 	it("never spreads a landscape page, matching the inline reader", () => {
@@ -104,8 +169,8 @@ describe("computeZoomLayout", () => {
 	});
 
 	it("reserves no toolbar height, so it fills more of a short container", () => {
-		// Overlay: 900 - 2*32 pad = 836 available height, no toolbar reserve.
-		// Inline: 900 - 44 toolbar - 2*16 pad = 824.
+		// Overlay: 900 - 2*32 padY = 836 available height, no toolbar reserve.
+		// Inline: 900 - 44 toolbar - 2*16 padY = 824.
 		const overlay = computeZoomLayout(700, 900);
 		const inline = computeLayout(700, 900);
 
@@ -120,6 +185,12 @@ describe("computeZoomLayout", () => {
 				computeLayout(w, 1200).isTwoPage,
 			);
 		}
+	});
+});
+
+describe("DESKTOP_RENDER_WINDOW", () => {
+	it("bounds desktop render caching to radius 6 (12 total window)", () => {
+		expect(DESKTOP_RENDER_WINDOW).toBe(12);
 	});
 });
 

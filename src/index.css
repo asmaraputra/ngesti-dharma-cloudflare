@@ -250,7 +250,9 @@
 		*::after {
 			animation-duration: 0.01ms !important;
 			animation-iteration-count: 1 !important;
-			transition-duration: 0.01ms !important;
+			/* Use 0s so page-flip reads the final offsetWidth instead of a stale pre-transition value. */
+			transition-duration: 0s !important;
+			transition-delay: 0s !important;
 			scroll-behavior: auto !important;
 		}
 
