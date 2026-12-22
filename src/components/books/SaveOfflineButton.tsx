@@ -126,9 +126,9 @@ export function SaveOfflineButton({
 
 	// ---- Render states ----
 	const buttonClasses = cn(
-		"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 disabled:opacity-50",
+		"inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 disabled:opacity-50",
 		variant === "reader"
-			? "text-white/80 hover:bg-white/10 hover:text-white"
+			? "text-white/80 hover:bg-white/10 hover:text-white sm:min-h-8 sm:min-w-0"
 			: "border border-brand-accent/20 bg-brand-surface text-brand-text hover:bg-brand-surface-muted",
 		className,
 	);
@@ -145,7 +145,7 @@ export function SaveOfflineButton({
 					className,
 				)}
 			>
-				<Loader2 className="h-4 w-4 animate-spin text-brand-accent" />
+				<Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-brand-accent" />
 				<span className="tabular-nums">
 					{progress.mode === "percent" && progress.total > 0
 						? `${progress.percent}%`
@@ -155,9 +155,9 @@ export function SaveOfflineButton({
 					type="button"
 					onClick={cancel}
 					aria-label="Batal menyimpan"
-					className="rounded p-1 hover:bg-white/10"
+					className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-white/10 sm:min-h-8 sm:min-w-8"
 				>
-					<X className="h-3.5 w-3.5" />
+					<X aria-hidden="true" className="h-3.5 w-3.5" />
 				</button>
 			</div>
 		);
@@ -177,8 +177,8 @@ export function SaveOfflineButton({
 					)}
 					title="Buku tersimpan offline. Klik untuk hapus."
 				>
-					<CloudCheck className="h-4 w-4" />
-					<span className="hidden sm:inline">Tersimpan</span>
+					<CloudCheck aria-hidden="true" className="h-4 w-4" />
+					<span className="sr-only sm:not-sr-only">Tersimpan</span>
 				</button>
 				<Dialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
 					<DialogContent>
@@ -226,11 +226,11 @@ export function SaveOfflineButton({
 				data-offline-save-trigger
 			>
 				{online ? (
-					<Download className="h-4 w-4" />
+					<Download aria-hidden="true" className="h-4 w-4" />
 				) : (
-					<CloudOff className="h-4 w-4" />
+					<CloudOff aria-hidden="true" className="h-4 w-4" />
 				)}
-				<span className="hidden sm:inline">
+				<span className="sr-only sm:not-sr-only">
 					{online ? "Simpan offline" : "Offline"}
 				</span>
 			</button>

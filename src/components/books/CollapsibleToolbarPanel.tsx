@@ -2,9 +2,11 @@ import {
 	type ReactNode,
 	Children,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
+import { prefersReducedMotion } from "@/lib/smooth-scroll";
 import { cn } from "@/lib/utils";
 import { TOOLBAR_EASE, TOOLBAR_TRANSITION_MS } from "./toolbar-motion";
 
@@ -42,18 +44,34 @@ export function CollapsibleToolbarPanel({
 }: CollapsibleToolbarPanelProps) {
 	const childArray = Children.toArray(children);
 	const totalChildren = childArray.length;
+	const panelRef = useRef<HTMLDivElement>(null);
 
-	/** Per-item stagger delay (ms) — clamped so long toolbars don't feel sluggish. */
-	const staggerStep = Math.min(45, totalChildren > 1 ? 360 / totalChildren : 0);
-	const dur = TOOLBAR_TRANSITION_MS;
-	const collapseTotalMs =
-		(totalChildren > 0 ? (totalChildren - 1) * staggerStep : 0) + dur;
+	/** Per-item stagger delay (ms) - clamped so long toolbars don't feel sluggish. */
+	const reducedMotion = prefersReducedMotion();
+	const staggerStep = reducedMotion
+		? 0
+		: Math.min(45, totalChildren > 1 ? 360 / totalChildren : 0);
+	const dur = reducedMotion ? 0 : TOOLBAR_TRANSITION_MS;
+	const collapseTotalMs = reducedMotion
+		? 0
+		: (totalChildren > 0 ? (totalChildren - 1) * staggerStep : 0) + dur;
 
 	const [pointerEventsEnabled, setPointerEventsEnabled] = useState(expanded);
+
+	useLayoutEffect(() => {
+		const el = panelRef.current;
+		if (!el) return;
+		// Set DOM property directly because React 18 serializes inert={false} as inert="false".
+		el.inert = !expanded;
+	}, [expanded]);
 
 	useEffect(() => {
 		if (expanded) {
 			setPointerEventsEnabled(true);
+			return;
+		}
+		if (collapseTotalMs === 0) {
+			setPointerEventsEnabled(false);
 			return;
 		}
 		const timer = window.setTimeout(
@@ -65,6 +83,8 @@ export function CollapsibleToolbarPanel({
 
 	return (
 		<div
+			ref={panelRef}
+			aria-hidden={!expanded}
 			className={cn(
 				"flex items-center motion-reduce:transition-none",
 				!pointerEventsEnabled && "pointer-events-none",

@@ -3,8 +3,10 @@ const SCROLL_DURATION_MS = 600;
 
 let activeScrollFrame: number | null = null;
 
-function prefersReducedMotion(): boolean {
-	if (typeof window === "undefined") return false;
+export function prefersReducedMotion(): boolean {
+	if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+		return false;
+	}
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 

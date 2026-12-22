@@ -194,4 +194,14 @@ describe("BookReaderPage", () => {
 			expect(screen.getByTestId("reader-bytes")).toHaveTextContent("2"),
 		);
 	});
+
+	it("gives the back link an explicit accessible name and mobile touch target", async () => {
+		mocks.getBookBlob.mockResolvedValue(null);
+		renderPage();
+
+		const backLink = screen.getByRole("link", { name: "Kembali ke katalog buku" });
+		expect(backLink).toHaveAttribute("href", "/buku");
+		expect(backLink).toHaveClass("min-h-11", "min-w-11", "sm:min-w-0", "sm:px-2.5");
+		expect(backLink.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+	});
 });

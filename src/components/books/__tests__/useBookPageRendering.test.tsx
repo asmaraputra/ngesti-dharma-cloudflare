@@ -298,4 +298,85 @@ describe("useBookPageRendering", () => {
 		expect(view.result.current.hiResImages.size).toBe(0);
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith(last);
 	});
+
+	it("decodes replacement hi-res blobs before revoking and revokes stale cancelled replacements", async () => {
+		const pendingDecodes: Array<{ src: string; resolve: () => void }> = [];
+		class DeferredImage {
+			src = "";
+			decode() {
+				return new Promise<void>((resolve) => {
+					pendingDecodes.push({ src: this.src, resolve });
+				});
+			}
+		}
+		vi.stubGlobal("Image", DeferredImage);
+
+		const view = mount();
+		await advanceFrames(8);
+
+		act(() => view.result.current.requestHiRes([1], 4, 600));
+		await waitFor(() => expect(pendingDecodes).toHaveLength(1));
+		expect(view.result.current.hiResImages.has(1)).toBe(false);
+		await act(async () => pendingDecodes[0].resolve());
+		await advanceFrames();
+		const firstHiRes = view.result.current.hiResImages.get(1)!;
+		expectPageSource(firstHiRes, "A-1-2400-jpeg");
+
+		act(() => view.result.current.requestHiRes([1], 5, 600));
+		await waitFor(() => expect(pendingDecodes).toHaveLength(2));
+		const staleHiRes = pendingDecodes[1].src;
+		expect(staleHiRes).toMatch(/^blob:A-1-3000-jpeg-/);
+		expect(view.result.current.hiResImages.get(1)).toBe(firstHiRes);
+		expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(firstHiRes);
+
+		// Supersede while the 3000px replacement is still decoding.
+		act(() => view.result.current.requestHiRes([1], 6, 600));
+		await waitFor(() => expect(pendingDecodes).toHaveLength(3));
+		const latestHiRes = pendingDecodes[2].src;
+		await act(async () => pendingDecodes[1].resolve());
+		await advanceFrames();
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(staleHiRes);
+		expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(firstHiRes);
+		expect(view.result.current.hiResImages.get(1)).toBe(firstHiRes);
+
+		await act(async () => pendingDecodes[2].resolve());
+		await advanceFrames();
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(firstHiRes);
+		expect(view.result.current.hiResImages.get(1)).toBe(latestHiRes);
+	});
+
+	it("keeps the previous standard image until a replacement decodes and revokes stale upgrades", async () => {
+		const pendingDecodes: Array<{ src: string; resolve: () => void }> = [];
+		class DeferredImage {
+			src = "";
+			decode() {
+				return new Promise<void>((resolve) => {
+					pendingDecodes.push({ src: this.src, resolve });
+				});
+			}
+		}
+		vi.stubGlobal("Image", DeferredImage);
+
+		const view = mount({ mobile: true });
+		await advanceFrames(8);
+		const mobileUrl = view.result.current.pageImages[0]!;
+		expectPageSource(mobileUrl, "A-1-800-webp");
+
+		Object.defineProperty(view.props.containerRef.current, "clientWidth", { value: 1000, configurable: true });
+		view.rerender({ ...view.props, isMobileViewport: false });
+		await waitFor(() => expect(pendingDecodes).toHaveLength(1));
+		const staleDesktopUrl = pendingDecodes[0].src;
+		expect(staleDesktopUrl).toMatch(/^blob:A-1-1500-webp-/);
+		expect(view.result.current.pageImages[0]).toBe(mobileUrl);
+		expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(mobileUrl);
+
+		// Cancel desktop upgrade before decode finishes.
+		Object.defineProperty(view.props.containerRef.current, "clientWidth", { value: 390, configurable: true });
+		view.rerender({ ...view.props, isMobileViewport: true });
+		await act(async () => pendingDecodes[0].resolve());
+		await advanceFrames();
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(staleDesktopUrl);
+		expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(mobileUrl);
+		expect(view.result.current.pageImages[0]).toBe(mobileUrl);
+	});
 });

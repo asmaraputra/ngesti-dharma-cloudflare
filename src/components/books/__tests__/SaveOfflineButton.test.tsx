@@ -94,4 +94,29 @@ describe("SaveOfflineButton notifications", () => {
 			vi.useRealTimers();
 		}
 	});
+
+	it("keeps minimum touch targets and accessible names across button states", () => {
+		const { rerender } = render(<SaveOfflineButton book={book} variant="reader" />);
+		const readerBtn = screen.getByRole("button", { name: "Simpan offline" });
+		expect(readerBtn).toHaveClass("min-h-11", "min-w-11", "sm:min-h-8", "sm:min-w-0");
+		expect(readerBtn.querySelector("span")).toHaveClass("sr-only", "sm:not-sr-only");
+		expect(readerBtn.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+
+		rerender(<SaveOfflineButton book={book} variant="compact" />);
+		const compactBtn = screen.getByRole("button", { name: "Simpan offline" });
+		expect(compactBtn).toHaveClass("min-h-11", "min-w-11");
+		expect(compactBtn).not.toHaveClass("sm:min-h-8");
+
+		mocks.isCached = true;
+		rerender(<SaveOfflineButton book={book} variant="reader" />);
+		const cachedBtn = screen.getByRole("button", { name: "Tersimpan" });
+		expect(cachedBtn).toHaveClass("min-h-11", "min-w-11");
+		expect(cachedBtn.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+
+		mocks.isCaching = true;
+		rerender(<SaveOfflineButton book={book} variant="reader" />);
+		const cancelBtn = screen.getByRole("button", { name: "Batal menyimpan" });
+		expect(cancelBtn).toHaveClass("min-h-11", "min-w-11", "sm:min-h-8", "sm:min-w-8");
+		expect(cancelBtn.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+	});
 });

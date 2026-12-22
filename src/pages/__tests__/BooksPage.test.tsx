@@ -159,4 +159,38 @@ describe('BooksPage', () => {
     expect(await screen.findByText('Gagal memuat koleksi buku')).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
+
+  it('keeps the save button outside the stretched card link with link before save in DOM order', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            items: [{
+              id: '1',
+              slug: 'buku-1',
+              title: 'Buku Dharma 1',
+              coverUrl: '/cover.webp',
+              pdfUrl: '/api/v1/books/buku-1/read',
+              category: 'Dharma',
+            }],
+            pagination: { page: 1, limit: 50, total: 1, pages: 1 },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderBooksPage();
+
+    const cardLink = await screen.findByRole('link', { name: 'Buku Dharma 1' });
+    expect(cardLink).toHaveAttribute('href', '/buku/buku-1');
+    const saveBtn = screen.getByRole('button', { name: 'Simpan offline' });
+    expect(saveBtn.closest('a')).toBeNull();
+    expect(saveBtn).toHaveClass('absolute', 'right-2', 'bottom-2', 'z-10');
+    expect(saveBtn.closest('article')).toBe(cardLink.closest('article'));
+    expect(
+      cardLink.compareDocumentPosition(saveBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });

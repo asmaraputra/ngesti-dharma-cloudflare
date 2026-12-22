@@ -64,6 +64,18 @@ interface UseBookPageRenderingOptions {
 	onBookLoadStart: () => void;
 }
 
+async function preloadBlobForSwap(url: string): Promise<void> {
+	if (typeof Image !== "function") return;
+	try {
+		const img = new Image();
+		if (typeof img.decode !== "function") return;
+		img.src = url;
+		await img.decode();
+	} catch {
+		// Decode is best-effort so fake or unsupported URLs never block swaps.
+	}
+}
+
 export function useBookPageRendering({
 	pdfUrl,
 	pdfData,
@@ -237,7 +249,20 @@ export function useBookPageRendering({
 								blobUrlsRef.current.get(pageNumber)?.width ?? 0) >= width) continue;
 							const url = URL.createObjectURL(blob);
 							const oldUrl = hiResBlobUrlsRef.current.get(pageNumber);
-							if (oldUrl) URL.revokeObjectURL(oldUrl);
+							if (oldUrl !== undefined || blobUrlsRef.current.has(pageNumber)) {
+								await preloadBlobForSwap(url);
+								if (!ownsRequest()) {
+									URL.revokeObjectURL(url);
+									return;
+								}
+								if (Math.max(hiResWidthsRef.current.get(pageNumber) ?? 0,
+									blobUrlsRef.current.get(pageNumber)?.width ?? 0) >= width) {
+									URL.revokeObjectURL(url);
+									continue;
+								}
+							}
+							const latestOldUrl = hiResBlobUrlsRef.current.get(pageNumber);
+							if (latestOldUrl) URL.revokeObjectURL(latestOldUrl);
 							hiResBlobUrlsRef.current.set(pageNumber, url);
 							hiResWidthsRef.current.set(pageNumber, width);
 							setHiResImages((images) => {
@@ -408,7 +433,19 @@ export function useBookPageRendering({
 					const previousRaster = blobUrlsRef.current.get(pageNumber);
 					if (previousRaster && previousRaster.width >= canvas.width) return true;
 					const url = URL.createObjectURL(blob);
-					if (previousRaster) URL.revokeObjectURL(previousRaster.url);
+					if (previousRaster) {
+						await preloadBlobForSwap(url);
+						const latestRaster = blobUrlsRef.current.get(pageNumber);
+						if (!ownsWindow()) {
+							URL.revokeObjectURL(url);
+							return false;
+						}
+						if (latestRaster && latestRaster.width >= canvas.width) {
+							URL.revokeObjectURL(url);
+							return true;
+						}
+						if (latestRaster) URL.revokeObjectURL(latestRaster.url);
+					}
 					blobUrlsRef.current.set(pageNumber, { url, width: canvas.width, isMobile });
 					notifyPage(pageNumber, url);
 					const hiResUrl = hiResBlobUrlsRef.current.get(pageNumber);

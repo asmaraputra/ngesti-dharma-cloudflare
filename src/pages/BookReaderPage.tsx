@@ -248,10 +248,10 @@ export function BookReaderPage() {
 					variant="ghost"
 					size="sm"
 					asChild
-					className="h-8 gap-1 px-2 text-white/75 hover:bg-white/10 hover:text-white"
+					className="min-h-11 min-w-11 gap-1 px-2 text-white/75 hover:bg-white/10 hover:text-white sm:min-w-0 sm:px-2.5"
 				>
-					<Link to="/buku">
-						<ArrowLeft className="h-4 w-4" />
+					<Link to="/buku" aria-label="Kembali ke katalog buku">
+						<ArrowLeft aria-hidden="true" className="h-4 w-4" />
 						<span className="hidden text-sm sm:inline">Kembali</span>
 					</Link>
 				</Button>

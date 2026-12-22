@@ -230,98 +230,93 @@ export function BooksPage() {
 							<article
 								key={book.slug}
 								className={cn(
-									"group relative overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant active:scale-[0.98]",
+									"group relative flex flex-col overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant active:scale-[0.98]",
 									dimmed && "opacity-60",
 								)}
-									>
-										<Link to={`/buku/${book.slug}`} className="block">
-											<div className="relative aspect-[3/4] overflow-hidden bg-brand-surface-muted">
-												<OptimizedImage
-													src={book.coverUrl}
-													alt={book.title}
-													className="h-full w-full transition-transform duration-500 ease-smooth group-hover:scale-105"
-													objectFit="cover"
-													priority={index < 4}
-												/>
-												<div className="absolute left-2 top-2 flex flex-col items-start gap-1">
-													{isCached && <OfflineIndicator />}
-													{dimmed && (
-														<span className="inline-flex items-center gap-1 rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium text-white shadow">
-															<CloudOff className="h-3 w-3" /> Butuh internet
-														</span>
-													)}
-												</div>
-												{progress >= 100 && (
-													<span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white shadow">
-														<Check className="h-3 w-3" /> Selesai
-													</span>
-												)}
-												{progress > 0 && progress < 100 && (
-													<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium tabular-nums text-white shadow">
-														{progress}% dibaca
-													</span>
-												)}
-												{online && !isCached && (
-													<div
-														className="absolute right-2 bottom-2"
-														onClick={(e) => {
-															e.preventDefault();
-															e.stopPropagation();
-														}}
-													>
-														<SaveOfflineButton
-															book={book}
-															variant="compact"
-															hideWhenCached
-															className="shadow-md"
-														/>
-													</div>
-												)}
-											</div>
-											<div className="space-y-2 p-4">
-												<h2 className="font-display text-xl font-semibold leading-snug">
-													{book.title}
-												</h2>
-												{book.author && (
-													<p className="text-sm text-brand-text-muted">
-														oleh {book.author}
-													</p>
-												)}
-												<div className="flex items-center justify-between gap-2 pt-1 text-sm text-brand-text-muted">
-													<span className="inline-flex flex-wrap items-center gap-1">
-														{book.category && (
-															<span className="rounded-full bg-brand-surface-muted px-2 py-0.5 text-xs font-medium text-brand-text">
-																{book.category}
-															</span>
-														)}
-														<span className="text-xs tabular-nums">
-															{book.pageCount
-																? `${book.pageCount} hlm`
-																: "Flipbook"}
-															{book.year ? ` · ${book.year}` : ""}
-														</span>
-													</span>
-													<span className="inline-flex items-center text-brand-primary">
-														{progress > 0 && progress < 100
-															? "Lanjutkan"
-															: "Baca"}
-														<ArrowRight className="ml-1 h-4 w-4" />
-													</span>
-												</div>
-											</div>
+							>
+								<div className="order-2 space-y-2 p-4">
+									<h2 className="font-display text-xl font-semibold leading-snug">
+										<Link
+											to={`/buku/${book.slug}`}
+											className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-accent"
+										>
+											{book.title}
 										</Link>
-										{progress > 0 && progress < 100 && (
-											<div
-												className="absolute inset-x-0 bottom-0 h-1 bg-brand-surface-muted"
-												aria-hidden="true"
-											>
-												<div
-													className="h-full bg-brand-accent transition-[width] duration-500 ease-smooth"
-													style={{ width: `${progress}%` }}
-												/>
-											</div>
+									</h2>
+									{book.author && (
+										<p className="text-sm text-brand-text-muted">
+											oleh {book.author}
+										</p>
+									)}
+									<div className="flex items-center justify-between gap-2 pt-1 text-sm text-brand-text-muted">
+										<span className="inline-flex flex-wrap items-center gap-1">
+											{book.category && (
+												<span className="rounded-full bg-brand-surface-muted px-2 py-0.5 text-xs font-medium text-brand-text">
+													{book.category}
+												</span>
+											)}
+											<span className="text-xs tabular-nums">
+												{book.pageCount
+													? `${book.pageCount} hlm`
+													: "Flipbook"}
+												{book.year ? ` · ${book.year}` : ""}
+											</span>
+										</span>
+										<span className="inline-flex items-center text-brand-primary">
+											{progress > 0 && progress < 100
+												? "Lanjutkan"
+												: "Baca"}
+											<ArrowRight className="ml-1 h-4 w-4" />
+										</span>
+									</div>
+								</div>
+								<div className="relative order-1 aspect-[3/4] overflow-hidden bg-brand-surface-muted">
+									<OptimizedImage
+										src={book.coverUrl}
+										alt={book.title}
+										className="h-full w-full transition-transform duration-500 ease-smooth group-hover:scale-105"
+										objectFit="cover"
+										priority={index < 4}
+									/>
+									<div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+										{isCached && <OfflineIndicator />}
+										{dimmed && (
+											<span className="inline-flex items-center gap-1 rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium text-white shadow">
+												<CloudOff className="h-3 w-3" /> Butuh internet
+											</span>
 										)}
-									</article>
+									</div>
+									{progress >= 100 && (
+										<span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white shadow">
+											<Check className="h-3 w-3" /> Selesai
+										</span>
+									)}
+									{progress > 0 && progress < 100 && (
+										<span className="absolute right-2 top-2 inline-flex items-center rounded-full bg-brand-deep/90 px-2 py-0.5 text-xs font-medium tabular-nums text-white shadow">
+											{progress}% dibaca
+										</span>
+									)}
+									{online && !isCached && (
+										<SaveOfflineButton
+											book={book}
+											variant="compact"
+											hideWhenCached
+											className="absolute right-2 bottom-2 z-10 shadow-md"
+										/>
+									)}
+								</div>
+								{progress > 0 && progress < 100 && (
+									<div
+										className="absolute inset-x-0 bottom-0 h-1 bg-brand-surface-muted"
+										aria-hidden="true"
+									>
+										<div
+											className="h-full bg-brand-accent transition-[width] duration-500 ease-smooth"
+											style={{ width: `${progress}%` }}
+										/>
+									</div>
+								)}
+							</article>
 								);
 							})}
 						</div>
