@@ -80,10 +80,10 @@ export function HomeHeroSection() {
 	useEffect(() => {
 		if (slideCount <= 1 || !isInView) return;
 
-		const timer = window.setInterval(
-			() => setIndex((current) => (current + 1) % slideCount),
-			INTERVAL_MS,
-		);
+		const timer = window.setInterval(() => {
+			if (document.visibilityState === "hidden") return;
+			setIndex((current) => (current + 1) % slideCount);
+		}, INTERVAL_MS);
 
 		return () => window.clearInterval(timer);
 	}, [slideCount, slideKey, isInView]);
@@ -150,9 +150,11 @@ export function HomeHeroSection() {
 									aria-hidden={slideIndex !== index}
 									width={HERO_LCP_WIDTH}
 									height={HERO_LCP_HEIGHT}
-									loading={slideIndex === 0 ? "eager" : "lazy"}
+									loading="eager"
 									decoding={slideIndex === 0 ? "sync" : "async"}
-									{...(slideIndex === 0 ? { fetchpriority: "high" } : {})}
+									{...(slideIndex === 0
+										? { fetchpriority: "high" }
+										: { fetchpriority: "low" })}
 									className={`absolute inset-0 h-full w-full object-cover transition-opacity ease-in-out ${slideIndex === index ? "opacity-100" : "opacity-0"}`}
 									style={{ transitionDuration: `${FADE_MS}ms` }}
 								/>

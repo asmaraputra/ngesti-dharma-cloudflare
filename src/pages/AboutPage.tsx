@@ -5,7 +5,7 @@ import { OptimizedImage } from "@/components/OptimizedImage";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { SEO } from "@/components/SEO";
 
-const R2_BASE_URL = "https://img.ngestidharma.web.id";
+const R2_BASE_URL = "https://ngestidharma.web.id";
 
 function RuleLabel({ children, className = "" }: { children: string; className?: string }) {
 	return (
@@ -26,12 +26,18 @@ export function AboutPage() {
 			/>
 
 			<section className="relative min-h-[clamp(42rem,88svh,60rem)] overflow-hidden bg-brand-deep" aria-label="Bagian utama">
-				<img
-					src={`${R2_BASE_URL}/body/hero-image1.jpg`}
-					alt="Pura Ngesti Dharma dalam cahaya pagi"
-					className="absolute inset-0 h-full w-full object-cover opacity-70"
-					fetchPriority="high"
-				/>
+				<div className="absolute inset-0">
+					<OptimizedImage
+						src={`${R2_BASE_URL}/body/hero-image1.jpg`}
+						alt="Pura Ngesti Dharma dalam cahaya pagi"
+						priority
+						width={1920}
+						height={1080}
+						sizes="100vw"
+						showPlaceholder={false}
+						className="h-full w-full opacity-70"
+					/>
+				</div>
 				<div className="absolute inset-0 bg-gradient-to-t from-brand-deep via-brand-deep/25 to-brand-deep/10" />
 				<Container className="relative flex min-h-[clamp(42rem,88svh,60rem)] flex-col justify-between py-8 sm:py-10">
 					<div className="flex items-start justify-between text-sm text-brand-background/80">
@@ -66,7 +72,7 @@ export function AboutPage() {
 						<FadeInView delayMs={100} className="grid gap-8 sm:grid-cols-5 lg:col-span-8">
 							<div className="sm:col-span-3">
 								<div className="aspect-[4/5] overflow-hidden border border-brand-accent/20">
-									<OptimizedImage src={`${R2_BASE_URL}/body/hero-image3.jpg`} alt="Detail ukiran batu Pura Ngesti Dharma" priority width={720} height={900} className="h-full w-full" />
+									<OptimizedImage src={`${R2_BASE_URL}/body/hero-image3.jpg`} alt="Detail ukiran batu Pura Ngesti Dharma" width={720} height={900} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 60vw, 40vw" className="h-full w-full" />
 								</div>
 								<p className="mt-3 text-xs uppercase tracking-widest text-brand-text-muted">Batu, doa, dan tangan yang merawat</p>
 							</div>

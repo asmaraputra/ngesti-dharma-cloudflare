@@ -421,7 +421,7 @@ export function useZoomOverlayGestures({
 			const nextStep =
 				direction === 1
 					? (ZOOM_STEPS.find((s) => s > scale + 0.01) ?? MAX_SCALE)
-					: ([...ZOOM_STEPS].reverse().find((s) => s < scale - 0.01) ??
+					: (ZOOM_STEPS.findLast((s) => s < scale - 0.01) ??
 						MIN_SCALE);
 			const ratio = nextStep / scale;
 			applyTransform(tx * ratio, ty * ratio, nextStep, true);

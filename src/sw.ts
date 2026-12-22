@@ -112,25 +112,6 @@ registerRoute(
 	}),
 );
 
-// Google Fonts
-registerRoute(
-	({ url }) => url.origin === "https://fonts.googleapis.com",
-	new StaleWhileRevalidate({ cacheName: "google-fonts-css-v1" }),
-);
-registerRoute(
-	({ url }) => url.origin === "https://fonts.gstatic.com",
-	new CacheFirst({
-		cacheName: "google-fonts-files-v1",
-		plugins: [
-			new CacheableResponsePlugin({ statuses: [0, 200] }),
-			new ExpirationPlugin({
-				maxEntries: 30,
-				maxAgeSeconds: 60 * 60 * 24 * 365,
-			}),
-		],
-	}),
-);
-
 // ---------------------------------------------------------------------------
 // SPA navigation: NetworkFirst with offline fallback to precached index.html.
 // Skip /admin paths so admin shell isn't served stale.

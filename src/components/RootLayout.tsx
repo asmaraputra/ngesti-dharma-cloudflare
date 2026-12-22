@@ -10,8 +10,9 @@ export function RootLayout() {
   const { pathname } = useLocation();
   // Admin ships its own sidebar layout; the book reader is an immersive
   // full-screen view. Neither should carry the public chrome.
+  const hasOwnMain = pathname.startsWith('/admin');
   const isImmersive =
-    pathname.startsWith('/admin') ||
+    hasOwnMain ||
     (pathname.startsWith('/buku/') && pathname !== '/buku/offline');
 
   // #hero-lcp is a fixed full-viewport paint in index.html for homepage LCP.
@@ -34,9 +35,15 @@ export function RootLayout() {
           <SiteHeader />
         </>
       )}
-      <main id="main-content" className="flex-grow">
-        <Outlet />
-      </main>
+      {hasOwnMain ? (
+        <div className="flex-grow">
+          <Outlet />
+        </div>
+      ) : (
+        <main id="main-content" className="flex-grow">
+          <Outlet />
+        </main>
+      )}
       {!isImmersive && <SiteFooter />}
       {!isImmersive && <FloatingScrollToTop />}
       <Toaster />

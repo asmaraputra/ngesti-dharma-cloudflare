@@ -34,7 +34,6 @@ const AdminStoragePage = lazy(() => import('@/pages/admin/AdminStoragePage').the
 import { RootLayout } from '@/components/RootLayout';
 const ProtectedRoute = lazy(() => import('@/components/ProtectedRoute').then(m => ({ default: m.ProtectedRoute })));
 const AdminLayout = lazy(() => import('@/components/admin/AdminLayout').then(m => ({ default: m.AdminLayout })));
-import { initWebVitals } from '@/lib/web-vitals';
 import { registerPWA } from '@/lib/pwa-register';
 
 const OfflineBooksPage = lazy(() => import('@/pages/OfflineBooksPage').then(m => ({ default: m.OfflineBooksPage })));
@@ -142,11 +141,6 @@ const router = createBrowserRouter([
     ]
   }
 ]);
-
-// Initialize Web Vitals tracking in production
-if (!import.meta.env.DEV) {
-  initWebVitals().catch(console.error);
-}
 
 // Register service worker for PWA / offline support (production only)
 if (!import.meta.env.DEV) {

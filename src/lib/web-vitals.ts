@@ -8,6 +8,18 @@ export async function initWebVitals(): Promise<void> {
 		const queue: { name: string; value: number; rating: string }[] = [];
 		let timer: number | null = null;
 
+		const getSessionId = () => {
+			try {
+				const existing = sessionStorage.getItem("webvitals-session-id");
+				if (existing) return existing;
+				const id = crypto.randomUUID();
+				sessionStorage.setItem("webvitals-session-id", id);
+				return id;
+			} catch {
+				return crypto.randomUUID();
+			}
+		};
+
 		const flush = () => {
 			if (queue.length === 0) return;
 			const metrics = queue.splice(0, queue.length);
@@ -15,12 +27,7 @@ export async function initWebVitals(): Promise<void> {
 				metrics,
 				page: window.location.pathname,
 				timestamp: Date.now(),
-				sessionId: sessionStorage.getItem("webvitals-session-id") ??
-					(() => {
-						const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-						sessionStorage.setItem("webvitals-session-id", id);
-						return id;
-					})(),
+				sessionId: getSessionId(),
 				userAgent: navigator.userAgent,
 			});
 			void fetch("/api/v1/analytics/web-vitals", {

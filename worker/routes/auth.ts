@@ -98,6 +98,7 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 							"Content-Type": "application/x-www-form-urlencoded",
 						},
 						body: `secret=${encodeURIComponent(recaptchaSecretKey)}&response=${encodeURIComponent(recaptchaToken)}`,
+						signal: AbortSignal.timeout(5_000),
 					},
 				);
 
@@ -141,9 +142,20 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 			await crypto.subtle.digest("SHA-256", encoder.encode(adminPassword)),
 		);
 
-		let match = true;
-		for (let i = 0; i < 32; i++) {
-			if (passwordHash[i] !== storedHash[i]) match = false;
+		// Constant-time comparison to prevent timing attacks.
+		// Prefer Web Crypto timingSafeEqual (Workers runtime); fall back to XOR accumulator in Node tests.
+		const subtle = crypto.subtle as SubtleCrypto & {
+			timingSafeEqual?: (a: BufferSource, b: BufferSource) => boolean;
+		};
+		let match: boolean;
+		if (typeof subtle.timingSafeEqual === "function") {
+			match = subtle.timingSafeEqual(passwordHash, storedHash);
+		} else {
+			let diff = 0;
+			for (let i = 0; i < 32; i++) {
+				diff |= passwordHash[i] ^ storedHash[i];
+			}
+			match = diff === 0;
 		}
 
 		if (match) {
@@ -158,8 +170,9 @@ export function authRoutes(app: Hono<{ Bindings: Env }>) {
 	});
 
 	app.post("/admin/logout", async (c) => {
-		// Clear signed session cookie
+		// Clear signed session cookie (omit "storage"/"cache" to preserve offline books in IndexedDB)
 		clearSessionCookie(c);
+		c.header("Clear-Site-Data", '"cookies"');
 		return ok(c, { message: "Logout successful" });
 	});
 

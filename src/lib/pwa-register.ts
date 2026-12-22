@@ -22,6 +22,7 @@ export async function registerPWA(): Promise<void> {
         if (!registration) return;
         setInterval(
           () => {
+            if (document.visibilityState !== 'visible') return;
             registration.update().catch(() => {});
           },
           60 * 60 * 1000, // 1 hour

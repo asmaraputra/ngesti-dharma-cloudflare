@@ -72,4 +72,36 @@ describe('AdminDashboardPage', () => {
     expect(await screen.findByText('Tidak ada artikel.')).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/api/v1/articles?include_drafts=true');
   });
+
+  it('keeps draft badge styling consistent across viewports and handles missing author', async () => {
+    vi.mocked(api).mockResolvedValue({ items: [
+      { slug: 'draf-tanpa-penulis', title: 'Draf Polos', author: '', status: 'draft', date: '2026-10-03' },
+    ] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={queryClient}><MemoryRouter><AdminDashboardPage /></MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText('Draf Polos')).toBeInTheDocument();
+    const badges = screen.getAllByText('Draf');
+    for (const badge of badges) {
+      expect(badge).toHaveClass('bg-brand-soft', 'text-brand-text-muted');
+      expect(badge).not.toHaveClass('bg-brand-tint', 'text-brand-primary');
+    }
+    expect(screen.queryByText(/·\s*2026-10-03/)).not.toBeInTheDocument();
+    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Aksi' })).toHaveClass('md:w-[148px]');
+    expect(screen.getByRole('columnheader', { name: 'Judul artikel' })).toHaveAttribute('scope', 'col');
+  });
+
+  it('closes AdminActionMenu on outside pointerdown when no dialog is open', async () => {
+    vi.mocked(api).mockResolvedValue({ items: [
+      { slug: 'uji-menu', title: 'Artikel Uji', author: 'Sari', status: 'published', date: '2026-10-04' },
+    ] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={queryClient}><MemoryRouter><AdminDashboardPage /></MemoryRouter></QueryClientProvider>);
+    const summary = await screen.findByLabelText('Aksi artikel Artikel Uji');
+    const details = summary.closest('details')!;
+    fireEvent.click(summary);
+    expect(details).toHaveAttribute('open');
+    fireEvent.pointerDown(document.body);
+    expect(details).not.toHaveAttribute('open');
+  });
 });

@@ -104,7 +104,6 @@ export function HomeArticlesSection({
 					<div
 						className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14 xl:gap-16"
 						aria-busy={false}
-						aria-live="polite"
 					>
 						{/* Featured article */}
 						<FadeInView>
@@ -124,7 +123,6 @@ export function HomeArticlesSection({
 											height={1000}
 											quality={75}
 											srcsetWidths={CARD_SRCSET_WIDTHS}
-											priority
 										/>
 										<div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 										<span className="absolute left-4 top-4 rounded-md bg-brand-primary px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white sm:left-5 sm:top-5">
@@ -193,7 +191,7 @@ export function HomeArticlesSection({
 													</time>
 													<span className="inline-flex items-center gap-1 font-medium text-brand-primary transition-colors group-hover:text-brand-primary-hover">
 														Baca
-														<ArrowRight className="h-3.5 w-3.5" />
+														<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
 													</span>
 												</div>
 											</div>
@@ -212,7 +210,7 @@ export function HomeArticlesSection({
 									className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-primary underline decoration-brand-primary/40 underline-offset-4 transition-colors hover:text-brand-primary-hover hover:decoration-brand-primary"
 								>
 									Lihat semua artikel
-									<ArrowRight className="h-4 w-4" />
+									<ArrowRight className="h-4 w-4" aria-hidden="true" />
 								</Link>
 							</div>
 						</FadeInView>

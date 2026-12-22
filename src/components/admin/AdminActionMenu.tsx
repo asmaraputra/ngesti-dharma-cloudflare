@@ -1,9 +1,26 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 
 export function AdminActionMenu({ label, children }: { label: string; children: ReactNode }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const details = detailsRef.current;
+      if (!details?.open) return;
+      const target = event.target as Node | null;
+      if (target && details.contains(target)) return;
+      // Keep the disclosure open while a nested portal dialog is active so focus can return to the trigger.
+      if (document.querySelector('[role="alertdialog"], [role="dialog"]')) return;
+      details.open = false;
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, []);
+
   return (
-    <details className="group relative" onKeyDown={(event) => {
+    <details ref={detailsRef} className="group relative" onKeyDown={(event) => {
       if (event.key === 'Escape' && event.currentTarget.contains(event.target as Node)) {
         event.currentTarget.open = false;
         event.currentTarget.querySelector('summary')?.focus();

@@ -10,7 +10,7 @@ import { isArticleVisibleToPublic } from '@shared/visibility';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Container } from '@/components/Container';
@@ -81,43 +81,53 @@ export function AdminDashboardPage() {
             </div><select aria-label="Urutkan artikel" value={sort} onChange={(event) => setSort(event.target.value)} className={adminSelectClassName}><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select></div>
             {isError ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 p-4 text-sm"><AlertCircle className="h-5 w-5 text-destructive" aria-hidden /><p>Gagal memuat artikel.</p><Button variant="outline" onClick={() => void refetch()}>Coba Lagi</Button></div> : <>
             <div className="[&>div]:overflow-visible">
-              <Table className="table-fixed">
-                <TableHeader className="hidden md:table-header-group">
-                  <TableRow>
-                    <TableHead className="w-[42%]">Judul artikel</TableHead>
-                    <TableHead className="hidden md:table-cell">Status</TableHead>
-                    <TableHead className="hidden md:table-cell">Penulis</TableHead>
-                    <TableHead className="hidden md:table-cell">Tanggal</TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
+              <Table className="table-fixed" role="table">
+                <TableCaption className="sr-only">Daftar artikel Pura Ngesti Dharma</TableCaption>
+                <TableHeader className="hidden md:table-header-group" role="rowgroup">
+                  <TableRow role="row">
+                    <TableHead scope="col" role="columnheader" className="px-2">Judul artikel</TableHead>
+                    <TableHead scope="col" role="columnheader" className="hidden px-2 md:table-cell md:w-[88px]">Status</TableHead>
+                    <TableHead scope="col" role="columnheader" className="hidden px-2 md:table-cell md:w-[116px]">Penulis</TableHead>
+                    <TableHead scope="col" role="columnheader" className="hidden px-2 md:table-cell md:w-[112px]">Tanggal</TableHead>
+                    <TableHead scope="col" role="columnheader" className="px-2 text-right md:w-[148px]">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody className="block md:table-row-group">
+                <TableBody className="block md:table-row-group" role="rowgroup">
                   {isLoading ? (
                     Array.from({ length: 5 }).map((_, i) => (
-                      <TableRow key={i}>
-                        <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                        <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-14" /></TableCell>
-                        <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
-                        <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-8 w-16 ml-auto" /></TableCell>
+                      <TableRow key={i} role="row" className="block py-5 md:table-row md:py-0">
+                        <TableCell role="cell" className="block p-0 md:table-cell md:px-2 md:py-3">
+                          <Skeleton className="h-4 w-3/4 max-w-48" />
+                          <Skeleton className="mt-3 h-5 w-16 md:hidden" />
+                          <Skeleton className="mt-3 h-3 w-32 md:hidden" />
+                        </TableCell>
+                        <TableCell role="cell" className="hidden md:table-cell md:px-2 md:py-3"><Skeleton className="h-4 w-14" /></TableCell>
+                        <TableCell role="cell" className="hidden md:table-cell md:px-2 md:py-3"><Skeleton className="h-4 w-24" /></TableCell>
+                        <TableCell role="cell" className="hidden md:table-cell md:px-2 md:py-3"><Skeleton className="h-4 w-20" /></TableCell>
+                        <TableCell role="cell" className="mt-3 block p-0 md:mt-0 md:table-cell md:px-2 md:py-3 md:text-right"><Skeleton className="h-11 w-full md:ml-auto md:w-28" /></TableCell>
                       </TableRow>
                     ))
                   ) : filteredArticles.length > 0 ? (
-                    filteredArticles.map((article) => (
-                      <TableRow key={article.slug} className="block py-5 md:table-row md:py-0">
-                        <TableCell className="block p-0 font-medium md:table-cell md:p-3">
+                    filteredArticles.map((article) => {
+                      const isPublished = isArticleVisibleToPublic(article);
+                      const statusLabel = isPublished ? 'Terbit' : 'Draf';
+                      const statusBadgeClass = isPublished ? 'bg-brand-tint text-brand-primary' : 'bg-brand-soft text-brand-text-muted';
+                      const authorName = article.author?.trim() ?? '';
+                      return (
+                      <TableRow key={article.slug} role="row" className="block py-5 md:table-row md:py-0">
+                        <TableCell role="cell" className="block min-w-0 break-words p-0 font-medium md:table-cell md:px-2 md:py-3">
                           <div className="flex flex-col items-start gap-3 md:block">
                             {article.title}
-                            <Badge variant="secondary" className="bg-brand-tint text-xs text-brand-primary md:hidden">{isArticleVisibleToPublic(article) ? 'Terbit' : 'Draf'}</Badge>
-                            <p className="text-xs font-normal text-brand-text-muted md:hidden">{article.author} · {article.date}</p>
+                            <Badge variant="secondary" className={`${statusBadgeClass} text-xs md:hidden`}>{statusLabel}</Badge>
+                            <p className="text-xs font-normal tabular-nums text-brand-text-muted md:hidden">{authorName ? `${authorName} · ${article.date}` : article.date}</p>
                           </div>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell"><Badge variant="secondary" className={isArticleVisibleToPublic(article) ? 'bg-brand-tint text-brand-primary' : 'bg-brand-soft text-brand-text-muted'}>{isArticleVisibleToPublic(article) ? 'Terbit' : 'Draf'}</Badge></TableCell>
-                        <TableCell className="hidden md:table-cell">{article.author}</TableCell>
-                        <TableCell className="hidden md:table-cell">{article.date}</TableCell>
-                        <TableCell className="mt-3 flex items-center justify-between gap-2 p-0 md:mt-0 md:table-cell md:whitespace-nowrap md:p-2 md:text-right">
+                        <TableCell role="cell" className="hidden md:table-cell md:px-2 md:py-3"><Badge variant="secondary" className={statusBadgeClass}>{statusLabel}</Badge></TableCell>
+                        <TableCell role="cell" className="hidden min-w-0 break-words md:table-cell md:px-2 md:py-3">{authorName || '-'}</TableCell>
+                        <TableCell role="cell" className="hidden whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-3">{article.date}</TableCell>
+                        <TableCell role="cell" className="mt-3 flex items-center justify-between gap-2 p-0 md:mt-0 md:table-cell md:whitespace-nowrap md:px-2 md:py-3 md:text-right">
                           <div className="flex w-full items-center justify-between gap-1 md:justify-end">
-                          <Button type="button" variant="ghost" size="sm" asChild>
+                          <Button type="button" variant="ghost" size="sm" asChild className="min-h-11">
                             <Link to={`/admin/edit-article/${article.slug}`} aria-label={`Edit artikel ${article.title}`}>
                               <Edit className="h-4 w-4" aria-hidden="true" /><span className="md:hidden">Edit artikel</span><span className="hidden md:inline">Edit</span>
                             </Link>
@@ -129,7 +139,7 @@ export function AdminDashboardPage() {
                                 variant="ghost"
                                 size="sm"
                                 aria-label={`Hapus artikel ${article.title}`}
-                                className="text-destructive hover:text-destructive"
+                                className="min-h-11 w-full justify-start text-destructive hover:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4" aria-hidden="true" />Hapus artikel
                               </Button>
@@ -156,9 +166,10 @@ export function AdminDashboardPage() {
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))
+                      );
+                    })
                   ) : (
-                    <TableRow><TableCell colSpan={5} className="text-center h-24">{articles.length ? 'Tidak ada artikel yang sesuai.' : 'Tidak ada artikel.'}</TableCell></TableRow>
+                    <TableRow role="row" className="block md:table-row"><TableCell role="cell" colSpan={5} className="flex h-24 w-full items-center justify-center p-4 text-center md:table-cell">{articles.length ? 'Tidak ada artikel yang sesuai.' : 'Tidak ada artikel.'}</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

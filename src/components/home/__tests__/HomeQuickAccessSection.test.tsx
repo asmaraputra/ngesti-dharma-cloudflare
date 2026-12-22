@@ -37,7 +37,10 @@ describe("HomeQuickAccessSection", () => {
 			.mockReturnValue({ top: 400 } as DOMRect);
 		for (const name of ["Lihat agenda", "Hari suci berikutnya"]) {
 			fireEvent.click(screen.getByRole("link", { name }));
-			expect(scrollTo).toHaveBeenLastCalledWith(0, 320);
+			expect(scrollTo).toHaveBeenLastCalledWith({
+				top: 320,
+				behavior: "instant",
+			});
 		}
 	});
 });

@@ -7,4 +7,4 @@ export const TITLE_SUFFIX = " - Pura Ngesti Dharma";
 export const DEFAULT_DESCRIPTION =
 	"Pura Ngesti Dharma Sumberjo - Tempat suci umat Hindu di Banyuwangi, Jawa Timur. Temukan kedamaian, pelajari tradisi, dan jadilah bagian dari komunitas kami.";
 export const DEFAULT_OG_IMAGE =
-	"https://img.ngestidharma.web.id/body/hero-bgn/Sunrise-NgestiDharma.webp";
+	"https://ngestidharma.web.id/body/hero-bgn/Sunrise-NgestiDharma.webp";

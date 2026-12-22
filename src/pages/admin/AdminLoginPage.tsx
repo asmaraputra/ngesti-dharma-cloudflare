@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/goey-toaster';
 import { api } from '@/lib/api-client';
+import { OptimizedImage } from '@/components/OptimizedImage';
 import { HERO_IMAGE_URL } from '@/components/home/constants';
 import type { ReCAPTCHA } from 'react-google-recaptcha';
 
@@ -103,7 +104,7 @@ export function AdminLoginPage() {
           <h2 className="text-3xl font-bold leading-tight xl:text-[40px]">Menjaga tradisi.<br />Merawat spiritualitas.</h2>
           <p className="text-base text-brand-inverse-muted">Ruang pengelolaan untuk merawat cerita, pengetahuan, dan kebersamaan umat.</p>
           <figure>
-            <img src={HERO_IMAGE_URL} alt="Dokumentasi Pura Ngesti Dharma di Banyuwangi" width={768} height={512} className="aspect-[3/2] w-full rounded-lg object-cover" />
+            <OptimizedImage src={HERO_IMAGE_URL} alt="Dokumentasi Pura Ngesti Dharma di Banyuwangi" width={768} height={512} sizes="(min-width: 1024px) 42vw, 100vw" className="aspect-[3/2] w-full rounded-lg" />
             <figcaption className="mt-3 text-xs text-brand-inverse-muted">Tradisi yang hidup, untuk generasi berikutnya.</figcaption>
           </figure>
         </div>
@@ -146,7 +147,7 @@ export function AdminLoginPage() {
                         <p>Verifikasi belum tersedia. Hubungi pengelola pura.</p>
                       </div>
                     ) : (
-                      <Suspense fallback={<div className="h-[78px] animate-pulse rounded-lg bg-brand-soft" aria-label="Memuat reCAPTCHA" />}>
+                      <Suspense fallback={<div className="h-[78px] animate-pulse rounded-lg bg-brand-soft" role="status" aria-label="Memuat reCAPTCHA" />}>
                         <ReCAPTCHAComponent ref={recaptchaRef} sitekey={siteKey} onChange={(token) => setRecaptchaToken(token)} />
                       </Suspense>
                     )}

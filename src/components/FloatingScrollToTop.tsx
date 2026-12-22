@@ -8,12 +8,25 @@ export function FloatingScrollToTop() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsVisible(window.scrollY > 300);
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const next = window.scrollY > 300;
+      setIsVisible((prev) => (prev === next ? prev : next));
     };
 
+    const handleScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (

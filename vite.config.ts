@@ -135,7 +135,7 @@ export default ({ mode }: { mode: string }) => {
 				},
 			],
 		build: {
-			target: "es2022", // modern mobile browsers (>95%); reduces polyfill output vs es2020
+			target: "es2023", // modern mobile browsers; aligns with tsconfig ES2023 for toSorted/findLast
 			modulePreload: {
 				// pdfjs must not preload on the home route — only /buku/:slug needs it.
 				resolveDependencies: (_filename, deps) =>

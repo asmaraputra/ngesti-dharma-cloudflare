@@ -99,11 +99,12 @@ export function BooksPage() {
 				<section className="relative overflow-hidden bg-brand-deep text-brand-background min-h-[280px] sm:min-h-[360px] md:min-h-[400px] flex items-center">
 					<div className="absolute inset-0 z-0">
 						<OptimizedImage
-							src="https://img.ngestidharma.web.id/body/header_blog.webp"
+							src="https://ngestidharma.web.id/body/header_blog.webp"
 							alt=""
 							priority
 							width={1920}
 							height={1080}
+							sizes="100vw"
 							className="h-full w-full"
 							style={{
 								objectPosition: "right 61%",
@@ -266,7 +267,7 @@ export function BooksPage() {
 											{progress > 0 && progress < 100
 												? "Lanjutkan"
 												: "Baca"}
-											<ArrowRight className="ml-1 h-4 w-4" />
+											<ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
 										</span>
 									</div>
 								</div>
@@ -274,9 +275,11 @@ export function BooksPage() {
 									<OptimizedImage
 										src={book.coverUrl}
 										alt={book.title}
+										width={480}
+										height={640}
+										sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
 										className="h-full w-full transition-transform duration-500 ease-smooth group-hover:scale-105"
 										objectFit="cover"
-										priority={index < 4}
 									/>
 									<div className="absolute left-2 top-2 flex flex-col items-start gap-1">
 										{isCached && <OfflineIndicator />}

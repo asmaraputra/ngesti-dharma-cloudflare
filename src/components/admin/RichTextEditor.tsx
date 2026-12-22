@@ -1,4 +1,5 @@
 import { Editor } from '@tinymce/tinymce-react';
+import DOMPurify from 'dompurify';
 import { uploadFormData } from '@/lib/api-client';
 
 
@@ -39,11 +40,6 @@ const ALLOWED_TAGS = new Set([
     'h3',
     'h4',
 ]);
-
-const ALLOWED_ATTRIBUTES: Record<string, string[]> = {
-    a: ['href'],
-    img: ['src', 'alt'],
-};
 
 /**
  * Clean Microsoft Word HTML before sanitization
@@ -88,57 +84,12 @@ function sanitizePastedHtml(html: string): string {
     // First, clean Word-specific formatting
     const cleanedHtml = cleanWordHtml(html);
 
-    const temp = window.document.createElement('div');
-    temp.innerHTML = cleanedHtml;
-
-    const sanitizeElement = (el: Element) => {
-        const tagName = el.tagName.toLowerCase();
-
-        if (!ALLOWED_TAGS.has(tagName)) {
-            const parent = el.parentNode;
-            if (!parent) {
-                el.remove();
-                return;
-            }
-
-            const children = Array.from(el.childNodes);
-            children.forEach((child) => {
-                parent.insertBefore(child, el);
-                if (child.nodeType === Node.ELEMENT_NODE) {
-                    sanitizeElement(child as Element);
-                }
-            });
-            parent.removeChild(el);
-            return;
-        }
-
-        const allowedAttrs = ALLOWED_ATTRIBUTES[tagName] || [];
-        Array.from(el.attributes).forEach((attr) => {
-            const attrName = attr.name.toLowerCase();
-            if (!allowedAttrs.includes(attrName)) {
-                el.removeAttribute(attr.name);
-                return;
-            }
-
-            if (attrName === 'href' && attr.value.trim().startsWith('javascript:')) {
-                el.removeAttribute(attr.name);
-            }
-        });
-
-        Array.from(el.childNodes).forEach((child) => {
-            if (child.nodeType === Node.ELEMENT_NODE) {
-                sanitizeElement(child as Element);
-            }
-        });
-    };
-
-    Array.from(temp.childNodes).forEach((node) => {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-            sanitizeElement(node as Element);
-        }
+    return DOMPurify.sanitize(cleanedHtml, {
+        ALLOWED_TAGS: Array.from(ALLOWED_TAGS),
+        ALLOWED_ATTR: ['href', 'src', 'alt'],
+        ALLOW_ARIA_ATTR: false,
+        ALLOW_DATA_ATTR: false,
     });
-
-    return temp.innerHTML;
 }
 
 export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorProps) {

@@ -56,7 +56,7 @@ export function HomeGallerySection({
 					</p>
 				</FadeInView>
 
-				<div aria-busy={isLoading} aria-live="polite">
+				<div aria-busy={isLoading}>
 					{isError ? (
 						<div
 							className="rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-12 text-center"

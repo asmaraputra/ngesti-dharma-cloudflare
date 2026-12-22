@@ -127,7 +127,7 @@ for (const prefix of R2_PUBLIC_IMAGE_PREFIXES) {
 			headers.set("Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
 			headers.set("Access-Control-Allow-Origin", "https://ngestidharma.web.id");
-			headers.set("Vary", "Accept");
+			headers.set("Cross-Origin-Resource-Policy", "cross-origin");
 			return new Response(object.body, { headers });
 		} catch (error) {
 			console.error(`[R2 ${prefix.toUpperCase()} ERROR]`, error);
@@ -229,8 +229,8 @@ app.use("/api/*", async (c, next) => {
 		"max-age=31536000; includeSubDomains; preload",
 	);
 
-	// X-XSS-Protection (legacy but still useful for older browsers)
-	c.res.headers.set("X-XSS-Protection", "1; mode=block");
+	c.res.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+	c.res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
 });
 
 // Create v1 router for API versioning
@@ -387,7 +387,7 @@ function buildSpaCsp(isLocalDev: boolean): string {
 		"script-src-attr 'unsafe-hashes' " +
 			"'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='",
 		"font-src 'self' https://fonts.gstatic.com",
-		"img-src 'self' data: blob: https: https://ngestidharma.web.id https://img.ngestidharma.web.id",
+		"img-src 'self' data: blob: https:",
 		"worker-src 'self' blob:",
 		connectSrc,
 		// Disqus comments + reCAPTCHA challenge are iframes
@@ -429,6 +429,8 @@ function applyHtmlSecurityHeaders(
 		"Strict-Transport-Security",
 		"max-age=31536000; includeSubDomains; preload",
 	);
+	headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+	headers.set("Cross-Origin-Resource-Policy", "same-origin");
 	headers.set("Content-Security-Policy", buildSpaCsp(isLocalDev));
 
 	return new Response(response.body, {

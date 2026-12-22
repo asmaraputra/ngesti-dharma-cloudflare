@@ -341,8 +341,8 @@ export function OfflineBooksPage() {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<ul className="max-h-48 overflow-y-auto rounded-lg border border-brand-accent/15 bg-brand-surface-muted px-3 py-2 text-sm">
-						{[...books]
-							.sort((a, b) => a.lastReadAt - b.lastReadAt)
+						{books
+							.toSorted((a, b) => a.lastReadAt - b.lastReadAt)
 							.slice(0, evictCandidateCount)
 							.map((book) => (
 								<li

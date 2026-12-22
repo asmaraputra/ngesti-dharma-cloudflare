@@ -175,8 +175,7 @@ export async function deleteOldestBooks(count: number): Promise<string[]> {
 	const db = await getDB();
 	const records = (await db.getAll(STORE_BOOKS)) as CachedBook[];
 	const oldest = records
-		.slice()
-		.sort((a, b) => a.lastReadAt - b.lastReadAt)
+		.toSorted((a, b) => a.lastReadAt - b.lastReadAt)
 		.slice(0, count);
 	if (oldest.length === 0) return [];
 	const tx = db.transaction(STORE_BOOKS, "readwrite");

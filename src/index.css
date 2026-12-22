@@ -81,6 +81,7 @@
 	html {
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
+		font-size-adjust: from-font;
 		scroll-behavior: smooth;
 	}
 	body {
@@ -189,7 +190,6 @@
 			border-color 400ms ease-out,
 			backdrop-filter 400ms ease-out,
 			-webkit-backdrop-filter 400ms ease-out;
-		will-change: transform;
 	}
 
 	.site-header--hidden {
@@ -222,15 +222,24 @@
 
 	/* Mobile sheet: stagger nav items on open (Radix data-state) */
 	#mobile-nav[data-state="open"] nav a {
+		--stagger-time: 40ms;
 		animation: site-header-nav-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 
-	#mobile-nav[data-state="open"] nav a:nth-child(1) { animation-delay: 40ms; }
-	#mobile-nav[data-state="open"] nav a:nth-child(2) { animation-delay: 80ms; }
-	#mobile-nav[data-state="open"] nav a:nth-child(3) { animation-delay: 120ms; }
-	#mobile-nav[data-state="open"] nav a:nth-child(4) { animation-delay: 160ms; }
-	#mobile-nav[data-state="open"] nav a:nth-child(5) { animation-delay: 200ms; }
-	#mobile-nav[data-state="open"] nav a:nth-child(6) { animation-delay: 240ms; }
+	@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+		#mobile-nav[data-state="open"] nav a {
+			animation-delay: calc(sibling-index() * var(--stagger-time));
+		}
+	}
+
+	@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+		#mobile-nav[data-state="open"] nav a:nth-child(1) { animation-delay: 40ms; }
+		#mobile-nav[data-state="open"] nav a:nth-child(2) { animation-delay: 80ms; }
+		#mobile-nav[data-state="open"] nav a:nth-child(3) { animation-delay: 120ms; }
+		#mobile-nav[data-state="open"] nav a:nth-child(4) { animation-delay: 160ms; }
+		#mobile-nav[data-state="open"] nav a:nth-child(5) { animation-delay: 200ms; }
+		#mobile-nav[data-state="open"] nav a:nth-child(6) { animation-delay: 240ms; }
+	}
 
 	@keyframes site-header-nav-in {
 		from {
@@ -254,10 +263,6 @@
 			transition-duration: 0s !important;
 			transition-delay: 0s !important;
 			scroll-behavior: auto !important;
-		}
-
-		.site-header {
-			will-change: auto;
 		}
 	}
 
@@ -301,11 +306,10 @@
 @layer utilities {
 	/* Hide scrollbar but keep functionality */
 	.scrollbar-hide {
-		-ms-overflow-style: none; /* IE and Edge */
-		scrollbar-width: none; /* Firefox */
+		scrollbar-width: none; /* Firefox & modern browsers */
 	}
 
 	.scrollbar-hide::-webkit-scrollbar {
-		display: none; /* Chrome, Safari, Opera */
+		display: none; /* Older Safari */
 	}
 }

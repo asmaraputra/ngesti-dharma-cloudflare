@@ -149,11 +149,12 @@ export function BlogPage() {
 					{/* Background Image Layer */}
 					<div className="absolute inset-0 z-0">
 						<OptimizedImage
-							src="https://img.ngestidharma.web.id/body/header_blog.webp"
-							alt="Blog Header Background"
+							src="https://ngestidharma.web.id/body/header_blog.webp"
+							alt=""
 							priority
 							width={1920}
 							height={1080}
+							sizes="100vw"
 							className="w-full h-full"
 							style={{
 								objectPosition: "right 61%",
@@ -280,9 +281,9 @@ export function BlogPage() {
 													<OptimizedImage
 														src={featuredArticle.imageUrl}
 														alt=""
-														priority={true}
 														width={1920}
 														height={1080}
+														sizes="(max-width: 1280px) 100vw, 1200px"
 														objectFit="cover"
 														className="absolute inset-0 h-full w-full transition-transform duration-700 ease-smooth group-hover:scale-[1.03]"
 													/>
@@ -341,7 +342,6 @@ export function BlogPage() {
 											<FadeInView key={article.slug} delayMs={(index % 3) * 100}>
 												<ArticleCard
 													article={article}
-													priority={index < 3}
 												/>
 											</FadeInView>
 										))}

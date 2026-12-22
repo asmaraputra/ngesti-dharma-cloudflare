@@ -598,6 +598,8 @@ export function ArticleEditorPage() {
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
+                    // Guard IME composition confirmation (including Safari's keyCode 229 ordering quirk).
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                     e.preventDefault();
                     handleAddCategory();
                   }
