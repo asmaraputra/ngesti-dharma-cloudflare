@@ -210,7 +210,7 @@ describe("FlipbookNormalView spread, reduced motion, and resize pan", () => {
 				inlineScale={1.5}
 			/>,
 		);
-		const stage = view.container.querySelector<HTMLElement>(".flex-1.items-center.justify-center")!;
+		const stage = view.container.querySelector<HTMLElement>("[data-reader-stage]")!;
 		const wrapper = stage.querySelector<HTMLElement>(".bg-white")!;
 
 		Object.defineProperty(stage, "getBoundingClientRect", {
@@ -263,5 +263,43 @@ describe("FlipbookNormalView spread, reduced motion, and resize pan", () => {
 		// New top-aligned maxY = (1.5*600 - 600)/2 = 150.
 		expect(wrapper.style.transform).toBe("translate3d(0px, 150px, 0) scale(1.5)");
 		expect(wrapper.style.transition).toBe("none");
+	});
+
+	it("uses a 45px bordered toolbar so 44px touch buttons do not shift layout", () => {
+		const { registry } = makeRegistry();
+		const view = render(<FlipbookNormalView {...normalProps(registry)} />);
+		const toolbar = view.container.querySelector<HTMLElement>(".border-t");
+		expect(toolbar).toHaveClass("h-[45px]");
+	});
+
+	it("switches to vertical-scroll single-page layout in fit-width mode", () => {
+		const { registry } = makeRegistry();
+		const onToggleFitMode = vi.fn();
+		const props = {
+			...normalProps(registry),
+			inlineScale: 1,
+			canInlineZoomIn: true,
+			canInlineZoomOut: false,
+			onToggleFitMode,
+		};
+		const view = render(<FlipbookNormalView {...props} fitMode="page" />);
+		fireEvent.click(screen.getByRole("button", { name: "Pas lebar" }));
+		expect(onToggleFitMode).toHaveBeenCalledOnce();
+
+		view.rerender(<FlipbookNormalView {...props} fitMode="width" currentPage={0} />);
+		const stage = view.container.querySelector<HTMLElement>("[data-reader-stage]")!;
+		const wrapper = stage.querySelector<HTMLElement>(".bg-white")!;
+		expect(stage).toHaveClass("overflow-y-auto", "overflow-x-hidden", "flex-col");
+		expect(wrapper).toHaveClass("shrink-0");
+		expect(lastFlipBookProps?.useMouseEvents).toBe(false);
+		expect(lastFlipBookProps?.showPageCorners).toBe(false);
+		expect(lastFlipBookProps?.mobileScrollSupport).toBe(true);
+		expect(screen.getByRole("button", { name: "Pas layar" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Perbesar" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Perkecil" })).toBeDisabled();
+
+		stage.scrollTop = 240;
+		view.rerender(<FlipbookNormalView {...props} fitMode="width" currentPage={1} />);
+		expect(stage.scrollTop).toBe(0);
 	});
 });

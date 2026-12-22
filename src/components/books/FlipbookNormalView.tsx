@@ -14,9 +14,12 @@ import {
 	ChevronRight,
 	Loader2,
 	Maximize2,
+	Minimize2,
+	MoveHorizontal,
 	ZoomIn,
 	ZoomOut,
 } from "lucide-react";
+import type { FitMode } from "@/components/books/book-reader-layout";
 import {
 	ReaderToolbarButton,
 	ReaderToolbarDivider,
@@ -80,6 +83,8 @@ interface FlipbookNormalViewProps {
 	canInlineZoomOut: boolean;
 	onInlineZoomIn: () => void;
 	onInlineZoomOut: () => void;
+	fitMode?: FitMode;
+	onToggleFitMode?: () => void;
 	/** Request hi-res re-rasterisation of the given (1-indexed) pages when the
 	 * inline zoom crosses the crisp threshold. */
 	onRequestHiRes?: (pages: number[], currentZoomFactor: number, pageWidth: number) => void;
@@ -109,6 +114,8 @@ export const FlipbookNormalView = memo(
 				canInlineZoomOut,
 				onInlineZoomIn,
 				onInlineZoomOut,
+				fitMode = "page",
+				onToggleFitMode,
 				onRequestHiRes,
 				hiResImages,
 				extraToolbarSlot,
@@ -270,7 +277,8 @@ export const FlipbookNormalView = memo(
 		// otherwise it stays enabled on the final spread and dead-clicks.
 		const atStart = isAtStart(currentPage, isTwoPage);
 		const atEnd = isAtEnd(currentPage, numPages, isTwoPage);
-		const isInlineZoomed = inlineScale > 1;
+		const isFitWidth = fitMode === "width";
+		const isInlineZoomed = !isFitWidth && inlineScale > 1;
 
 		// ─── Inline zoom pan (drag-to-pan) ──────────────────────────────
 		// The book is scaled via CSS transform on the wrapper instead of growing
@@ -327,15 +335,84 @@ export const FlipbookNormalView = memo(
 			syncForLayout(reanchor());
 		}, [inlineScale, bookFootprintW, bookFootprintH, reanchor, syncForLayout]);
 
+		// Start each page and mode switch at the top when scrolling vertically.
+		useEffect(() => {
+			if (isFitWidth && stageRef.current) stageRef.current.scrollTop = 0;
+		}, [isFitWidth, currentPage]);
+
 		return (
 			<div className="relative flex h-full w-full flex-col">
-				{/* Stage with book + side chevrons */}
-				<div
-					ref={stageRef}
-					className={cn(
-						"relative flex min-h-0 flex-1 items-center justify-center py-3 overflow-hidden",
-					)}
-				>
+				{/* Outer wrapper keeps side chevrons centered in the viewport during fit-width scroll. */}
+				<div className="relative min-h-0 flex-1">
+					<div
+						ref={stageRef}
+						data-reader-stage
+						className={cn(
+							"h-full w-full py-3",
+							isFitWidth
+								? "flex flex-col items-center overflow-x-hidden overflow-y-auto"
+								: "flex items-center justify-center overflow-hidden",
+						)}
+					>
+						{/* Page-flip dimensions require a keyed remount; CSS zoom preserves the instance. */}
+						<div
+							ref={bookWrapperRef}
+							className={cn(
+								"bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)]",
+								isFitWidth && "shrink-0",
+							)}
+							style={{
+								width: pageWidth * (isTwoPage ? 2 : 1),
+								height: pageHeight,
+								cursor,
+								// The wrapper owns pointer events while zoomed so drag-to-pan
+								// works; HTMLFlipBook's own pointer listeners are disabled via
+								// `useMouseEvents={false}` below to prevent flip/swipe conflicts.
+								// When not zoomed the wrapper stays transparent to pointers so
+								// page-flip's corner-drag flipping works normally.
+								pointerEvents: isInlineZoomed ? "auto" : undefined,
+								transformOrigin: "center center",
+								// Initial transform reflects current pan + scale; updated
+								// imperatively during drag (see applyTransform).
+								transform:
+									inlineScale === 1
+										? undefined
+										: `translate3d(${panX}px, ${panY}px, 0) scale(${inlineScale})`,
+								transition: prefersReducedMotion() ? "none" : undefined,
+								// Promote to its own compositor layer so the pan transform
+								// doesn't trigger layout/paint on the rest of the reader.
+								willChange: isInlineZoomed ? "transform" : undefined,
+							}}
+							onPointerDown={handlePanPointerDown}
+							onPointerMove={handlePanPointerMove}
+							onPointerUp={endPan}
+							onPointerCancel={endPan}
+						>
+							{/* @ts-expect-error react-pageflip exports lack proper ref types */}
+							<HTMLFlipBook
+								key={`${isTwoPage ? 2 : 1}:${pageWidth}x${pageHeight}`}
+								ref={ref}
+								{...flipbookConfig({
+									pageWidth,
+									pageHeight,
+									isTwoPage,
+									reducedMotion: prefersReducedMotion(),
+									// Keep touch/mouse drag free for scrolling in fit-width and panning when zoomed.
+									useMouseEvents: !isInlineZoomed && !isFitWidth,
+									showPageCorners: !isFitWidth,
+									mobileScrollSupport: isInlineZoomed || isFitWidth,
+									maxWidth: 2400,
+									maxHeight: 3200,
+								})}
+								startPage={currentPage}
+								onFlip={handleFlipEvent}
+								onChangeState={handleChangeStateEvent}
+							>
+								{pageElements}
+							</HTMLFlipBook>
+						</div>
+					</div>
+
 					{/* Left ghost chevron — hidden while zoomed (pan mode) */}
 					<button
 						type="button"
@@ -355,62 +432,6 @@ export const FlipbookNormalView = memo(
 							strokeWidth={1.5}
 						/>
 					</button>
-
-					{/* Page-flip dimensions require a keyed remount; CSS zoom preserves the instance. */}
-				<div
-					ref={bookWrapperRef}
-					className="bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)]"
-					style={{
-						width: pageWidth * (isTwoPage ? 2 : 1),
-						height: pageHeight,
-						cursor,
-						// The wrapper owns pointer events while zoomed so drag-to-pan
-						// works; HTMLFlipBook's own pointer listeners are disabled via
-						// `useMouseEvents={false}` below to prevent flip/swipe conflicts.
-						// When not zoomed the wrapper stays transparent to pointers so
-						// page-flip's corner-drag flipping works normally.
-						pointerEvents: isInlineZoomed ? "auto" : undefined,
-						transformOrigin: "center center",
-						// Initial transform reflects current pan + scale; updated
-						// imperatively during drag (see applyTransform).
-						transform:
-							inlineScale === 1
-								? undefined
-								: `translate3d(${panX}px, ${panY}px, 0) scale(${inlineScale})`,
-						transition: prefersReducedMotion() ? "none" : undefined,
-						// Promote to its own compositor layer so the pan transform
-						// doesn't trigger layout/paint on the rest of the reader.
-						willChange: isInlineZoomed ? "transform" : undefined,
-					}}
-					onPointerDown={handlePanPointerDown}
-					onPointerMove={handlePanPointerMove}
-					onPointerUp={endPan}
-					onPointerCancel={endPan}
-				>
-					{/* @ts-expect-error react-pageflip exports lack proper ref types */}
-					<HTMLFlipBook
-						key={`${isTwoPage ? 2 : 1}:${pageWidth}x${pageHeight}`}
-						ref={ref}
-						{...flipbookConfig({
-							pageWidth,
-							pageHeight,
-							isTwoPage,
-							reducedMotion: prefersReducedMotion(),
-							// Corner-drag flipping stays available at 1x; while inline-zoomed
-							// the wrapper owns pointer events for drag-to-pan instead.
-							useMouseEvents: !isInlineZoomed,
-							showPageCorners: true,
-							mobileScrollSupport: isInlineZoomed,
-							maxWidth: 2400,
-							maxHeight: 3200,
-						})}
-						startPage={currentPage}
-						onFlip={handleFlipEvent}
-						onChangeState={handleChangeStateEvent}
-					>
-							{pageElements}
-						</HTMLFlipBook>
-					</div>
 
 					{/* Right ghost chevron — hidden while zoomed (pan mode) */}
 					<button
@@ -433,8 +454,8 @@ export const FlipbookNormalView = memo(
 					</button>
 				</div>
 
-					{/* Bottom toolbar */}
-					<div className="relative z-10 flex h-11 shrink-0 items-center gap-3 border-t border-white/5 bg-black/30 px-3 backdrop-blur-sm sm:px-4">
+					{/* Bottom toolbar: h-[45px] gives 44px inner height above the 1px border-t. */}
+					<div className="relative z-10 flex h-[45px] shrink-0 items-center gap-3 border-t border-white/5 bg-black/30 px-3 backdrop-blur-sm sm:px-4">
 						<span className="hidden shrink-0 text-xs tabular-nums text-white/70 sm:inline-block sm:min-w-[82px]">
 							{pageCounter}
 						</span>
@@ -485,7 +506,7 @@ export const FlipbookNormalView = memo(
 							<ReaderToolbarButton
 								label="Perkecil"
 								onClick={onInlineZoomOut}
-								disabled={!canInlineZoomOut}
+								disabled={!canInlineZoomOut || isFitWidth}
 								className="hidden sm:inline-flex"
 							>
 								<ZoomOut className="h-4 w-4" />
@@ -494,7 +515,7 @@ export const FlipbookNormalView = memo(
 							<ReaderToolbarButton
 								label="Perbesar"
 								onClick={onInlineZoomIn}
-								disabled={!canInlineZoomIn}
+								disabled={!canInlineZoomIn || isFitWidth}
 								className="hidden sm:inline-flex"
 							>
 								<ZoomIn className="h-4 w-4" />
@@ -503,6 +524,19 @@ export const FlipbookNormalView = memo(
 							<span className="hidden min-w-[36px] text-center text-xs tabular-nums text-white/60 sm:inline">
 								{Math.round(inlineScale * 100)}%
 							</span>
+
+							{onToggleFitMode && (
+								<ReaderToolbarButton
+									label={isFitWidth ? "Pas layar" : "Pas lebar"}
+									onClick={onToggleFitMode}
+								>
+									{isFitWidth ? (
+										<Minimize2 className="h-4 w-4" />
+									) : (
+										<MoveHorizontal className="h-4 w-4" />
+									)}
+								</ReaderToolbarButton>
+							)}
 
 							<ReaderToolbarDivider className="hidden sm:block mx-1" />
 

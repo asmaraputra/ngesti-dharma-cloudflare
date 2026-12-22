@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	computeFitWidthLayout,
 	computeLayout,
 	computeZoomLayout,
 	DEFAULT_PAGE_RATIO,
@@ -9,7 +10,7 @@ import {
 
 const INLINE_PAD_X = 56;
 const INLINE_PAD_Y = 16;
-const INLINE_TOOLBAR = 44;
+const INLINE_TOOLBAR = 45;
 const ZOOM_PAD_X = 32;
 const ZOOM_PAD_Y = 32;
 
@@ -75,20 +76,20 @@ describe("computeLayout", () => {
 	});
 
 	it("derives width from height when the container is short", () => {
-		// 500 - 44 toolbar - 2*16 padY = 424 available height; width = 300 (< 340 -> single-page).
+		// 500 - 45 toolbar - 2*16 padY = 423 available height; width = 300 (< 340 -> single-page).
 		const { isTwoPage, pageWidth, pageHeight } = computeLayout(1400, 500);
 		expect(isTwoPage).toBe(false);
-		expect(pageHeight).toBe(424);
-		expect(pageWidth).toBe(Math.floor(424 / DEFAULT_PAGE_RATIO));
+		expect(pageHeight).toBe(423);
+		expect(pageWidth).toBe(Math.floor(423 / DEFAULT_PAGE_RATIO));
 	});
 
 	it("never exceeds available height on very short containers", () => {
-		// 300 - 44 toolbar - 2*16 padY = 224 available height.
+		// 300 - 45 toolbar - 2*16 padY = 223 available height.
 		const layout = computeLayout(1400, 300);
 		expect(layout.isTwoPage).toBe(false);
-		expect(layout.pageHeight).toBeLessThanOrEqual(224);
-		expect(layout.pageHeight).toBe(224);
-		expect(layout.pageWidth).toBe(Math.floor(224 / DEFAULT_PAGE_RATIO));
+		expect(layout.pageHeight).toBeLessThanOrEqual(223);
+		expect(layout.pageHeight).toBe(223);
+		expect(layout.pageWidth).toBe(Math.floor(223 / DEFAULT_PAGE_RATIO));
 	});
 
 	it("fits common mobile-landscape and desktop viewports inside both axes", () => {
@@ -170,12 +171,12 @@ describe("computeZoomLayout", () => {
 
 	it("reserves no toolbar height, so it fills more of a short container", () => {
 		// Overlay: 900 - 2*32 padY = 836 available height, no toolbar reserve.
-		// Inline: 900 - 44 toolbar - 2*16 padY = 824.
+		// Inline: 900 - 45 toolbar - 2*16 padY = 823.
 		const overlay = computeZoomLayout(700, 900);
 		const inline = computeLayout(700, 900);
 
 		expect(overlay.pageHeight).toBe(836);
-		expect(inline.pageHeight).toBe(824);
+		expect(inline.pageHeight).toBe(823);
 		expect(overlay.pageWidth).toBe(Math.floor(836 / DEFAULT_PAGE_RATIO));
 	});
 
@@ -185,6 +186,31 @@ describe("computeZoomLayout", () => {
 				computeLayout(w, 1200).isTwoPage,
 			);
 		}
+	});
+});
+
+describe("computeFitWidthLayout", () => {
+	it("falls back when container width is zero", () => {
+		expect(computeFitWidthLayout(0)).toEqual({
+			isTwoPage: false,
+			pageWidth: 360,
+			pageHeight: 508,
+		});
+	});
+
+	it("fills available horizontal width as a single scrollable page", () => {
+		// 800 - 2*56 padX = 688 px wide, portrait height = floor(688 * 1.41) = 970 px.
+		expect(computeFitWidthLayout(800)).toEqual({
+			isTwoPage: false,
+			pageWidth: 688,
+			pageHeight: Math.floor(688 * DEFAULT_PAGE_RATIO),
+		});
+		// Landscape PDF keeps single-page fit-width.
+		expect(computeFitWidthLayout(1920, 0.7)).toEqual({
+			isTwoPage: false,
+			pageWidth: 1808,
+			pageHeight: Math.floor(1808 * 0.7),
+		});
 	});
 });
 

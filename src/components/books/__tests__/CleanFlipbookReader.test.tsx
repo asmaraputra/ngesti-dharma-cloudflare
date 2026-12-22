@@ -20,6 +20,13 @@ const mocks = vi.hoisted(() => ({
 	getDocument: vi.fn(),
 	normalViewProps: null as {
 		currentPage: number;
+		pageWidth: number;
+		pageHeight: number;
+		isTwoPage: boolean;
+		inlineScale: number;
+		fitMode?: "page" | "width";
+		onInlineZoomIn: () => void;
+		onToggleFitMode?: () => void;
 		hiResImages: Map<number, string>;
 		onRequestHiRes: (pages: number[], zoomFactor: number, pageWidth: number) => void;
 	} | null,
@@ -226,5 +233,27 @@ describe("CleanFlipbookReader", () => {
 			/>,
 		);
 		await waitFor(() => expect(mocks.normalViewProps?.currentPage).toBe(0));
+	});
+
+	it("toggles fit-width mode and resets inline zoom to 1x", async () => {
+		renderReader();
+		await waitFor(() => expect(mocks.pageRequests).toContain(1));
+		await act(async () => {
+			mocks.firstPageRender?.resolve();
+		});
+		await waitFor(() => expect(mocks.normalViewProps).not.toBeNull());
+
+		act(() => mocks.normalViewProps?.onInlineZoomIn());
+		expect(mocks.normalViewProps?.inlineScale).toBe(1.25);
+
+		act(() => mocks.normalViewProps?.onToggleFitMode?.());
+		expect(mocks.normalViewProps?.fitMode).toBe("width");
+		expect(mocks.normalViewProps?.inlineScale).toBe(1);
+		expect(mocks.normalViewProps?.isTwoPage).toBe(false);
+		// 1000 - 2*56 padX = 888 px wide.
+		expect(mocks.normalViewProps?.pageWidth).toBe(888);
+
+		act(() => mocks.normalViewProps?.onToggleFitMode?.());
+		expect(mocks.normalViewProps?.fitMode).toBe("page");
 	});
 });

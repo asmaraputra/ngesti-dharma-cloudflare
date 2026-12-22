@@ -54,7 +54,7 @@ const INLINE_VARIANT: LayoutVariant = {
 	padY: 16,
 	minTwoPagePageW: 340,
 	minTwoPagePageH: 360,
-	toolbarHeight: 44,
+	toolbarHeight: 45,
 	fallback: { pageWidth: 360, pageHeight: 508 },
 };
 
@@ -170,6 +170,30 @@ export function computeLayout(
 	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
 ): Layout {
 	return fitPages(INLINE_VARIANT, containerW, containerH, pageAspectRatio);
+}
+
+/** Reading fit mode for the inline desktop/landscape reader. */
+export type FitMode = "page" | "width";
+
+/** Single-page fit-width geometry for vertical-scroll reading on short landscape screens. */
+export function computeFitWidthLayout(
+	containerW: number,
+	pageAspectRatio: number = DEFAULT_PAGE_RATIO,
+): Layout {
+	if (!containerW) {
+		return { isTwoPage: false, ...INLINE_VARIANT.fallback };
+	}
+	const availW = Math.max(
+		1,
+		containerW - INLINE_VARIANT.padX * 2 > 0
+			? containerW - INLINE_VARIANT.padX * 2
+			: containerW,
+	);
+	return {
+		isTwoPage: false,
+		pageWidth: availW,
+		pageHeight: Math.max(1, Math.floor(availW * pageAspectRatio)),
+	};
 }
 
 /** Page geometry for the fullscreen zoom overlay, whose toolbar floats. */

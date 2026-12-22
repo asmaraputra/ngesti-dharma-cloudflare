@@ -15,9 +15,11 @@ import {
 import { FlipbookZoomView } from "./FlipbookZoomView";
 import { MobilePageReader } from "./MobilePageReader";
 import {
+	computeFitWidthLayout,
 	computeLayout,
 	INLINE_ZOOM_STEPS,
 	MOBILE_BREAKPOINT,
+	type FitMode,
 } from "./book-reader-layout";
 import { nextSpreadPage, prevSpreadPage } from "./flipbook-spread";
 import { useBookPageRendering } from "./useBookPageRendering";
@@ -50,6 +52,7 @@ export function CleanFlipbookReader({
 	// Index into INLINE_ZOOM_STEPS so we get fixed, predictable steps and
 	// straightforward disable logic at the boundaries.
 	const [zoomStepIdx, setZoomStepIdx] = useState(0);
+	const [fitMode, setFitMode] = useState<FitMode>("page");
 	// Ref to track the previous initialPage so we can detect prop changes.
 	const prevInitialPageRef = useRef(initialPage);
 
@@ -149,8 +152,10 @@ export function CleanFlipbookReader({
 
 	const { isTwoPage, pageWidth, pageHeight } = useMemo(
 		() =>
-			computeLayout(containerSize.width, containerSize.height, pageAspectRatio),
-		[containerSize.width, containerSize.height, pageAspectRatio],
+			fitMode === "width"
+				? computeFitWidthLayout(containerSize.width, pageAspectRatio)
+				: computeLayout(containerSize.width, containerSize.height, pageAspectRatio),
+		[fitMode, containerSize.width, containerSize.height, pageAspectRatio],
 	);
 
 	const handleFlip = useCallback(
@@ -245,6 +250,11 @@ export function CleanFlipbookReader({
 		setZoomStepIdx((i) => Math.max(i - 1, 0));
 	}, []);
 
+
+	const toggleFitMode = useCallback(() => {
+		setZoomStepIdx(0);
+		setFitMode((mode) => (mode === "page" ? "width" : "page"));
+	}, []);
 
 	// Keyboard shortcuts
 	useEffect(() => {
@@ -371,6 +381,8 @@ export function CleanFlipbookReader({
 						canInlineZoomOut={canInlineZoomOut}
 						onInlineZoomIn={inlineZoomIn}
 						onInlineZoomOut={inlineZoomOut}
+						fitMode={fitMode}
+						onToggleFitMode={toggleFitMode}
 						onRequestHiRes={requestHiRes}
 						hiResImages={hiResImages}
 						extraToolbarSlot={extraToolbarSlot}

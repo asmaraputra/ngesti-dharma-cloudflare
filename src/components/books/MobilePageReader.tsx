@@ -264,7 +264,7 @@ export function MobilePageReader({
 			{/* Zoom and offline controls can collapse without hiding navigation. */}
 			<div
 				className={cn(
-					"relative z-10 flex h-11 shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 backdrop-blur-sm",
+					"relative z-10 flex h-[45px] shrink-0 items-center gap-1.5 border-t border-white/5 bg-black/40 backdrop-blur-sm",
 					"transition-[padding] motion-reduce:transition-none",
 					toolbarExpanded
 						? "justify-start overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
