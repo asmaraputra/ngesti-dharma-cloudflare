@@ -27,6 +27,10 @@ export interface Env {
 
 	// R2 Public URL (custom domain)
 	R2_PUBLIC_URL?: string;
+
+	// Gemini Decision 1 API key (secret, optional; enables triage & quality gates)
+	// Set via: wrangler secret put GEMINI_API_KEY
+	GEMINI_API_KEY?: string;
 }
 
 // API HELPERS

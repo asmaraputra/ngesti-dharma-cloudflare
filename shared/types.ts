@@ -115,6 +115,22 @@ export interface AnalyticsTrendPoint {
   gallery: number;
 }
 
+export type ErrorLogCategory =
+  | 'pdf_reader'
+  | 'network'
+  | 'auth'
+  | 'ui_bug'
+  | 'third_party'
+  | 'other';
+
+export interface ErrorLogTriageResult {
+  category: ErrorLogCategory;
+  urgency: number;
+  ambiguous: boolean;
+  isAppBug: number;
+  updatedAt: string;
+}
+
 export interface ErrorLog {
   id: string;
   message: string;
@@ -127,6 +143,41 @@ export interface ErrorLog {
   source: string | null;
   lineno: number | null;
   colno: number | null;
+  triage_category?: ErrorLogCategory | null;
+  triage_urgency?: number | null;
+  triage_ambiguous?: number | null;
+  triage_updated_at?: string | null;
+}
+
+export type DecisionCheckStatus = 'pass' | 'warn' | 'fail';
+export type QualityGateOverall = 'ready' | 'review' | 'not_ready';
+
+export interface QualityCheckItem {
+  id: string;
+  label: string;
+  status: DecisionCheckStatus;
+  probability: number;
+  detail: string;
+}
+
+export interface QualityGateResult {
+  overall: QualityGateOverall;
+  score: number;
+  maxScore: number;
+  checks: QualityCheckItem[];
+}
+
+export interface CategorySuggestionOption {
+  category: string;
+  probability: number;
+}
+
+export interface CategorySuggestionResult {
+  status: 'suggested' | 'ambiguous' | 'no_match';
+  suggestedCategory: string | null;
+  fitsProbability: number;
+  ambiguous: boolean;
+  options: CategorySuggestionOption[];
 }
 
 export interface ErrorLogListResponse {

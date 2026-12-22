@@ -100,8 +100,12 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `source` | TEXT | | JS file source |
 | `lineno` | INTEGER | | Line number |
 | `colno` | INTEGER | | Column number |
+| `triage_category` | TEXT | | Optional AI triage category (`pdf_reader`, `network`, `auth`, `ui_bug`, `third_party`, `other`) |
+| `triage_urgency` | REAL | | Optional AI urgency score (`0` to `3`) |
+| `triage_ambiguous` | INTEGER | | `1` when top two category probabilities are closer than `0.25` |
+| `triage_updated_at` | TEXT | | ISO timestamp of last AI triage |
 
-**Indexes:** `idx_error_logs_timestamp DESC`, `idx_error_logs_severity`
+**Indexes:** `idx_error_logs_timestamp DESC`, `idx_error_logs_severity`, `idx_error_logs_triage_category`
 
 ---
 
@@ -161,3 +165,4 @@ expired domain are rewritten to the new apex at render time; no DB migration.
 | `0010_add_book_page_images.sql` | `books.pageImageManifestKey/pageImageReady/pageImageVersion` |
 | `0011_add_gallery_title.sql` | `gallery_images.title` |
 | `0012_add_articles_created_index.sql` | `idx_articles_created` for analytics trend queries |
+| `0013_add_error_log_triage.sql` | `error_logs.triage_category/triage_urgency/triage_ambiguous/triage_updated_at` + `idx_error_logs_triage_category` |

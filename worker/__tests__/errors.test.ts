@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../core-utils";
 import { clientErrorRoutes, adminErrorRoutes } from "../routes/errors";
 import { createSession } from "../middleware/auth";
@@ -17,6 +17,10 @@ interface ErrorLogRow {
 	source: string | null;
 	lineno: number | null;
 	colno: number | null;
+	triage_category?: string | null;
+	triage_urgency?: number | null;
+	triage_ambiguous?: number | null;
+	triage_updated_at?: string | null;
 }
 
 type RateLimitRecord = { count: number; reset_at: number };
@@ -56,6 +60,14 @@ class ErrorFakeDb {
 							filtered = filtered.filter((row) => row.severity === severity);
 						}
 
+						if (sql.includes("triage_category IS NULL")) {
+							filtered = filtered.filter((row) => !row.triage_category);
+						} else if (sql.includes("triage_category = ?")) {
+							const cat = String(filterParams[filterIndex]);
+							filterIndex += 1;
+							filtered = filtered.filter((row) => row.triage_category === cat);
+						}
+
 						if (sql.includes("message LIKE ?")) {
 							const pattern = String(filterParams[filterIndex])
 								.replace(/%/g, "")
@@ -80,6 +92,12 @@ class ErrorFakeDb {
 							.map((row) => ({ ...row, _total: filtered.length }));
 
 						return { results: pageRows as T[] };
+					}
+
+					if (sql.includes("FROM error_logs") && sql.includes("WHERE id = ?")) {
+						const id = String(params[0]);
+						const match = this.logs.find((row) => row.id === id);
+						return { results: match ? [match as T] : [] };
 					}
 
 					if (
@@ -135,6 +153,17 @@ class ErrorFakeDb {
 						return { meta: { changes: 1 } };
 					}
 
+					if (sql.includes("UPDATE error_logs") && sql.includes("SET triage_category = ?")) {
+						const [category, urgency, ambiguous, updatedAt, id] = params;
+						const target = this.logs.find((row) => row.id === String(id));
+						if (!target) return { meta: { changes: 0 } };
+						target.triage_category = String(category);
+						target.triage_urgency = Number(urgency);
+						target.triage_ambiguous = Number(ambiguous);
+						target.triage_updated_at = String(updatedAt);
+						return { meta: { changes: 1 } };
+					}
+
 					if (sql.includes("DELETE FROM error_logs WHERE id = ?")) {
 						const id = String(params[0]);
 						const before = this.logs.length;
@@ -184,12 +213,13 @@ class ErrorFakeDb {
 	}
 }
 
-function createTestApp(db: ErrorFakeDb) {
+function createTestApp(db: ErrorFakeDb, apiKey?: string) {
 	const app = new Hono<{ Bindings: Env }>();
 
 	const env = {
 		DB: db as unknown as Env["DB"],
 		SESSION_SECRET: "test-session-secret",
+		GEMINI_API_KEY: apiKey,
 	} as Env;
 	app.use("*", async (c, next) => {
 		c.env = env;
@@ -289,4 +319,98 @@ describe("error tracking routes", () => {
 		expect(json.data.items).toHaveLength(1);
 		expect(json.data.pagination.total).toBe(1);
 	});
+
+	it("triages an existing error log and filters by triageCategory", async () => {
+		const db = new ErrorFakeDb([
+			{
+				id: "log-pdf",
+				message: "Failed to strip NDHARMA envelope",
+				stack: "at fetchBookPdfBytes",
+				url: "/buku/kidung",
+				user_agent: null,
+				timestamp: "2026-12-22T03:00:00.000Z",
+				severity: "error",
+				component_stack: null,
+				source: "pdf-reader",
+				lineno: null,
+				colno: null,
+			},
+			{
+				id: "log-other",
+				message: "Minor warning",
+				stack: null,
+				url: "/",
+				user_agent: null,
+				timestamp: "2026-12-22T02:00:00.000Z",
+				severity: "warning",
+				component_stack: null,
+				source: "client",
+				lineno: null,
+				colno: null,
+			},
+		]);
+		const { app, env } = createTestApp(db, "test-gemini-key");
+		const session = await createSession({ env } as never);
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				Response.json({
+					answers: {
+						category: {
+							type: "choice",
+							choice: "pdf_reader",
+							probabilities: { pdf_reader: 0.91, network: 0.05, other: 0.04 },
+							confidence: 0.92,
+						},
+						urgency: { type: "score", score: 2.6 },
+						is_app_bug: { type: "noul", noul: 0.95, confidence: 0.95 },
+					},
+				}),
+			),
+		);
+
+		const triageRes = await app.request("/api/v1/errors/log-pdf/triage", {
+			method: "POST",
+			headers: {
+				Cookie: `session=${session}`,
+				Origin: "http://localhost:3002",
+			},
+		});
+		expect(triageRes.status).toBe(200);
+		expect(db.logs[0]?.triage_category).toBe("pdf_reader");
+		expect(db.logs[0]?.triage_urgency).toBe(2.6);
+
+		const filteredRes = await app.request(
+			"/api/v1/errors?triageCategory=pdf_reader",
+			{
+				headers: {
+					Cookie: `session=${session}`,
+					Origin: "http://localhost:3002",
+				},
+			},
+		);
+		const filteredJson = (await filteredRes.json()) as {
+			data: { items: ErrorLogRow[] };
+		};
+		expect(filteredJson.data.items.map((item) => item.id)).toEqual(["log-pdf"]);
+
+		const untriagedRes = await app.request(
+			"/api/v1/errors?triageCategory=untriaged",
+			{
+				headers: {
+					Cookie: `session=${session}`,
+					Origin: "http://localhost:3002",
+				},
+			},
+		);
+		const untriagedJson = (await untriagedRes.json()) as {
+			data: { items: ErrorLogRow[] };
+		};
+		expect(untriagedJson.data.items.map((item) => item.id)).toEqual(["log-other"]);
+	});
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
 });

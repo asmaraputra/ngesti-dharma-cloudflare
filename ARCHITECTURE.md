@@ -104,13 +104,14 @@ ngesti-dharma-cloudflare/
 │   │   ├── gallery.ts            # CRUD /api/v1/gallery
 │   │   ├── categories.ts         # CRUD /api/v1/categories
 │   │   ├── upload.ts             # POST /api/v1/upload/image
-│   │   ├── ai.ts                 # POST /api/v1/ai/summary
+│   │   ├── ai.ts                 # POST /api/v1/ai/summary + Gemini Decision endpoints
 │   │   ├── analytics.ts          # GET /api/v1/analytics + visitor count
 │   │   ├── hero.ts               # GET /api/v1/hero-backgrounds (R2 body/hero-bgn/)
-│   │   ├── errors.ts             # POST /api/client-errors + admin /api/v1/errors/*
+│   │   ├── errors.ts             # POST /api/client-errors + admin /api/v1/errors/* + triage
 │   │   └── sitemap.ts            # GET /sitemap.xml + GET /robots.txt (Worker-owned)
 │   └── lib/
-│       ├── error-log.ts          # D1 insert + pruneErrorLogs (90d / 1000 cap)
+│       ├── error-log.ts          # D1 insert + updateErrorLogTriage + pruneErrorLogs
+│       ├── gemini-decision.ts    # Gemini Decision 1 client + question builders/parsers
 │       ├── seo-meta.ts           # Per-route SEO meta resolution
 │       └── inject-seo.ts         # HTML injection: meta + crawlable #root shell
 │
@@ -119,10 +120,11 @@ ngesti-dharma-cloudflare/
 │   └── book-pdf.ts               # NDHARMA envelope + X-Dharma-Reader headers
 │
 ├── migrations/
-│   └── schema/                   # SQL migration files (0001–0011)
+│   └── schema/                   # SQL migration files (0001-0013)
 │
 ├── scripts/                      # Deploy & utility scripts
-│   └── db-pull.mjs               # Production → local data sync
+│   ├── db-pull.mjs               # Production → local data sync
+│   └── qa-decision.mjs           # Local screenshot QA via Gemini Decision 1
 │
 ├── public/
 │   └── manifest.webmanifest      # PWA manifest
@@ -213,7 +215,7 @@ sidebar, mobile Sheet, breadcrumb header, and skip link. Presentation follows
 | `AdminGalleryPage` | `useGalleryList({ page: 1, limit: 100 })`; photo cards, title/alt/file-name search, and caption completeness filter. Gallery has no category field. Existing create/edit/delete mutations remain. |
 | `AdminBooksPage`, `AdminBookCatalog` | `useAdminBookList(50)` uses an infinite query with a load-more/retry action. The catalog shows the server collection total and derives publication/page details and title/author/access filters from loaded rows; partial responses are labelled explicitly. Uploads block saving and are cancelled on editor unmount; editor sessions reject stale upload/save callbacks. Slugs follow the title until manually edited. Private books have no public read/copy action. |
 | `AdminAnalyticsPage` | `GET /api/v1/analytics/overview`; cumulative/today visitors, collection composition, category quality, publication ratio, 30-day additions, and recent content. Publication uses article + book totals, excluding gallery. The API zero-fills the 30-day trend; the UI sums those points. Category statistics contain the top ten groups, so an absent uncategorized group is treated as unknown unless the returned counts cover all articles. |
-| `AdminErrorsPage` | Existing list and summary endpoints; server search/severity and five logs per page. Selection reveals metadata/stack below responsive records, including logs without a stack. Purge still requires confirmation and targets only logs older than 90 days. |
+| `AdminErrorsPage` | Existing list and summary endpoints plus optional Gemini Decision triage (`POST /api/v1/errors/:id/triage` and `triageCategory` filter); server search/severity and five logs per page. Selection reveals metadata/stack below responsive records, including logs without a stack. Purge still requires confirmation and targets only logs older than 90 days. |
 | `AdminStoragePage` | Existing R2 objects endpoint, folder navigation, page-local name search, cursor pagination, image preview, and confirmed deletion. UI disables deletion unless usage is `orphan`; `books/*` previews redirect to book management rather than raw object URLs. This is a UI guard, not a new Worker deletion policy. |
 | `AdminSearch`, `AdminActionMenu` | Shared labelled search fields/native selects and disclosure action menus; destructive actions stay inside AlertDialog confirmations. Keep the disclosure open through dialog dismissal so focus can return to a visible trigger. Dashboard table overflow permits its action menus to extend beyond the final row. |
 

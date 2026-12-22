@@ -24,6 +24,7 @@
     "db:export": "wrangler d1 export ngesti-dharma --local --output migrations/backup.sql",
     "db:import": "wrangler d1 execute ngesti-dharma --file migrations/backup.sql --remote",
     "db:pull": "node scripts/db-pull.mjs",
+    "qa:screenshot": "node scripts/qa-decision.mjs",
     "cf-typegen": "wrangler types",
     "perf:check": "node scripts/check-bundle-size.js",
     "perf:lighthouse": "lhci autorun",

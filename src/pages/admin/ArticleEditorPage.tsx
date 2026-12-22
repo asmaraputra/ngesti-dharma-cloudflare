@@ -23,6 +23,8 @@ import { toast } from '@/components/ui/goey-toaster';
 import { Sparkles, Loader2, Plus, Trash2, Save, Send } from 'lucide-react';
 import { CompactImageUploader } from '@/components/admin/CompactImageUploader';
 import { MobilePreview } from '@/components/admin/MobilePreview';
+import { CategorySuggestButton } from '@/components/admin/CategorySuggestButton';
+import { ArticleQualityGate } from '@/components/admin/ArticleQualityGate';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
@@ -461,6 +463,12 @@ export function ArticleEditorPage() {
                               <Plus className="h-4 w-4" />
                             </Button>
                           </div>
+                          <CategorySuggestButton
+                            title={watchedValues.title || ''}
+                            content={`${watchedValues.excerpt || ''}\n${watchedValues.content || ''}`}
+                            contentKind="artikel"
+                            onSelect={(cat) => form.setValue('category', cat, { shouldDirty: true })}
+                          />
                           <FormMessage />
                         </FormItem>
                       )} />
@@ -547,6 +555,16 @@ export function ArticleEditorPage() {
                         <FormMessage />
                       </FormItem>
                     )} />
+
+                    <ArticleQualityGate
+                      title={watchedValues.title || ''}
+                      author={watchedValues.author || ''}
+                      category={watchedValues.category || ''}
+                      excerpt={watchedValues.excerpt || ''}
+                      content={watchedValues.content || ''}
+                      imageUrl={watchedValues.imageUrl || ''}
+                      disabled={saveDraftMutation.isPending || publishMutation.isPending}
+                    />
 
                   </form>
                 </Form>

@@ -12,7 +12,15 @@ import {
 	pruneErrorLogs,
 	scheduleBackgroundTask,
 	toNonEmptyStringOrNull,
+	updateErrorLogTriage,
 } from "../lib/error-log";
+import {
+	DecisionApiError,
+	ERROR_LOG_CATEGORIES,
+	buildErrorTriageRequest,
+	callGeminiDecision,
+	parseErrorTriage,
+} from "../lib/gemini-decision";
 import type { ErrorLog, ErrorLogListResponse } from "@shared/types";
 
 const DEFAULT_PAGE = 1;
@@ -32,6 +40,35 @@ function resolveClientSource(payload: Record<string, unknown>): string | null {
 	if (explicit) return explicit;
 	if (payload.errorBoundary === true) return "error-boundary";
 	return "client";
+}
+
+async function triageErrorLogInBackground({
+	env,
+	id,
+	log,
+}: {
+	env: Env;
+	id: string;
+	log: {
+		message: string;
+		source: string | null;
+		url: string | null;
+		severity: string;
+		stack: string | null;
+		componentStack: string | null;
+		userAgent: string | null;
+	};
+}): Promise<void> {
+	const apiKey = env.GEMINI_API_KEY?.trim();
+	if (!apiKey) return;
+	try {
+		const { input, questions } = buildErrorTriageRequest(log);
+		const response = await callGeminiDecision({ apiKey, input, questions });
+		const triage = parseErrorTriage(response.answers);
+		await updateErrorLogTriage(env.DB, id, triage);
+	} catch (error) {
+		console.error("[ERROR LOG TRIAGE]", id, error);
+	}
 }
 
 export function clientErrorRoutes(app: Hono<{ Bindings: Env }>) {
@@ -101,6 +138,24 @@ export function clientErrorRoutes(app: Hono<{ Bindings: Env }>) {
 			});
 
 			scheduleBackgroundTask(c, pruneErrorLogs(c.env.DB));
+			if (c.env.GEMINI_API_KEY?.trim()) {
+				scheduleBackgroundTask(
+					c,
+					triageErrorLogInBackground({
+						env: c.env,
+						id,
+						log: {
+							message,
+							source,
+							url,
+							severity,
+							stack,
+							componentStack,
+							userAgent,
+						},
+					}),
+				);
+			}
 
 			return c.json({ success: true, data: { id } });
 		} catch (error) {
@@ -126,6 +181,8 @@ export function adminErrorRoutes(app: Hono<{ Bindings: Env }>) {
 				MAX_LIMIT,
 			);
 			const severity = c.req.query("severity")?.trim().toLowerCase() || "";
+			const triageCategory =
+				c.req.query("triageCategory")?.trim().toLowerCase() || "";
 			const search = c.req.query("search")?.trim() || "";
 
 			const conditions: string[] = [];
@@ -134,6 +191,16 @@ export function adminErrorRoutes(app: Hono<{ Bindings: Env }>) {
 			if (severity && ["error", "warning", "info"].includes(severity)) {
 				conditions.push("severity = ?");
 				bindValues.push(severity);
+			}
+
+			if (triageCategory === "untriaged") {
+				conditions.push("triage_category IS NULL");
+			} else if (
+				triageCategory &&
+				(ERROR_LOG_CATEGORIES as readonly string[]).includes(triageCategory)
+			) {
+				conditions.push("triage_category = ?");
+				bindValues.push(triageCategory);
 			}
 
 			if (search) {
@@ -150,6 +217,7 @@ export function adminErrorRoutes(app: Hono<{ Bindings: Env }>) {
 				`SELECT
           id, message, stack, url, user_agent, timestamp, severity,
           component_stack, source, lineno, colno,
+          triage_category, triage_urgency, triage_ambiguous, triage_updated_at,
           COUNT(*) OVER() as _total
         FROM error_logs
         ${whereClause}
@@ -170,6 +238,10 @@ export function adminErrorRoutes(app: Hono<{ Bindings: Env }>) {
 					source: rest.source ?? null,
 					lineno: rest.lineno ?? null,
 					colno: rest.colno ?? null,
+					triage_category: rest.triage_category ?? null,
+					triage_urgency: rest.triage_urgency ?? null,
+					triage_ambiguous: rest.triage_ambiguous ?? null,
+					triage_updated_at: rest.triage_updated_at ?? null,
 				})) ?? [];
 
 			const response: ErrorLogListResponse = {
@@ -219,6 +291,84 @@ export function adminErrorRoutes(app: Hono<{ Bindings: Env }>) {
 			});
 		} catch (error) {
 			return internalError(c, "[ERROR LOGS SUMMARY]", error);
+		}
+	});
+
+	app.post("/errors/:id/triage", requireAuthCompat, async (c) => {
+		try {
+			const apiKey = c.env.GEMINI_API_KEY?.trim();
+			if (!apiKey) {
+				return c.json(
+					{
+						success: false,
+						error:
+							"Fitur triase AI belum aktif. Tambahkan secret GEMINI_API_KEY pada konfigurasi Worker.",
+					},
+					503,
+				);
+			}
+
+			const ip = c.req.header("CF-Connecting-IP") || "unknown";
+			const allowed = await checkRateLimit(
+				c.env.DB,
+				`error-triage:${ip}`,
+				20,
+				60,
+				"open",
+			);
+			if (!allowed) {
+				return c.json(
+					{
+						success: false,
+						error: "Terlalu banyak permintaan. Coba lagi dalam 1 menit.",
+					},
+					429,
+				);
+			}
+
+			const id = c.req.param("id");
+			if (!id) {
+				return notFound(c, "Error log not found");
+			}
+			const row = await c.env.DB.prepare(
+				`SELECT id, message, stack, url, user_agent, severity, component_stack, source
+         FROM error_logs
+         WHERE id = ?`,
+			)
+				.bind(id)
+				.first<ErrorLog>();
+
+			if (!row) {
+				return notFound(c, "Error log not found");
+			}
+
+			const { input, questions } = buildErrorTriageRequest({
+				message: row.message,
+				source: row.source,
+				url: row.url,
+				severity: row.severity,
+				stack: row.stack,
+				componentStack: row.component_stack,
+				userAgent: row.user_agent,
+			});
+
+			const response = await callGeminiDecision({ apiKey, input, questions });
+			const triage = parseErrorTriage(response.answers);
+			await updateErrorLogTriage(c.env.DB, id, triage);
+
+			return ok(c, triage);
+		} catch (error) {
+			if (error instanceof DecisionApiError) {
+				console.error("[ERROR LOG TRIAGE]", error.message);
+				return c.json(
+					{
+						success: false,
+						error: "Triase AI sedang bermasalah. Coba lagi sebentar.",
+					},
+					502,
+				);
+			}
+			return internalError(c, "[ERROR LOG TRIAGE]", error);
 		}
 	});
 

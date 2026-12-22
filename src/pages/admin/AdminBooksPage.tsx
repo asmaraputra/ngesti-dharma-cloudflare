@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { Image as ImageIcon, Loader2, Plus } from 'lucide-react';
 import { toast } from '@/components/ui/goey-toaster';
 import { useAdminMutation } from '@/lib/admin-mutation';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import { useAdminBookList } from '@/lib/queries/books';
-import type { BookStatus, DigitalBookAdmin } from '@shared/types';
+import type { BookStatus, DigitalBookAdmin, QualityGateResult } from '@shared/types';
 import { BookFileUploader } from '@/components/admin/BookFileUploader';
+import { CategorySuggestButton } from '@/components/admin/CategorySuggestButton';
+import { QualityCheckPanel } from '@/components/admin/QualityCheckPanel';
 import { Container } from '@/components/Container';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { Button } from '@/components/ui/button';
@@ -76,7 +79,31 @@ export function AdminBooksPage() {
   const [formSession, setFormSession] = useState(0);
   const sessionRef = useRef(0);
   const [uploads, setUploads] = useState({ cover: false, pdf: false });
+  const [coverQuality, setCoverQuality] = useState<QualityGateResult | null>(null);
   const isUploading = uploads.cover || uploads.pdf;
+
+  const coverCheckMutation = useMutation({
+    mutationFn: (vars: { session: number; coverKey: string; title: string }) =>
+      api<QualityGateResult>('/api/v1/ai/quality-check/image', {
+        method: 'POST',
+        body: JSON.stringify({
+          coverKey: vars.coverKey,
+          purpose: 'book_cover',
+          title: vars.title,
+          alt: vars.title,
+        }),
+      }),
+    onSuccess: (result, vars) => {
+      if (sessionRef.current === vars.session) setCoverQuality(result);
+    },
+    onError: (err, vars) => {
+      if (sessionRef.current === vars.session) {
+        toast.error(
+          err instanceof Error ? err.message : 'Gagal memeriksa kualitas cover.',
+        );
+      }
+    },
+  });
 
   const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = useAdminBookList(50);
 
@@ -88,6 +115,7 @@ export function AdminBooksPage() {
     setDialogOpen(false);
     setEditingBook(null);
     setForm(emptyForm);
+    setCoverQuality(null);
     setUploads({ cover: false, pdf: false });
   };
 
@@ -95,6 +123,7 @@ export function AdminBooksPage() {
     setFormSession(++sessionRef.current);
     setSlugEdited(false);
     setUploads({ cover: false, pdf: false });
+    setCoverQuality(null);
     setEditingBook(null);
     setForm(emptyForm);
     setDialogOpen(true);
@@ -103,6 +132,7 @@ export function AdminBooksPage() {
   const openEditDialog = (book: DigitalBookAdmin) => {
     setFormSession(++sessionRef.current);
     setUploads({ cover: false, pdf: false });
+    setCoverQuality(null);
     setEditingBook(book);
     setForm(toFormState(book));
     setDialogOpen(true);
@@ -263,6 +293,13 @@ export function AdminBooksPage() {
                   onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
                   placeholder="misal: Filosofi, Ritual, Mantra"
                 />
+                <CategorySuggestButton
+                  title={form.title}
+                  content={form.description}
+                  contentKind="buku"
+                  disabled={saveMutation.isPending}
+                  onSelect={(category) => setForm((current) => ({ ...current, category }))}
+                />
               </div>
             </div>
 
@@ -300,8 +337,48 @@ export function AdminBooksPage() {
               kind="cover"
               disabled={saveMutation.isPending}
               onUploadingChange={(cover) => { if (sessionRef.current === formSession) setUploads((current) => ({ ...current, cover })); }}
-              onChange={(coverKey) => { if (sessionRef.current === formSession) setForm((current) => ({ ...current, coverKey })); }}
+              onChange={(coverKey) => {
+                if (sessionRef.current === formSession) {
+                  setCoverQuality(null);
+                  setForm((current) => ({ ...current, coverKey }));
+                }
+              }}
             />
+
+            {form.coverKey && (
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={saveMutation.isPending || isUploading || coverCheckMutation.isPending}
+                  onClick={() =>
+                    coverCheckMutation.mutate({
+                      session: formSession,
+                      coverKey: form.coverKey,
+                      title: form.title,
+                    })
+                  }
+                >
+                  {coverCheckMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />
+                      Memeriksa cover...
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                      Cek Kualitas Cover
+                    </>
+                  )}
+                </Button>
+                <QualityCheckPanel
+                  result={coverQuality}
+                  heading="Kualitas cover buku"
+                  onDismiss={() => setCoverQuality(null)}
+                />
+              </div>
+            )}
 
             <BookFileUploader
               label="PDF"

@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { D1Database } from "@cloudflare/workers-types";
+import type { ErrorLogTriageResult } from "@shared/types";
 import type { Env } from "../core-utils";
 
 const MAX_FIELD = 4000;
@@ -72,6 +73,27 @@ export async function persistErrorLog(
 		.run();
 
 	return id;
+}
+
+export async function updateErrorLogTriage(
+	db: D1Database,
+	id: string,
+	triage: ErrorLogTriageResult,
+): Promise<void> {
+	await db
+		.prepare(
+			`UPDATE error_logs
+       SET triage_category = ?, triage_urgency = ?, triage_ambiguous = ?, triage_updated_at = ?
+       WHERE id = ?`,
+		)
+		.bind(
+			triage.category,
+			triage.urgency,
+			triage.ambiguous ? 1 : 0,
+			triage.updatedAt,
+			id,
+		)
+		.run();
 }
 
 /** Run post-response work; falls back to fire-and-forget in test/Node. */

@@ -267,6 +267,7 @@ const limitedBody = (
 app.use("/api/admin/login", limitedBody(8 * 1024));
 app.use("/api/v1/analytics/*", limitedBody(8 * 1024));
 app.use("/api/v1/ai/*", limitedBody(32 * 1024));
+app.use("/api/v1/errors/:id/triage", limitedBody(8 * 1024));
 app.use("/api/client-errors", limitedBody(32 * 1024));
 app.use("/api/v1/articles", limitedBody(1024 * 1024));
 app.use("/api/v1/articles/:slug", limitedBody(1024 * 1024));

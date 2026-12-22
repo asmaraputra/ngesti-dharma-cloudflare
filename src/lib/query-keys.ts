@@ -44,6 +44,7 @@ export const queryKeys = {
 			page?: number;
 			limit?: number;
 			severity?: string;
+			triageCategory?: string;
 			search?: string;
 		}) => ["error-logs", "list", params] as const,
 		summary: ["error-logs", "summary"] as const,
