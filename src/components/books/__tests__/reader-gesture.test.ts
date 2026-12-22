@@ -10,6 +10,7 @@ import {
 	focalTranslate,
 	nextDoubleTapScale,
 	adjustPanForScale,
+	adjustPanForResize,
 	MIN_SCALE,
 	MAX_SCALE,
 	DOUBLE_TAP_SCALE,
@@ -168,5 +169,116 @@ describe("focalTranslate", () => {
 			asPoint.x,
 			asPoint.y,
 		]);
+	});
+});
+
+describe("adjustPanForResize", () => {
+	it("keeps top-aligned content pinned within 1px when viewport height shrinks (360x800 -> 360x730)", () => {
+		const scale = 1.5;
+		const content = { width: 360, height: 509 };
+		const prevViewport = { width: 360, height: 659 };
+		const nextViewport = { width: 360, height: 589 };
+		const initialPan = { x: 0, y: (content.height * scale - prevViewport.height) / 2 };
+
+		const nextPan = adjustPanForResize({
+			pan: initialPan,
+			scale,
+			prevViewport,
+			prevContent: content,
+			nextViewport,
+			nextContent: content,
+		});
+
+		const nextTopY = nextViewport.height / 2 + nextPan.y - (content.height * scale) / 2;
+		expect(Math.abs(nextTopY)).toBeLessThanOrEqual(1);
+		expect(nextPan.x).toBe(0);
+	});
+
+	it("preserves an interior reading point when viewport height changes", () => {
+		const scale = 2;
+		const content = { width: 360, height: 509 };
+		const prevViewport = { width: 360, height: 659 };
+		const nextViewport = { width: 360, height: 589 };
+		const pan = { x: 40, y: 50 };
+
+		const prevRelX = 0.5 - (prevViewport.width / 2 + pan.x) / (content.width * scale);
+		const prevRelY = 0.5 - (prevViewport.height / 2 + pan.y) / (content.height * scale);
+
+		const nextPan = adjustPanForResize({
+			pan,
+			scale,
+			prevViewport,
+			prevContent: content,
+			nextViewport,
+			nextContent: content,
+		});
+
+		const nextRelX = 0.5 - (nextViewport.width / 2 + nextPan.x) / (content.width * scale);
+		const nextRelY = 0.5 - (nextViewport.height / 2 + nextPan.y) / (content.height * scale);
+		expect(Math.abs((nextRelX - prevRelX) * content.width * scale)).toBeLessThanOrEqual(1);
+		expect(Math.abs((nextRelY - prevRelY) * content.height * scale)).toBeLessThanOrEqual(1);
+	});
+
+	it("preserves reading point when content height shrinks", () => {
+		const scale = 2;
+		const prevViewport = { width: 1000, height: 700 };
+		const prevContent = { width: 800, height: 600 };
+		const nextViewport = { width: 1000, height: 560 };
+		const nextContent = { width: 640, height: 480 };
+		const pan = { x: 100, y: 100 };
+
+		const prevRelY = 0.5 - (prevViewport.height / 2 + pan.y) / (prevContent.height * scale);
+		const nextPan = adjustPanForResize({
+			pan,
+			scale,
+			prevViewport,
+			prevContent,
+			nextViewport,
+			nextContent,
+		});
+		const nextRelY = 0.5 - (nextViewport.height / 2 + nextPan.y) / (nextContent.height * scale);
+		expect(nextRelY).toBeCloseTo(prevRelY, 6);
+	});
+
+	it("falls back to clampPan when any previous dimension is non-positive", () => {
+		const pan = { x: 999, y: -999 };
+		const nextViewport = { width: 400, height: 600 };
+		const nextContent = { width: 400, height: 600 };
+		const expected = clampPan(pan, 2, nextViewport, nextContent);
+
+		expect(
+			adjustPanForResize({
+				pan,
+				scale: 2,
+				prevViewport: { width: 0, height: 600 },
+				prevContent: { width: 400, height: 600 },
+				nextViewport,
+				nextContent,
+			}),
+		).toEqual(expected);
+
+		expect(
+			adjustPanForResize({
+				pan,
+				scale: 2,
+				prevViewport: { width: 400, height: 600 },
+				prevContent: { width: 400, height: 0 },
+				nextViewport,
+				nextContent,
+			}),
+		).toEqual(expected);
+	});
+
+	it("returns origin when scale is at or below MIN_SCALE", () => {
+		expect(
+			adjustPanForResize({
+				pan: { x: 80, y: -40 },
+				scale: MIN_SCALE,
+				prevViewport: { width: 360, height: 659 },
+				prevContent: { width: 360, height: 509 },
+				nextViewport: { width: 360, height: 589 },
+				nextContent: { width: 360, height: 509 },
+			}),
+		).toEqual({ x: 0, y: 0 });
 	});
 });

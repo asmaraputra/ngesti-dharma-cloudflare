@@ -29,10 +29,17 @@ import {
 	flipbookConfig,
 	isAtEnd,
 	isAtStart,
+	nextSpreadPage,
 	pageLabel,
+	prevSpreadPage,
 	visiblePages,
 } from "@/components/books/flipbook-spread";
-import { clampPanToSelf } from "@/components/books/reader-gesture";
+import {
+	adjustPanForResize,
+	clampPan as clampPanBounds,
+	type Size,
+} from "@/components/books/reader-gesture";
+import { prefersReducedMotion } from "@/lib/smooth-scroll";
 import { cn } from "@/lib/utils";
 
 export interface FlipBookHandle {
@@ -169,10 +176,10 @@ export const FlipbookNormalView = memo(
 			}, []);
 
 			// Keyboard a11y for the scrubber. role="slider" + tabIndex={0} promises
-			// keyboard control — these handlers deliver on that promise so users
+			// keyboard control - these handlers deliver on that promise so users
 			// who navigate by keyboard alone can jump pages without touching the
-			// chevrons. ArrowLeft/Right step one page; PageUp/Down step ~10%; Home
-			// and End jump to the first/last page.
+			// chevrons. ArrowLeft/Right step one spread; PageUp/Down step ~10%;
+			// Home and End jump to the first/last page.
 			const handleScrubberKeyDown = useCallback(
 				(e: React.KeyboardEvent) => {
 					if (numPages === 0) return;
@@ -181,11 +188,11 @@ export const FlipbookNormalView = memo(
 					switch (e.key) {
 						case "ArrowLeft":
 						case "ArrowDown":
-							target = currentPage - 1;
+							target = prevSpreadPage(currentPage, numPages, isTwoPage);
 							break;
 						case "ArrowRight":
 						case "ArrowUp":
-							target = currentPage + 1;
+							target = nextSpreadPage(currentPage, numPages, isTwoPage);
 							break;
 						case "PageDown":
 							target = currentPage + Math.max(1, Math.round(numPages / 10));
@@ -205,7 +212,7 @@ export const FlipbookNormalView = memo(
 					e.preventDefault();
 					onJumpToPage(Math.min(lastIndex, Math.max(0, target)));
 				},
-				[currentPage, numPages, onJumpToPage],
+				[currentPage, numPages, isTwoPage, onJumpToPage],
 			);
 
 			const pageCounter = pageLabel(currentPage, numPages, isTwoPage);
@@ -263,7 +270,7 @@ export const FlipbookNormalView = memo(
 		// In two-page mode the last spread starts at numPages-2, so the Next
 		// button must disable one spread earlier than in single-page mode —
 		// otherwise it stays enabled on the final spread and dead-clicks.
-		const atStart = isAtStart(currentPage);
+		const atStart = isAtStart(currentPage, isTwoPage);
 		const atEnd = isAtEnd(currentPage, numPages, isTwoPage);
 		const isInlineZoomed = inlineScale > 1;
 
@@ -282,12 +289,19 @@ export const FlipbookNormalView = memo(
 		// the proven pattern in FlipbookZoomView / MobilePageReader. The wrapper
 		// ref lets us write the transform directly; React state (panX/panY) is
 		// only synced at gesture END so the cursor label can toggle grab/grabbing.
+		const stageRef = useRef<HTMLDivElement>(null);
 		const bookWrapperRef = useRef<HTMLDivElement>(null);
 		const [panX, setPanX] = useState(0);
 		const [panY, setPanY] = useState(0);
 		const [isPanning, setIsPanning] = useState(false);
 		// Ref mirror of pan so pointermove never reads stale React state.
 		const panRef = useRef({ x: 0, y: 0 });
+		const stageSizeRef = useRef<Size>({ width: 0, height: 0 });
+		const prevGeomRef = useRef<{ viewport: Size; content: Size }>({
+			viewport: { width: 0, height: 0 },
+			content: { width: 0, height: 0 },
+		});
+		const resizeRafRef = useRef(0);
 		const dragRef = useRef({
 			active: false,
 			startClientX: 0,
@@ -300,15 +314,35 @@ export const FlipbookNormalView = memo(
 		// never leaves more than half its scaled-overhang outside the stage.
 		const bookFootprintW = bookFootprintWidth(pageWidth, isTwoPage);
 		const bookFootprintH = pageHeight;
+		const inlineScaleRef = useRef(inlineScale);
+		const bookFootprintRef = useRef<Size>({
+			width: bookFootprintW,
+			height: bookFootprintH,
+		});
+		inlineScaleRef.current = inlineScale;
+		bookFootprintRef.current = {
+			width: bookFootprintW,
+			height: bookFootprintH,
+		};
 
-		// Clamp the pan offset so the book's edge can't travel past the stage
-		// midpoint on either axis. At scale=1 the overhang is 0 → pan pinned to 0.
-		// Geometry matches the zoom overlay: the book is its own viewport here, so
-		// `clampPanToSelf` is the same rule. It used to be respelled inline.
+		const getViewportSize = useCallback((): Size => {
+			const stage = stageSizeRef.current;
+			return stage.width > 0 && stage.height > 0
+				? stage
+				: bookFootprintRef.current;
+		}, []);
+
 		const clampPan = useCallback(
-			(x: number, y: number): [number, number] =>
-				clampPanToSelf(x, y, inlineScale, bookFootprintW, bookFootprintH),
-			[inlineScale, bookFootprintW, bookFootprintH],
+			(x: number, y: number): [number, number] => {
+				const clamped = clampPanBounds(
+					{ x, y },
+					inlineScale,
+					getViewportSize(),
+					{ width: bookFootprintW, height: bookFootprintH },
+				);
+				return [clamped.x, clamped.y];
+			},
+			[inlineScale, bookFootprintW, bookFootprintH, getViewportSize],
 		);
 
 		// Write the combined translate + scale transform imperatively so
@@ -317,6 +351,7 @@ export const FlipbookNormalView = memo(
 			(x: number, y: number) => {
 				const w = bookWrapperRef.current;
 				if (!w) return;
+				w.style.transition = prefersReducedMotion() ? "none" : "";
 				w.style.transform =
 					inlineScale === 1
 						? ""
@@ -325,20 +360,130 @@ export const FlipbookNormalView = memo(
 			[inlineScale],
 		);
 
-		// When the zoom level changes, re-clamp the existing pan to the new
-		// overhang bounds and apply it. At 1× the overhang is 0 so pan resets
-		// to (0,0) — the book snaps back to centre after zooming all the way out.
-		// Re-running on inlineScale (not just isInlineZoomed) keeps pan valid as
-		// the user steps through 1.25 → 1.5 → 1.75 → 2. MUST be declared after
-		// `clampPan` and `applyTransform` — referencing a `const` before its
-		// declaration throws a Temporal Dead Zone error during render.
+		// Re-anchor pan when layout dimensions change while zoomed, and re-clamp
+		// when zoom level steps. Reset pan to (0, 0) at 1x.
 		useEffect(() => {
-			const [cx, cy] = clampPan(panRef.current.x, panRef.current.y);
-			panRef.current = { x: cx, y: cy };
-			setPanX(cx);
-			setPanY(cy);
-			applyTransform(cx, cy);
-		}, [inlineScale, clampPan, applyTransform]);
+			const nextViewport = getViewportSize();
+			const nextContent: Size = {
+				width: bookFootprintW,
+				height: bookFootprintH,
+			};
+			const prevGeom = prevGeomRef.current;
+			const viewportChanged =
+				Math.abs(nextViewport.width - prevGeom.viewport.width) >= 0.5 ||
+				Math.abs(nextViewport.height - prevGeom.viewport.height) >= 0.5;
+			const contentChanged =
+				Math.abs(nextContent.width - prevGeom.content.width) >= 0.5 ||
+				Math.abs(nextContent.height - prevGeom.content.height) >= 0.5;
+			prevGeomRef.current = { viewport: nextViewport, content: nextContent };
+
+			const nextPan =
+				inlineScale <= 1
+					? { x: 0, y: 0 }
+					: viewportChanged || contentChanged
+						? adjustPanForResize({
+								pan: panRef.current,
+								scale: inlineScale,
+								prevViewport: prevGeom.viewport,
+								prevContent: prevGeom.content,
+								nextViewport,
+								nextContent,
+							})
+						: clampPanBounds(
+								panRef.current,
+								inlineScale,
+								nextViewport,
+								nextContent,
+							);
+			panRef.current = nextPan;
+			setPanX(nextPan.x);
+			setPanY(nextPan.y);
+			applyTransform(nextPan.x, nextPan.y);
+		}, [
+			inlineScale,
+			bookFootprintW,
+			bookFootprintH,
+			getViewportSize,
+			applyTransform,
+		]);
+
+		// Keep pan anchored when stage height or width changes without changing
+		// pageWidth/pageHeight (e.g. width-constrained book on height shrink).
+		useEffect(() => {
+			const el = stageRef.current;
+			if (!el) return;
+
+			const initialRect = el.getBoundingClientRect();
+			if (initialRect.width > 0 && initialRect.height > 0) {
+				const initialSize: Size = {
+					width: initialRect.width,
+					height: initialRect.height,
+				};
+				stageSizeRef.current = initialSize;
+				prevGeomRef.current = {
+					viewport: initialSize,
+					content: bookFootprintRef.current,
+				};
+			}
+
+			const obs = new ResizeObserver(() => {
+				if (resizeRafRef.current) return;
+				resizeRafRef.current = requestAnimationFrame(() => {
+					resizeRafRef.current = 0;
+					const stage = stageRef.current;
+					if (!stage) return;
+					const r = stage.getBoundingClientRect();
+					if (r.width <= 0 || r.height <= 0) return;
+
+					const nextViewport: Size = { width: r.width, height: r.height };
+					const prevStage = stageSizeRef.current;
+					stageSizeRef.current = nextViewport;
+					const stageChanged =
+						Math.abs(nextViewport.width - prevStage.width) >= 0.5 ||
+						Math.abs(nextViewport.height - prevStage.height) >= 0.5;
+					if (!stageChanged) return;
+
+					const prevGeom = prevGeomRef.current;
+					const nextContent = bookFootprintRef.current;
+					prevGeomRef.current = {
+						viewport: nextViewport,
+						content: nextContent,
+					};
+
+					const curScale = inlineScaleRef.current;
+					if (curScale <= 1) return;
+					const nextPan = adjustPanForResize({
+						pan: panRef.current,
+						scale: curScale,
+						prevViewport: prevGeom.viewport,
+						prevContent: prevGeom.content,
+						nextViewport,
+						nextContent,
+					});
+					if (
+						Math.abs(nextPan.x - panRef.current.x) > 0.01 ||
+						Math.abs(nextPan.y - panRef.current.y) > 0.01
+					) {
+						panRef.current = nextPan;
+						const w = bookWrapperRef.current;
+						if (w) {
+							w.style.transition = "none";
+							w.style.transform = `translate3d(${nextPan.x}px, ${nextPan.y}px, 0) scale(${curScale})`;
+						}
+						setPanX(nextPan.x);
+						setPanY(nextPan.y);
+					}
+				});
+			});
+			obs.observe(el);
+			return () => {
+				obs.disconnect();
+				if (resizeRafRef.current) {
+					cancelAnimationFrame(resizeRafRef.current);
+					resizeRafRef.current = 0;
+				}
+			};
+		}, []);
 
 		const handlePanPointerDown = useCallback(
 			(e: React.PointerEvent) => {
@@ -399,6 +544,7 @@ export const FlipbookNormalView = memo(
 			<div className="relative flex h-full w-full flex-col">
 				{/* Stage with book + side chevrons */}
 				<div
+					ref={stageRef}
 					className={cn(
 						"relative flex min-h-0 flex-1 items-center justify-center py-3 overflow-hidden",
 					)}
@@ -444,6 +590,7 @@ export const FlipbookNormalView = memo(
 							inlineScale === 1
 								? undefined
 								: `translate3d(${panX}px, ${panY}px, 0) scale(${inlineScale})`,
+						transition: prefersReducedMotion() ? "none" : undefined,
 						// Promote to its own compositor layer so the pan transform
 						// doesn't trigger layout/paint on the rest of the reader.
 						willChange: isInlineZoomed ? "transform" : undefined,
@@ -455,11 +602,13 @@ export const FlipbookNormalView = memo(
 				>
 					{/* @ts-expect-error react-pageflip exports lack proper ref types */}
 					<HTMLFlipBook
-						key={`${pageWidth}x${pageHeight}`}
+						key={`${isTwoPage ? 2 : 1}:${pageWidth}x${pageHeight}`}
 						ref={ref}
 						{...flipbookConfig({
 							pageWidth,
 							pageHeight,
+							isTwoPage,
+							reducedMotion: prefersReducedMotion(),
 							// Corner-drag flipping stays available at 1x; while inline-zoomed
 							// the wrapper owns pointer events for drag-to-pan instead.
 							useMouseEvents: !isInlineZoomed,

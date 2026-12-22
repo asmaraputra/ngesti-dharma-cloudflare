@@ -7,6 +7,15 @@ export interface Size {
 	height: number;
 }
 
+export interface ResizePanInput {
+	pan: Point;
+	scale: number;
+	prevViewport: Size;
+	prevContent: Size;
+	nextViewport: Size;
+	nextContent: Size;
+}
+
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 3;
 export const DOUBLE_TAP_SCALE = 2.5;
@@ -106,4 +115,38 @@ export function adjustPanForScale(
 		x: focal.x - (focal.x - pan.x) * ratio,
 		y: focal.y - (focal.y - pan.y) * ratio,
 	};
+}
+
+/**
+ * Preserve the content point anchored at the viewport top-left corner when the
+ * viewport or content box resizes while zoomed, clamping within the new bounds.
+ */
+export function adjustPanForResize({
+	pan,
+	scale,
+	prevViewport,
+	prevContent,
+	nextViewport,
+	nextContent,
+}: ResizePanInput): Point {
+	if (scale <= MIN_SCALE) return { x: 0, y: 0 };
+	if (
+		prevViewport.width <= 0 ||
+		prevViewport.height <= 0 ||
+		prevContent.width <= 0 ||
+		prevContent.height <= 0
+	) {
+		return clampPan(pan, scale, nextViewport, nextContent);
+	}
+	const raw: Point = {
+		x:
+			-nextViewport.width / 2 +
+			(prevViewport.width / 2 + pan.x) *
+				(nextContent.width / prevContent.width),
+		y:
+			-nextViewport.height / 2 +
+			(prevViewport.height / 2 + pan.y) *
+				(nextContent.height / prevContent.height),
+	};
+	return clampPan(raw, scale, nextViewport, nextContent);
 }

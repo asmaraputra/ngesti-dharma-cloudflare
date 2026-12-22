@@ -37,17 +37,21 @@ import {
 	flipbookConfig,
 	isAtEnd,
 	isAtStart,
+	nextSpreadPage,
 	pageLabel,
-	spreadStep,
+	prevSpreadPage,
 	visiblePages,
 } from "@/components/books/flipbook-spread";
 import {
-	clampPanToSelf,
+	adjustPanForResize,
+	clampPan,
 	focalTranslate,
 	MAX_SCALE,
 	MIN_SCALE,
+	type Size,
 } from "@/components/books/reader-gesture";
 import { toolbarTransitionStyle } from "@/components/books/toolbar-motion";
+import { prefersReducedMotion } from "@/lib/smooth-scroll";
 import { cn } from "@/lib/utils";
 
 interface FlipbookZoomViewProps {
@@ -159,10 +163,34 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		// Timestamp of the last touchend — used to suppress the synthetic mouse
 		// double-click that follows a touch on some browsers.
 		lastTouchTime: 0,
+		// Gesture hygiene flags preserved through pointerup -> touchend.
+		hadMultiTouch: false,
+		didDrag: false,
 		// rAF coalesce id.
 		raf: 0,
 		animate: false,
 	});
+	const stageSizeRef = useRef<Size>({ width: 0, height: 0 });
+	const prevContainerPropRef = useRef<Size>(containerSize);
+	const prevGeomRef = useRef<{ viewport: Size; content: Size }>({
+		viewport: { width: 0, height: 0 },
+		content: { width: 0, height: 0 },
+	});
+	const resizeRafRef = useRef(0);
+
+	useEffect(() => {
+		const g = gestureRef.current;
+		return () => {
+			if (g.raf) {
+				cancelAnimationFrame(g.raf);
+				g.raf = 0;
+			}
+			if (resizeRafRef.current) {
+				cancelAnimationFrame(resizeRafRef.current);
+				resizeRafRef.current = 0;
+			}
+		};
+	}, []);
 
 	// ─── page-image registry (subscription pattern) ───────────────────
 	// `pageImages` (low-res) and `hiResImages` (high-res) are kept in refs so
@@ -226,6 +254,17 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	);
 	const bookW = bookFootprintWidth(pageWidth, isTwoPage);
 	const bookH = pageHeight;
+	const bookSizeRef = useRef<Size>({ width: bookW, height: bookH });
+	bookSizeRef.current = { width: bookW, height: bookH };
+
+	const getViewportSize = useCallback((): Size => {
+		const measured = stageSizeRef.current;
+		if (measured.width > 0 && measured.height > 0) return measured;
+		if (containerSize.width > 0 && containerSize.height > 0) {
+			return containerSize;
+		}
+		return { width: bookW, height: bookH };
+	}, [containerSize, bookW, bookH]);
 
 	// ─── derived values ────────────────────────────────────────────────
 	const canZoomIn = scale < MAX_SCALE - 0.01;
@@ -236,15 +275,20 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	const applyTransform = useCallback(
 		(nextTx: number, nextTy: number, nextScale: number, animate: boolean) => {
 			const g = gestureRef.current;
-			const [cx, cy] = clampPanToSelf(nextTx, nextTy, nextScale, bookW, bookH);
-			g.tx = cx;
-			g.ty = cy;
+			const clamped = clampPan(
+				{ x: nextTx, y: nextTy },
+				nextScale,
+				getViewportSize(),
+				{ width: bookW, height: bookH },
+			);
+			g.tx = clamped.x;
+			g.ty = clamped.y;
 			g.scale = nextScale;
 
-			g.animate = animate;
+			g.animate = animate && !prefersReducedMotion();
 			if (animate) {
-				setTx(cx);
-				setTy(cy);
+				setTx(clamped.x);
+				setTy(clamped.y);
 				setScale(nextScale);
 				setIsGesturing(false);
 			}
@@ -257,7 +301,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				w.style.transform = `translate3d(${g.tx}px, ${g.ty}px, 0) scale(${g.scale})`;
 			});
 		},
-		[bookW, bookH],
+		[bookW, bookH, getViewportSize],
 	);
 
 	// ─── pointer helpers ──────────────────────────────────────────────
@@ -289,14 +333,14 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 	const navPrev = useCallback(() => {
 		flipBookRef.current
 			?.pageFlip()
-			?.turnToPage(currentPage - spreadStep(isTwoPage));
-	}, [currentPage, isTwoPage]);
+			?.turnToPage(prevSpreadPage(currentPage, numPages, isTwoPage));
+	}, [currentPage, numPages, isTwoPage]);
 
 	const navNext = useCallback(() => {
 		flipBookRef.current
 			?.pageFlip()
-			?.turnToPage(currentPage + spreadStep(isTwoPage));
-	}, [currentPage, isTwoPage]);
+			?.turnToPage(nextSpreadPage(currentPage, numPages, isTwoPage));
+	}, [currentPage, numPages, isTwoPage]);
 
 	// ─── pointer event handlers ───────────────────────────────────────
 	const handlePointerDown = useCallback(
@@ -315,6 +359,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				/* stage may not be attached yet in strict mode */
 			}
 
+			if (g.pointers.size >= 2) {
+				g.hadMultiTouch = true;
+			}
 			if (g.pointers.size === 2) {
 				// ── start pinch ──
 				const pts = Array.from(g.pointers.values());
@@ -330,7 +377,9 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				g.startTy = g.ty;
 				setIsGesturing(true);
 			} else if (g.pointers.size === 1) {
-				// Single pointer: swipe (if scale≈1) or pan (if zoomed).
+				// Single pointer: swipe (if scale ~ 1) or pan (if zoomed).
+				g.hadMultiTouch = false;
+				g.didDrag = false;
 				g.mode = g.scale > 1.05 ? "pan" : "swipe";
 				g.swipeStartX = e.clientX;
 				g.swipeStartY = e.clientY;
@@ -350,6 +399,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
 			if (g.mode === "pinch" && g.pointers.size >= 2) {
+				g.hadMultiTouch = true;
 				const pts = Array.from(g.pointers.values());
 				const dist = pointerDist(pts[0], pts[1]);
 				if (g.pinchStartDist < 1) return;
@@ -378,34 +428,44 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				return;
 			}
 
+			if (g.pointers.size === 1) {
+				const moved = Math.hypot(
+					e.clientX - g.swipeStartX,
+					e.clientY - g.swipeStartY,
+				);
+				if (moved >= DOUBLE_TAP_DIST) {
+					g.didDrag = true;
+				}
+			}
+
 			if (g.mode === "pan" && g.pointers.size === 1) {
 				const pt = g.pointers.get(e.pointerId)!;
 				const dx = pt.x - g.swipeStartX;
 				const dy = pt.y - g.swipeStartY;
-				const [cx, cy] = clampPanToSelf(
-					g.startTx + dx,
-					g.startTy + dy,
+				const clamped = clampPan(
+					{ x: g.startTx + dx, y: g.startTy + dy },
 					g.scale,
-					bookW,
-					bookH,
+					getViewportSize(),
+					{ width: bookW, height: bookH },
 				);
-				g.tx = cx;
-				g.ty = cy;
+				g.tx = clamped.x;
+				g.ty = clamped.y;
 				const w = wrapperRef.current;
 				if (w) {
 					w.style.transition = "none";
-					w.style.transform = `translate3d(${cx}px, ${cy}px, 0) scale(${g.scale})`;
+					w.style.transform = `translate3d(${clamped.x}px, ${clamped.y}px, 0) scale(${g.scale})`;
 				}
 				return;
 			}
-			// swipe mode: do nothing until pointerup — just track displacement.
+			// swipe mode: do nothing until pointerup - just track displacement.
 		},
-		[bookW, bookH],
+		[bookW, bookH, getViewportSize],
 	);
 
 	const endPointer = useCallback(
 		(e: ReactPointerEvent) => {
 			const g = gestureRef.current;
+			if (!g.pointers.has(e.pointerId)) return;
 			const el = stageRef.current;
 			try {
 				el?.releasePointerCapture(e.pointerId);
@@ -417,15 +477,17 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			// ── Swipe-to-flip: only if we were in swipe mode and the pointer
 			//    travelled far enough horizontally (and not much vertically).
 			if (wasMode === "swipe" && g.pointers.size === 1) {
-				const pt = g.pointers.get(e.pointerId)!;
-				const dx = pt.x - g.swipeStartX;
-				const dy = pt.y - g.swipeStartY;
-				if (
-					Math.abs(dx) > SWIPE_THRESHOLD &&
-					Math.abs(dx) > Math.abs(dy) * 1.4
-				) {
-				if (dx < 0) navNext();
-				else navPrev();
+				const pt = g.pointers.get(e.pointerId);
+				if (pt) {
+					const dx = pt.x - g.swipeStartX;
+					const dy = pt.y - g.swipeStartY;
+					if (
+						Math.abs(dx) > SWIPE_THRESHOLD &&
+						Math.abs(dx) > Math.abs(dy) * 1.4
+					) {
+						if (dx < 0) navNext();
+						else navPrev();
+					}
 				}
 			}
 
@@ -435,25 +497,63 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				// Gesture ended. Animate to the snapped scale (round to nearest
 				// step if close) and re-enable the transition.
 				let targetScale = g.scale;
-				// Snap to nearest step if within 8% — feels like magnetic detents.
+				// Snap to nearest step if within 8% - feels like magnetic detents.
 				for (const step of ZOOM_STEPS) {
 					if (Math.abs(targetScale - step) < step * 0.08) {
 						targetScale = step;
 						break;
 					}
 				}
+				g.mode = "idle";
 				applyTransform(g.tx, g.ty, targetScale, true);
 			} else if (g.pointers.size === 1 && wasMode === "pinch") {
-				// Went from pinch back to single pointer → transition to pan.
+				// Went from pinch back to single pointer -> transition to pan.
 				g.mode = "pan";
 				const remaining = Array.from(g.pointers.values())[0];
-				g.swipeStartX = remaining.x;
-				g.swipeStartY = remaining.y;
-				g.startTx = g.tx;
-				g.startTy = g.ty;
+				if (remaining) {
+					g.swipeStartX = remaining.x;
+					g.swipeStartY = remaining.y;
+					g.startTx = g.tx;
+					g.startTy = g.ty;
+				}
 			}
 		},
 		[applyTransform, navPrev, navNext],
+	);
+
+	const cancelPointer = useCallback(
+		(e: ReactPointerEvent) => {
+			const g = gestureRef.current;
+			if (!g.pointers.has(e.pointerId)) return;
+			const el = stageRef.current;
+			try {
+				el?.releasePointerCapture(e.pointerId);
+			} catch {
+				/* ignore */
+			}
+			const wasMode = g.mode;
+			g.pointers.delete(e.pointerId);
+			g.lastTapTime = 0;
+
+			if (g.pointers.size === 0) {
+				g.mode = "idle";
+				applyTransform(g.tx, g.ty, g.scale, false);
+				setTx(g.tx);
+				setTy(g.ty);
+				setScale(g.scale);
+				setIsGesturing(false);
+			} else if (g.pointers.size === 1 && wasMode === "pinch") {
+				g.mode = "pan";
+				const remaining = Array.from(g.pointers.values())[0];
+				if (remaining) {
+					g.swipeStartX = remaining.x;
+					g.swipeStartY = remaining.y;
+					g.startTx = g.tx;
+					g.startTy = g.ty;
+				}
+			}
+		},
+		[applyTransform],
 	);
 
 	// ─── double-tap detection ─────────────────────────────────────────
@@ -486,6 +586,10 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 			if (!t) return;
 			const g = gestureRef.current;
 			g.lastTouchTime = Date.now();
+			if (g.hadMultiTouch || g.didDrag) {
+				g.lastTapTime = 0;
+				return;
+			}
 			const now = Date.now();
 			const dt = now - g.lastTapTime;
 			const dist = Math.hypot(t.clientX - g.lastTapX, t.clientY - g.lastTapY);
@@ -563,10 +667,111 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		return () => el.removeEventListener("wheel", onWheel);
 	}, [applyTransform, toFocal]);
 
-	// ─── reset gesture state when layout changes (resize, orientation) ─
+	// ─── preserve zoom and reading point when viewport/layout changes ─
+	const reanchorForResize = useCallback(
+		(nextViewport: Size, nextContent: Size) => {
+			const prevGeom = prevGeomRef.current;
+			const viewportChanged =
+				Math.abs(nextViewport.width - prevGeom.viewport.width) >= 0.5 ||
+				Math.abs(nextViewport.height - prevGeom.viewport.height) >= 0.5;
+			const contentChanged =
+				Math.abs(nextContent.width - prevGeom.content.width) >= 0.5 ||
+				Math.abs(nextContent.height - prevGeom.content.height) >= 0.5;
+			prevGeomRef.current = { viewport: nextViewport, content: nextContent };
+			if (!viewportChanged && !contentChanged) return;
+
+			const g = gestureRef.current;
+			if (g.scale <= MIN_SCALE) return;
+			const nextPan = adjustPanForResize({
+				pan: { x: g.tx, y: g.ty },
+				scale: g.scale,
+				prevViewport: prevGeom.viewport,
+				prevContent: prevGeom.content,
+				nextViewport,
+				nextContent,
+			});
+			if (
+				Math.abs(nextPan.x - g.tx) > 0.01 ||
+				Math.abs(nextPan.y - g.ty) > 0.01
+			) {
+				if (g.raf) {
+					cancelAnimationFrame(g.raf);
+					g.raf = 0;
+				}
+				g.tx = nextPan.x;
+				g.ty = nextPan.y;
+				g.animate = false;
+				const w = wrapperRef.current;
+				if (w) {
+					w.style.transition = "none";
+					w.style.transform = `translate3d(${nextPan.x}px, ${nextPan.y}px, 0) scale(${g.scale})`;
+				}
+				setTx(nextPan.x);
+				setTy(nextPan.y);
+			}
+		},
+		[],
+	);
+
 	useEffect(() => {
-		applyTransform(0, 0, 1, true);
-	}, [pageWidth, pageHeight, applyTransform]);
+		const prevProp = prevContainerPropRef.current;
+		const propChanged =
+			Math.abs(containerSize.width - prevProp.width) >= 0.5 ||
+			Math.abs(containerSize.height - prevProp.height) >= 0.5;
+		prevContainerPropRef.current = containerSize;
+		if (propChanged) {
+			stageSizeRef.current = { width: 0, height: 0 };
+		}
+		const nextViewport =
+			propChanged && containerSize.width > 0 && containerSize.height > 0
+				? containerSize
+				: getViewportSize();
+		reanchorForResize(nextViewport, { width: bookW, height: bookH });
+	}, [
+		bookW,
+		bookH,
+		containerSize,
+		getViewportSize,
+		reanchorForResize,
+	]);
+
+	useEffect(() => {
+		const el = stageRef.current;
+		if (!el) return;
+
+		const initialRect = el.getBoundingClientRect();
+		if (initialRect.width > 0 && initialRect.height > 0) {
+			stageSizeRef.current = {
+				width: initialRect.width,
+				height: initialRect.height,
+			};
+			prevGeomRef.current = {
+				viewport: stageSizeRef.current,
+				content: bookSizeRef.current,
+			};
+		}
+
+		const obs = new ResizeObserver(() => {
+			if (resizeRafRef.current) return;
+			resizeRafRef.current = requestAnimationFrame(() => {
+				resizeRafRef.current = 0;
+				const stage = stageRef.current;
+				if (!stage) return;
+				const r = stage.getBoundingClientRect();
+				if (r.width <= 0 || r.height <= 0) return;
+				stageSizeRef.current = { width: r.width, height: r.height };
+				reanchorForResize(stageSizeRef.current, bookSizeRef.current);
+			});
+		});
+		obs.observe(el);
+		return () => {
+			obs.disconnect();
+			if (resizeRafRef.current) {
+				cancelAnimationFrame(resizeRafRef.current);
+				resizeRafRef.current = 0;
+			}
+		};
+	}, [reanchorForResize]);
 
 	// ─── keyboard shortcuts ───────────────────────────────────────────
 	useEffect(() => {
@@ -606,7 +811,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 		[onChangeState],
 	);
 
-	const atStart = isAtStart(currentPage);
+	const atStart = isAtStart(currentPage, isTwoPage);
 	const atEnd = isAtEnd(currentPage, numPages, isTwoPage);
 	const pageCounter = pageLabel(currentPage, numPages, isTwoPage);
 
@@ -664,7 +869,7 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 				onPointerDown={handlePointerDown}
 				onPointerMove={handlePointerMove}
 				onPointerUp={endPointer}
-				onPointerCancel={endPointer}
+				onPointerCancel={cancelPointer}
 				onDoubleClick={handleDoubleClick}
 				onTouchEnd={handleTouchEndDoubleTap}
 				className="relative flex min-h-full min-w-full flex-1 items-center justify-center overflow-hidden"
@@ -700,11 +905,13 @@ export const FlipbookZoomView = memo(function FlipbookZoomView({
 						>
 							{/* @ts-expect-error react-pageflip exports lack proper ref types */}
 							<HTMLFlipBook
-								key={`${pageWidth}x${pageHeight}`}
+								key={`${isTwoPage ? 2 : 1}:${pageWidth}x${pageHeight}`}
 								ref={flipBookRef}
 								{...flipbookConfig({
 									pageWidth,
 									pageHeight,
+									isTwoPage,
+									reducedMotion: prefersReducedMotion(),
 									// This view owns all pointer handling (pan, pinch,
 									// swipe-flip), so page-flip's own handlers stay off.
 									useMouseEvents: false,
