@@ -78,7 +78,7 @@ describe("worker routes regressions", () => {
 	});
 
 	it.each([
-		["/api/v1/analytics/web-vitals", 8 * 1024 + 1],
+		["/api/v1/analytics/visitor-count", 8 * 1024 + 1],
 		["/api/v1/ai/summary", 32 * 1024 + 1],
 		["/api/client-errors", 32 * 1024 + 1],
 		["/api/v1/articles", 1024 * 1024 + 1],
@@ -261,6 +261,49 @@ describe("worker routes regressions", () => {
 			?.split("; ")
 			.find((directive) => directive.startsWith("connect-src "));
 		expect(connectPolicy).toContain("https://cdn.tiny.cloud");
+		expect(await response.text()).not.toContain("beacon.min.js");
+	});
+
+	it("injects the Cloudflare Web Analytics beacon when the token is set", async () => {
+		const response = await worker.request(
+			"https://ngestidharma.web.id/admin/login",
+			{},
+			{
+				CF_ANALYTICS_TOKEN: "test-token",
+				ASSETS: {
+					fetch: () =>
+						Promise.resolve(
+							new Response("<!doctype html><html><head></head></html>", {
+								headers: { "Content-Type": "text/html" },
+							}),
+						),
+				},
+			} as never,
+		);
+
+		expect(await response.text()).toContain(
+			'https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"test-token"}\'',
+		);
+	});
+
+	it("ignores an invalid Cloudflare Web Analytics token", async () => {
+		const response = await worker.request(
+			"https://ngestidharma.web.id/admin/login",
+			{},
+			{
+				CF_ANALYTICS_TOKEN: "bad token'\"><script>",
+				ASSETS: {
+					fetch: () =>
+						Promise.resolve(
+							new Response("<!doctype html><html><head></head></html>", {
+								headers: { "Content-Type": "text/html" },
+							}),
+						),
+				},
+			} as never,
+		);
+
+		expect(await response.text()).not.toContain("beacon.min.js");
 	});
 
 	it("does not expose drafts publicly via include_drafts=true", async () => {

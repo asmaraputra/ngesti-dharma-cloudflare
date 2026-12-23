@@ -275,16 +275,6 @@ export function analyticsRoutes(app: Hono<{ Bindings: Env }>) {
 		}
 	});
 
-	// Accept Core Web Vitals beacons from the client RUM module
-	app.post("/analytics/web-vitals", async (c) => {
-		try {
-			await c.req.json();
-			return c.body(null, 204);
-		} catch {
-			return c.body(null, 204);
-		}
-	});
-
 	// Track a visitor (increment counter)
 	app.post("/analytics/visitor-count", async (c) => {
 		try {

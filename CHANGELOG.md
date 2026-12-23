@@ -9,6 +9,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- **Cloudflare Web Analytics:** worker menyuntikkan beacon `static.cloudflareinsights.com` ke HTML saat secret `CF_ANALYTICS_TOKEN` diisi (tanpa token, tidak ada beacon); CSP existing sudah mengizinkan origin tersebut. Endpoint `POST /api/v1/analytics/web-vitals`, modul client `src/lib/web-vitals.ts` (tidak terpakai), dan dependency `web-vitals` dihapus. Teks kebijakan privasi diselaraskan.
+
 ### Security
 - **Node2Shell (CVE-2026-111497):** batasi `engines.node` ke `^22.23.4 || ^24.22.1 || ^26.12.1`, pin Node 24.22.1 LTS dalam `.nvmrc` untuk ketiga job CI, dan migrasikan seluruh JavaScript actions ke versi berbasis Node 24. Panduan setup/deploy membedakan Node tooling dari runtime Workers serta binary internal runner; instalasi Node global dan patch production tidak diklaim berubah. Binary Windows resmi diverifikasi SHA-256 sebelum validasi terisolasi. Frozen install, lint, typecheck, build client/Worker/SW, smoke Brotli sync/streaming/fetch/Undici, serta health/404 bundle Worker di workerd lokal lulus. Suite final setelah perbaikan fixture lifecycle flipbook dan pembatalan probe penyimpanan menghasilkan 424 lulus, 2 skip, tanpa kegagalan.
 

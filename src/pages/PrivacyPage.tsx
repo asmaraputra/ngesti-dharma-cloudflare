@@ -57,9 +57,9 @@ export function PrivacyPage() {
 								<strong className="text-brand-text">Kunjungan & performa.</strong>{" "}
 								Hosting memakai Cloudflare. Alamat IP pengunjung dapat terlihat
 								oleh infrastruktur Cloudflare dan worker kami (mis. pembatasan
-								laju permintaan). Metrik kualitas halaman (Core Web Vitals)
-								dikirim ke server kami untuk pemantauan performa, bukan untuk
-								iklan.
+								laju permintaan). Analitik kunjungan dan metrik kualitas halaman
+								memakai Cloudflare Web Analytics yang tanpa cookie, hanya untuk
+								pemantauan performa, bukan untuk iklan.
 							</li>
 							<li>
 								<strong className="text-brand-text">Komentar artikel.</strong>{" "}

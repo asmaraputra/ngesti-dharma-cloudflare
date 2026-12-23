@@ -31,6 +31,10 @@ export interface Env {
 	// Gemini Decision 1 API key (secret, optional; enables triage & quality gates)
 	// Set via: wrangler secret put GEMINI_API_KEY
 	GEMINI_API_KEY?: string;
+
+	// Cloudflare Web Analytics site token (optional; enables the beacon snippet)
+	// Set via: wrangler secret put CF_ANALYTICS_TOKEN
+	CF_ANALYTICS_TOKEN?: string;
 }
 
 // API HELPERS

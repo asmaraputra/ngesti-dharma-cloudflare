@@ -84,7 +84,6 @@ ngesti-dharma-cloudflare/
 │   │   ├── seo-config.ts         # Per-route SEO metadata config
 │   │   ├── structured-data.ts    # JSON-LD structured data helpers
 │   │   ├── utils.ts              # General utilities
-│   │   ├── web-vitals.ts         # Core Web Vitals reporting
 │   │   ├── pwa-register.ts       # Service worker registration
 │   │   ├── fetch-book-pdf.ts     # POST /read + strip NDHARMA envelope
 │   │   ├── transform-content-images.ts

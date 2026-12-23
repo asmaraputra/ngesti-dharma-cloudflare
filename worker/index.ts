@@ -404,14 +404,26 @@ function isLocalDevHostname(hostname: string): boolean {
 	return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
-function applyHtmlSecurityHeaders(
+async function applyHtmlSecurityHeaders(
 	response: Response,
 	requestUrl?: string,
-): Response {
+	analyticsToken?: string,
+): Promise<Response> {
 	// Only mutate HTML responses; static assets keep their existing headers.
 	const contentType = response.headers.get("Content-Type") || "";
 	if (!contentType.includes("text/html")) {
 		return response;
+	}
+
+	if (analyticsToken) {
+		const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: analyticsToken })}'></script>`;
+		const html = await response.text();
+		response = new Response(
+			html.includes("</head>")
+				? html.replace("</head>", `${beacon}</head>`)
+				: `${html}${beacon}`,
+			response,
+		);
 	}
 
 	const hostname = requestUrl
@@ -480,6 +492,12 @@ app.all("*", async (c) => {
 	const contentType = response.headers.get("content-type") ?? "";
 	const isHtml = contentType.toLowerCase().includes("text/html");
 
+	const rawAnalyticsToken = c.env.CF_ANALYTICS_TOKEN?.trim();
+	const analyticsToken =
+		rawAnalyticsToken && /^[A-Za-z0-9_-]+$/.test(rawAnalyticsToken)
+			? rawAnalyticsToken
+			: undefined;
+
 	if (isHtml && (response.ok || response.status === 404)) {
 		const pathname = new URL(c.req.url).pathname;
 		const [meta, spaStatus] = await Promise.all([
@@ -490,12 +508,20 @@ app.all("*", async (c) => {
 		// Asset 404 for missing files (e.g. /missing.png) stays 404 without SEO rewrite.
 		const hasExtension = /\.[a-z0-9]+$/i.test(pathname);
 		if (hasExtension && response.status === 404) {
-			return applyHtmlSecurityHeaders(response, c.req.url);
+			return await applyHtmlSecurityHeaders(
+				response,
+				c.req.url,
+				analyticsToken,
+			);
 		}
 
 		if (meta) {
 			const injected = injectSeoMeta(response, meta);
-			const secured = applyHtmlSecurityHeaders(injected, c.req.url);
+			const secured = await applyHtmlSecurityHeaders(
+				injected,
+				c.req.url,
+				analyticsToken,
+			);
 			secured.headers.set("Cache-Control", meta.cacheControl);
 			if (spaStatus === 404 && secured.status !== 404) {
 				return new Response(secured.body, {
@@ -508,7 +534,11 @@ app.all("*", async (c) => {
 		}
 
 		if (spaStatus === 404 && response.status !== 404) {
-			const secured = applyHtmlSecurityHeaders(response, c.req.url);
+			const secured = await applyHtmlSecurityHeaders(
+				response,
+				c.req.url,
+				analyticsToken,
+			);
 			return new Response(secured.body, {
 				status: 404,
 				statusText: "Not Found",
@@ -517,7 +547,11 @@ app.all("*", async (c) => {
 		}
 	}
 
-	return applyHtmlSecurityHeaders(response, c.req.url);
+	return await applyHtmlSecurityHeaders(
+		response,
+		c.req.url,
+		analyticsToken,
+	);
 });
 
 export default app;
