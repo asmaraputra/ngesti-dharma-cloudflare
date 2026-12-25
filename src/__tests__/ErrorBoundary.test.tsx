@@ -1,18 +1,55 @@
-import { describe, it, expect } from 'vitest';
-import { ErrorBoundary } from '../components/ErrorBoundary';
+import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { errorReporter } from "@/lib/error-reporter";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 
-describe('ErrorBoundary', () => {
-  it.skip('should render children when there is no error', () => {
-    // TODO: Fix DOM environment setup for React component testing
-    // Current issue: document is not defined with happy-dom
-  });
+vi.mock("@/lib/error-reporter", () => ({
+	errorReporter: {
+		report: vi.fn(),
+	},
+}));
 
-  it.skip('should catch errors and show fallback UI', () => {
-    // TODO: Fix DOM environment setup for React component testing
-    // Current issue: document is not defined with happy-dom
-  });
+function ThrowingChild({ shouldThrow }: { shouldThrow: boolean }) {
+	if (shouldThrow) {
+		throw new Error("Boom test error");
+	}
+	return <div>Konten aman</div>;
+}
 
-  it('should be defined', () => {
-    expect(ErrorBoundary).toBeDefined();
-  });
+describe("ErrorBoundary", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.mocked(errorReporter.report).mockClear();
+	});
+
+	it("renders children when there is no error", () => {
+		render(
+			<ErrorBoundary>
+				<ThrowingChild shouldThrow={false} />
+			</ErrorBoundary>,
+		);
+
+		expect(screen.getByText("Konten aman")).toBeInTheDocument();
+		expect(errorReporter.report).not.toHaveBeenCalled();
+	});
+
+	it("catches errors, shows fallback UI, and reports the error", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		render(
+			<ErrorBoundary>
+				<ThrowingChild shouldThrow={true} />
+			</ErrorBoundary>,
+		);
+
+		expect(screen.getByText("Terjadi Kesalahan")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Coba Lagi" })).toBeInTheDocument();
+		expect(errorReporter.report).toHaveBeenCalledWith(
+			expect.objectContaining({
+				message: "Boom test error",
+				errorBoundary: true,
+				level: "error",
+			}),
+		);
+	});
 });

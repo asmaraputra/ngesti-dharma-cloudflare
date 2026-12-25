@@ -346,11 +346,14 @@ It sets:
 
 Book covers and PDFs are **not** exposed as direct `/books/pdfs/*` R2 paths. Covers use `GET /api/v1/books/:slug/cover`; PDF delivery uses the anti-IDM `/read` endpoint (see § Book PDF Delivery).
 
-**Known overlap:** `GET /api/images/:path` in `worker/routes/upload.ts` serves the
-same objects under a second contract. It adds a `caches.default` read-through,
-`ETag`, and `X-R2-Size`, and answers `Access-Control-Allow-Origin: *` where the
-prefix loop pins the origin. Whether that difference is intentional has not been
-established, so treat a change to either path as a change to both.
+**Known overlap:** `GET /api/v1/images/:path` in `worker/routes/upload.ts` serves the
+same objects under a second contract (legacy `/api/images/` is only normalized in
+`r2-usage.ts` and `core-utils.ts`). It adds `ETag` and `X-R2-Size`, and answers
+`Access-Control-Allow-Origin: *` where the prefix loop pins the origin. It does
+not use `caches.default` (removed because single-shot R2 streams corrupt cache
+HITs; edge caching relies on `Cache-Control` / `CDN-Cache-Control`). Whether the
+separate CORS contract is intentional has not been established, so treat a change
+to either path as a change to both.
 
 #### R2 Key Prefixes (`shared/r2-keys.ts`)
 

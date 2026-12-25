@@ -9,6 +9,16 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+- **Kalender Hari Suci 2027:** koreksi tanggal Nyepi 2027 dari 9 Maret ke 8 Maret 2027 (sesuai SKB 3 Menteri, 9 Maret adalah Ngembak Geni) dan lengkapi 10 rerainan 2027 yang belum tercantum (Siwaratri, Saraswati, Pagerwesi, siklus kedua Galungan/Kuningan, dan Tumpek 2027) dari `kalenderbali.org` dan siklus Pawukon 210 hari.
+- **Validasi upload gambar:** `POST /api/v1/upload/image` kini menolak `folder` di luar prefix gambar publik atau berisi traversal dengan 400, serta menurunkan ekstensi objek R2 dari MIME type yang lolos magic bytes alih-alih `file.name`.
+- **Skrip analisis bundle:** arahkan `build:analyze` dan `analyze` di `package.json` ke `dist/client/stats.html` mengikuti output Vite.
+- **Tes `ErrorBoundary`:** aktifkan kembali dua tes yang sebelumnya di-skip (render normal dan fallback plus pelaporan error).
+
+### Changed
+- **Hapus dependency `recharts`:** tidak lagi diimpor setelah refresh workspace admin dari Pencil.
+- **Dokumentasi `ARCHITECTURE.md`:** selaraskan catatan overlap `GET /api/v1/images/:path` (bukan unversioned) dan hapus klaim read-through `caches.default` yang sudah tidak dipakai.
+
 ### Added
 - **Cloudflare Web Analytics:** worker menyuntikkan beacon `static.cloudflareinsights.com` ke HTML saat secret `CF_ANALYTICS_TOKEN` diisi (tanpa token, tidak ada beacon); CSP existing sudah mengizinkan origin tersebut. Endpoint `POST /api/v1/analytics/web-vitals`, modul client `src/lib/web-vitals.ts` (tidak terpakai), dan dependency `web-vitals` dihapus. Teks kebijakan privasi diselaraskan.
 
