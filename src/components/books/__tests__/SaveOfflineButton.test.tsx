@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BOOK_PDF_FETCH_HEADERS } from "@shared/book-pdf";
 import type { DigitalBook } from "@shared/types";
 import { SaveOfflineButton } from "../SaveOfflineButton";
 
@@ -73,6 +74,15 @@ describe("SaveOfflineButton notifications", () => {
 		vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
 		render(<SaveOfflineButton book={book} />);
 		fireEvent.click(screen.getByRole("button", { name: "Simpan offline" }));
+		expect(fetch).toHaveBeenCalledWith(
+			"/read",
+			expect.objectContaining({
+				method: "HEAD",
+				credentials: "same-origin",
+				cache: "no-store",
+				headers: BOOK_PDF_FETCH_HEADERS,
+			}),
+		);
 		const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
 		fireEvent.click(screen.getByRole("button", { name: "Batal" }));
 		expect(signal?.aborted).toBe(true);

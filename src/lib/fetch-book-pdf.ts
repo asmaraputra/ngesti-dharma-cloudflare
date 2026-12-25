@@ -9,6 +9,33 @@ export interface FetchBookPdfOptions {
 	onLastModified?: (value: string | null) => void;
 }
 
+export interface BookPdfMetadata {
+	contentLength: number | null;
+	lastModified: string | null;
+}
+
+/** Probe ukuran dan `Last-Modified` PDF lewat HEAD memakai header dan credentials yang sama dengan POST `/read`. */
+export async function probeBookPdfMetadata(
+	pdfUrl: string,
+	options?: { signal?: AbortSignal },
+): Promise<BookPdfMetadata | null> {
+	const response = await fetch(pdfUrl, {
+		method: "HEAD",
+		headers: BOOK_PDF_FETCH_HEADERS,
+		credentials: "same-origin",
+		cache: "no-store",
+		signal: options?.signal,
+	});
+	if (!response.ok) return null;
+
+	const rawLength = Number(response.headers.get("Content-Length"));
+	return {
+		contentLength:
+			Number.isFinite(rawLength) && rawLength > 0 ? rawLength : null,
+		lastModified: response.headers.get("Last-Modified"),
+	};
+}
+
 // Uint8Array<ArrayBuffer>: DOM fetch bodies (Blob, pdf.js) reject the
 // SharedArrayBuffer-capable ArrayBufferLike in TS 5.7+ typed-array generics.
 export async function fetchBookPdfBytes(

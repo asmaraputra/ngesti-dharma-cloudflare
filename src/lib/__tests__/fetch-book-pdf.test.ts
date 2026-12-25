@@ -3,7 +3,7 @@ import {
 	BOOK_PDF_ENVELOPE,
 	BOOK_PDF_FETCH_HEADERS,
 } from "@shared/book-pdf";
-import { fetchBookPdfBytes } from "../fetch-book-pdf";
+import { fetchBookPdfBytes, probeBookPdfMetadata } from "../fetch-book-pdf";
 
 // Uint8Array<ArrayBuffer>: happy-dom Response bodies share the DOM BlobPart
 // constraint (no SharedArrayBuffer-backed views).
@@ -93,5 +93,59 @@ describe("fetchBookPdfBytes", () => {
 		await expect(
 			fetchBookPdfBytes("/api/v1/books/sample/read"),
 		).rejects.toThrow(/shorter than Content-Length/i);
+	});
+});
+
+describe("probeBookPdfMetadata", () => {
+	it("returns parsed metadata on 200 with shared reader headers and same-origin credentials", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(null, {
+					status: 200,
+					headers: {
+						"Content-Length": "4096",
+						"Last-Modified": "Tue, 28 Apr 2026 10:00:00 GMT",
+					},
+				}),
+			),
+		);
+
+		const result = await probeBookPdfMetadata("/api/v1/books/sample/read");
+		expect(result).toEqual({
+			contentLength: 4096,
+			lastModified: "Tue, 28 Apr 2026 10:00:00 GMT",
+		});
+		expect(fetch).toHaveBeenCalledWith(
+			"/api/v1/books/sample/read",
+			expect.objectContaining({
+				method: "HEAD",
+				headers: BOOK_PDF_FETCH_HEADERS,
+				credentials: "same-origin",
+				cache: "no-store",
+			}),
+		);
+	});
+
+	it("returns null on non-ok response and ignores invalid Content-Length", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValueOnce(new Response(null, { status: 403 }))
+				.mockResolvedValueOnce(
+					new Response(null, {
+						status: 200,
+						headers: { "Content-Length": "0" },
+					}),
+				),
+		);
+
+		await expect(
+			probeBookPdfMetadata("/api/v1/books/sample/read"),
+		).resolves.toBeNull();
+		await expect(
+			probeBookPdfMetadata("/api/v1/books/sample/read"),
+		).resolves.toEqual({ contentLength: null, lastModified: null });
 	});
 });

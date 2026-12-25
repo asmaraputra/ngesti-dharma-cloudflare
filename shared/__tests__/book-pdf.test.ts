@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
 	BOOK_PDF_ENVELOPE,
+	bookCoverPath,
+	bookPdfPath,
+	parseBookTimestampMs,
 	stripBookPdfEnvelope,
 } from "../book-pdf";
 
@@ -22,5 +25,23 @@ describe("stripBookPdfEnvelope", () => {
 		wrapped.set(payload, BOOK_PDF_ENVELOPE.byteLength);
 
 		expect(() => stripBookPdfEnvelope(wrapped)).toThrow(/invalid pdf magic/i);
+	});
+});
+
+describe("book path and timestamp helpers", () => {
+	it("builds canonical cover and reader paths", () => {
+		expect(bookCoverPath("kitab")).toBe("/api/v1/books/kitab/cover");
+		expect(bookPdfPath("kitab")).toBe("/api/v1/books/kitab/read");
+	});
+
+	it("parses SQLite timestamps as UTC and rejects invalid values", () => {
+		expect(parseBookTimestampMs("2026-04-28 10:00:00")).toBe(
+			Date.parse("2026-04-28T10:00:00Z"),
+		);
+		expect(parseBookTimestampMs("Tue, 28 Apr 2026 10:00:00 GMT")).toBe(
+			Date.parse("2026-04-28T10:00:00Z"),
+		);
+		expect(parseBookTimestampMs("")).toBeNull();
+		expect(parseBookTimestampMs("not-a-date")).toBeNull();
 	});
 });

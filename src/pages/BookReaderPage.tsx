@@ -42,6 +42,7 @@ import {
 	type CachedBook,
 } from "@/lib/offline-books";
 import { useOnline } from "@/hooks/use-online";
+import { bookCoverPath, bookPdfPath } from "@shared/book-pdf";
 import { fetchBookPdfBytes } from "@/lib/fetch-book-pdf";
 import type { DigitalBook } from "@shared/types";
 
@@ -50,8 +51,8 @@ function cachedBookToDigitalBook(record: CachedBook): DigitalBook {
 		id: record.slug,
 		slug: record.slug,
 		title: record.title,
-		coverUrl: `/api/v1/books/${record.slug}/cover`,
-		pdfUrl: `/api/v1/books/${record.slug}/read`,
+		coverUrl: bookCoverPath(record.slug),
+		pdfUrl: bookPdfPath(record.slug),
 		status: "published",
 		pageCount: record.pageCount,
 		author: record.author,

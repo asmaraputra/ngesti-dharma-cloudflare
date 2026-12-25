@@ -14,6 +14,30 @@ export const BOOK_PDF_FETCH_HEADERS: Record<string, string> = {
 	Accept: "application/octet-stream",
 };
 
+const SQLITE_UTC_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+
+/** Path endpoint sampul buku (satu sumber untuk worker dan client). */
+export function bookCoverPath(slug: string): string {
+	return `/api/v1/books/${slug}/cover`;
+}
+
+/** Path endpoint baca PDF buku (memakai `/read` agar tidak disadap download manager). */
+export function bookPdfPath(slug: string): string {
+	return `/api/v1/books/${slug}/read`;
+}
+
+/** Parse timestamp SQLite tanpa zona sebagai UTC, atau string tanggal ISO/HTTP biasa. */
+export function parseBookTimestampMs(
+	value: string | undefined | null,
+): number | null {
+	if (!value) return null;
+	const normalized = SQLITE_UTC_RE.test(value)
+		? `${value.replace(" ", "T")}Z`
+		: value;
+	const parsed = Date.parse(normalized);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
 function envelopeMatches(bytes: Uint8Array): boolean {
 	if (bytes.length < BOOK_PDF_ENVELOPE_LENGTH) return false;
 	for (let i = 0; i < BOOK_PDF_ENVELOPE_LENGTH; i++) {

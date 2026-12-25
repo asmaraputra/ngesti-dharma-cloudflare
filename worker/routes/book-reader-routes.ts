@@ -14,6 +14,7 @@ import {
 	BOOK_PDF_ENVELOPE_LENGTH,
 	BOOK_PDF_READER_HEADER,
 	BOOK_PDF_READER_HEADER_VALUE,
+	parseBookTimestampMs,
 } from "@shared/book-pdf";
 import { bookStore } from "../stores/books";
 
@@ -47,14 +48,9 @@ function buildBookPdfHeaders(
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("Accept-Ranges", "bytes");
 	const updatedAt = book.updated_at ?? book.created_at;
-	if (updatedAt) {
-		const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(updatedAt)
-			? `${updatedAt.replace(" ", "T")}Z`
-			: updatedAt;
-		const date = new Date(normalized);
-		if (!Number.isNaN(date.getTime())) {
-			headers.set("Last-Modified", date.toUTCString());
-		}
+	const updatedMs = parseBookTimestampMs(updatedAt);
+	if (updatedMs !== null) {
+		headers.set("Last-Modified", new Date(updatedMs).toUTCString());
 	}
 	headers.set("Content-Length", String(contentLength));
 	return headers;
@@ -125,12 +121,36 @@ async function readR2ObjectBytes(object: {
 	return combined.buffer;
 }
 
-async function resolveBookPdfAccess(c: BookContext, slug: string) {
+async function createEnvelopedPdfResponse(
+	book: BookRecord,
+	object: {
+		body: ReadableStream<Uint8Array> | null;
+		size: number;
+		arrayBuffer?: () => Promise<ArrayBuffer>;
+	},
+): Promise<Response> {
+	if (!object.body) {
+		const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
+		return new Response(body, { headers: buildBookPdfHeaders(book, body.byteLength) });
+	}
+	return new Response(streamPdfWithEnvelope(object.body), {
+		headers: buildBookPdfHeaders(book, object.size + BOOK_PDF_ENVELOPE_LENGTH),
+	});
+}
+
+async function resolveBookAccess(
+	c: BookContext,
+	slug: string,
+	options?: { requireReaderHeader?: boolean },
+) {
 	// The reader-header gate lives here so every PDF delivery path shares one
 	// check. It used to sit in the POST handler only, which left GET/HEAD open:
 	// `Range: bytes=0-` returned the raw PDF with no envelope, defeating the
 	// envelope, the /pdf redirect, and the POST gate at once.
-	if (c.req.header(BOOK_PDF_READER_HEADER) !== BOOK_PDF_READER_HEADER_VALUE) {
+	if (
+		options?.requireReaderHeader &&
+		c.req.header(BOOK_PDF_READER_HEADER) !== BOOK_PDF_READER_HEADER_VALUE
+	) {
 		return {
 			error: c.json({ success: false, error: "Forbidden" }, 403) as Response,
 		};
@@ -158,20 +178,11 @@ export function registerBookReaderRoutes(
 ) {
 	app.get("/books/:slug/cover", async (c) => {
 		const slug = c.req.param("slug");
-		if (!isValidSlug(slug)) {
-			return bad(c, "Invalid slug format");
-		}
 
 		try {
-			const book = await bookStore(c.env).findBySlug(slug);
-			if (!book) {
-				return notFound(c, "Book not found");
-			}
-
-			const authenticated = await isAuthenticated(c);
-			if (!authenticated && !isBookVisibleToPublic(book)) {
-				return notFound(c, "Book not found");
-			}
+			const access = await resolveBookAccess(c, slug);
+			if ("error" in access && access.error) return access.error;
+			const { book } = access;
 
 			const object = await c.env.R2_IMAGES.get(book.coverKey);
 			if (!object) {
@@ -211,7 +222,9 @@ export function registerBookReaderRoutes(
 		const slug = c.req.param("slug");
 
 		try {
-			const access = await resolveBookPdfAccess(c, slug);
+			const access = await resolveBookAccess(c, slug, {
+				requireReaderHeader: true,
+			});
 			if ("error" in access && access.error) return access.error;
 			const { book } = access;
 
@@ -220,17 +233,7 @@ export function registerBookReaderRoutes(
 				return notFound(c, "PDF not found");
 			}
 
-			if (!object.body) {
-				const body = wrapPdfWithEnvelope(await readR2ObjectBytes(object));
-				const headers = buildBookPdfHeaders(book, body.byteLength);
-				return new Response(body, { headers });
-			}
-
-			const headers = buildBookPdfHeaders(
-				book,
-				object.size + BOOK_PDF_ENVELOPE_LENGTH,
-			);
-			return new Response(streamPdfWithEnvelope(object.body), { headers });
+			return await createEnvelopedPdfResponse(book, object);
 		} catch (error) {
 			return internalError(c, "Failed to serve book PDF", error);
 		}
@@ -242,7 +245,9 @@ export function registerBookReaderRoutes(
 		const slug = c.req.param("slug");
 
 		try {
-			const access = await resolveBookPdfAccess(c, slug);
+			const access = await resolveBookAccess(c, slug, {
+				requireReaderHeader: true,
+			});
 			if ("error" in access && access.error) return access.error;
 			const { book } = access;
 
@@ -302,10 +307,7 @@ export function registerBookReaderRoutes(
 				});
 			}
 
-			const body = object.body
-				? streamPdfWithEnvelope(object.body)
-				: wrapPdfWithEnvelope(await readR2ObjectBytes(object));
-			return new Response(body, { headers });
+			return await createEnvelopedPdfResponse(book, object);
 		} catch (error) {
 			return internalError(c, "Failed to serve book PDF", error);
 		}

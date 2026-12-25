@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BOOK_PDF_FETCH_HEADERS } from "@shared/book-pdf";
 import { useOfflineBookFreshness } from "../use-offline-book-freshness";
 
 const mocks = vi.hoisted(() => ({
@@ -129,5 +130,19 @@ describe("useOfflineBookFreshness", () => {
 		expect(mocks.getBookBlob).not.toHaveBeenCalled();
 		expect(fetch).not.toHaveBeenCalled();
 		expect(result.current.state).toBe("unknown");
+	});
+
+	it("probes /read with same-origin credentials and shared reader headers", async () => {
+		const { result } = renderHook(() => useOfflineBookFreshness("sample-slug"));
+		await waitFor(() => expect(result.current.state).toBe("fresh"));
+		expect(fetch).toHaveBeenCalledWith(
+			"/api/v1/books/sample-slug/read",
+			expect.objectContaining({
+				method: "HEAD",
+				credentials: "same-origin",
+				cache: "no-store",
+				headers: BOOK_PDF_FETCH_HEADERS,
+			}),
+		);
 	});
 });

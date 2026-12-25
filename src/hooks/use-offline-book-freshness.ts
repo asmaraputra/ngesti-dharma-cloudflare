@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { bookPdfPath, parseBookTimestampMs } from "@shared/book-pdf";
+import { probeBookPdfMetadata } from "@/lib/fetch-book-pdf";
 import { getBookBlob, subscribeOfflineBooks } from "@/lib/offline-books";
 import { useOnline } from "@/hooks/use-online";
 
@@ -44,33 +46,19 @@ export function useOfflineBookFreshness(
 				return;
 			}
 
-			const response = await fetch(`/api/v1/books/${slug}/read`, {
-				method: "HEAD",
-				credentials: "include",
-				cache: "no-store",
-				headers: {
-					"X-Dharma-Reader": "1",
-					"X-Requested-With": "XMLHttpRequest",
-				},
-			});
+			const metadata = await probeBookPdfMetadata(bookPdfPath(slug));
 			if (token !== checkTokenRef.current) return;
-			if (!response.ok) {
-				// Network or server error — leave state as 'unknown' so we don't
+			const lastModified = metadata?.lastModified;
+			if (!lastModified) {
+				// Network or server error: leave state as 'unknown' so we don't
 				// nag the user with a stale prompt based on incomplete info.
 				setState("unknown");
 				setServerUpdatedAt(null);
 				return;
 			}
 
-			const lastModified = response.headers.get("Last-Modified");
-			if (!lastModified) {
-				setState("unknown");
-				setServerUpdatedAt(null);
-				return;
-			}
-
-			const cachedTime = parseDate(cached.updatedAt);
-			const serverTime = parseDate(lastModified);
+			const cachedTime = parseBookTimestampMs(cached.updatedAt);
+			const serverTime = parseBookTimestampMs(lastModified);
 
 			if (cachedTime === null || serverTime === null) {
 				// Couldn't parse one of the dates — fall back to string equality.
@@ -130,13 +118,4 @@ export function useOfflineBookFreshness(
 	}, [slug, performCheck]);
 
 	return { state, serverUpdatedAt, recheck: performCheck };
-}
-
-function parseDate(value: string | undefined | null): number | null {
-	if (!value) return null;
-	const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
-		? `${value.replace(" ", "T")}Z`
-		: value;
-	const t = Date.parse(normalized);
-	return Number.isFinite(t) ? t : null;
 }

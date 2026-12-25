@@ -9,6 +9,9 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+- **Satukan pengiriman PDF buku (`shared/book-pdf.ts`, `src/lib/fetch-book-pdf.ts`, `worker/routes/book-reader-routes.ts`):** pindahkan builder path (`bookCoverPath`, `bookPdfPath`) dan parser timestamp UTC SQLite (`parseBookTimestampMs`) ke `shared/book-pdf.ts`, satukan probe `HEAD /read` di `probeBookPdfMetadata()` dengan `credentials: "same-origin"` dan `BOOK_PDF_FETCH_HEADERS` penuh (dipakai `SaveOfflineButton` dan `useOfflineBookFreshness`), serta satukan `resolveBookAccess()` dan `createEnvelopedPdfResponse()` di route Worker.
+
 ### Fixed
 - **Satukan kebijakan & modul aset R2 (`worker/r2-assets.ts`, `shared/r2-keys.ts`):** perbaiki ekstensi unggah sampul/PDF buku di `book-admin-routes.ts` agar berasal dari MIME terverifikasi, tambahkan guard `isSafeR2Key` + `isBookAssetKey` pada `GET /api/v1/books/files/*`, perbaiki cleanup hapus galeri di `gallery.ts` memakai `resolveOwnedPublicImageKey` (URL penuh milik situs dan `/api/v1/images/*` ikut terhapus, URL eksternal/`books/*` tetap aman), kembalikan `url: null` untuk objek non-publik di `/upload/objects` dan `/upload/list/:folder`, serta selaraskan `books/pdf/` di `AdminStoragePage.tsx`, `AdminWorkspace.test.tsx`, `ARCHITECTURE.md`, dan `SCHEMA.md`.
 - **Satukan kontrak header gambar publik & `R2_BASE_URL`:** `/${prefix}/*` dan `/api/v1/images/:path` kini berbagi `servePublicR2Image()` (`Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, `ETag`, `X-R2-Size`); `ai.ts` memakai `isDecisionImageKey()`; `AboutPage.tsx` dan `components/home/constants.ts` mengimpor `R2_BASE_URL` dari `src/lib/image-transform.ts`.

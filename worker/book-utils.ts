@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { bookCoverPath, bookPdfPath } from "@shared/book-pdf";
 import type { DigitalBook, DigitalBookAdmin, BookStatus } from "@shared/types";
 import type { Env } from "./core-utils";
 
@@ -24,10 +25,6 @@ export interface BookRecord {
 // that pattern-match URLs containing '/pdf'. We use 'read' as the public
 // path so the fetch is invisible to those extensions.
 export type BookAssetKind = "cover" | "pdf";
-const BOOK_ASSET_PATH: Record<BookAssetKind, string> = {
-	cover: "cover",
-	pdf: "read",
-};
 
 export function isValidBookStatus(status: unknown): status is BookStatus {
 	return status === "published" || status === "private";
@@ -38,7 +35,7 @@ export function buildBookAssetUrl(
 	kind: BookAssetKind,
 	version?: string,
 ): string {
-	const url = `/api/v1/books/${book.slug}/${BOOK_ASSET_PATH[kind]}`;
+	const url = kind === "cover" ? bookCoverPath(book.slug) : bookPdfPath(book.slug);
 	// Cover is cached `immutable` for 1y at a stable URL — bust it on change
 	// via ?v=updated_at so admins see the new cover immediately after edit.
 	if (kind === "cover" && version) {

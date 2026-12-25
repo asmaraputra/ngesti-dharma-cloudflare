@@ -11,7 +11,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { useOfflineBook } from "@/hooks/use-offline-book";
-import { BOOK_PDF_FETCH_HEADERS } from "@shared/book-pdf";
+import { probeBookPdfMetadata } from "@/lib/fetch-book-pdf";
 import { useOnline } from "@/hooks/use-online";
 import { formatBytes, getStorageStats } from "@/lib/offline-books";
 import { cn } from "@/lib/utils";
@@ -66,23 +66,14 @@ export function SaveOfflineButton({
 			setIsCheckingStorage(false);
 		}, SIZE_PROBE_TIMEOUT_MS);
 		void Promise.all([
-			fetch(book.pdfUrl, {
-				method: "HEAD",
-				credentials: "include",
-				signal: controller.signal,
-				headers: {
-					"X-Dharma-Reader": BOOK_PDF_FETCH_HEADERS["X-Dharma-Reader"],
-					"X-Requested-With": BOOK_PDF_FETCH_HEADERS["X-Requested-With"],
-				},
-			}).catch(() => null),
+			probeBookPdfMetadata(book.pdfUrl, { signal: controller.signal }).catch(
+				() => null,
+			),
 			getStorageStats(controller.signal).catch(() => null),
-		]).then(([head, stats]) => {
+		]).then(([metadata, stats]) => {
 			if (controller.signal.aborted) return;
 			window.clearTimeout(timeout);
-			if (head?.ok) {
-				const length = Number(head.headers.get("Content-Length"));
-				if (Number.isFinite(length) && length > 0) setEstimatedSize(length);
-			}
+			if (metadata?.contentLength) setEstimatedSize(metadata.contentLength);
 			if (stats && stats.quota > 0 && stats.usage / stats.quota > 0.9) {
 				setStorageWarning("Memori HP hampir penuh. Hapus beberapa buku tersimpan dulu sebelum menambah baru.");
 			} else if (stats && stats.count >= SOFT_BOOK_LIMIT) {

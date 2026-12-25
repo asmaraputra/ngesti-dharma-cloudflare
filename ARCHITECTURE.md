@@ -528,7 +528,7 @@ BookReaderPage sets pdfUrl = /api/v1/books/:slug/read
     └── GET/HEAD /read also supported (HEAD for freshness probe; Range skips envelope)
 ```
 
-Shared constants and strip logic: `shared/book-pdf.ts`. Tests: `shared/__tests__/book-pdf.test.ts`, `src/lib/__tests__/fetch-book-pdf.test.ts`.
+Shared constants, canonical paths (`bookCoverPath`, `bookPdfPath`), SQLite UTC timestamp parsing (`parseBookTimestampMs`), and strip logic live in `shared/book-pdf.ts`. Both `POST /read` downloads (`fetchBookPdfBytes`) and `HEAD /read` size/freshness probes (`probeBookPdfMetadata`) live in `src/lib/fetch-book-pdf.ts` using `credentials: "same-origin"` and `BOOK_PDF_FETCH_HEADERS`. Worker cover and PDF routes share `resolveBookAccess()` and `createEnvelopedPdfResponse()` in `worker/routes/book-reader-routes.ts`. Tests: `shared/__tests__/book-pdf.test.ts`, `src/lib/__tests__/fetch-book-pdf.test.ts`.
 
 ### PDF → Page Image Pipeline
 
