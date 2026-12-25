@@ -10,6 +10,14 @@ import {
 
 export { isSafeR2Key } from "../r2-usage";
 
+const IMAGE_MIME_TO_EXT = {
+	"image/jpeg": "jpg",
+	"image/png": "png",
+	"image/gif": "gif",
+	"image/webp": "webp",
+	"image/avif": "avif",
+} as const;
+
 function normalizePrefix(raw: string): string {
 	const trimmed = raw.trim().replace(/^\/+/, "");
 	if (!trimmed) return "";
@@ -37,7 +45,12 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const formData = await c.req.formData();
 			const file = formData.get("file") as File | null;
-			const folder = (formData.get("folder") as string) || "uploads";
+			const rawFolder = (formData.get("folder") as string) || "uploads";
+			const folder = rawFolder.trim().replace(/^\/+|\/+$/g, "");
+
+			if (!isPublicR2ImageKey(`${folder}/`)) {
+				return c.json({ success: false, error: "Folder tidak valid" }, 400);
+			}
 
 			if (!file) {
 				return c.json({ success: false, error: "No file provided" }, 400);
@@ -80,7 +93,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			}
 			const arrayBuffer = verified.buffer;
 
-			const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+			const ext = IMAGE_MIME_TO_EXT[file.type as (typeof allowedTypes)[number]];
 			const timestamp = Date.now();
 			const randomStr = crypto.randomUUID().replace(/-/g, "").substring(0, 8);
 			const filename = `${folder}/${timestamp}-${randomStr}.${ext}`;

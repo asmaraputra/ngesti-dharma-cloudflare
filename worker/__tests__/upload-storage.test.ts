@@ -6,6 +6,7 @@ import { isSafeR2Key, uploadRoutes } from "../routes/upload";
 
 class FakeR2Bucket {
 	public deletedKeys: string[] = [];
+	public putKeys: string[] = [];
 
 	constructor(
 		private readonly objects = new Map<
@@ -90,7 +91,8 @@ class FakeR2Bucket {
 		};
 	}
 
-	async put() {
+	async put(key: string) {
+		this.putKeys.push(key);
 		return undefined;
 	}
 }
@@ -232,5 +234,65 @@ describe("upload storage routes", () => {
 		expect(body.success).toBe(true);
 		expect(body.data.deleted).toBe(true);
 		expect(r2.deletedKeys).toContain("books/covers/a.png");
+	});
+
+	it("rejects non-public or traversal upload folders", async () => {
+		const r2 = new FakeR2Bucket();
+		const { app, env } = createApp(r2);
+		const headers = {
+			Cookie: await cookie(env),
+			Origin: "http://localhost",
+		};
+		const pngBytes = new Uint8Array([
+			0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0,
+		]);
+
+		for (const folder of ["books/pdfs", "../etc", "uploads/../books", "   "]) {
+			const formData = new FormData();
+			formData.append(
+				"file",
+				new File([pngBytes], "test.png", { type: "image/png" }),
+			);
+			formData.append("folder", folder);
+
+			const res = await app.request(
+				"/upload/image",
+				{ method: "POST", headers, body: formData },
+				env,
+			);
+			expect(res.status).toBe(400);
+			await expect(res.json()).resolves.toMatchObject({
+				success: false,
+				error: "Folder tidak valid",
+			});
+		}
+		expect(r2.putKeys).toEqual([]);
+	});
+
+	it("derives uploaded extension from verified MIME type, not filename", async () => {
+		const r2 = new FakeR2Bucket();
+		const { app, env } = createApp(r2);
+		const headers = {
+			Cookie: await cookie(env),
+			Origin: "http://localhost",
+		};
+		const pngBytes = new Uint8Array([
+			0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0,
+		]);
+		const formData = new FormData();
+		formData.append(
+			"file",
+			new File([pngBytes], "shell.html", { type: "image/png" }),
+		);
+		formData.append("folder", "articles");
+
+		const res = await app.request(
+			"/upload/image",
+			{ method: "POST", headers, body: formData },
+			env,
+		);
+		expect(res.status).toBe(200);
+		expect(r2.putKeys).toHaveLength(1);
+		expect(r2.putKeys[0]).toMatch(/^articles\/[^/]+\.png$/);
 	});
 });
