@@ -48,7 +48,7 @@ import {
 
 interface StorageObject {
   key: string;
-  url: string;
+  url: string | null;
   size: number;
   uploaded: string | Date;
   /** used = referenced from D1 / hero folder; orphan = safe-to-review delete */
@@ -66,7 +66,7 @@ interface StorageListResponse {
 const PRESET_PREFIXES = [
   { value: "", label: "Root (semua folder)" },
   { value: "books/covers/", label: "books/covers" },
-  { value: "books/pdfs/", label: "books/pdfs" },
+  { value: "books/pdf/", label: "books/pdf" },
   { value: "books/pages/", label: "books/pages" },
   { value: "body/hero-bgn/", label: "body/hero-bgn" },
   { value: "uploads/", label: "uploads" },
@@ -192,7 +192,7 @@ export function AdminStoragePage() {
                 <TableCell className="hidden text-xs text-brand-text-muted sm:table-cell">Folder</TableCell><TableCell className="hidden text-xs text-brand-text-muted md:table-cell">{prefix || 'Root'}</TableCell>{!foldersOnly && <TableCell className="hidden xl:table-cell" />}<TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => navigatePrefix(folder)}>Buka<ArrowRight className="h-4 w-4" aria-hidden /></Button></TableCell>
               </TableRow>)}
               {visibleObjects.map((object) => {
-                const protectedBook = object.key.startsWith('books/');
+                const protectedBook = object.url === null;
                 return <TableRow key={object.key}>
                   <TableCell className="py-4"><button onClick={() => setPreview(object)} className="min-h-11 max-w-full break-all rounded-sm text-left text-sm font-medium hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">{object.key.slice(prefix.length) || object.key}</button><p className="mt-1 text-xs text-brand-text-muted sm:hidden">{object.usage === 'used' ? 'Dipakai' : object.usage === 'orphan' ? 'Tidak direferensikan' : 'Status belum tersedia'} · {formatBytes(object.size)}</p></TableCell>
                   <TableCell className="hidden sm:table-cell"><Badge variant="outline" className={object.usage === 'used' ? 'border-brand-border bg-brand-tint text-brand-primary' : 'border-amber-200 bg-amber-50 text-amber-900'}>{object.usage === 'used' ? 'Dipakai' : object.usage === 'orphan' ? 'Tidak direferensikan' : 'Belum diketahui'}</Badge></TableCell>
@@ -210,8 +210,8 @@ export function AdminStoragePage() {
         {(cursorStack.length > 1 || data?.truncated) && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-4"><Button variant="outline" size="sm" disabled={cursorStack.length <= 1 || listQuery.isFetching} onClick={loadPrevPage}>Sebelumnya</Button><Button variant="outline" size="sm" disabled={!data?.truncated || !data.cursor || listQuery.isFetching} onClick={loadMore}>Berikutnya</Button></div>}
       </section>
       <section aria-labelledby="storage-usage-title" className="rounded-lg bg-white p-5 sm:p-6"><h2 id="storage-usage-title" className="text-lg font-bold">Kenali status sebelum menghapus</h2><div className="mt-5 grid gap-6 sm:grid-cols-2"><div><p className="flex items-center gap-2 text-sm font-semibold text-brand-primary"><LockKeyhole className="h-4 w-4" aria-hidden />Dipakai</p><p className="mt-2 text-xs text-brand-text-muted">Masih terhubung ke artikel, galeri, atau buku. Ubah melalui pengelolaan konten terkait.</p></div><div><p className="flex items-center gap-2 text-sm font-semibold text-amber-900"><AlertTriangle className="h-4 w-4" aria-hidden />Tidak direferensikan</p><p className="mt-2 text-xs text-brand-text-muted">Tidak ditemukan referensi aktif. Periksa file dan pastikan tidak dibutuhkan sebelum menghapus.</p></div></div></section>
-      <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{preview?.key.startsWith('books/') ? 'File buku terlindungi' : 'Pratinjau file'}</DialogTitle><DialogDescription className="break-all text-xs">{preview?.key}</DialogDescription></DialogHeader>
-        {preview?.key.startsWith('books/') ? <div className="space-y-4"><p className="text-sm text-brand-text-muted">Sampul dan PDF buku dikelola melalui Buku Digital. Buka halaman baca publik dari koleksi buku.</p><Button asChild><Link to="/admin/books">Kelola Buku Digital</Link></Button></div> : preview && isImageKey(preview.key) ? <img src={preview.url} alt={preview.key} className="mx-auto max-h-[65vh] max-w-full rounded-lg object-contain" /> : preview ? <p className="text-sm"><a href={preview.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center text-brand-primary underline">Buka file di tab baru</a> ({formatBytes(preview.size)})</p> : null}
+      <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{preview?.url === null ? 'File buku terlindungi' : 'Pratinjau file'}</DialogTitle><DialogDescription className="break-all text-xs">{preview?.key}</DialogDescription></DialogHeader>
+        {preview?.url === null ? <div className="space-y-4"><p className="text-sm text-brand-text-muted">Sampul dan PDF buku dikelola melalui Buku Digital. Buka halaman baca publik dari koleksi buku.</p><Button asChild><Link to="/admin/books">Kelola Buku Digital</Link></Button></div> : preview && isImageKey(preview.key) ? <img src={preview.url} alt={preview.key} className="mx-auto max-h-[65vh] max-w-full rounded-lg object-contain" /> : preview ? <p className="text-sm"><a href={preview.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center text-brand-primary underline">Buka file di tab baru</a> ({formatBytes(preview.size)})</p> : null}
       </DialogContent></Dialog>
     </Container>
   );

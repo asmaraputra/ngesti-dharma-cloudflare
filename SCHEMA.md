@@ -138,7 +138,7 @@ Cloudflare D1 (SQLite). CLI name: `ngesti-dharma`. Code binding: `DB`.
 | `body/` | Article inline images | Served via `/body/*` worker route |
 | `articles/` | Article hero/thumbnail images | Served via `/articles/*` worker route |
 | `books/covers/` | Book cover images | Key stored in `books.coverKey` |
-| `books/pdfs/` | Book PDF files | Key stored in `books.pdfKey` |
+| `books/pdf/` | Book PDF files | Key stored in `books.pdfKey` |
 | `books/pages/` | **legacy** page-image tiles (no longer written) | May exist from older uploads |
 
 Only `uploads/`, `body/`, and `articles/` may be served anonymously, and only

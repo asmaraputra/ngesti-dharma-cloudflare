@@ -329,20 +329,52 @@ describe("gallery routes", () => {
 	it("leaves R2 alone when the row points at an external URL", async () => {
 		const { env, r2Deletes } = makeEnv([
 			{ id: "x1", src: "https://example.com/remote.jpg", alt: "Luar" },
+			{ id: "x2", src: "https://example.com/uploads/collide.jpg", alt: "Luar 2" },
+			{ id: "x3", src: "https://ngestidharma.web.id/books/pdf/secret.pdf", alt: "Buku" },
 		]);
 		const cookie = await issueSessionCookie(env);
 		const app = makeApp();
 
-		const response = await app.request(
-			"http://localhost/gallery/x1",
-			{
-				method: "DELETE",
-				headers: { Cookie: cookie, Origin: "http://localhost" },
-			},
-			env,
-		);
+		for (const id of ["x1", "x2", "x3"]) {
+			const response = await app.request(
+				`http://localhost/gallery/${id}`,
+				{
+					method: "DELETE",
+					headers: { Cookie: cookie, Origin: "http://localhost" },
+				},
+				env,
+			);
+			expect(response.status).toBe(200);
+		}
 
-		expect(response.status).toBe(200);
 		expect(r2Deletes).toEqual([]);
+	});
+
+	it("cleans up R2 for owned absolute and proxy gallery URLs", async () => {
+		const { env, r2Deletes } = makeEnv([
+			{ id: "p1", src: "https://ngestidharma.web.id/articles/apex.webp", alt: "Apex" },
+			{ id: "p2", src: "https://img.ngestidharma.web.id/uploads/r2.webp", alt: "R2" },
+			{ id: "p3", src: "/api/v1/images/uploads/proxy.webp", alt: "Proxy" },
+		]);
+		const cookie = await issueSessionCookie(env);
+		const app = makeApp();
+
+		for (const id of ["p1", "p2", "p3"]) {
+			const response = await app.request(
+				`http://localhost/gallery/${id}`,
+				{
+					method: "DELETE",
+					headers: { Cookie: cookie, Origin: "http://localhost" },
+				},
+				env,
+			);
+			expect(response.status).toBe(200);
+		}
+
+		expect(r2Deletes).toEqual([
+			"articles/apex.webp",
+			"uploads/r2.webp",
+			"uploads/proxy.webp",
+		]);
 	});
 });

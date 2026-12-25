@@ -159,6 +159,12 @@ describe("upload storage routes", () => {
 
 		expect(publicImage.status).toBe(200);
 		expect(publicImage.headers.get("X-Content-Type-Options")).toBe("nosniff");
+		expect(publicImage.headers.get("Cross-Origin-Resource-Policy")).toBe(
+			"cross-origin",
+		);
+		expect(publicImage.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(publicImage.headers.get("ETag")).toBe('"uploads/public.webp"');
+		expect(publicImage.headers.get("X-R2-Size")).toBe("3");
 		expect(publicImage.headers.get("Cache-Control")).toBe(
 			"public, max-age=31536000, immutable",
 		);
@@ -205,6 +211,33 @@ describe("upload storage routes", () => {
 		};
 		expect(json.success).toBe(true);
 		expect(json.data.prefixes).toContain("books/");
+	});
+
+	it("returns null preview url for non-public book objects", async () => {
+		const r2 = new FakeR2Bucket(
+			new Map([
+				[
+					"books/pdf/b.pdf",
+					{ body: new Uint8Array([4, 5]), uploaded: new Date("2026-01-02") },
+				],
+			]),
+		);
+		const { app, env } = createApp(r2);
+		const res = await app.request(
+			"/upload/objects?prefix=books/pdf/",
+			{
+				method: "GET",
+				headers: { Cookie: await cookie(env) },
+			},
+			env,
+		);
+		expect(res.status).toBe(200);
+		const json = (await res.json()) as {
+			data: { objects: { key: string; url: string | null }[] };
+		};
+		expect(json.data.objects).toEqual([
+			expect.objectContaining({ key: "books/pdf/b.pdf", url: null }),
+		]);
 	});
 
 	it("deletes object with auth + CSRF origin", async () => {

@@ -335,25 +335,20 @@ mutation would answer 403.
 
 ### R2 Static Asset Handlers (`worker/index.ts`)
 
-`/uploads/*`, `/body/*`, and `/articles/*` are served by one loop over
-`R2_PUBLIC_IMAGE_PREFIXES` in `worker/index.ts` (re-exported from
-`@shared/r2-keys`, see § R2 Key Prefixes below), so the handler body exists once.
-It sets:
+`/uploads/*`, `/body/*`, `/articles/*` (loop over `R2_PUBLIC_IMAGE_PREFIXES` in
+`worker/index.ts`) and `GET /api/v1/images/:path` (`worker/routes/upload.ts`)
+both delegate to `servePublicR2Image()` in `worker/r2-assets.ts` (one header
+contract, no `caches.default` because single-shot R2 streams corrupt cache
+HITs):
 - `Cache-Control: public, max-age=31536000, immutable` (1 year)
 - `CDN-Cache-Control: public, max-age=31536000, immutable`
 - Correct `Content-Type` from R2 object metadata
 - `X-Content-Type-Options: nosniff`; non-`image/*` objects hard-404
+- `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, `ETag`, and `X-R2-Size`
 
-Book covers and PDFs are **not** exposed as direct `/books/pdfs/*` R2 paths. Covers use `GET /api/v1/books/:slug/cover`; PDF delivery uses the anti-IDM `/read` endpoint (see § Book PDF Delivery).
+Book covers and PDFs are **not** exposed as direct `/books/pdf/*` R2 paths. Covers use `GET /api/v1/books/:slug/cover`; PDF delivery uses the anti-IDM `/read` endpoint (see § Book PDF Delivery). Admin `/api/v1/upload/objects` and `/upload/list/:folder` return `url: null` for non-public objects, and `GET /api/v1/books/files/:path` enforces `isSafeR2Key` + `isBookAssetKey`.
 
-**Known overlap:** `GET /api/v1/images/:path` in `worker/routes/upload.ts` serves the
-same objects under a second contract (legacy `/api/images/` is only normalized in
-`r2-usage.ts` and `core-utils.ts`). It adds `ETag` and `X-R2-Size`, and answers
-`Access-Control-Allow-Origin: *` where the prefix loop pins the origin. It does
-not use `caches.default` (removed because single-shot R2 streams corrupt cache
-HITs; edge caching relies on `Cache-Control` / `CDN-Cache-Control`). Whether the
-separate CORS contract is intentional has not been established, so treat a change
-to either path as a change to both.
+Public/book uploads share `uploadValidatedR2Object()` in `worker/r2-assets.ts` (magic-byte check + MIME-derived extension). Gallery delete cleanup uses `resolveOwnedPublicImageKey()` so owned apex/R2/proxy URLs are cleaned up while external URLs and `books/*` are left untouched.
 
 #### R2 Key Prefixes (`shared/r2-keys.ts`)
 
@@ -376,7 +371,7 @@ gallery image. `worker/__tests__/gallery-routes.test.ts` locks that path.
 
 Out of scope, deliberately: `isSafeR2Key` (path-traversal guard, applies to all
 keys including folders) and `PRESET_PREFIXES` in `AdminStoragePage` (admin
-storage browser folder list, includes non-public `books/pdfs/`).
+storage browser folder list, includes non-public `books/pdf/`).
 
 #### Orphan Flag Coverage (`STATIC_ASSET_KEYS`)
 
@@ -515,7 +510,7 @@ collapsed panels (9), and dividers (7).
 
 ### Book PDF Delivery (anti-IDM)
 
-Public reader and offline save **never** fetch raw `/books/pdfs/*` URLs. Flow:
+Public reader and offline save **never** fetch raw `/books/pdf/*` URLs. Flow:
 
 ```
 BookReaderPage sets pdfUrl = /api/v1/books/:slug/read

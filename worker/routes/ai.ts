@@ -9,6 +9,7 @@ import {
 } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
 import { categoryStore } from "../stores/categories";
+import { isDecisionImageKey } from "@shared/r2-keys";
 import { isSafeR2Key, refToR2Key } from "../r2-usage";
 import {
 	DecisionApiError,
@@ -53,13 +54,7 @@ function decisionUnavailable(
 }
 
 function isAllowedDecisionR2Key(key: string): boolean {
-	if (!isSafeR2Key(key)) return false;
-	return (
-		key.startsWith("uploads/") ||
-		key.startsWith("body/") ||
-		key.startsWith("articles/") ||
-		key.startsWith("books/covers/")
-	);
+	return isSafeR2Key(key) && isDecisionImageKey(key);
 }
 
 export function aiRoutes(app: Hono<{ Bindings: Env }>) {

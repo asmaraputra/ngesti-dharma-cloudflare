@@ -87,16 +87,16 @@ describe('Pencil admin workspace', () => {
   });
 
   it('filters storage items and blocks deletion or raw opening of referenced book files', async () => {
-    vi.mocked(api).mockResolvedValue({ prefix: 'books/pdfs/', prefixes: [], truncated: false, cursor: null, objects: [
-      { key: 'books/pdfs/used.pdf', usage: 'used', url: '/api/v1/images/books/pdfs/used.pdf', size: 4096, uploaded: '2026-10-01' },
+    vi.mocked(api).mockResolvedValue({ prefix: 'books/pdf/', prefixes: [], truncated: false, cursor: null, objects: [
+      { key: 'books/pdf/used.pdf', usage: 'used', url: null, size: 4096, uploaded: '2026-10-01' },
       { key: 'uploads/free.jpg', usage: 'orphan', url: '/uploads/free.jpg', size: 512, uploaded: '2026-10-01' },
     ] });
     renderPage(<AdminStoragePage />);
-    await screen.findByText('books/pdfs/used.pdf');
-    expect(screen.getByRole('button', { name: 'Hapus books/pdfs/used.pdf' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: /Buka books\/pdfs\/used.pdf/ })).not.toBeInTheDocument();
+    await screen.findByText('books/pdf/used.pdf');
+    expect(screen.getByRole('button', { name: 'Hapus books/pdf/used.pdf' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: /Buka books\/pdf\/used.pdf/ })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Cari file atau folder' }), { target: { value: 'free' } });
-    expect(screen.queryByText('books/pdfs/used.pdf')).not.toBeInTheDocument();
+    expect(screen.queryByText('books/pdf/used.pdf')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('uploads/free.jpg')).toBeInTheDocument());
   });
 });

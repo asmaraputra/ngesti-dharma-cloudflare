@@ -13,8 +13,7 @@ import { requireAuthCompat } from "../middleware/auth";
 import { resolvePagination } from "../lib/query-helpers";
 import { galleryStore } from "../stores/gallery";
 import type { GalleryImage } from "@shared/types";
-import { isPublicImagePath } from "@shared/r2-keys";
-import { isSafeR2Key } from "../r2-usage";
+import { resolveOwnedPublicImageKey } from "../r2-assets";
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 100;
@@ -166,13 +165,9 @@ export function galleryRoutes(app: Hono<{ Bindings: Env }>) {
 				return notFound(c, "Image not found");
 			}
 
-			// Clean up R2 object if this is a locally uploaded file (not an external URL).
-			// Prefix publik dimiliki `@shared/r2-keys`: mengejanya di sini pernah
-			// melewatkan `/articles/` dan meninggalkan objek orphan setelah hapus.
-			const r2Key = isPublicImagePath(deleted.src)
-				? deleted.src.replace(/^\//, "")
-				: null;
-			if (r2Key && isSafeR2Key(r2Key) && c.env.R2_IMAGES) {
+			// Clean up R2 object only for owned public image refs (relative, proxy, or owned URLs).
+			const r2Key = resolveOwnedPublicImageKey(deleted.src);
+			if (r2Key && c.env.R2_IMAGES) {
 				try {
 					await c.env.R2_IMAGES.delete(r2Key);
 				} catch {

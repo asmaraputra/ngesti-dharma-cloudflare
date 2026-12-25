@@ -24,10 +24,8 @@ import {
 import { resolveSeoMeta } from "./lib/seo-meta";
 import { injectSeoMeta } from "./lib/inject-seo";
 import { resolveSpaDocumentStatus } from "./lib/spa-route-status";
-import {
-	isPublicR2ImageKey,
-	R2_PUBLIC_IMAGE_PREFIXES,
-} from "./r2-usage";
+import { servePublicR2Image } from "./r2-assets";
+import { R2_PUBLIC_IMAGE_PREFIXES } from "./r2-usage";
 export interface ClientErrorReport {
 	message: string;
 	url: string;
@@ -107,28 +105,8 @@ if (import.meta.env?.DEV ?? nodeProcess?.env?.NODE_ENV === "development") {
 for (const prefix of R2_PUBLIC_IMAGE_PREFIXES) {
 	app.get(`/${prefix}/*`, async (c) => {
 		try {
-			if (!c.env.R2_IMAGES) {
-				return c.json({ success: false, error: "Storage not configured" }, 503);
-			}
-			const path = c.req.path.replace(`/${prefix}/`, `${prefix}/`);
-			if (!isPublicR2ImageKey(path)) {
-				return c.json({ success: false, error: "File not found" }, 404);
-			}
-			const object = await c.env.R2_IMAGES.get(path);
-			if (!object) {
-				return c.json({ success: false, error: "File not found" }, 404);
-			}
-			const contentType = object.httpMetadata?.contentType;
-			if (!contentType?.startsWith("image/")) {
-				return c.json({ success: false, error: "File not found" }, 404);
-			}
-			const headers = new Headers({ "Content-Type": contentType });
-			headers.set("X-Content-Type-Options", "nosniff");
-			headers.set("Cache-Control", "public, max-age=31536000, immutable");
-			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
-			headers.set("Access-Control-Allow-Origin", "https://ngestidharma.web.id");
-			headers.set("Cross-Origin-Resource-Policy", "cross-origin");
-			return new Response(object.body, { headers });
+			const path = c.req.path.replace(/^\/+/, "");
+			return await servePublicR2Image(c.env.R2_IMAGES, path);
 		} catch (error) {
 			console.error(`[R2 ${prefix.toUpperCase()} ERROR]`, error);
 			return c.json({ success: false, error: "Failed to serve file" }, 500);

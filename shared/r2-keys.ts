@@ -13,11 +13,24 @@
  * turunan dari daftar yang sama, jadi menambah prefix baru cukup di satu tempat.
  *
  * Di luar cakupan modul ini:
- * - `isSafeR2Key` (`worker/r2-usage.ts`) — guard path traversal, berlaku untuk
+ * - `isSafeR2Key` (`worker/r2-usage.ts`): guard path traversal, berlaku untuk
  *   semua kunci R2 termasuk folder, bukan khusus gambar publik.
- * - `PRESET_PREFIXES` (`AdminStoragePage`) — daftar folder untuk penjelajah
- *   penyimpanan admin (`books/pdf/`, `books/pages/`, …), bukan kebijakan publik.
+ * - `PRESET_PREFIXES` (`AdminStoragePage`): daftar folder untuk penjelajah
+ *   penyimpanan admin (`books/pdf/`, `books/pages/`, ...), bukan kebijakan publik.
  */
+
+/** Prefix kunci R2 aset buku (non-publik). */
+export const BOOK_COVER_PREFIX = "books/covers/" as const;
+export const BOOK_PDF_PREFIX = "books/pdf/" as const;
+export const BOOK_ASSET_PREFIXES = [BOOK_COVER_PREFIX, BOOK_PDF_PREFIX] as const;
+
+/** Host situs dan R2 milik aplikasi (termasuk domain lama untuk baris D1 historis). */
+export const OWNED_ASSET_HOSTS = [
+	"ngestidharma.web.id",
+	"img.ngestidharma.web.id",
+	"ngesti-dharma.com",
+	"img.ngesti-dharma.com",
+] as const;
 
 /**
  * Bentuk kunci R2: tanpa slash di depan maupun belakang.
@@ -49,6 +62,36 @@ export function isPublicImageKey(key: string): boolean {
 export function isPublicImagePath(pathname: string): boolean {
 	return PUBLIC_IMAGE_PATH_PREFIXES.some((prefix) =>
 		pathname.startsWith(prefix),
+	);
+}
+
+/** Apakah kunci R2 adalah sampul buku. */
+export function isBookCoverKey(key: string): boolean {
+	return key.startsWith(BOOK_COVER_PREFIX);
+}
+
+/** Apakah kunci R2 adalah file PDF buku. */
+export function isBookPdfKey(key: string): boolean {
+	return key.startsWith(BOOK_PDF_PREFIX);
+}
+
+/** Apakah kunci R2 adalah aset buku yang dikelola admin (`books/covers/` atau `books/pdf/`). */
+export function isBookAssetKey(key: string): boolean {
+	return isBookCoverKey(key) || isBookPdfKey(key);
+}
+
+/** Apakah kunci R2 boleh dikirim ke pemeriksaan gambar AI (publik atau sampul buku). */
+export function isDecisionImageKey(key: string): boolean {
+	return isPublicImageKey(key) || isBookCoverKey(key);
+}
+
+/** Apakah hostname milik situs/R2 aplikasi (termasuk localhost untuk dev/test). */
+export function isOwnedAssetHost(hostname: string): boolean {
+	const normalized = hostname.toLowerCase();
+	return (
+		(OWNED_ASSET_HOSTS as readonly string[]).includes(normalized) ||
+		normalized === "localhost" ||
+		normalized === "127.0.0.1"
 	);
 }
 

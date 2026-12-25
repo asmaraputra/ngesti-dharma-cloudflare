@@ -1,4 +1,11 @@
 import type { Hono } from "hono";
+import {
+	BOOK_COVER_PREFIX,
+	BOOK_PDF_PREFIX,
+	isBookAssetKey,
+	isBookCoverKey,
+	isBookPdfKey,
+} from "@shared/r2-keys";
 import type { BookStatus } from "@shared/types";
 import type { Env } from "../core-utils";
 import {
@@ -8,7 +15,6 @@ import {
 	notFound,
 	ok,
 	sanitizeString,
-	verifyImageMagicBytes,
 } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
 import {
@@ -16,6 +22,11 @@ import {
 	toAdminBook,
 	type BookContext,
 } from "../book-utils";
+import {
+	type AllowedAssetMime,
+	uploadValidatedR2Object,
+} from "../r2-assets";
+import { isSafeR2Key } from "../r2-usage";
 import { bookStore } from "../stores/books";
 
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
@@ -73,23 +84,13 @@ function normalizeBookPayload(payload: BookPayload): BookPayload {
 }
 
 function validateBookKeys(coverKey?: string, pdfKey?: string): string | null {
-	if (!coverKey || !coverKey.startsWith("books/covers/")) {
+	if (!coverKey || !isBookCoverKey(coverKey)) {
 		return "Cover buku wajib diupload melalui form buku digital";
 	}
-	if (!pdfKey || !pdfKey.startsWith("books/pdf/")) {
+	if (!pdfKey || !isBookPdfKey(pdfKey)) {
 		return "PDF buku wajib diupload melalui form buku digital";
 	}
 	return null;
-}
-
-function getExtension(filename: string, fallback: string): string {
-	return (
-		filename
-			.split(".")
-			.pop()
-			?.toLowerCase()
-			.replace(/[^a-z0-9]/g, "") || fallback
-	);
 }
 
 function buildAssetUrl(c: BookContext, key: string): string {
@@ -102,55 +103,34 @@ async function uploadBookAsset(
 	options: {
 		fieldName: string;
 		folder: string;
-		allowedTypes: string[];
+		allowedTypes: readonly AllowedAssetMime[];
 		maxSize: number;
-		fallbackExtension: string;
 	},
 ) {
-	if (!c.env.R2_IMAGES) {
-		return c.json({ success: false, error: "Storage not configured" }, 503);
-	}
-
 	const formData = await c.req.formData();
 	const file = formData.get(options.fieldName) as File | null;
 
-	if (!file) {
-		return bad(c, "File wajib diisi");
-	}
-	if (!options.allowedTypes.includes(file.type)) {
-		return bad(c, `Tipe file tidak valid: ${file.type || "unknown"}`);
-	}
-	if (file.size > options.maxSize) {
-		return bad(c, "Ukuran file terlalu besar");
-	}
-
-	// Verify magic bytes match the claimed Content-Type. Defends against
-	// uploads that lie about their MIME type (e.g. an executable relabelled
-	// as image/webp). The buffer is consumed once here and re-used in R2.put.
-	const verified = await verifyImageMagicBytes(file, options.allowedTypes);
-	if ("error" in verified) {
-		return bad(c, verified.error);
-	}
-
-	const ext = getExtension(file.name, options.fallbackExtension);
-	const filename = `${options.folder}/${Date.now()}-${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}.${ext}`;
-
-	await c.env.R2_IMAGES.put(filename, verified.buffer, {
-		httpMetadata: {
-			contentType: file.type,
-			cacheControl: "private, max-age=0, no-store",
-		},
-		customMetadata: {
-			originalName: file.name,
-			uploadedAt: new Date().toISOString(),
-		},
+	const uploaded = await uploadValidatedR2Object({
+		r2: c.env.R2_IMAGES,
+		file,
+		folder: options.folder,
+		allowedTypes: options.allowedTypes,
+		maxSize: options.maxSize,
+		cacheControl: "private, max-age=0, no-store",
+		randomLength: 10,
+		missingFileMessage: "File wajib diisi",
+		invalidTypeMessage: `Tipe file tidak valid: ${file?.type || "unknown"}`,
+		fileTooLargeMessage: "Ukuran file terlalu besar",
 	});
+	if (!uploaded.ok) {
+		return c.json({ success: false, error: uploaded.error }, uploaded.status);
+	}
 
 	return ok(c, {
-		key: filename,
-		url: buildAssetUrl(c, filename),
-		size: file.size,
-		type: file.type,
+		key: uploaded.key,
+		url: buildAssetUrl(c, uploaded.key),
+		size: uploaded.size,
+		type: uploaded.type,
 	});
 }
 
@@ -161,10 +141,9 @@ export function registerBookAdminAssetRoutes(
 		try {
 			return await uploadBookAsset(c, {
 				fieldName: "file",
-				folder: "books/covers",
+				folder: BOOK_COVER_PREFIX.slice(0, -1),
 				allowedTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
 				maxSize: MAX_COVER_SIZE,
-				fallbackExtension: "webp",
 			});
 		} catch (error) {
 			return internalError(c, "Failed to upload book cover", error);
@@ -175,23 +154,20 @@ export function registerBookAdminAssetRoutes(
 		try {
 			return await uploadBookAsset(c, {
 				fieldName: "file",
-				folder: "books/pdf",
+				folder: BOOK_PDF_PREFIX.slice(0, -1),
 				allowedTypes: ["application/pdf"],
 				maxSize: MAX_PDF_SIZE,
-				fallbackExtension: "pdf",
 			});
 		} catch (error) {
 			return internalError(c, "Failed to upload book PDF", error);
 		}
 	});
 
-
-
 	app.get("/books/files/:path{.+}", requireAuthCompat, async (c) => {
 		try {
 			const key = c.req.param("path");
-			if (!key) {
-				return bad(c, "File path is required");
+			if (!key || !isSafeR2Key(key) || !isBookAssetKey(key)) {
+				return notFound(c, "File not found");
 			}
 			const object = await c.env.R2_IMAGES.get(key);
 			if (!object) {
@@ -279,8 +255,8 @@ export function registerBookMutationRoutes(
 		const coverKey = payload.coverKey;
 		const pdfKey = payload.pdfKey;
 		if (
-			(coverKey !== undefined && !coverKey.startsWith("books/covers/")) ||
-			(pdfKey !== undefined && !pdfKey.startsWith("books/pdf/"))
+			(coverKey !== undefined && !isBookCoverKey(coverKey)) ||
+			(pdfKey !== undefined && !isBookPdfKey(pdfKey))
 		) {
 			return bad(c, "File buku wajib diupload melalui form buku digital");
 		}

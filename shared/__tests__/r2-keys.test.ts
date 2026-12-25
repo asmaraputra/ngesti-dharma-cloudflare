@@ -3,6 +3,11 @@ import {
 	PUBLIC_IMAGE_PATH_PREFIXES,
 	PUBLIC_IMAGE_PREFIXES,
 	STATIC_ASSET_KEYS,
+	isBookAssetKey,
+	isBookCoverKey,
+	isBookPdfKey,
+	isDecisionImageKey,
+	isOwnedAssetHost,
 	isPublicImageKey,
 	isPublicImagePath,
 	isStaticAssetKey,
@@ -57,6 +62,34 @@ describe("isPublicImagePath", () => {
 		expect(isPublicImagePath("/admin")).toBe(false);
 		// bentuk kunci bukan bentuk path
 		expect(isPublicImagePath("uploads/foto.webp")).toBe(false);
+	});
+});
+
+describe("book, decision, and host helpers", () => {
+	it("classifies book cover and pdf keys strictly", () => {
+		expect(isBookCoverKey("books/covers/a.webp")).toBe(true);
+		expect(isBookCoverKey("books/pdf/a.pdf")).toBe(false);
+		expect(isBookPdfKey("books/pdf/a.pdf")).toBe(true);
+		expect(isBookPdfKey("books/pdfs/a.pdf")).toBe(false);
+		expect(isBookAssetKey("books/covers/a.webp")).toBe(true);
+		expect(isBookAssetKey("books/pdf/a.pdf")).toBe(true);
+		expect(isBookAssetKey("uploads/a.webp")).toBe(false);
+	});
+
+	it("allows public images and book covers for AI image checks, never PDFs", () => {
+		expect(isDecisionImageKey("uploads/a.webp")).toBe(true);
+		expect(isDecisionImageKey("books/covers/a.webp")).toBe(true);
+		expect(isDecisionImageKey("books/pdf/a.pdf")).toBe(false);
+	});
+
+	it("matches owned hosts exactly, including legacy and localhost", () => {
+		expect(isOwnedAssetHost("ngestidharma.web.id")).toBe(true);
+		expect(isOwnedAssetHost("img.ngestidharma.web.id")).toBe(true);
+		expect(isOwnedAssetHost("ngesti-dharma.com")).toBe(true);
+		expect(isOwnedAssetHost("img.ngesti-dharma.com")).toBe(true);
+		expect(isOwnedAssetHost("localhost")).toBe(true);
+		expect(isOwnedAssetHost("evil-ngestidharma.web.id")).toBe(false);
+		expect(isOwnedAssetHost("example.com")).toBe(false);
 	});
 });
 

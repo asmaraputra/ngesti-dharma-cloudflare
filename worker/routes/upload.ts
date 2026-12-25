@@ -1,6 +1,11 @@
 import { Hono } from "hono";
-import { Env, verifyImageMagicBytes } from "../core-utils";
+import { Env } from "../core-utils";
 import { requireAuthCompat } from "../middleware/auth";
+import {
+	publicImagePreviewUrl,
+	servePublicR2Image,
+	uploadValidatedR2Object,
+} from "../r2-assets";
 import {
 	buildR2UsageIndex,
 	isPublicR2ImageKey,
@@ -10,13 +15,13 @@ import {
 
 export { isSafeR2Key } from "../r2-usage";
 
-const IMAGE_MIME_TO_EXT = {
-	"image/jpeg": "jpg",
-	"image/png": "png",
-	"image/gif": "gif",
-	"image/webp": "webp",
-	"image/avif": "avif",
-} as const;
+const PUBLIC_IMAGE_ALLOWED_TYPES = [
+	"image/jpeg",
+	"image/png",
+	"image/gif",
+	"image/webp",
+	"image/avif",
+] as const;
 
 function normalizePrefix(raw: string): string {
 	const trimmed = raw.trim().replace(/^\/+/, "");
@@ -52,65 +57,23 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 				return c.json({ success: false, error: "Folder tidak valid" }, 400);
 			}
 
-			if (!file) {
-				return c.json({ success: false, error: "No file provided" }, 400);
-			}
-
-			const allowedTypes = [
-				"image/jpeg",
-				"image/png",
-				"image/gif",
-				"image/webp",
-				"image/avif",
-			] as const;
-			if (!allowedTypes.includes(file.type as (typeof allowedTypes)[number])) {
-				return c.json(
-					{
-						success: false,
-						error: "Invalid file type. Allowed: JPEG, PNG, GIF, WebP, AVIF",
-					},
-					400,
-				);
-			}
-
-			const maxSize = 5 * 1024 * 1024;
-			if (file.size > maxSize) {
-				return c.json(
-					{
-						success: false,
-						error: "File too large. Maximum size: 5MB",
-					},
-					400,
-				);
-			}
-
-			// Defense against Content-Type spoofing: verify magic bytes match the
-			// claimed MIME type. Reads the buffer once and reuses it for the R2
-			// PUT below — file.arrayBuffer() is single-use.
-			const verified = await verifyImageMagicBytes(file, allowedTypes);
-			if ("error" in verified) {
-				return c.json({ success: false, error: verified.error }, 400);
-			}
-			const arrayBuffer = verified.buffer;
-
-			const ext = IMAGE_MIME_TO_EXT[file.type as (typeof allowedTypes)[number]];
-			const timestamp = Date.now();
-			const randomStr = crypto.randomUUID().replace(/-/g, "").substring(0, 8);
-			const filename = `${folder}/${timestamp}-${randomStr}.${ext}`;
-
-			await c.env.R2_IMAGES.put(filename, arrayBuffer, {
-				httpMetadata: {
-					contentType: file.type,
-					// Browser cache: 1 year immutable
-					cacheControl: "public, max-age=31536000, immutable",
-				},
-				customMetadata: {
-					originalName: file.name,
-					uploadedAt: new Date().toISOString(),
-					// CDN cache hint (stored in metadata for reference)
-					cdnCache: "public, max-age=31536000, immutable",
-				},
+			const uploaded = await uploadValidatedR2Object({
+				r2: c.env.R2_IMAGES,
+				file,
+				folder,
+				allowedTypes: PUBLIC_IMAGE_ALLOWED_TYPES,
+				maxSize: 5 * 1024 * 1024,
+				cacheControl: "public, max-age=31536000, immutable",
+				invalidTypeMessage:
+					"Invalid file type. Allowed: JPEG, PNG, GIF, WebP, AVIF",
+				fileTooLargeMessage: "File too large. Maximum size: 5MB",
 			});
+			if (!uploaded.ok) {
+				return c.json(
+					{ success: false, error: uploaded.error },
+					uploaded.status,
+				);
+			}
 
 			// Use R2 custom domain in production, fallback to Worker API route in dev
 			// Check if request is from localhost (dev mode) - use local path for dev
@@ -120,16 +83,16 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 			const r2PublicUrl = c.env.R2_PUBLIC_URL || "";
 			const imageUrl =
 				r2PublicUrl && !isLocalDev
-					? `${r2PublicUrl}/${filename}`
-					: `/api/v1/images/${filename}`;
+					? `${r2PublicUrl}/${uploaded.key}`
+					: `/api/v1/images/${uploaded.key}`;
 
 			return c.json({
 				success: true,
 				data: {
 					url: imageUrl,
-					filename,
-					size: file.size,
-					type: file.type,
+					filename: uploaded.key,
+					size: uploaded.size,
+					type: uploaded.type,
 				},
 			});
 		} catch (error) {
@@ -143,50 +106,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 	// This route is kept as fallback for development
 	app.get("/images/:path{.+}", async (c) => {
 		try {
-			if (!c.env.R2_IMAGES) {
-				return c.json({ success: false, error: "Storage not configured" }, 503);
-			}
-
-			const path = c.req.param("path");
-			if (!isPublicR2ImageKey(path)) {
-				return c.json({ success: false, error: "Image not found" }, 404);
-			}
-
-			const object = await c.env.R2_IMAGES.get(path);
-
-			if (!object) {
-				return c.json({ success: false, error: "Image not found" }, 404);
-			}
-
-			const headers = new Headers();
-			const contentType = object.httpMetadata?.contentType;
-			if (!contentType?.startsWith("image/")) {
-				return c.json({ success: false, error: "Image not found" }, 404);
-			}
-
-			headers.set("Content-Type", contentType);
-			headers.set("X-Content-Type-Options", "nosniff");
-			headers.set("Cache-Control", "public, max-age=31536000, immutable");
-			headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
-			headers.set("ETag", object.httpEtag);
-			headers.set("X-R2-Size", object.size.toString());
-			// CORS for static images: wildcard is intentional and safe here — these
-			// are public, cookieless assets served from R2. We do NOT set
-			// Access-Control-Allow-Credentials, so a wildcard origin cannot be used
-			// to make credentialed cross-origin requests.
-			headers.set("Access-Control-Allow-Origin", "*");
-			headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-
-			// ponytail: edge CDN caches this response via Cache-Control/
-			// CDN-Cache-Control: public, max-age=31536000, immutable below.
-			// The Workers Cache API (caches.default) is intentionally not used:
-			// R2 object bodies are single-shot streams and every attempt to
-			// cache.put() a second Response off the same body (clone, arrayBuffer,
-			// or otherwise) ends up serving a detached/corrupt body on cache HIT,
-			// which the runtime turns into HTTP 500 "internal error". The edge
-			// CDN layer already dedupes origin (R2) fetches for the same URL, so
-			// the explicit cache API was redundant on top of being broken.
-			return new Response(object.body, { headers });
+			return await servePublicR2Image(c.env.R2_IMAGES, c.req.param("path"));
 		} catch (error) {
 			console.error("[IMAGE SERVE ERROR]", error);
 			if (error instanceof Error) {
@@ -236,7 +156,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const images = listed.objects.map((obj) => ({
 				key: obj.key,
-				url: `/api/v1/images/${obj.key}`,
+				url: publicImagePreviewUrl(obj.key),
 				size: obj.size,
 				uploaded: obj.uploaded,
 			}));
@@ -287,7 +207,7 @@ export function uploadRoutes(app: Hono<{ Bindings: Env }>) {
 
 			const objects = listed.objects.map((obj) => ({
 				key: obj.key,
-				url: `/api/v1/images/${obj.key}`,
+				url: publicImagePreviewUrl(obj.key),
 				size: obj.size,
 				uploaded: obj.uploaded,
 				usage: usageForKey(obj.key, usageIndex),
