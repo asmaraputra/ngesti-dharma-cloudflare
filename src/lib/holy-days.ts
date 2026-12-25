@@ -11,7 +11,7 @@ function holyDate(year: number, month: number, day: number): Date {
 
 /**
  * Major Hindu holy days per Kalender Bali (2026–2027).
- * Sources: detikBali rerainan 2026, Tumpek cycle references.
+ * Sources: detikBali rerainan 2026, kalenderbali.org, SKB 3 Menteri 2027.
  */
 export const HOLY_DAYS: HolyDay[] = [
 	// 2026 — Januari–Juni (retained for completeness; filtered by date at runtime)
@@ -93,6 +93,11 @@ export const HOLY_DAYS: HolyDay[] = [
 	},
 	// 2027
 	{
+		name: "Siwaratri",
+		date: holyDate(2027, 1, 6),
+		description: "Malam suci pemujaan Dewa Siwa",
+	},
+	{
 		name: "Galungan",
 		date: holyDate(2027, 1, 13),
 		description: "Kemenangan Dharma atas Adharma",
@@ -109,8 +114,13 @@ export const HOLY_DAYS: HolyDay[] = [
 	},
 	{
 		name: "Nyepi",
-		date: holyDate(2027, 3, 9),
+		date: holyDate(2027, 3, 8),
 		description: "Tahun Baru Saka, Hari Keheningan",
+	},
+	{
+		name: "Tumpek Kandang",
+		date: holyDate(2027, 4, 3),
+		description: "Hari persembahan untuk hewan ternak dan kesejahteraan makhluk",
 	},
 	{
 		name: "Tumpek Wayang",
@@ -118,9 +128,39 @@ export const HOLY_DAYS: HolyDay[] = [
 		description: "Hari suci wayang dan seni pertunjukan",
 	},
 	{
+		name: "Saraswati",
+		date: holyDate(2027, 5, 29),
+		description: "Hari Dewi Pengetahuan",
+	},
+	{
+		name: "Pagerwesi",
+		date: holyDate(2027, 6, 2),
+		description: "Hari memperkuat diri dengan kebijaksanaan",
+	},
+	{
 		name: "Tumpek Landep",
 		date: holyDate(2027, 6, 12),
 		description: "Hari persembahan untuk benda logam dan kendaraan",
+	},
+	{
+		name: "Tumpek Uduh",
+		date: holyDate(2027, 7, 17),
+		description: "Hari persembahan untuk tanaman dan hasil bumi",
+	},
+	{
+		name: "Galungan",
+		date: holyDate(2027, 8, 11),
+		description: "Kemenangan Dharma atas Adharma",
+	},
+	{
+		name: "Kuningan",
+		date: holyDate(2027, 8, 21),
+		description: "Penutup Galungan, leluhur kembali ke surga",
+	},
+	{
+		name: "Tumpek Krulut",
+		date: holyDate(2027, 9, 25),
+		description: "Hari pemujaan seni, musik, dan kasih sayang",
 	},
 	{
 		name: "Tumpek Kandang",
@@ -131,6 +171,16 @@ export const HOLY_DAYS: HolyDay[] = [
 		name: "Tumpek Wayang",
 		date: holyDate(2027, 12, 4),
 		description: "Hari suci wayang dan seni pertunjukan",
+	},
+	{
+		name: "Saraswati",
+		date: holyDate(2027, 12, 25),
+		description: "Hari Dewi Pengetahuan",
+	},
+	{
+		name: "Pagerwesi",
+		date: holyDate(2027, 12, 29),
+		description: "Hari memperkuat diri dengan kebijaksanaan",
 	},
 ];
 
