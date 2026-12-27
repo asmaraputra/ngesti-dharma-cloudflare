@@ -13,11 +13,11 @@ export function ArticleNavigation({
 	nextArticle,
 }: ArticleNavigationProps) {
 	return (
-		<div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6 my-8 sm:my-12 pt-6 sm:pt-8 border-t border-brand-accent/15">
+		<div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6 my-8 sm:my-12 pt-6 sm:pt-8 border-t border-brand-border">
 			{previousArticle ? (
 				<Link
 					to={`/blog/${previousArticle.slug}`}
-					className="group border border-brand-accent/15 rounded-lg overflow-hidden transition-[color,transform,border-color] hover:border-brand-saffron active:scale-[0.98] min-h-[64px]"
+					className="group border border-brand-border rounded-lg overflow-hidden transition-[color,transform,border-color] hover:border-brand-primary active:scale-[0.98] min-h-[64px]"
 				>
 					<div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
 						<div className="shrink-0">
@@ -49,7 +49,7 @@ export function ArticleNavigation({
 			{nextArticle ? (
 				<Link
 					to={`/blog/${nextArticle.slug}`}
-					className="group border border-brand-accent/15 rounded-lg overflow-hidden transition-[color,transform,border-color] hover:border-brand-saffron active:scale-[0.98] min-h-[64px]"
+					className="group border border-brand-border rounded-lg overflow-hidden transition-[color,transform,border-color] hover:border-brand-primary active:scale-[0.98] min-h-[64px]"
 				>
 					<div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
 						<div className="flex-1 min-w-0 text-right md:text-left">

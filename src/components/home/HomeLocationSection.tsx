@@ -23,7 +23,7 @@ export function HomeLocationSection() {
 	return (
 		<section
 			id="location"
-			className="scroll-mt-20 bg-brand-surface-muted/55 py-16 md:py-24"
+			className="scroll-mt-20 bg-brand-tint py-16 md:py-24"
 			aria-labelledby="location-heading"
 		>
 			<Container>
@@ -40,7 +40,7 @@ export function HomeLocationSection() {
 
 				<div className="grid items-start gap-10 lg:grid-cols-2">
 					<FadeInView className="flex h-full flex-col">
-						<div className="flex h-full flex-col rounded-xl border border-brand-surface-muted bg-brand-surface p-6 md:p-8">
+						<div className="flex h-full flex-col rounded-lg border border-brand-border bg-brand-surface p-6 md:p-8">
 							<div className="space-y-8">
 								<div className="flex items-start gap-4">
 									<MapPin className="mt-1 h-5 w-5 flex-shrink-0 text-brand-accent" />
@@ -92,7 +92,7 @@ export function HomeLocationSection() {
 
 					<FadeInView delayMs={100}>
 						<div
-							className={`relative h-[400px] overflow-hidden rounded-xl border border-brand-surface-muted bg-brand-surface ${STITCH_CARD_SHADOW}`}
+							className={`relative h-[400px] overflow-hidden rounded-lg border border-brand-border bg-brand-surface ${STITCH_CARD_SHADOW}`}
 						>
 							<LazyGoogleMap
 								src={GOOGLE_MAPS_EMBED_URL}

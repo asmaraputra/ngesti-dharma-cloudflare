@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -74,6 +74,72 @@ function SidebarFooter({ onLogout }: { onLogout: () => void }) {
   );
 }
 
+function AdminAccountMenu({ onLogout }: { onLogout: () => void }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const details = detailsRef.current;
+      if (!details?.open) return;
+      const target = event.target as Node | null;
+      if (target && details.contains(target)) return;
+      details.open = false;
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, []);
+
+  const closeMenu = () => {
+    if (detailsRef.current) detailsRef.current.open = false;
+  };
+
+  return (
+    <details
+      ref={detailsRef}
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.currentTarget.contains(event.target as Node)) {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }
+      }}
+    >
+      <summary
+        aria-label="Menu akun pengelola"
+        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-full px-2 text-brand-primary transition-colors hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary [&::-webkit-details-marker]:hidden"
+      >
+        <CircleUserRound className="h-6 w-6 shrink-0" aria-hidden />
+        <span className="hidden text-sm font-medium text-brand-text lg:inline">Pengelola pura</span>
+      </summary>
+      <div className="absolute right-0 z-50 mt-2 w-56 rounded-lg border border-brand-border bg-white p-2 shadow-soft">
+        <div className="mb-1 border-b border-brand-border px-3 py-2">
+          <p className="text-sm font-semibold text-brand-text">Pengelola pura</p>
+          <p className="text-xs text-brand-text-muted">Akses administrator</p>
+        </div>
+        <Button variant="ghost" size="sm" asChild className="w-full justify-start min-h-touch">
+          <Link to="/" onClick={closeMenu}>
+            <ArrowUpRight className="mr-2 h-4 w-4" aria-hidden />
+            Lihat website
+          </Link>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            closeMenu();
+            onLogout();
+          }}
+          className="w-full justify-start min-h-touch text-brand-text-muted hover:text-brand-text"
+        >
+          <LogOut className="mr-2 h-4 w-4" aria-hidden />
+          Keluar
+        </Button>
+      </div>
+    </details>
+  );
+}
+
 export function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -131,14 +197,14 @@ export function AdminLayout() {
           <p className="truncate text-sm font-bold text-brand-primary">Ngesti Dharma</p>
           <p className="text-[11px] text-brand-text-muted">Panel admin</p>
         </div>
-        <CircleUserRound className="h-6 w-6 text-brand-primary" aria-hidden />
+        <AdminAccountMenu onLogout={handleLogout} />
       </div>
 
       {/* Content */}
       <div className="min-w-0 flex-1">
         <header className="hidden h-[72px] items-center justify-between gap-4 border-b border-brand-border bg-white px-8 lg:flex">
           <p className="text-sm text-brand-text-muted">Panel admin <span className="mx-2" aria-hidden>/</span> <span className="text-brand-text">{pageTitle}</span></p>
-          <CircleUserRound className="h-6 w-6 text-brand-primary" aria-hidden />
+          <AdminAccountMenu onLogout={handleLogout} />
         </header>
         <main id="admin-content" tabIndex={-1}><Outlet /></main>
       </div>

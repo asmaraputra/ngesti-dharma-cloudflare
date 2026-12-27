@@ -16,15 +16,15 @@ export function PrivacyPage() {
 				canonical="/privacy"
 			/>
 			<Container className="py-12 sm:py-16 md:py-20">
-				<article className="mx-auto max-w-3xl space-y-8">
-					<header className="space-y-3 border-l-2 border-brand-saffron pl-5 sm:pl-6">
+				<article className="mx-auto max-w-[65ch] space-y-8">
+					<header className="space-y-3 border-l-2 border-brand-primary pl-5 sm:pl-6">
 						<SectionHeading as="h1">Kebijakan Privasi</SectionHeading>
 						<p className="text-sm text-brand-text-muted">
 							Terakhir diperbarui: 13 Juli 2026
 						</p>
 					</header>
 
-					<p className="leading-relaxed text-brand-text-muted">
+					<p className="leading-relaxed text-brand-text">
 						Halaman ini menjelaskan data yang diproses saat Anda menggunakan situs{" "}
 						<strong className="text-brand-text">ngestidharma.web.id</strong> (Pura
 						Ngesti Dharma). Isinya mengikuti layanan yang benar-benar terpasang di
@@ -35,7 +35,7 @@ export function PrivacyPage() {
 						<h2 className="font-display text-xl font-semibold text-brand-text sm:text-2xl">
 							Siapa yang mengoperasikan situs
 						</h2>
-						<p className="leading-relaxed text-brand-text-muted">
+						<p className="leading-relaxed text-brand-text">
 							Situs dioperasikan oleh pengelola Pura Ngesti Dharma, Dusun Sumberjo,
 							Desa Jambewangi, Kec. Sempu, Kabupaten Banyuwangi, Jawa Timur. Kontak:{" "}
 							<a
@@ -52,7 +52,7 @@ export function PrivacyPage() {
 						<h2 className="font-display text-xl font-semibold text-brand-text sm:text-2xl">
 							Data yang diproses
 						</h2>
-						<ul className="list-disc space-y-3 pl-5 leading-relaxed text-brand-text-muted">
+						<ul className="list-disc space-y-3 pl-5 leading-relaxed text-brand-text">
 							<li>
 								<strong className="text-brand-text">Kunjungan & performa.</strong>{" "}
 								Hosting memakai Cloudflare. Alamat IP pengunjung dapat terlihat
@@ -101,7 +101,7 @@ export function PrivacyPage() {
 						<h2 className="font-display text-xl font-semibold text-brand-text sm:text-2xl">
 							Cookie
 						</h2>
-						<p className="leading-relaxed text-brand-text-muted">
+						<p className="leading-relaxed text-brand-text">
 							Cookie sesi admin dipakai hanya setelah staf masuk ke area admin.
 							Layanan pihak ketiga (Disqus, reCAPTCHA) dapat menempatkan cookie
 							mereka sendiri sesuai kebijakan masing-masing.
@@ -112,7 +112,7 @@ export function PrivacyPage() {
 						<h2 className="font-display text-xl font-semibold text-brand-text sm:text-2xl">
 							Apa yang tidak kami lakukan
 						</h2>
-						<p className="leading-relaxed text-brand-text-muted">
+						<p className="leading-relaxed text-brand-text">
 							Kami tidak menjual data pengunjung. Situs ini tidak memasang jaringan
 							iklan pihak ketiga di halaman publik.
 						</p>
@@ -122,7 +122,7 @@ export function PrivacyPage() {
 						<h2 className="font-display text-xl font-semibold text-brand-text sm:text-2xl">
 							Perubahan
 						</h2>
-						<p className="leading-relaxed text-brand-text-muted">
+						<p className="leading-relaxed text-brand-text">
 							Jika layanan di situs berubah (mis. penambahan alat analitik baru),
 							halaman ini akan diperbarui. Tanggal di atas menandai revisi
 							terakhir.

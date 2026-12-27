@@ -13,9 +13,12 @@ import {
 	ArrowLeft,
 	BookOpen,
 	AlertCircle,
+	Check,
+	Link2,
 	Loader2,
 	WifiOff,
 } from "lucide-react";
+import { toast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 const CleanFlipbookReader = lazy(() =>
 	import("@/components/books/CleanFlipbookReader").then((m) => ({
@@ -72,6 +75,8 @@ export function BookReaderPage() {
 	const [offlineChecked, setOfflineChecked] = useState(false);
 	const [pdfFetchError, setPdfFetchError] = useState(false);
 	const [pdfFetchAttempt, setPdfFetchAttempt] = useState(0);
+	const [linkCopied, setLinkCopied] = useState(false);
+	const copyResetTimerRef = useRef<number | null>(null);
 	const activeSlugRef = useRef(slug);
 	activeSlugRef.current = slug;
 	const pdfData = loadedPdf?.slug === slug ? loadedPdf.bytes : null;
@@ -80,7 +85,37 @@ export function BookReaderPage() {
 
 	useEffect(() => {
 		window.scrollTo({ top: 0, behavior: "instant" });
+		setLinkCopied(false);
 	}, [slug]);
+
+	useEffect(() => {
+		return () => {
+			if (copyResetTimerRef.current !== null) {
+				window.clearTimeout(copyResetTimerRef.current);
+			}
+		};
+	}, []);
+
+	const handleCopyBookLink = useCallback(async () => {
+		if (!navigator.clipboard?.writeText) {
+			toast.error("Browser tidak mendukung salin tautan otomatis.");
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(window.location.href);
+			setLinkCopied(true);
+			toast.success("Tautan buku disalin.");
+			if (copyResetTimerRef.current !== null) {
+				window.clearTimeout(copyResetTimerRef.current);
+			}
+			copyResetTimerRef.current = window.setTimeout(() => {
+				setLinkCopied(false);
+				copyResetTimerRef.current = null;
+			}, 2000);
+		} catch {
+			toast.error("Gagal menyalin tautan buku.");
+		}
+	}, []);
 
 	const {
 		data: book,
@@ -244,7 +279,7 @@ export function BookReaderPage() {
 					/>
 				</>
 			)}
-			<div className="flex h-[45px] shrink-0 items-center gap-2 border-b border-white/10 bg-brand-deep/90 px-3 backdrop-blur-sm sm:px-4">
+			<div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-white/10 bg-brand-deep/90 px-3 py-1 backdrop-blur-sm sm:px-4">
 				<Button
 					variant="ghost"
 					size="sm"
@@ -259,7 +294,7 @@ export function BookReaderPage() {
 				{activeBook && (
 					<>
 						<div className="h-4 w-px shrink-0 bg-white/20" />
-						<BookOpen className="h-4 w-4 shrink-0 text-brand-highlight" />
+						<BookOpen className="h-4 w-4 shrink-0 text-brand-highlight" aria-hidden="true" />
 						<div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm">
 							<span className="truncate font-medium text-white">
 								{activeBook.title}
@@ -270,6 +305,23 @@ export function BookReaderPage() {
 								</span>
 							)}
 						</div>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							onClick={() => void handleCopyBookLink()}
+							aria-label={linkCopied ? "Tautan buku tersalin" : "Salin tautan buku"}
+							className="min-h-11 min-w-11 shrink-0 gap-1.5 px-2 text-white/80 hover:bg-white/10 hover:text-white sm:min-w-0 sm:px-3"
+						>
+							{linkCopied ? (
+								<Check aria-hidden="true" className="h-4 w-4 text-brand-highlight" />
+							) : (
+								<Link2 aria-hidden="true" className="h-4 w-4" />
+							)}
+							<span className="hidden text-xs font-semibold sm:inline">
+								{linkCopied ? "Tersalin" : "Salin tautan"}
+							</span>
+						</Button>
 					</>
 				)}
 			</div>

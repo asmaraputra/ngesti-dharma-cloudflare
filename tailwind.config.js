@@ -7,6 +7,15 @@ export default {
   		fontFamily: {
         sans: ['Montserrat', 'Arial', 'sans-serif'],
       display: ['Montserrat', 'Arial', 'sans-serif'],
+        editorial: [
+          '"Iowan Old Style"',
+          '"Palatino Linotype"',
+          '"Book Antiqua"',
+          'Georgia',
+          'Cambria',
+          '"Times New Roman"',
+          'serif'
+        ],
   			mono: [
   				'JetBrains Mono',
   				'Fira Code',

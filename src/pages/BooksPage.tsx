@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import {
 	AlertCircle,
@@ -37,8 +37,9 @@ const ALL_CATEGORIES = "__all__";
 const BOOK_BATCH_SIZE = 50;
 
 export function BooksPage() {
-	const [searchQuery, setSearchQuery] = useState("");
-	const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const searchQuery = searchParams.get("search") ?? "";
+	const activeCategory = searchParams.get("category") || ALL_CATEGORIES;
 	const [visibleCount, setVisibleCount] = useState(BOOK_BATCH_SIZE);
 	const cachedSlugs = useCachedBookSlugs();
 	const online = useOnline();
@@ -47,6 +48,37 @@ export function BooksPage() {
 		window.scrollTo({ top: 0, behavior: "instant" });
 	}, []);
 
+	useEffect(() => {
+		setVisibleCount(BOOK_BATCH_SIZE);
+	}, [searchQuery, activeCategory]);
+
+	const handleSearchChange = (value: string) => {
+		const next = new URLSearchParams(searchParams);
+		if (value) {
+			next.set("search", value);
+		} else {
+			next.delete("search");
+		}
+		setSearchParams(next, { replace: true });
+	};
+
+	const handleCategoryChange = (value: string) => {
+		const next = new URLSearchParams(searchParams);
+		if (value === ALL_CATEGORIES) {
+			next.delete("category");
+		} else {
+			next.set("category", value);
+		}
+		setSearchParams(next);
+	};
+
+	const handleResetFilters = () => {
+		const next = new URLSearchParams(searchParams);
+		next.delete("search");
+		next.delete("category");
+		setSearchParams(next);
+	};
+
 	const { data, isPending, isError, refetch } = usePublicBookCollection();
 
 	// Compute reading progress per book once when the list changes.
@@ -54,11 +86,24 @@ export function BooksPage() {
 	// since this is a client-rendered page).
 	const booksWithProgress = useMemo(() => {
 		const items = data ?? [];
-		return items.map((book) => ({
-			book,
-			progress: getProgressPercent(getBookProgress(book.slug)),
-		}));
+		return items.map((book) => {
+			const saved = getBookProgress(book.slug);
+			return {
+				book,
+				saved,
+				progress: getProgressPercent(saved),
+			};
+		});
 	}, [data]);
+
+	const inProgressBooks = useMemo(
+		() =>
+			booksWithProgress
+				.filter(({ progress, saved }) => saved !== null && progress > 0 && progress < 100)
+				.sort((a, b) => (b.saved?.updatedAt ?? 0) - (a.saved?.updatedAt ?? 0))
+				.slice(0, 3),
+		[booksWithProgress],
+	);
 
 	const categories = useMemo(() => {
 		const set = new Set<string>();
@@ -96,36 +141,33 @@ export function BooksPage() {
 				canonical="/buku"
 			/>
 			<div>
-				<section className="relative overflow-hidden bg-brand-deep text-brand-background min-h-[280px] sm:min-h-[360px] md:min-h-[400px] flex items-center">
-					<div className="absolute inset-0 z-0">
-						<OptimizedImage
-							src="https://ngestidharma.web.id/body/header_blog.webp"
-							alt=""
-							priority
-							width={1920}
-							height={1080}
-							sizes="100vw"
-							className="h-full w-full"
-							style={{
-								objectPosition: "right 61%",
-								width: "100%",
-								height: "100%",
-							}}
-						/>
-					</div>
-					<div className="absolute inset-0 z-0 bg-gradient-to-r from-black/55 via-black/28 to-black/10" />
-					<div className="absolute inset-0 z-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
-					<Container className="relative z-10">
-						<div
-							className="max-w-2xl py-8 sm:py-10 md:py-12"
-						>
-							<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 font-display text-4xl font-semibold leading-tight tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl">
-								Perpustakaan Pura Ngesti Dharma
-							</h1>
-							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg" style={{ animationDelay: "100ms" }}>
-								Baca dokumen dan buku pilihan dalam format digital yang nyaman
-								di desktop maupun ponsel.
-							</p>
+				<section className="border-b border-brand-border bg-brand-deep text-white">
+					<Container className="py-12 sm:py-16 md:py-20">
+						<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+							<div className="max-w-2xl">
+								<span
+									className="mb-4 block h-1 w-12 rounded-full bg-brand-highlight"
+									aria-hidden="true"
+								/>
+								<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
+									Perpustakaan Pura Ngesti Dharma
+								</h1>
+								<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mt-4 max-w-xl text-base leading-relaxed text-brand-inverse-muted sm:text-lg" style={{ animationDelay: "100ms" }}>
+									Baca naskah suci, mantra, dan buku Dharma pilihan dalam format digital yang nyaman di desktop maupun ponsel.
+								</p>
+							</div>
+							{!isPending && booksWithProgress.length > 0 && (
+								<div className="flex items-end gap-3 border-l-2 border-brand-highlight pl-4">
+									<strong className="font-display text-4xl font-bold leading-none tabular-nums text-white sm:text-5xl">
+										{booksWithProgress.length.toLocaleString("id-ID")}
+									</strong>
+									<span className="pb-0.5 text-xs leading-snug text-brand-inverse-muted sm:text-sm">
+										judul dalam
+										<br />
+										pustaka
+									</span>
+								</div>
+							)}
 						</div>
 					</Container>
 				</section>
@@ -148,6 +190,69 @@ export function BooksPage() {
 						)}
 					</div>
 
+					{!isPending && !hasActiveFilter && inProgressBooks.length > 0 && (
+						<section
+							aria-labelledby="continue-reading-heading"
+							className="mb-10 rounded-lg border border-brand-border bg-brand-tint p-5 sm:p-6"
+						>
+							<div className="mb-4 flex items-center justify-between gap-2">
+								<h2
+									id="continue-reading-heading"
+									className="font-display text-lg font-bold text-brand-text sm:text-xl"
+								>
+									Lanjutkan Membaca
+								</h2>
+								<span className="text-xs font-medium tabular-nums text-brand-text-muted">
+									{inProgressBooks.length} sedang dibaca
+								</span>
+							</div>
+							<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+								{inProgressBooks.map(({ book, saved, progress }) => (
+									<Link
+										key={book.slug}
+										to={`/buku/${book.slug}`}
+										className="group flex items-center gap-3.5 rounded-lg border border-brand-border bg-brand-surface p-3 shadow-soft transition-[border-color,box-shadow,transform] duration-200 ease-smooth hover:border-brand-primary/50 hover:shadow-elegant active:scale-[0.98]"
+									>
+										<div className="aspect-[3/4] w-12 shrink-0 overflow-hidden rounded bg-brand-surface-muted">
+											<OptimizedImage
+												src={book.coverUrl}
+												alt=""
+												width={96}
+												height={128}
+												sizes="48px"
+												className="h-full w-full"
+												objectFit="cover"
+											/>
+										</div>
+										<div className="min-w-0 flex-1">
+											<p className="line-clamp-1 font-display text-sm font-semibold text-brand-text transition-colors group-hover:text-brand-primary">
+												{book.title}
+											</p>
+											<p className="mt-0.5 text-xs tabular-nums text-brand-text-muted">
+												{saved
+													? `Hal. ${saved.page + 1} / ${saved.total} · ${progress}%`
+													: `${progress}% dibaca`}
+											</p>
+											<div
+												className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-brand-surface-muted"
+												aria-hidden="true"
+											>
+												<div
+													className="h-full rounded-full bg-brand-primary transition-[width] duration-300 ease-smooth"
+													style={{ width: `${progress}%` }}
+												/>
+											</div>
+										</div>
+										<ArrowRight
+											className="h-4 w-4 shrink-0 text-brand-primary transition-transform duration-200 group-hover:translate-x-0.5"
+											aria-hidden="true"
+										/>
+									</Link>
+								))}
+							</div>
+						</section>
+					)}
+
 					{!isPending && booksWithProgress.length > 0 && (
 						<div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
 							<div className="relative flex-1">
@@ -155,7 +260,7 @@ export function BooksPage() {
 								<Input
 									type="search"
 									value={searchQuery}
-									onChange={(event) => { setSearchQuery(event.target.value); setVisibleCount(BOOK_BATCH_SIZE); }}
+									onChange={(event) => handleSearchChange(event.target.value)}
 									placeholder="Cari berdasarkan judul, penulis, atau deskripsi..."
 									className="pl-9"
 									aria-label="Cari buku"
@@ -163,7 +268,7 @@ export function BooksPage() {
 								{searchQuery && (
 									<button
 										type="button"
-										onClick={() => { setSearchQuery(""); setVisibleCount(BOOK_BATCH_SIZE); }}
+										onClick={() => handleSearchChange("")}
 										className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2.5 text-brand-text-muted transition-colors hover:bg-brand-surface-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 										aria-label="Bersihkan pencarian"
 									>
@@ -174,7 +279,7 @@ export function BooksPage() {
 							{categories.length > 0 && (
 								<Select
 									value={activeCategory}
-									onValueChange={(value) => { setActiveCategory(value); setVisibleCount(BOOK_BATCH_SIZE); }}
+									onValueChange={handleCategoryChange}
 								>
 									<SelectTrigger
 										className="w-full sm:w-56"
@@ -200,12 +305,12 @@ export function BooksPage() {
 					{isPending ? (
 						<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 							{Array.from({ length: 8 }).map((_, index) => (
-								<Skeleton key={index} className="aspect-[3/4] rounded-xl" />
+								<Skeleton key={index} className="aspect-[3/4] rounded-lg" />
 							))}
 						</div>
 					) : isError ? (
 						<div
-							className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+							className="rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
 							data-nosnippet
 							role="alert"
 						>
@@ -231,7 +336,7 @@ export function BooksPage() {
 							<article
 								key={book.slug}
 								className={cn(
-									"group relative flex flex-col overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant active:scale-[0.98]",
+									"group relative flex flex-col overflow-hidden rounded-lg border border-brand-border bg-brand-surface shadow-soft transition-[border-color,box-shadow,transform] duration-300 ease-smooth hover:border-brand-primary/40 hover:shadow-elegant active:scale-[0.98]",
 									dimmed && "opacity-60",
 								)}
 							>
@@ -239,7 +344,7 @@ export function BooksPage() {
 									<h2 className="font-display text-xl font-semibold leading-snug">
 										<Link
 											to={`/buku/${book.slug}`}
-											className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-accent"
+											className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-accent"
 										>
 											{book.title}
 										</Link>
@@ -329,8 +434,8 @@ export function BooksPage() {
 						</div>
 						</>
 					) : hasActiveFilter ? (
-						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
-							<Search className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
+						<div className="rounded-lg border border-dashed border-brand-border bg-brand-surface px-6 py-14 text-center shadow-soft">
+							<Search className="mx-auto mb-4 h-10 w-10 text-brand-primary" />
 							<h2 className="font-display text-2xl font-semibold">
 								Tidak ada hasil
 							</h2>
@@ -340,18 +445,14 @@ export function BooksPage() {
 							<Button
 								variant="outline"
 								className="mt-5"
-								onClick={() => {
-									setSearchQuery("");
-									setActiveCategory(ALL_CATEGORIES);
-									setVisibleCount(BOOK_BATCH_SIZE);
-								}}
+								onClick={handleResetFilters}
 							>
 								Hapus Filter
 							</Button>
 						</div>
 					) : (
-						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
-							<BookOpen className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
+						<div className="rounded-lg border border-dashed border-brand-border bg-brand-surface px-6 py-14 text-center shadow-soft">
+							<BookOpen className="mx-auto mb-4 h-10 w-10 text-brand-primary" />
 							<h2 className="font-display text-2xl font-semibold">
 								Belum ada buku publik
 							</h2>

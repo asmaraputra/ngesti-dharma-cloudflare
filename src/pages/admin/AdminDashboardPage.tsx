@@ -19,6 +19,16 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminSearch, adminSelectClassName } from '@/components/admin/AdminSearch';
 import { AdminActionMenu } from '@/components/admin/AdminActionMenu';
 
+function formatArticleDate(dateStr: string): string {
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export function AdminDashboardPage() {
   const { data, isLoading, isError, refetch } = useAdminArticleList();
   const [search, setSearch] = useState('');
@@ -113,18 +123,19 @@ export function AdminDashboardPage() {
                       const statusLabel = isPublished ? 'Terbit' : 'Draf';
                       const statusBadgeClass = isPublished ? 'bg-brand-tint text-brand-primary' : 'bg-brand-soft text-brand-text-muted';
                       const authorName = article.author?.trim() ?? '';
+                      const formattedDate = formatArticleDate(article.date);
                       return (
                       <TableRow key={article.slug} role="row" className="block py-5 md:table-row md:py-0">
                         <TableCell role="cell" className="block min-w-0 break-words p-0 font-medium md:table-cell md:px-2 md:py-3">
                           <div className="flex flex-col items-start gap-3 md:block">
                             {article.title}
                             <Badge variant="secondary" className={`${statusBadgeClass} text-xs md:hidden`}>{statusLabel}</Badge>
-                            <p className="text-xs font-normal tabular-nums text-brand-text-muted md:hidden">{authorName ? `${authorName} · ${article.date}` : article.date}</p>
+                            <p className="text-xs font-normal tabular-nums text-brand-text-muted md:hidden">{authorName ? `${authorName} · ${formattedDate}` : formattedDate}</p>
                           </div>
                         </TableCell>
                         <TableCell role="cell" className="hidden md:table-cell md:px-2 md:py-3"><Badge variant="secondary" className={statusBadgeClass}>{statusLabel}</Badge></TableCell>
                         <TableCell role="cell" className="hidden min-w-0 break-words md:table-cell md:px-2 md:py-3">{authorName || '-'}</TableCell>
-                        <TableCell role="cell" className="hidden whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-3">{article.date}</TableCell>
+                        <TableCell role="cell" className="hidden whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-3">{formattedDate}</TableCell>
                         <TableCell role="cell" className="mt-3 flex items-center justify-between gap-2 p-0 md:mt-0 md:table-cell md:whitespace-nowrap md:px-2 md:py-3 md:text-right">
                           <div className="flex w-full items-center justify-between gap-1 md:justify-end">
                           <Button type="button" variant="ghost" size="sm" asChild className="min-h-11">

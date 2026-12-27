@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { AlertCircle, BookOpen, Download } from "lucide-react";
 import { Container } from "@/components/Container";
 import { FadeInView } from "@/components/FadeInView";
+import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -95,18 +96,9 @@ export function HomeBooksSection({
 					<div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-6 xl:gap-10">
 						{/* Copy and actions */}
 						<FadeInView className="order-2 max-w-lg lg:order-1">
-							<span className="mb-5 inline-flex items-center rounded-full border border-brand-accent/50 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-brand-primary">
-								Pustaka Digital
-							</span>
-							<h2
-								id="books-heading"
-								className="mb-5 font-display text-4xl tracking-tight text-brand-text md:text-5xl lg:text-[3.25rem] lg:leading-[1.1]"
-							>
-								Buku &amp;{" "}
-								<span className="underline decoration-brand-accent decoration-2 underline-offset-[0.18em]">
-									Naskah Suci
-								</span>
-							</h2>
+							<SectionHeading id="books-heading">
+								Buku &amp; Naskah Suci
+							</SectionHeading>
 							<p className="mb-8 text-base leading-relaxed text-brand-text-muted md:text-lg">
 								Baca naskah suci, lontar, dan buku spiritual pilihan secara
 								daring. Akses lengkap pustaka warisan Pura Ngesti Dharma kapan

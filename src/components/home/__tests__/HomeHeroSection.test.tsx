@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api-client";
 import { HomeHeroSection } from "../HomeHeroSection";
@@ -95,5 +95,31 @@ describe("HomeHeroSection", () => {
 		await waitFor(() =>
 			expect(intervalSpy).toHaveBeenCalledWith(expect.any(Function), 5000),
 		);
+	});
+
+	it("lets visitors step slides manually, shows contextual captions, and pauses rotation", async () => {
+		vi.useFakeTimers();
+		renderHero();
+
+		expect(
+			screen.getByText("Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi"),
+		).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "Foto berikutnya" }));
+		expect(screen.getByText("02 / 03")).toBeInTheDocument();
+		expect(
+			screen.getByText("Suasana matahari terbit di Pura Ngesti Dharma Sumberjo"),
+		).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "Jeda tayangan foto" }));
+		expect(
+			screen.getByRole("button", { name: "Lanjutkan tayangan foto" }),
+		).toHaveAttribute("aria-pressed", "true");
+
+		await act(() => vi.advanceTimersByTimeAsync(10000));
+		expect(screen.getByText("02 / 03")).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "Foto sebelumnya" }));
+		expect(screen.getByText("01 / 03")).toBeInTheDocument();
 	});
 });

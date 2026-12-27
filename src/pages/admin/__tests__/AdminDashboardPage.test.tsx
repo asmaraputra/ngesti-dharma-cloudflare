@@ -85,7 +85,8 @@ describe('AdminDashboardPage', () => {
       expect(badge).toHaveClass('bg-brand-soft', 'text-brand-text-muted');
       expect(badge).not.toHaveClass('bg-brand-tint', 'text-brand-primary');
     }
-    expect(screen.queryByText(/·\s*2026-10-03/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/·\s*(2026-10-03|3 Okt 2026)/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('3 Okt 2026').length).toBeGreaterThan(0);
     expect(screen.getByText('-')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Aksi' })).toHaveClass('md:w-[148px]');
     expect(screen.getByRole('columnheader', { name: 'Judul artikel' })).toHaveAttribute('scope', 'col');

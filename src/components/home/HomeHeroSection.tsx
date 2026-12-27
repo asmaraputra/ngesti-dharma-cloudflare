@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Pause, Play } from "lucide-react";
 import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,13 +25,19 @@ interface HeroBackgroundSlide {
 }
 
 const FALLBACK_SLIDES: HeroBackgroundSlide[] = [
-	HERO_IMAGE_URL,
-	"https://ngestidharma.web.id/body/hero-bgn/Sunrise-NgestiDharma.webp",
-	"https://ngestidharma.web.id/body/hero-bgn/sunrise2-ngestidharma.avif",
-].map((src) => ({
-	src,
-	alt: "Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi",
-}));
+	{
+		src: HERO_IMAGE_URL,
+		alt: "Pemandangan Pura Ngesti Dharma Sumberjo, Banyuwangi",
+	},
+	{
+		src: "https://ngestidharma.web.id/body/hero-bgn/Sunrise-NgestiDharma.webp",
+		alt: "Suasana matahari terbit di Pura Ngesti Dharma Sumberjo",
+	},
+	{
+		src: "https://ngestidharma.web.id/body/hero-bgn/sunrise2-ngestidharma.avif",
+		alt: "Cahaya pagi di halaman Pura Ngesti Dharma",
+	},
+];
 
 export function HomeHeroSection() {
 	const sectionRef = useRef<HTMLElement>(null);
@@ -58,6 +64,8 @@ export function HomeHeroSection() {
 	const slideKey = slides.map((slide) => slide.src).join("|");
 	const slideCount = slides.length;
 	const [index, setIndex] = useState(0);
+	const [isPaused, setIsPaused] = useState(false);
+	const [manualStep, setManualStep] = useState(0);
 
 	useEffect(() => {
 		setIndex(0);
@@ -78,7 +86,7 @@ export function HomeHeroSection() {
 	}, []);
 
 	useEffect(() => {
-		if (slideCount <= 1 || !isInView) return;
+		if (slideCount <= 1 || !isInView || isPaused) return;
 
 		const timer = window.setInterval(() => {
 			if (document.visibilityState === "hidden") return;
@@ -86,7 +94,15 @@ export function HomeHeroSection() {
 		}, INTERVAL_MS);
 
 		return () => window.clearInterval(timer);
-	}, [slideCount, slideKey, isInView]);
+	}, [slideCount, slideKey, isInView, isPaused, manualStep]);
+
+	const stepSlide = (delta: number) => {
+		if (slideCount <= 1) return;
+		setIndex((current) => (current + delta + slideCount) % slideCount);
+		setManualStep((value) => value + 1);
+	};
+
+	const activeCaption = slides[index]?.alt || "Dokumentasi Pura Ngesti Dharma.";
 
 	return (
 		<section
@@ -98,7 +114,8 @@ export function HomeHeroSection() {
 			<Container className="grid items-center gap-5 md:gap-8 lg:grid-cols-2 lg:gap-12">
 				<div className="contents md:block md:max-w-xl">
 					<div className="order-1 max-w-xl md:order-none">
-						<p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary md:mb-5">
+						<p className="mb-3 inline-flex items-center gap-2.5 text-sm font-semibold text-brand-primary md:mb-4">
+							<span className="h-0.5 w-6 rounded-full bg-brand-highlight" aria-hidden="true" />
 							Ruang suci, hati yang harmonis
 						</p>
 						<h1 className="animate-hero-enter font-display text-[clamp(1.5rem,7vw,2rem)] font-bold leading-[1.22] tracking-tight motion-reduce:animate-none md:text-5xl">
@@ -114,11 +131,11 @@ export function HomeHeroSection() {
 						</p>
 					</div>
 					<div className="order-3 max-w-xl md:order-none md:mt-7">
-						<div className="grid grid-cols-2 gap-3 md:flex">
-							<Button type="button" size="lg" className="max-md:h-11 max-md:min-h-11 max-md:gap-1 max-md:px-2 max-md:text-xs max-md:[&_svg]:size-3" onClick={() => scrollToElementId("events")}>
+						<div className="flex flex-wrap gap-2.5 sm:gap-3">
+							<Button type="button" size="lg" className="max-md:h-11 max-md:min-h-11 max-md:flex-1 max-md:min-w-[9.5rem] max-md:px-4 max-md:text-[13px]" onClick={() => scrollToElementId("events")}>
 								Agenda &amp; Upacara <ArrowUpRight aria-hidden="true" />
 							</Button>
-							<Button type="button" size="lg" variant="outline" className="max-md:h-11 max-md:min-h-11 max-md:gap-1 max-md:px-2 max-md:text-xs max-md:[&_svg]:size-3" onClick={() => scrollToElementId("location")}>
+							<Button type="button" size="lg" variant="outline" className="max-md:h-11 max-md:min-h-11 max-md:flex-1 max-md:min-w-[9.5rem] max-md:px-4 max-md:text-[13px]" onClick={() => scrollToElementId("location")}>
 								Lokasi Kami <ArrowUpRight aria-hidden="true" />
 							</Button>
 						</div>
@@ -161,9 +178,44 @@ export function HomeHeroSection() {
 							);
 						})}
 					</div>
-					<figcaption className="mt-3 flex items-center justify-between gap-2 text-xs text-brand-text-muted md:gap-4">
-						<span>Dokumentasi Pura Ngesti Dharma.</span>
-						<span className="shrink-0 tabular-nums">{String(index + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}</span>
+					<figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-text-muted md:gap-4">
+						<span className="min-w-0 flex-1 truncate">{activeCaption}</span>
+						{slideCount > 1 && (
+							<div className="flex shrink-0 items-center gap-1" role="group" aria-label="Kontrol foto utama">
+								<button
+									type="button"
+									onClick={() => stepSlide(-1)}
+									aria-label="Foto sebelumnya"
+									className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-primary transition-colors hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
+								>
+									<ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+								</button>
+								<span className="min-w-12 text-center tabular-nums">
+									{String(index + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}
+								</span>
+								<button
+									type="button"
+									onClick={() => stepSlide(1)}
+									aria-label="Foto berikutnya"
+									className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-primary transition-colors hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
+								>
+									<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+								</button>
+								<button
+									type="button"
+									onClick={() => setIsPaused((paused) => !paused)}
+									aria-pressed={isPaused}
+									aria-label={isPaused ? "Lanjutkan tayangan foto" : "Jeda tayangan foto"}
+									className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-primary transition-colors hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
+								>
+									{isPaused ? (
+										<Play className="h-3.5 w-3.5" aria-hidden="true" />
+									) : (
+										<Pause className="h-3.5 w-3.5" aria-hidden="true" />
+									)}
+								</button>
+							</div>
+						)}
 					</figcaption>
 				</figure>
 			</Container>

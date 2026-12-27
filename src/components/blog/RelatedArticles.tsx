@@ -5,6 +5,7 @@ import { OptimizedImage } from "@/components/OptimizedImage";
 import { Skeleton } from "@/components/ui/skeleton";
 import SectionHeading from "@/components/SectionHeading";
 import { useRelatedArticles } from "@/lib/queries/articles";
+import { cn } from "@/lib/utils";
 
 interface RelatedArticlesProps {
 	slug: string;
@@ -25,15 +26,14 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 
 	if (isError) return null;
 
-	// ponytail: desktop only — mobile article page stays lean
 	return (
 		<section
-			className="mt-16 hidden lg:block"
+			className="mt-14 lg:mt-16"
 			aria-labelledby="related-articles-heading"
 		>
 			<SectionHeading
 				id="related-articles-heading"
-				className="text-3xl md:text-4xl"
+				className="text-2xl sm:text-3xl md:text-4xl"
 			>
 				Artikel Terkait
 			</SectionHeading>
@@ -41,7 +41,7 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 			{isPending ? (
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
 					{Array.from({ length: limit }).map((_, i) => (
-						<div key={i} className="space-y-3">
+						<div key={i} className={cn("space-y-3", i >= 2 && "hidden lg:block")}>
 							<Skeleton className="aspect-[4/3] w-full rounded-lg" />
 							<Skeleton className="h-5 w-3/4" />
 							<Skeleton className="h-4 w-1/2" />
@@ -50,10 +50,13 @@ function RelatedArticles({ slug, limit = 4 }: RelatedArticlesProps) {
 				</div>
 			) : data && data.items.length > 0 ? (
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-					{data.items.map((article) => (
+					{data.items.map((article, index) => (
 						<article
 							key={article.slug}
-							className="group flex flex-col overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface shadow-soft transition-[transform,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:shadow-elegant active:scale-[0.98]"
+							className={cn(
+								"group flex flex-col overflow-hidden rounded-lg border border-brand-border bg-brand-surface shadow-soft transition-[border-color,box-shadow,transform] duration-300 ease-smooth hover:border-brand-primary/40 hover:shadow-elegant active:scale-[0.98]",
+								index >= 2 && "hidden lg:flex",
+							)}
 						>
 							<Link to={`/blog/${article.slug}`} className="block">
 								<div className="relative aspect-[4/3] overflow-hidden bg-brand-surface-muted">

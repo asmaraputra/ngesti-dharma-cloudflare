@@ -148,16 +148,19 @@ export const MobilePreview = memo(function MobilePreview({ data, className = '' 
                       rich content (blockquote, headings, lists) previews the way
                       it will actually render. */}
                   <style>{`
-                    .mp-prose h2 { font-size: 1.05rem; font-weight: 700; color: var(--color-brand-text, #262626); margin: 0.75rem 0 0.35rem; }
-                    .mp-prose h3 { font-size: 0.95rem; font-weight: 600; color: var(--color-brand-text, #262626); margin: 0.65rem 0 0.3rem; }
-                    .mp-prose h4 { font-size: 0.85rem; font-weight: 600; color: var(--color-brand-text, #262626); margin: 0.6rem 0 0.25rem; }
-                    .mp-prose p { margin-bottom: 0.6rem; }
+                    .mp-prose h2 { font-family: 'Montserrat', Arial, sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--color-brand-text, #262626); margin: 0.75rem 0 0.35rem; }
+                    .mp-prose h3 { font-family: 'Montserrat', Arial, sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--color-brand-text, #262626); margin: 0.65rem 0 0.3rem; }
+                    .mp-prose h4 { font-family: 'Montserrat', Arial, sans-serif; font-size: 0.85rem; font-weight: 600; color: var(--color-brand-text, #262626); margin: 0.6rem 0 0.25rem; }
+                    .mp-prose p { font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif; margin-bottom: 0.6rem; }
                     .mp-prose ul { list-style-type: disc; margin-left: 1rem; margin-bottom: 0.6rem; }
                     .mp-prose ol { list-style-type: decimal; margin-left: 1rem; margin-bottom: 0.6rem; }
-                    .mp-prose li { margin-bottom: 0.25rem; display: list-item; }
+                    .mp-prose li { font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif; margin-bottom: 0.25rem; display: list-item; }
                     .mp-prose blockquote {
-                      border-left: 3px solid var(--color-brand-saffron, #0A6160);
-                      padding-left: 0.65rem;
+                      font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif;
+                      border-left: 3px solid var(--color-brand-primary, #0A6160);
+                      background-color: #F2F6F6;
+                      border-radius: 0 0.35rem 0.35rem 0;
+                      padding: 0.45rem 0.65rem;
                       margin: 0.75rem 0;
                       font-style: italic;
                       color: var(--color-brand-text-muted, #5F6969);
@@ -168,7 +171,7 @@ export const MobilePreview = memo(function MobilePreview({ data, className = '' 
                     .mp-prose img { border-radius: 0.4rem; margin: 0.5rem 0; }
                   `}</style>
                   <div 
-                    className="mp-prose max-w-none text-brand-text-muted"
+                    className="mp-prose max-w-none text-brand-text"
                     style={{
                       fontSize: '12px',
                       lineHeight: '1.6'

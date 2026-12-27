@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,21 +6,24 @@ import { UnheadProvider, createHead } from '@unhead/react/client';
 import { BooksPage } from '../BooksPage';
 import { queryKeys } from '@/lib/query-keys';
 
-function renderBooksPage(queryClient = new QueryClient({
+function renderBooksPage(
+  queryClient = new QueryClient({
     defaultOptions: {
       queries: {
         retry: 1,
         retryDelay: 1,
       },
     },
-  })) {
+  }),
+  initialEntries = ['/buku'],
+) {
 
   const head = createHead();
 
   return render(
     <UnheadProvider head={head}>
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={initialEntries}>
           <BooksPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -31,9 +34,11 @@ function renderBooksPage(queryClient = new QueryClient({
 describe('BooksPage', () => {
   beforeEach(() => {
     window.scrollTo = vi.fn();
+    window.localStorage?.clear?.();
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -192,5 +197,53 @@ describe('BooksPage', () => {
     expect(
       cardLink.compareDocumentPosition(saveBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('shows in-progress books in the Continue Reading strip and syncs initial URL filters', async () => {
+    const store = new Map<string, string>([
+      ['book-progress-buku-1', JSON.stringify({ page: 4, total: 20, updatedAt: 100 })],
+      ['book-progress-buku-2', JSON.stringify({ page: 9, total: 20, updatedAt: 200 })],
+      ['book-progress-buku-3', JSON.stringify({ page: 19, total: 20, updatedAt: 300 })],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+      clear: () => store.clear(),
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            items: [
+              { id: '1', slug: 'buku-1', title: 'Buku Pertama', coverUrl: '/c1.webp', pdfUrl: '/api/v1/books/buku-1/read', category: 'Dharma' },
+              { id: '2', slug: 'buku-2', title: 'Buku Kedua', coverUrl: '/c2.webp', pdfUrl: '/api/v1/books/buku-2/read', category: 'Mantra' },
+              { id: '3', slug: 'buku-3', title: 'Buku Selesai', coverUrl: '/c3.webp', pdfUrl: '/api/v1/books/buku-3/read', category: 'Dharma' },
+            ],
+            pagination: { page: 1, limit: 50, total: 3, pages: 1 },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderBooksPage();
+
+    const strip = await screen.findByRole('region', { name: 'Lanjutkan Membaca' });
+    const links = within(strip).getAllByRole('link');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('href', '/buku/buku-2');
+    expect(links[1]).toHaveAttribute('href', '/buku/buku-1');
+    expect(within(strip).getByText(/Hal\. 10 \/ 20/)).toBeInTheDocument();
+  });
+
+  it('hydrates search and category filters from URL query params', async () => {
+    mockPaginatedBooks();
+    renderBooksPage(undefined, ['/buku?search=Buku%20Dharma%2051&category=Kategori%20Terakhir']);
+
+    expect(await screen.findByRole('heading', { name: 'Buku Dharma 51' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Cari buku' })).toHaveValue('Buku Dharma 51');
+    expect(screen.queryByRole('heading', { name: 'Buku Dharma 1' })).not.toBeInTheDocument();
   });
 });

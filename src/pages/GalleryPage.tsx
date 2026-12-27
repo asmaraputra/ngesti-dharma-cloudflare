@@ -2,7 +2,6 @@ import {
 	lazy,
 	Suspense,
 	useCallback,
-	useEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -114,7 +113,6 @@ export function GalleryPage() {
 	const [lightboxSource, setLightboxSource] =
 		useState<LightboxSource>("collection");
 	const [page, setPage] = useState(1);
-	const [isGalleryExpanded, setGalleryExpanded] = useState(false);
 	const collectionRef = useRef<HTMLElement>(null);
 
 	const {
@@ -147,10 +145,9 @@ export function GalleryPage() {
 	const lightboxSlides =
 		lightboxSource === "top" ? topMomentSlides : collectionSlides;
 
-	useEffect(() => {
-		if (!isGalleryExpanded) return;
+	const scrollToCollection = useCallback(() => {
 		collectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-	}, [isGalleryExpanded]);
+	}, []);
 
 	const openLightbox = useCallback(
 		({ source, index }: { source: LightboxSource; index: number }) => {
@@ -181,7 +178,8 @@ export function GalleryPage() {
 				<Container>
 					<header className="mb-9 grid items-end gap-6 md:mb-12 md:grid-cols-[minmax(0,1.3fr)_minmax(12rem,0.7fr)] md:gap-12">
 						<div>
-							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-primary">
+							<p className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 mb-3 inline-flex items-center gap-2.5 text-sm font-semibold text-brand-primary">
+								<span className="h-0.5 w-6 rounded-full bg-brand-highlight" aria-hidden="true" />
 								Dokumentasi visual pura
 							</p>
 							<SectionHeading
@@ -240,7 +238,7 @@ export function GalleryPage() {
 							<button
 								type="button"
 								className="min-h-touch border-b border-brand-accent px-1 text-sm font-semibold text-brand-primary transition-[color,transform] hover:border-brand-primary hover:text-brand-primary-hover active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
-								onClick={() => setGalleryExpanded(true)}
+								onClick={scrollToCollection}
 							>
 								Lihat Semua Momen <span aria-hidden="true">›</span>
 							</button>
@@ -251,10 +249,7 @@ export function GalleryPage() {
 						ref={collectionRef}
 						aria-label="Semua momen"
 						aria-busy={isFetching}
-						className={cn(
-							"scroll-mt-28 border-t border-brand-accent/20 pt-8 md:pt-10",
-							!isGalleryExpanded && "md:hidden",
-						)}
+						className="scroll-mt-28 border-t border-brand-border pt-8 md:pt-10"
 					>
 						<div className="mb-6 flex items-end justify-between gap-4">
 							<div>
@@ -315,7 +310,7 @@ export function GalleryPage() {
 											width={960}
 											height={640}
 											quality={78}
-											sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 33vw"
+											sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
 											srcsetWidths={CARD_SRCSET_WIDTHS}
 										/>
 										<span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-deep/90 via-brand-deep/35 to-transparent px-3 pb-3 pt-12 text-left text-xs font-semibold text-brand-background opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 md:text-sm">
@@ -393,7 +388,7 @@ export function GalleryPage() {
 						zoom={{ maxZoomPixelRatio: 4, scrollToZoom: true }}
 						carousel={{ finite: false }}
 						controller={{ closeOnBackdropClick: true }}
-						styles={{ container: { backgroundColor: "rgba(20, 14, 10, 0.94)" } }}
+						styles={{ container: { backgroundColor: "rgba(11, 31, 31, 0.95)" } }}
 					/>
 				</Suspense>
 			) : null}

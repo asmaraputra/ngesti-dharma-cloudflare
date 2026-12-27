@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { FadeInView } from "@/components/FadeInView";
 import { AlertCircle, ArrowRight, FileText } from "lucide-react";
 import { Container } from "@/components/Container";
+import SectionHeading from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -35,7 +36,7 @@ function ListSkeleton() {
 	return (
 		<div className="space-y-6">
 			{Array.from({ length: 3 }, (_, i) => (
-				<div key={i} className="flex gap-4 border-b border-brand-surface-muted pb-6 last:border-0">
+				<div key={i} className="flex gap-4 border-b border-brand-border pb-6 last:border-0">
 					<Skeleton className="h-16 w-16 shrink-0 rounded-lg sm:h-20 sm:w-20" />
 					<div className="flex-1 space-y-2 pt-1">
 						<Skeleton className="h-5 w-full" />
@@ -126,7 +127,7 @@ export function HomeArticlesSection({
 										/>
 										<div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 										<span className="absolute left-4 top-4 rounded-md bg-brand-primary px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white sm:left-5 sm:top-5">
-											Featured
+											Pilihan
 										</span>
 										<div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
 											<h3 className="font-display text-2xl font-semibold leading-snug tracking-tight text-white sm:text-3xl lg:text-[2rem]">
@@ -140,25 +141,15 @@ export function HomeArticlesSection({
 
 						{/* Recent articles */}
 						<FadeInView delayMs={80} className="flex flex-col lg:pt-2">
-							<p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-brand-primary">
-								Artikel &amp; Wawasan
-								<span
-									className="mt-1.5 block h-px w-16 bg-[radial-gradient(circle,_currentColor_1px,_transparent_1.5px)] bg-[length:6px_1px] bg-repeat-x opacity-70"
-									aria-hidden
-								/>
-							</p>
-							<h2
-								id="articles-heading"
-								className="mb-3 font-display text-4xl tracking-tight text-brand-text md:text-5xl"
-							>
+							<SectionHeading id="articles-heading">
 								Renungan &amp; Wawasan
-							</h2>
+							</SectionHeading>
 							<p className="mb-8 max-w-md text-base text-brand-text-muted md:mb-10 md:text-lg">
 								Renungan harian, cerita spiritual, dan wawasan kehidupan dari
 								Pura Ngesti Dharma.
 							</p>
 
-							<ul className="divide-y divide-brand-surface-muted/80">
+							<ul className="divide-y divide-brand-border">
 								{list.map((article) => (
 									<li key={article.slug}>
 										<Link
@@ -195,16 +186,12 @@ export function HomeArticlesSection({
 													</span>
 												</div>
 											</div>
-											<span
-												className="mt-2 hidden h-2 w-2 shrink-0 rounded-full bg-brand-primary/80 sm:block"
-												aria-hidden
-											/>
 										</Link>
 									</li>
 								))}
 							</ul>
 
-							<div className="mt-8 border-t border-brand-surface-muted/80 pt-6 sm:mt-10">
+							<div className="mt-8 border-t border-brand-border pt-6 sm:mt-10">
 								<Link
 									to="/blog"
 									className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-primary underline decoration-brand-primary/40 underline-offset-4 transition-colors hover:text-brand-primary-hover hover:decoration-brand-primary"

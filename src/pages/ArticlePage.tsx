@@ -30,9 +30,12 @@ import {
 import { transformContentImages } from "@/lib/transform-content-images";
 import { AuthorCard } from "@/components/blog/AuthorCard";
 import { ArticleNavigation } from "@/components/blog/ArticleNavigation";
+import { ArticleShareActions } from "@/components/blog/ArticleShareActions";
+import { CategoryBadge } from "@/components/blog/CategoryBadge";
+import { ReadingProgressBar } from "@/components/blog/ReadingProgressBar";
 import RelatedArticles from "@/components/blog/RelatedArticles";
 import ArticleSidebar from "@/components/blog/ArticleSidebar";
-import type { Article, AdjacentArticlesResponse } from "@shared/types";
+import { estimateReadingMinutes } from "@/lib/reading-time";
 import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 
 const CommentSection = lazy(() =>
@@ -94,6 +97,11 @@ export function ArticlePage() {
 				? sanitizeContentHtml(transformContentImages(article.content))
 				: "",
 		[article],
+	);
+
+	const readingMinutes = useMemo(
+		() => (sanitizedContent ? estimateReadingMinutes(sanitizedContent) : undefined),
+		[sanitizedContent],
 	);
 
 	const openLightbox = useCallback((src: string, alt?: string) => {
@@ -199,42 +207,49 @@ export function ArticlePage() {
 			<div>
 				<Container className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pb-12">
 					<div className="lg:col-span-8">
-						<Button
-							asChild
-							variant="ghost"
-							className="mb-2 min-h-11 px-0 text-brand-text-muted hover:bg-transparent hover:text-brand-text"
-						>
-							<Link to="/blog" className="flex items-center">
-								<ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Blog
-							</Link>
-						</Button>
-
-						{/* ponytail: no current-page crumb — h1 already shows the title */}
+						{/* No current-page crumb: h1 already shows the title */}
 						<Breadcrumb className="mb-4">
 							<BreadcrumbList>
 								<BreadcrumbItem>
 									<BreadcrumbLink asChild>
-										<Link to="/">Beranda</Link>
+										<Link to="/" className="inline-flex min-h-11 items-center">Beranda</Link>
 									</BreadcrumbLink>
 								</BreadcrumbItem>
 								<BreadcrumbSeparator />
 								<BreadcrumbItem>
 									<BreadcrumbLink asChild>
-										<Link to="/blog">Blog</Link>
+										<Link to="/blog" className="inline-flex min-h-11 items-center">Blog</Link>
 									</BreadcrumbLink>
 								</BreadcrumbItem>
 							</BreadcrumbList>
 						</Breadcrumb>
 
+						{article.category && (
+							<div className="mb-3">
+								<CategoryBadge
+									category={article.category}
+									interactive
+									className="border border-brand-border bg-brand-tint shadow-none"
+								/>
+							</div>
+						)}
+
 						<h1 className="animate-hero-enter motion-reduce:animate-none motion-reduce:opacity-100 text-3xl sm:text-4xl md:text-5xl font-display font-semibold mb-6 leading-tight text-brand-text">
 							{article.title}
 						</h1>
 
-						<AuthorCard author={article.author} date={article.date} />
+						<div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+							<AuthorCard
+								author={article.author}
+								date={article.date}
+								readingMinutes={readingMinutes}
+							/>
+							<ArticleShareActions title={article.title} slug={article.slug} />
+						</div>
 
 						<button
 							type="button"
-							className="cursor-zoom-in w-full h-64 sm:h-80 md:h-96 mb-8 rounded-2xl overflow-hidden border border-brand-accent/15 shadow-soft"
+							className="cursor-zoom-in w-full h-64 sm:h-80 md:h-96 mb-8 rounded-lg overflow-hidden border border-brand-border shadow-soft"
 							onClick={() => openLightbox(article.imageUrl, article.title)}
 							aria-label="Buka gambar artikel"
 						>
@@ -252,7 +267,7 @@ export function ArticlePage() {
 
 						<div
 							ref={proseRef}
-							className="prose lg:prose-lg text-brand-text-muted leading-relaxed space-y-6 prose-img:rounded-xl"
+							className="prose lg:prose-lg max-w-[68ch] text-brand-text leading-relaxed space-y-6 prose-img:rounded-lg"
 							// biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized with DOMPurify before render
 							dangerouslySetInnerHTML={{ __html: sanitizedContent }}
 						/>
@@ -329,10 +344,11 @@ export function ArticlePage() {
           
           /* Paragraphs */
           .prose p {
-            font-size: 1.0625rem;
-            line-height: 1.8;
-            color: var(--color-brand-text-muted, #5F6969);
-            margin-bottom: 0.5rem;
+            font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif;
+            font-size: 1.125rem;
+            line-height: 1.85;
+            color: var(--color-brand-text, #262626);
+            margin-bottom: 0.75rem;
           }
           .prose p:has(+ h2),
           .prose p:has(+ h3),
@@ -357,12 +373,15 @@ export function ArticlePage() {
             padding-left: 0.5rem;
           }
           .prose li {
+            font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif;
+            font-size: 1.125rem;
             margin-bottom: 0.5rem;
-            line-height: 1.8;
+            line-height: 1.85;
+            color: var(--color-brand-text, #262626);
             display: list-item;
           }
           .prose li::marker {
-            color: var(--color-brand-text-muted, #5F6969);
+            color: var(--color-brand-primary, #0A6160);
           }
           /* Nested lists */
           .prose ul ul, .prose ol ol, .prose ul ol, .prose ol ul {
@@ -402,12 +421,15 @@ export function ArticlePage() {
           
           /* Blockquote */
           .prose blockquote {
-            border-left: 4px solid var(--color-brand-saffron, #0A6160);
-            padding-left: 1rem;
+            font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif;
+            border-left: 4px solid var(--color-brand-primary, #0A6160);
+            background-color: #F2F6F6;
+            border-radius: 0 0.5rem 0.5rem 0;
+            padding: 0.9rem 1.15rem;
             margin-left: 0;
             margin-right: 0;
-            margin-top: 1.25rem;
-            margin-bottom: 1.25rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
             font-style: italic;
             color: var(--color-brand-text-muted, #5F6969);
           }
@@ -445,8 +467,8 @@ export function ArticlePage() {
             }
             .prose p,
             .prose li {
-              font-size: 1rem;
-              line-height: 1.75;
+              font-size: 1.0625rem;
+              line-height: 1.8;
             }
           }
         `}</style>
@@ -455,6 +477,7 @@ export function ArticlePage() {
 	};
 	return (
 		<div className="bg-brand-background font-sans">
+			{article && <ReadingProgressBar targetRef={proseRef} />}
 			{article && (
 				<>
 					<SEO

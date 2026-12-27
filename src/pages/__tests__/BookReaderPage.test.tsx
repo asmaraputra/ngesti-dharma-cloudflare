@@ -13,7 +13,16 @@ const mocks = vi.hoisted(() => ({
 	getBookBlob: vi.fn(),
 	refreshOfflineCopy: vi.fn(),
 	fetchBookPdfBytes: vi.fn(),
+	toastSuccess: vi.fn(),
+	toastError: vi.fn(),
 	readerRenders: [] as Array<{ pdfUrl: string; bytes: number[] }>,
+}));
+
+vi.mock("@/components/ui/goey-toaster", () => ({
+	toast: {
+		success: mocks.toastSuccess,
+		error: mocks.toastError,
+	},
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => ({
@@ -124,6 +133,8 @@ describe("BookReaderPage", () => {
 		mocks.fetchBookPdfBytes.mockReset().mockImplementation(
 			() => new Promise<Uint8Array>(() => undefined),
 		);
+		mocks.toastSuccess.mockReset();
+		mocks.toastError.mockReset();
 		mocks.readerRenders.length = 0;
 		window.scrollTo = vi.fn();
 	});
@@ -203,5 +214,22 @@ describe("BookReaderPage", () => {
 		expect(backLink).toHaveAttribute("href", "/buku");
 		expect(backLink).toHaveClass("min-h-11", "min-w-11", "sm:min-w-0", "sm:px-2.5");
 		expect(backLink.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+	});
+
+	it("copies the book link from the reader topbar", async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(navigator, "clipboard", {
+			value: { writeText },
+			configurable: true,
+		});
+		mocks.getBookBlob.mockResolvedValue(null);
+		renderPage();
+
+		fireEvent.click(screen.getByRole("button", { name: "Salin tautan buku" }));
+
+		await waitFor(() => {
+			expect(writeText).toHaveBeenCalledWith(window.location.href);
+			expect(mocks.toastSuccess).toHaveBeenCalledWith("Tautan buku disalin.");
+		});
 	});
 });

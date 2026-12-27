@@ -58,9 +58,10 @@ Source: `src/index.css`. shadcn `primary` and Tailwind `brand-primary` share the
 ## Typography
 
 - `font-sans` and `font-display`: Montserrat, Arial, sans-serif. Body uses 400; labels 500/600; headings 700.
+- `font-editorial`: zero-latency literary serif stack (`"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, Cambria, "Times New Roman", serif`) reserved for long-form article prose (18px/1.85 desktop, 17px/1.8 mobile) and reflective quotes, paired with Montserrat headings and UI chrome.
 - Variable normal/italic weights 400–700, Latin and Latin Extended, self-hosted in `public/fonts/`. License: `public/fonts/montserrat-OFL.txt`.
 - Preload normal Latin only; body and headings share it. Use `font-display: swap`.
-- Body: 16px/1.7. Existing article dimensions and line-height 1.8 remain.
+- Body: 16px/1.7 for UI and general pages; long-form article prose uses `font-editorial` at 18px/1.85 (`max-w-[68ch]`).
 - Homepage hero: fluid 24–32px below `md`, 48px from `md`, line-height 1.22. Mobile description uses 14px with 1.625 line-height, 24px section padding, 20px block gaps, and two equal-width 44px action buttons. Photo height is capped at `clamp(9rem, 30svh, 15rem)` on mobile. Preserve comfortable spacing and allow scrolling on short screens. Shared section headings: 36px mobile/48px desktop, weight 700, line-height 1.22.
 - Preserve responsive page-specific type scales. Balance headings and use pretty wrapping for copy.
 - Buttons: 14px/600. Metadata typically 12–14px; do not use metadata sizing for reading copy.
@@ -87,14 +88,14 @@ Use `<Container>` from `src/components/Container.tsx`: `px-4 sm:px-6 lg:px-16 xl
 Keep this order from `src/pages/HomePage.tsx`:
 
 1. Hero: split at `lg`, stacked below, pale background/content-driven height. Preserve H1 **Pura Ngesti Dharma**, subtitle **Keheningan Dalam Dharma**, descriptive copy, **Agenda & Upacara** and **Lokasi Kami** anchor actions. No full-screen image backdrop or transparent header overlap.
-2. Hari Suci: compact two-column agenda from `lg`, with the active date, event summary, and previous/next controls in the left column and the scrolling timeline/dots in the right column. Omit introductory eyebrow, heading, and tagline. Preserve the section's accessible name, Embla snap/drag progress, keyboard/touch controls, navigation dots, and the mounted live region. Below `md`, place the timeline first, a divider, then the summary/controls; from `md` to `lg`, keep the summary/controls above the timeline. Omit the timeline instruction on all screens; control targets remain at least 44px high.
+2. Hari Suci: compact two-column agenda from `lg`, with the active date, event summary, previous/next controls, and an `.ics` calendar export action in the left column and the scrolling timeline/dots in the right column. Omit introductory eyebrow, heading, and tagline. Preserve the section's accessible name, Embla snap/drag progress, keyboard/touch controls, navigation dots, and the mounted live region. Below `md`, place the timeline first, a divider, then the summary/controls; from `md` to `lg`, keep the summary/controls above the timeline. Omit the timeline instruction on all screens; control targets remain at least 44px high.
 3. Quick access: Pencil's **Ngesti Dharma untuk Anda**, four white cards on `brand-tint` for reading, agenda, gallery, and the pura. Hide the entire section below `md` (768px) to save mobile space; two columns from `md`, four from `xl`, and centered summaries from `lg`. Use existing routes, the Blog Renungan filter, shared agenda scrolling, and the shared Maps URL. Start below-fold loading before these cards so articles can load while users browse the shortcuts.
 4. Articles: existing featured image left/recent list right and mobile stacking.
 5. Pustaka Digital: existing copy/actions and cascading covers, including mobile order.
 6. Gallery: existing seven-tile asymmetric masonry and lazy lightbox.
 7. Location: existing information/map layout and Google Maps destination.
 
-Hero photos retain `GET /api/v1/hero-backgrounds` (R2 `body/hero-bgn/`). Always show three unique photos, filling incomplete/empty local listings with the existing `hero-pura-ngestidharma.avif`, `Sunrise-NgestiDharma.webp`, and `sunrise2-ngestidharma.avif` assets. Preserve API alt text when a URL is already present. Reserve a 3:2 box; transform size 768×512. Keep the 5-second slideshow, including under reduced motion, and offscreen pause. Only the active slide is exposed to assistive technology. First photo: eager/high priority; subsequent photos: lazy. Use responsive sources, meaningful alt, and documentation caption.
+Hero photos retain `GET /api/v1/hero-backgrounds` (R2 `body/hero-bgn/`). Always show three unique photos, filling incomplete/empty local listings with the existing `hero-pura-ngestidharma.avif`, `Sunrise-NgestiDharma.webp`, and `sunrise2-ngestidharma.avif` assets. Preserve API alt text when a URL is already present. Reserve a 3:2 box; transform size 768×512. Keep the 5-second slideshow, including under reduced motion, with offscreen pause and interactive previous/next/pause controls beside the active slide caption. Only the active slide is exposed to assistive technology. First photo: eager/high priority; subsequent photos: lazy. Use responsive sources, meaningful alt, and contextual documentation caption.
 
 Static `#hero-lcp` belongs inside the crawlable shell, never as a fixed full-screen backdrop. React replaces the shell on mount.
 
@@ -118,25 +119,22 @@ destinations; the cards do not introduce pages or data requests.
 | Card | Primary action | Related action |
 |------|----------------|----------------|
 | Baca & renungkan | Jelajahi artikel → `/blog` | Renungan & filosofi → `/blog?category=Renungan` |
-| Agenda & hari suci | Lihat agenda → `#events` | Hari suci berikutnya → `#events` |
-| Galeri kegiatan | Lihat galeri → `/gallery` | Momen kebersamaan → `/gallery` |
+| Pustaka digital | Buka pustaka → `/buku` | Baca offline → `/buku/offline` |
+| Galeri kegiatan | Lihat galeri → `/gallery` | Kabar kegiatan umat → `/blog?category=Kegiatan%20Umat` |
 | Mengenal pura | Tentang pura → `/about` | Lokasi & petunjuk arah → `GOOGLE_MAPS_URL` |
 
-Agenda actions use `scrollToElementId("events")` from `src/lib/smooth-scroll.ts`:
-600ms easing, 80px header offset, instant scrolling for reduced motion. Maps
-opens in a new tab with `noopener noreferrer`. The header and footer share
-the same Maps URL from `src/components/home/constants.ts`.
+Maps opens in a new tab with `noopener noreferrer`. The header, quick access, and footer share the same Maps URL from `src/components/home/constants.ts`.
 
 ### Public pages, navigation, admin
 
 - Blog: retain photo hero, filters/search, article grid, pagination.
-- Article: retain title/cover, content/sidebar, adjacent navigation, related content, comments. Update prose and preview typography/colors together.
-- Gallery: retain editorial opening, five expandable moments, collapsed desktop collection/visible mobile collection, square 2/3/4-column grid, numbered pagination (10 photos/request).
-- Books: retain header, filters/search, book grid, offline controls, reader links.
+- Article: retain title/cover, content/sidebar, adjacent navigation, related content (2 cards on mobile, 4 on desktop), and comments. Include a top reading progress bar, clickable category badge, reading-time estimate, and copy-link / WhatsApp share actions. Body prose uses primary `brand-text` (`#262626`) at comfortable reading measure (`max-w-[68ch]`), synced across `.prose`, mobile preview, and TinyMCE.
+- Gallery: retain editorial opening, five expandable moments, and always-visible square 2/3/4-column collection below on both desktop and mobile (with jump action from the desktop teaser), numbered pagination (10 photos/request), and neutral dark-teal lightbox backdrop.
+- Books: use a distinct dark-teal editorial header (no duplicate Blog hero photo), a conditional "Lanjutkan Membaca" strip for in-progress books stored in `localStorage`, URL-synced filters/search, book grid, offline controls, and reader links.
 - Public book search/category filters cover metadata from all API pages (50 books per request). Render cards in batches of 50 with **Muat lebih banyak buku** and a visible result count; changing a filter resets the displayed batch. A failed metadata page shows the retry state rather than an incomplete collection.
 - Blog search text follows the URL through Back/Forward; typing replaces the current history entry. Selecting a category preserves scroll position near the filters/results.
 - Public header becomes visible immediately when keyboard focus enters and stays visible while focus remains inside, including during scrolling.
-- About: retain full-photo opening, history, vision/mission, values, visit layout. The split-hero exception applies only to home.
+- About: full-photo opening (without duplicate brand/numbered template headers), grounded 1980 history section with editorial quote, `brand-tint` Vision & Mission cards alongside temple photo, aligned three-column Bhakti/Sewa/Satya value cards (`rounded-lg`, no slanted clip-path), and a dark-teal closing Kunjungi Pura panel linking to Google Maps and Pustaka Digital. The split-hero exception applies only to home.
 - Offline books, privacy, error pages inherit shared styling and retain their flows.
 - Header: retain sticky hide-down/show-up behavior and 80px content row. At `lg`, use equal flexible outer columns: brand left, primary navigation at the page center, white **Kunjungi Pura** button right. The action links directly to the shared Google Maps URL in a new tab. Below `lg`, use the right-side Sheet with the same Maps action. Opaque teal with a 4px lime bottom rule on mobile and 5px at `lg`, matching Pencil, on all public routes; no extra navigation rows.
 - Desktop active nav: white tint on teal. Mobile active nav: pale teal surface/teal text.
@@ -150,7 +148,7 @@ the same Maps URL from `src/components/home/constants.ts`.
 - Log Kesalahan: four summary metrics (two columns mobile), white records area with search/severity, five logs per server page, highlighted selection, then a separate detail panel and amber confirmed-cleanup area. Rows stack on mobile; long paths and stacks wrap/scroll within their container. Show unavailable/error/empty states separately from a real zero count.
 - Penyimpanan: amber safety notice, white folder/search/breadcrumb/browser area, then a white two-column usage explanation that stacks on mobile. Folder rows show Buka actions. File rows show actual usage/size/date, previews, and confirmed deletion. UI disables deletion for used or unknown status; book assets open management guidance rather than raw file links. Preserve cursor pagination and label the scope of search when more pages exist.
 - TinyMCE and mobile preview adopt the refreshed typography/palette.
-- Reader: retain immersive PDF layout and neutral page canvas. Mobile has a persistent 44px-target navigation row with page/total and a numeric jump form above the collapsible zoom/offline toolbar. Offline confirmation opens immediately while its optional size/storage check runs; PDF load/render errors offer Coba Lagi. Preserve gestures, desktop paging/zoom, PDF delivery, offline storage, API/auth contracts, and D1/R2 schema.
+- Reader: retain immersive PDF layout, topbar link-copy action, and neutral page canvas. Mobile has a persistent 44px-target navigation row with page/total and a numeric jump form above the collapsible zoom/offline toolbar. Offline confirmation opens immediately while its optional size/storage check runs; PDF load/render errors offer Coba Lagi. Preserve gestures, desktop paging/zoom, PDF delivery, offline storage, API/auth contracts, and D1/R2 schema.
 
 ## Information architecture
 
@@ -178,7 +176,7 @@ Use authentic documentation/published assets. Do not substitute stock/generated 
 
 Shared viewport reveals use `src/components/FadeInView.tsx`, with keyframes and durations in `tailwind.config.js`. The component observes entry once (threshold 0.1, bottom root margin -8%), then applies the 600ms `fade-in`; optional `delayMs` controls stagger. Reduced motion disables the reveal animation. Hero entrance uses its separate 600ms `hero-enter` animation; the 5-second photo rotation remains active with reduced motion while transitions are suppressed by CSS.
 
-Interactive changes use CSS `ease-smooth` (`cubic-bezier(0.2, 0, 0, 1)`): 200ms color/border, 300ms hover lift, 500ms image zoom/progress. Specify properties instead of `transition-all`. Press scale stays 0.96 or above.
+Interactive changes use CSS `ease-smooth` (`cubic-bezier(0.2, 0, 0, 1)`): 200ms color/border, 300ms calm border/shadow card hover (avoiding repetitive vertical card lifts), 500ms image zoom/progress. Specify properties instead of `transition-all`. Press scale stays 0.96 or above. Keep motion focused on the site's two signature moments (Hari Suci timeline and Pustaka Digital cover cascade).
 
 Hari Suci swaps remain 200ms/6px on Embla `select`; `settle` handles snap-back. Keep live region mounted while only inner content remounts. Gallery retains numeric `flexGrow`, 500ms/easeInOut, keyboard parity/reduced-motion support. Notifications retain `goey-toast` smooth preset.
 

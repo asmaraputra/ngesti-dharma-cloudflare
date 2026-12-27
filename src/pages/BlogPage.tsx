@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, CalendarDays } from "lucide-react";
+import { Search, ArrowRight, CalendarDays, FileText } from "lucide-react";
 import { Container } from "@/components/Container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,7 +8,6 @@ import { OptimizedImage } from "@/components/OptimizedImage";
 import OrnamentalDivider from "@/components/OrnamentalDivider";
 import { FadeInView } from "@/components/FadeInView";
 import { ArticleCard } from "@/components/blog/ArticleCard";
-import { CategoryBadge } from "@/components/blog/CategoryBadge";
 import { SEO } from "@/components/SEO";
 import { useArticleList } from "@/lib/queries/articles";
 import type { ArticleSummary } from "@shared/types";
@@ -189,7 +188,7 @@ export function BlogPage() {
 				</section>
 
 				{/* Filter bar scrolls with content: sticky + translucent bg overlapped the cards */}
-				<div className="border-b border-black/5 bg-brand-background">
+				<div className="border-b border-brand-border bg-brand-background">
 					<Container className="flex flex-col items-stretch justify-between gap-3 py-3 sm:gap-4 lg:flex-row lg:items-center">
 						<div
 							className="flex w-full items-center gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory scroll-smooth lg:order-1 lg:w-auto"
@@ -206,7 +205,7 @@ export function BlogPage() {
 										"flex min-h-[40px] flex-shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold transition-[color,background-color,border-color,box-shadow] duration-300 ease-smooth active:scale-[0.96] sm:text-sm",
 										selectedCategory === category
 											? "border-brand-primary bg-brand-primary text-brand-background shadow-soft"
-											: "border-black/10 bg-brand-surface text-brand-text-muted hover:border-brand-accent/50 hover:text-brand-text",
+											: "border-brand-border bg-brand-surface text-brand-text-muted hover:border-brand-primary/50 hover:text-brand-text",
 									)}
 								>
 									{category}
@@ -228,7 +227,7 @@ export function BlogPage() {
 								placeholder="Cari artikel…"
 								value={searchInput}
 								onChange={handleSearchChange}
-								className="min-h-[44px] w-full rounded-full border border-black/10 bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-[border-color,box-shadow] duration-200 ease-smooth placeholder:text-brand-text-muted/70 focus-visible:border-brand-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/25"
+								className="min-h-[44px] w-full rounded-full border border-brand-border bg-brand-surface py-2.5 pl-11 pr-4 text-sm shadow-inset-soft transition-[border-color,box-shadow] duration-200 ease-smooth placeholder:text-brand-text-muted/70 focus-visible:border-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/25"
 							/>
 						</div>
 					</Container>
@@ -239,19 +238,19 @@ export function BlogPage() {
 					<div className="space-y-12 sm:space-y-16">
 						{isPending && page === 1 ? (
 							<div className="space-y-8 sm:space-y-10">
-								<Skeleton className="w-full h-[350px] sm:h-[420px] rounded-2xl" />
+								<Skeleton className="w-full h-[350px] sm:h-[420px] rounded-lg" />
 								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
 									{[1, 2, 3].map((i) => (
 										<Skeleton
 											key={i}
-											className="h-[400px] rounded-2xl"
+											className="h-[400px] rounded-lg"
 										/>
 									))}
 								</div>
 							</div>
 						) : isError ? (
 							<div
-								className="rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
+								className="rounded-lg border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-soft"
 								data-nosnippet
 								role="alert"
 							>
@@ -274,7 +273,7 @@ export function BlogPage() {
 										<article className="group relative">
 											<Link
 												to={`/blog/${featuredArticle.slug}`}
-												className="relative block overflow-hidden rounded-2xl shadow-soft transition-[transform,box-shadow] duration-500 ease-smooth hover:shadow-elegant active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+												className="relative block overflow-hidden rounded-lg border border-brand-border shadow-soft transition-[transform,box-shadow] duration-500 ease-smooth hover:shadow-elegant active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
 												aria-label={featuredArticle.title}
 											>
 												<div className="relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[21/9]">
@@ -365,23 +364,10 @@ export function BlogPage() {
 								) : null}
 							</>
 						) : (
-							<div className="flex flex-col items-center py-16 text-center md:py-24">
-								<svg
-									viewBox="0 0 20 20"
-									className="mb-6 h-10 w-10 text-brand-saffron/60"
-									fill="currentColor"
-									aria-hidden="true"
-								>
-									<ellipse cx="10" cy="5.5" rx="1.8" ry="3.5" />
-									<ellipse cx="10" cy="14.5" rx="1.8" ry="3.5" />
-									<ellipse cx="5.5" cy="10" rx="3.5" ry="1.8" />
-									<ellipse cx="14.5" cy="10" rx="3.5" ry="1.8" />
-									<ellipse cx="6.7" cy="6.7" rx="1.5" ry="3" transform="rotate(45 6.7 6.7)" />
-									<ellipse cx="13.3" cy="6.7" rx="1.5" ry="3" transform="rotate(-45 13.3 6.7)" />
-									<ellipse cx="6.7" cy="13.3" rx="1.5" ry="3" transform="rotate(-45 6.7 13.3)" />
-									<ellipse cx="13.3" cy="13.3" rx="1.5" ry="3" transform="rotate(45 13.3 13.3)" />
-									<circle cx="10" cy="10" r="2" />
-								</svg>
+							<div className="flex flex-col items-center rounded-lg border border-dashed border-brand-border bg-brand-surface px-6 py-16 text-center md:py-20">
+								<div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-brand-primary">
+									<FileText className="h-7 w-7" aria-hidden="true" />
+								</div>
 								<p className="font-display text-xl font-semibold sm:text-2xl">
 									Belum ada artikel yang ditemukan
 								</p>

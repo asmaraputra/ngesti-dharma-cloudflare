@@ -153,10 +153,10 @@ export function OfflineBooksPage() {
 							internet.
 						</p>
 						{stats && stats.count > 0 && (
-							<div className="mt-5 max-w-2xl rounded-xl border border-brand-accent/15 bg-brand-surface p-4 shadow-soft">
+							<div className="mt-5 max-w-2xl rounded-lg border border-brand-border bg-brand-surface p-4 shadow-soft">
 								<StorageUsageBar stats={stats} />
 								{books.length >= 3 && (
-									<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand-accent/10 pt-3">
+									<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-3">
 										<span className="text-xs text-brand-text-muted">
 											Butuh ruang? Hapus buku terlama dulu.
 										</span>
@@ -182,7 +182,7 @@ export function OfflineBooksPage() {
 					{loading ? (
 						<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 							{Array.from({ length: 3 }).map((_, index) => (
-								<li key={index} className="flex gap-3 rounded-xl border border-brand-accent/15 bg-brand-surface p-3 shadow-soft">
+								<li key={index} className="flex gap-3 rounded-lg border border-brand-border bg-brand-surface p-3 shadow-soft">
 									<Skeleton className="aspect-[3/4] w-20 shrink-0 rounded-md" />
 									<div className="flex flex-1 flex-col gap-2 py-1">
 										<Skeleton className="h-5 w-4/5" />
@@ -193,8 +193,8 @@ export function OfflineBooksPage() {
 							))}
 						</ul>
 					) : books.length === 0 ? (
-						<div className="rounded-2xl border border-dashed border-brand-accent/25 bg-brand-surface px-6 py-14 text-center shadow-soft">
-							<CloudOff className="mx-auto mb-4 h-10 w-10 text-brand-accent" />
+						<div className="rounded-lg border border-dashed border-brand-border bg-brand-surface px-6 py-14 text-center shadow-soft">
+							<CloudOff className="mx-auto mb-4 h-10 w-10 text-brand-primary" />
 							<h2 className="font-display text-2xl font-semibold">
 								Belum ada buku tersimpan
 							</h2>
@@ -217,7 +217,7 @@ export function OfflineBooksPage() {
 								{books.map((book) => (
 									<li
 										key={book.slug}
-										className="group flex gap-3 overflow-hidden rounded-xl border border-brand-accent/15 bg-brand-surface p-3 shadow-soft transition hover:-translate-y-0.5"
+										className="group flex gap-3 overflow-hidden rounded-lg border border-brand-border bg-brand-surface p-3 shadow-soft transition-[border-color,box-shadow] duration-200 ease-smooth hover:border-brand-primary/40 hover:shadow-elegant"
 									>
 										<Link
 											to={`/buku/${book.slug}`}
@@ -255,10 +255,10 @@ export function OfflineBooksPage() {
 										<button
 											type="button"
 											onClick={() => setPendingDelete(book)}
-											className="self-start rounded-md p-1.5 text-brand-text-muted transition hover:bg-red-50 hover:text-red-600"
+											className="inline-flex min-h-11 min-w-11 shrink-0 self-start items-center justify-center rounded-lg text-brand-text-muted transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
 											aria-label={`Hapus ${book.title} dari HP`}
 										>
-											<Trash2 className="h-4 w-4" />
+											<Trash2 className="h-4 w-4" aria-hidden="true" />
 										</button>
 									</li>
 								))}

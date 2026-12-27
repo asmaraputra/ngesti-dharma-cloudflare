@@ -80,7 +80,7 @@ describe('GalleryPage', () => {
     expect(screen.queryByText('Belum ada foto di galeri')).not.toBeInTheDocument();
   });
 
-  it('reveals the desktop collection after the top moments teaser', async () => {
+  it('keeps the collection visible on desktop and scrolls to it from the teaser link', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = String(input);
       const data = url.includes('random=1')
@@ -101,11 +101,13 @@ describe('GalleryPage', () => {
     renderGalleryPage();
 
     const collection = await screen.findByRole('region', { name: 'Semua momen' });
-    expect(collection).toHaveClass('md:hidden');
+    expect(collection).not.toHaveClass('md:hidden');
 
+    const scrollIntoView = vi.fn();
+    collection.scrollIntoView = scrollIntoView;
     fireEvent.click(screen.getByRole('button', { name: 'Lihat Semua Momen' }));
 
-    expect(collection).not.toHaveClass('md:hidden');
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
   });
 
   it('replaces the grid with 10 photos from the selected numbered page', async () => {

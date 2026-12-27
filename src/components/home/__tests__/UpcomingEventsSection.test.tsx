@@ -126,6 +126,22 @@ describe("UpcomingEventsSection", () => {
 			);
 		});
 	});
+
+	it("downloads an .ics reminder for the active holy day", () => {
+		stubLayout();
+		const createObjectURL = vi.fn(() => "blob:holy-day");
+		const revokeObjectURL = vi.fn();
+		vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+		const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+		render(<UpcomingEventsSection events={EVENTS} now={NOW} />);
+
+		fireEvent.click(screen.getByRole("button", { name: "Simpan Nyepi ke kalender" }));
+
+		expect(createObjectURL).toHaveBeenCalledOnce();
+		expect(clickSpy).toHaveBeenCalledOnce();
+		expect(screen.getByText("Diunduh (.ics)")).toBeInTheDocument();
+	});
 });
 
 describe("agenda rail visibility", () => {
